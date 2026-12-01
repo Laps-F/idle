@@ -43,6 +43,8 @@ import { canAffordPreparation } from '../domain/expeditionModifiers';
 import { getSpecialCooldown } from '../domain/expeditionSpecials';
 import { getMapStartLevel, getTeamBaseLevel } from '../domain/expeditionScaling';
 import type { ExpeditionOutcome, ExpeditionScene, SceneEvent } from '../domain/types';
+import { buildBondGains } from './bondSelectors';
+import type { BondGainView } from './bondSelectors';
 import { createStableSelector, toNamedAmounts } from './selectorTools';
 import type { NamedAmount } from './selectorTools';
 import type { GameSnapshot } from './types';
@@ -138,6 +140,7 @@ export interface ExpeditionHudView {
   team: TeamKeyView[]; // quem saiu, na ordem das teclas
   lootCount: number; // visagens na bolsa
   trailCount: number; // Rastros das pegadas na bolsa
+  bonds: NamedAmount[]; // Rastros de laço na bolsa, por encantado
   preparationName: string | null; // preparo desta expedição, ou null
   blessings: BlessingView[]; // bênçãos escolhidas, na ordem de src/data/blessings.ts
   blessingKills: number; // visagens na barra de bênção
@@ -232,6 +235,7 @@ export interface ExpeditionReportView {
   teamNames: string[]; // quem saiu
   fallenNames: string[]; // quem caiu no caminho
   blessings: NamedAmount[]; // bênçãos que a comitiva levou
+  bonds: BondGainView[]; // Rastros de laço entregues e laços que subiram
 }
 
 // Os eventos do mapa chegam à tela como o domínio manda (golpe, derrota e dano)
@@ -421,6 +425,7 @@ function buildExpeditionHud(snapshot: GameSnapshot): ExpeditionHudView | null {
     team: buildTeamKeys(expedition.team),
     lootCount: countLoot(expedition.loot),
     trailCount: countTrails(expedition.trails),
+    bonds: toNamedAmounts(expedition.bonds, (id) => getEncantado(id).name),
     preparationName: getPreparationName(expedition.preparationId),
     blessings: buildBlessingList(scene),
     blessingKills: scene?.blessingKills ?? 0,
@@ -505,6 +510,7 @@ function buildExpeditionReport(snapshot: GameSnapshot): ExpeditionReportView | n
     guaranteeXp: report.guaranteeXp,
     teamNames: report.team.map(encantadoName),
     fallenNames: report.fallen.map(encantadoName),
+    bonds: buildBondGains(snapshot, report),
     blessings: toNamedAmounts(report.blessings, (id) =>
       hasBlessing(id) ? getBlessing(id).name : id,
     ),

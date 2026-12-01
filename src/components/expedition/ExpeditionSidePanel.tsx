@@ -68,6 +68,12 @@ function ExpeditionSection() {
       )}
       <p className="text-sm">Visagens na bolsa: {formatNumber(hud.lootCount)}</p>
       <p className="text-sm">Rastros na bolsa: {formatNumber(hud.trailCount)}</p>
+      {hud.bonds.length > 0 && (
+        <p className="text-sm">
+          Rastros de laço:{' '}
+          {hud.bonds.map(({ name, amount }) => `${name} ${formatNumber(amount)}`).join(', ')}
+        </p>
+      )}
       <p className="text-sm">Preparo: {hud.preparationName ?? 'nenhum'}</p>
       <Button variant="outline" onClick={leaveExpedition}>
         Voltar para a clareira agora
@@ -135,6 +141,10 @@ function HowToPlaySection() {
         <li>
           Os blocos laranja pequenos são pegadas de encantados. Passe por cima para guardar um
           Rastro na bolsa. É aqui que os Rastros dos pactos aparecem mais.
+        </li>
+        <li>
+          Os blocos rosa escritos "Laço" são pegadas de laço. Elas apertam o laço de quem está em
+          campo na hora em que você pega: troque antes para quem quer fortalecer.
         </li>
         <li>O bloco roxo leva de volta para a clareira, com a bolsa inteira.</li>
         <li>Aguentando até o fim do tempo, a bolsa rende mais.</li>

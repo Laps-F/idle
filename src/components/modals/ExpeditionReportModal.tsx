@@ -159,7 +159,20 @@ function getGains(report: ExpeditionReportView): Gain[] {
     ...toGains(report.levelUps, 'Níveis de '),
     ...toGains(report.items, ''),
     ...toGains(report.trails, 'Rastros de '),
+    ...report.bonds.map(describeBondGain),
   ];
+}
+
+// "Laço com o Saci: +4 (nível 5, Compadre)"
+function describeBondGain(gain: ExpeditionReportView['bonds'][number]): Gain {
+  const parts = [`+${formatNumber(gain.amount)}`];
+
+  if (gain.levelsGained > 0) {
+    const title = gain.title === null ? '' : `, ${gain.title}`;
+    parts.push(`(subiu para o nível ${formatNumber(gain.level)}${title})`);
+  }
+
+  return { label: `Rastros de laço: ${gain.name}`, value: parts.join(' ') };
 }
 
 // Lista de nomes e quantidades -> linhas "+quantidade"

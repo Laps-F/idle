@@ -284,6 +284,32 @@ describe('comitiva e Almanaque', () => {
     expect(host.querySelectorAll('[aria-label="Golpes da comitiva"] li')).toHaveLength(2);
   });
 
+  it('mostra o laço de cada encantado no Almanaque e na comitiva', async () => {
+    useGameStore.getState().chooseStarter('saci');
+    const saci = useGameStore.getState().roster.saci;
+
+    if (saci === undefined) {
+      throw new Error('O Saci deveria estar no elenco.');
+    }
+
+    // 80 Rastros de laço: nível 5 (Compadre), 5 de 30 rumo ao nível 6
+    useGameStore.setState({ roster: { saci: { ...saci, bond: 80 } } });
+    await mount();
+    await click('Almanaque');
+    const sheet = host.querySelector('[aria-label="Laço com Saci"]');
+
+    expect(sheet?.textContent).toContain('Laço 5, Compadre');
+    expect(sheet?.textContent).toContain('5 de 30 Rastros de laço para o nível 6.');
+    expect(sheet?.textContent).toContain('+25% de dano para Saci');
+    expect(sheet?.textContent).toContain('+3% de velocidade de ataque para toda a clareira');
+    expect(sheet?.textContent).toContain('Próximo marco: Parente, no nível 10');
+    expect(sheet?.textContent).toContain('Batizou meu redemoinho');
+    expect(sheet?.textContent).not.toContain('Hoje o vento é da família');
+
+    await click('Comitiva');
+    expect(host.textContent).toContain('nível 1, laço 5');
+  });
+
   it('tira e chama de volta um encantado, sem deixar a comitiva vazia', async () => {
     useGameStore.getState().chooseStarter('saci');
     useGameStore.setState({ trails: { caipora: 3 }, inventory: { 'mel-silvestre': 5 } });

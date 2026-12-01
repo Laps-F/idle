@@ -85,6 +85,7 @@ import {
   hasAutoBuyNode,
   isNodeMaxed,
 } from '../domain/juazeiro';
+import { getBondLevel } from '../domain/bonds';
 import { getModifiers } from '../domain/modifiers';
 import { getPactStatus } from '../domain/pact';
 import {
@@ -178,6 +179,7 @@ export interface PartyCardView {
   origin: Origin;
   rarity: Rarity;
   level: number;
+  bondLevel: number; // nível do laço (src/domain/bonds.ts)
   xp: number;
   xpToNextLevel: number;
   xpFraction: number; // de 0 a 1
@@ -601,6 +603,7 @@ function buildPartyCards(snapshot: GameSnapshot): PartyCardView[] {
       origin: definition.origin,
       rarity: definition.rarity,
       level: owned.level,
+      bondLevel: getBondLevel(owned.bond),
       xp: owned.xp,
       xpToNextLevel,
       xpFraction: xpToNextLevel > 0 ? owned.xp / xpToNextLevel : 0,

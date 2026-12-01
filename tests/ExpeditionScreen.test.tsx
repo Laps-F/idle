@@ -251,6 +251,32 @@ describe('tela da expedição', () => {
     expect(document.querySelector('[role=dialog]')?.textContent).toContain('Corpo fechado');
   });
 
+  it('a pegada de laço vai para quem está em campo e a volta aperta o laço', async () => {
+    useGameStore.getState().startExpedition('beira-da-mata');
+    const scene = useGameStore.getState().expeditionScene;
+
+    if (scene === null) {
+      throw new Error('Deveria haver cena.');
+    }
+
+    // Uma pegada de laço em cima da personagem
+    const footprint = { uid: 99, encantadoId: null, x: scene.playerX, y: scene.playerY };
+    useGameStore.setState({ expeditionScene: { ...scene, footprints: [footprint] } });
+    await mount();
+    await act(async () => {
+      useGameStore.getState().tick(useGameStore.getState().lastSaveTimestamp + 100);
+    });
+
+    expect(useGameStore.getState().expedition?.bonds).toEqual({ saci: 1 });
+    expect(host.textContent).toContain('Rastros de laço: Saci 1');
+
+    await click('Voltar para a clareira agora');
+    expect(useGameStore.getState().roster.saci?.bond).toBe(1);
+    expect(document.querySelector('[role=dialog]')?.textContent).toContain(
+      'Rastros de laço: Saci',
+    );
+  });
+
   it('a bênção também se escolhe com um clique no cartão', async () => {
     useGameStore.getState().startExpedition('beira-da-mata');
     const scene = useGameStore.getState().expeditionScene;

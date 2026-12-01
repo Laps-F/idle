@@ -2,6 +2,64 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 01/12/2026: laços
+
+Com só 8 Rastros no jogo, as pegadas sumiam depois dos dois pactos. Decidido em 01/12/2026: os laços
+entram logo depois das bênçãos, sem esperar o Cerrado. Desenho completo no documento
+`claude/design-lacos.md`, no projeto, com as decisões de 27/11/2026 (pegadas de laço só de quem
+sai; a clareira não dá Rastro de laço; títulos Conhecido, Compadre, Parente e De casa).
+
+Regras:
+
+- **Pegadas de laço:** quando não há mais pegada de pacto a surgir, surgem pegadas de laço, no
+  mesmo ritmo (Trilha de cipó, chance de Rastro, Assobio da Caipora e a visagem derrotada valem
+  também para elas). Com o revezamento, o Rastro de laço vai para quem está em campo no instante
+  em que a pegada é pega (decisão do estudo da comitiva): a pessoa troca para quem quer fortalecer.
+- **Níveis:** o próximo nível custa 5 × nível (5, 15, 30, 50, 75...), sem teto.
+- **Bônus pessoal:** +5% de dano do próprio encantado por nível, na clareira e na expedição.
+- **Marcos:** níveis 1, 5, 10 e 20, com título (no feminino para a Iara e a Caipora: Conhecida,
+  Comadre), uma quadra nova no Almanaque e bônus de origem para toda a clareira (nenhum, +3%, +6%,
+  +10%), mesmo fora da comitiva, no atributo da sinergia da origem.
+- **Rebrota:** os laços ficam (já estava em `src/domain/rebrota.ts`).
+- **Salvamento:** sem versão nova. O total vai para `OwnedEncantado.bond`, que existia desde o
+  começo. A expedição salva ganha `bonds` (campo que falta vira vazio).
+- 20 quadras novas de cordel, uma por marco para cada encantado.
+
+Tela: seção "Laços" no Almanaque (nível, título, barra, bônus, próximo marco e quadras), "laço N"
+no cartão da comitiva, pegada de laço rosa escrita "Laço" no mapa (vaga de imagem
+`pegada-laco.png`), efeito "+1 laço: Saci", "Rastros de laço" no painel ao lado do mapa e na
+janela da volta (com o nível novo e o título, quando um marco chega), e a linha "Pegadas" da aba
+"Expedições" avisando das pegadas de laço. O registro de eventos não mostra os laços: a entrega
+da expedição não passa por ele (a janela da volta mostra tudo).
+
+Medição: o robô de calibragem ganhou um modo que busca pegadas, usado só numa tabela à parte (o de
+sempre não busca, para a tabela de equilíbrio continuar comparável). Com o trio de 60 minutos,
+na Beira da Mata, surgem de 2 a 13 pegadas de laço por expedição (uma a cada 14 segundos, mais
+ou menos); o robô pega mediana de 0,6 por minuto e, numa expedição em que não ficou preso, 2,2
+por minuto. O robô fica preso em árvore e água no caminho até a pegada, então uma pessoa deve
+pegar perto de 2 por minuto: nível 1 em 3 minutos, nível 5 em perto de 40 minutos de expedição
+para um encantado só. A tabela de equilíbrio (sem buscar pegadas) ficou no mesmo lugar: 30% das
+expedições chegam ao fim (era 34%; a diferença é do sorteio, que mudou com as pegadas de laço).
+
+Arquivos:
+
+- `src/data/bonds.ts` (novo): números, marcos e quadras.
+- `src/domain/bonds.ts` (novo): nível, marcos, quadras liberadas, bônus e entrega.
+- `src/domain/formulas.ts`: `getAttackDamage` recebe o `bond` (bônus pessoal).
+- `src/domain/modifiers.ts`: bônus de origem dos laços.
+- `src/domain/expeditionFootprints.ts`: pegadas de laço e `canSpawnFootprint`.
+- `src/domain/expeditionScene.ts`, `src/domain/types.ts`: `bondFootprints` na cena e na montagem,
+  `bonds` no passo, na expedição salva e no relatório, evento `bond`.
+- `src/domain/expedition.ts`: `addBondsToLoot`; `finishExpedition` entrega os laços.
+- `src/domain/expeditionBlessings.ts`: o Chamado do rastro aparece também com pegadas de laço.
+- `src/store/bondSelectors.ts` (novo), `expeditionSelectors.ts`, `expeditionSession.ts`,
+  `selectors.ts`, `saveManager.ts`.
+- `src/components/party/BondsSection.tsx` (novo), `AlmanacPanel.tsx`, `PartyPanel.tsx`,
+  `ExpeditionCanvas.tsx`, `mapRenderer.ts`, `sprites.ts`, `ExpeditionSidePanel.tsx`,
+  `ExpeditionsPanel.tsx`, `ExpeditionReportModal.tsx`.
+- Testes: `tests/bonds.test.ts` (novo); laços na tela (`tests/GameScreen.test.tsx`,
+  `tests/ExpeditionScreen.test.tsx`); robô que busca pegadas (`tests/calibration.test.ts`).
+
 ## 01/12/2026: bênçãos da expedição
 
 A expedição era plana: em 5 minutos só a dificuldade mudava. Com as bênçãos, a comitiva cresce

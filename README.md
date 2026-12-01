@@ -190,6 +190,10 @@ rendido no tempo andado.
   dos multiplicadores (`src/domain/modifiers.ts`), na clareira e na expedição.
 - Cada encantado tem um golpe especial próprio na expedição (`src/data/specials.ts`, aplicado por
   `src/domain/expeditionSpecials.ts`). O golpe de quem sai aparece na aba "Expedições".
+- Laços (`src/data/bonds.ts`, regras em `src/domain/bonds.ts`): sem pegada de pacto a surgir,
+  surgem pegadas de laço. Cada uma aperta o laço de quem está em campo ao pegar. O laço dá +5% de
+  dano por nível ao próprio encantado e, nos marcos, título, quadra e bônus de origem para toda a
+  clareira. Fica na Rebrota.
 - Bênçãos (`src/data/blessings.ts`, regras em `src/domain/expeditionBlessings.ts`): a barra
   enche com visagens derrotadas e, cheia, a partida para numa escolha de 1 entre 3. As da
   comitiva valem para quem estiver em campo; as de encantado fortalecem o golpe especial do dono.
@@ -340,7 +344,7 @@ Os botões de teste usam as ações `debugHitEnemy`, `debugGrantGold`, `debugSki
    garantia, golpe especial de cada encantado, revezamento, dons e calibragem (`npm run calibrate`
    mede de novo).
 4. Bênçãos da expedição: prontas (01/12/2026), com recalibragem das ondas e do saque.
-5. Laços (desenhados no projeto, em `claude/design-lacos.md`): logo depois das bênçãos, sem
-   esperar o Cerrado.
+5. Laços: prontos (01/12/2026). Depois dos pactos, as pegadas da expedição apertam o laço de
+   quem está em campo, com bônus de dano, títulos, quadras e bônus de origem.
 6. Repensar a Rebrota com a clareira e as expedições.
 7. Imagens no lugar dos blocos coloridos (docs/SPRITES.md) e controle na tela para celular.

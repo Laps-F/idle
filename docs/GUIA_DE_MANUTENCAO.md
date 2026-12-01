@@ -193,6 +193,22 @@ some e não pode ser feita. As regras ficam em `src/domain/expeditionBlessings.t
 - As bênçãos somem no fim da partida. O relatório da volta guarda quais foram (`blessings`).
 - Decisão e números de partida: documento `claude/design-bencaos.md`, no projeto.
 
+**Laços.** Rastros juntados depois do pacto apertam o laço com o encantado. O total fica em
+`OwnedEncantado.bond` (no salvamento desde o começo, e que fica na Rebrota). As regras estão em
+`src/domain/bonds.ts`, os números e as quadras em `src/data/bonds.ts`:
+
+- Na expedição, quando não há mais pegada de pacto a surgir (`trailTargets` sem `remaining`), a
+  cena faz surgir pegadas de laço (`SceneFootprint.encantadoId` null), se `bondFootprints` estiver
+  ligado (`getSceneSetup` liga quando alguém sai). Pegar uma dá o Rastro de laço a quem está em
+  campo naquele instante (`collectNearbyFootprints`, em `expeditionFootprints.ts`): o passo devolve
+  `bonds`, a store guarda em `expedition.bonds` (`addBondsToLoot`) e a volta soma no `bond` de
+  cada um (`grantBondTrails`, chamado por `finishExpedition`).
+- Nível: total de `costPerLevel × n × (n + 1) ÷ 2` (`getBondLevel`). Bônus pessoal de dano por
+  nível entra em `getAttackDamage` (parâmetro `bond`). Bônus de origem do último marco entra em
+  `getModifiers` (`sumBondOriginBonuses`), no atributo da sinergia da origem, para todos os
+  conquistados, mesmo fora da comitiva.
+- A clareira não dá Rastro de laço. Decisões no documento `claude/design-lacos.md`, no projeto.
+
 O golpe comum da expedição é um projétil que voa pelo mapa (`projectiles`, na cena). Ele sai
 sozinho na visagem mais perto e para na primeira que acerta. Os projéteis somem ao bater em árvore
 ou água, ou depois da distância máxima.
@@ -238,6 +254,7 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Desenho de um mapa, bônus de nível (`levelBonus`), visagens que aparecem, início e passagem de volta | `src/data/world.ts`, `EXPEDITION_MAPS` |
 | Saque de um mapa: Patacas e XP por visagem, Oferendas que caem, chance de amuleto | `src/data/expeditionLoot.ts`, `EXPEDITION_LOOT` |
 | Preparos antes de partir: nome, texto, custo em Oferendas e o que mudam | `src/data/expeditionPreparations.ts`, `EXPEDITION_PREPARATIONS` |
+| Laços: custo por nível, dano por nível, marcos (título, bônus de origem), títulos no feminino e as quadras de cada marco | `src/data/bonds.ts` |
 | Bênçãos: nome, texto, dono, peso no sorteio, máximo de vezes e efeito | `src/data/blessings.ts`, `BLESSINGS` |
 | Ritmo das bênçãos (visagens por bênção) e quantas aparecem em cada escolha | `src/data/balance.ts`, bloco "Expedições: bênçãos" |
 | Tipos de ladrilho: símbolo no desenho e se dá para passar | `src/data/world.ts`, `TILES` |
@@ -282,6 +299,7 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Como o juazeiro muda tempo do chefe, mochila e ausência | `src/domain/juazeiro.ts`, bloco "Regras que dependem do juazeiro" |
 | Dia, noite e fases da lua | `src/domain/clock.ts` |
 | O que um pacto exige e o que acontece ao fechar | `src/domain/pact.ts` |
+| Laços: nível, marcos, quadras liberadas, bônus pessoal e de origem, entrega dos Rastros de laço | `src/domain/bonds.ts` |
 | Cálculo do progresso offline e junção de relatórios | `src/domain/offline.ts` |
 | Estado de um jogo novo, combate contra visagem ou chefe | `src/domain/state.ts` |
 | Mapa, ladrilho de uma coluna e linha, tamanho do mapa, zona por id | `src/domain/catalog.ts` |
@@ -388,6 +406,7 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Registro "O que aconteceu": frases, ícones e quantas linhas guarda | `src/components/arena/EventLog.tsx` |
 | Cartões da comitiva (com o dom) e lista de sinergias | `src/components/party/PartyPanel.tsx` |
 | Almanaque: folha de cada pacto e a lista do que falta | `src/components/party/AlmanacPanel.tsx` |
+| Almanaque: seção "Laços", uma folha por encantado conquistado | `src/components/party/BondsSection.tsx` (dados em `src/store/bondSelectors.ts`) |
 | Lista de melhorias e botão de compra | `src/components/progress/UpgradesPanel.tsx` |
 | Navegação de estágios, avanço automático e desafio ao chefe | `src/components/progress/StagesPanel.tsx` |
 | Aba de amuletos: quem veste, mochila, entalhe, desmanche e desmanche automático | `src/components/progress/AmuletsPanel.tsx` |
@@ -429,11 +448,14 @@ viram golpes e linhas de registro em `src/store/eventViews.ts`.
    cair em `src/data/enemies.ts`.
 3. Acrescente o encantado em `encounters` de uma zona, em `src/data/zones.ts`, para ele deixar
    Rastros.
-4. Dê a ele um golpe especial em `src/data/specials.ts` e um dom em `src/data/gifts.ts`. Se o
+4. Escreva as quatro quadras de laço dele em `BOND_VERSES` (`src/data/bonds.ts`), uma por marco,
+   e, se for o caso, ponha o id em `BOND_FEMININE`.
+5. Dê a ele um golpe especial em `src/data/specials.ts` e um dom em `src/data/gifts.ts`. Se o
    dom aumentar algo que ainda não existe, some o atributo em `GiftStat` (`src/domain/types.ts`)
    e a conta em `getModifiers` (`src/domain/modifiers.ts`).
-5. Rode `npm test`. O teste de dados acusa id que não existe, Oferenda sem inimigo que a
-   entregue, encantado de pacto sem zona e encantado sem golpe especial ou sem dom.
+6. Rode `npm test`. O teste de dados acusa id que não existe, Oferenda sem inimigo que a
+   entregue, encantado de pacto sem zona e encantado sem golpe especial ou sem dom. O teste dos
+   laços acusa encantado sem as quatro quadras.
 
 ### Acrescentar uma zona
 

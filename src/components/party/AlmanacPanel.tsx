@@ -4,7 +4,8 @@
  * O que faz: a aba do Almanaque. Mostra os encantados que entram por pacto,
  * com a quadra de cordel de cada um e a lista do que falta: Rastros,
  * Oferendas e, às vezes, a hora certa. Quando tudo está pronto, o botão de
- * fechar o pacto acende.
+ * fechar o pacto acende. Embaixo, a seção "Laços" (BondsSection.tsx), com o
+ * laço de cada encantado conquistado.
  *
  * Mapa:
  *   1. Painel
@@ -20,6 +21,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { DAY_PHASE_LABELS, MOON_PHASE_LABELS, ORIGIN_LABELS, RARITY_LABELS } from '../theme';
 import { Button } from '../ui/Button';
 import { Figure } from '../ui/Figure';
+import { BondsSection } from './BondsSection';
 
 // =============================================================================
 // =============================================================================
@@ -32,16 +34,19 @@ interface Requirement {
   isMet: boolean;
 }
 
-// Uma folha por encantado de pacto
+// Uma folha por encantado de pacto e, embaixo, os laços
 export function AlmanacPanel() {
   const pacts = useGameStore(selectPacts);
 
   return (
-    <ul className="space-y-4">
-      {pacts.map((pact) => (
-        <PactSheet key={pact.id} pact={pact} />
-      ))}
-    </ul>
+    <div className="space-y-4">
+      <ul className="space-y-4">
+        {pacts.map((pact) => (
+          <PactSheet key={pact.id} pact={pact} />
+        ))}
+      </ul>
+      <BondsSection />
+    </div>
   );
 }
 

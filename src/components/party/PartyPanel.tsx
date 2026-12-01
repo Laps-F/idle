@@ -75,6 +75,7 @@ function PartyCard({ card }: { card: PartyCardView }) {
           <p className="text-xs">
             {ORIGIN_LABELS[card.origin]}, {RARITY_LABELS[card.rarity].toLowerCase()}, nível{' '}
             {card.level}
+            {card.bondLevel > 0 && `, laço ${card.bondLevel}`}
           </p>
         </div>
       </div>
