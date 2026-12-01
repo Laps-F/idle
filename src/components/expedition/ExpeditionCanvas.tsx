@@ -8,7 +8,8 @@
  *
  * Com a expedição pausada, um aviso cobre o mapa. Um clique nele (ou qualquer
  * tecla, em useExpeditionKeyboard) continua. O aviso é React comum: só muda ao
- * pausar e ao continuar.
+ * pausar e ao continuar. A escolha de bênção (BlessingChoice.tsx) cobre o mapa
+ * do mesmo jeito, quando a barra de bênção enche.
  *
  * Por que fora do React: a personagem e as visagens mudam de lugar a cada
  * tick, perto de 60 vezes por segundo. Passar isso por estado do React
@@ -30,6 +31,7 @@ import {
 import type { SceneEventView } from '../../store/expeditionSelectors';
 import { useGameStore } from '../../store/useGameStore';
 import { formatNumber } from '../../utils/format';
+import { BlessingChoice } from './BlessingChoice';
 import {
   drawExpedition,
   EFFECT_COLORS,
@@ -99,6 +101,7 @@ export function ExpeditionCanvas() {
         aria-label="Mapa da expedição. Ande com as setas ou com W, A, S e D."
         role="img"
       />
+      <BlessingChoice />
       <PauseNotice />
     </div>
   );

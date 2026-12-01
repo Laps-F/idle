@@ -117,6 +117,13 @@ function getGains(report: ExpeditionReportView): Gain[] {
     { label: 'Visagens na bolsa', value: formatNumber(report.kills) },
   ];
 
+  if (report.blessings.length > 0) {
+    const blessings = report.blessings.map(({ name, amount }) =>
+      amount > 1 ? `${name} (${amount} vezes)` : name,
+    );
+    gains.unshift({ label: 'Bênçãos', value: blessings.join(', ') });
+  }
+
   if (report.preparationName !== null) {
     gains.unshift({ label: 'Preparo', value: report.preparationName });
   }

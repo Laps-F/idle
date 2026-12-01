@@ -2,7 +2,8 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/store/expeditionSession.ts
  * O que faz: a parte da store que cuida da expedição: as ações de partir,
- * andar, golpe especial, trocar quem está em campo, pausar e voltar, o passo
+ * andar, golpe especial, trocar quem está em campo, escolher a bênção, pausar
+ * e voltar, o passo
  * do mapa dentro do tick, o que fazer com a expedição numa ausência e a
  * entrega da bolsa na volta. As regras
  * ficam em src/domain/expedition.ts e src/domain/expeditionScene.ts. Aqui só se
@@ -13,6 +14,10 @@
  *
  * Pausa: com isExpeditionPaused, a cena não anda (tempo, ondas, recargas e
  * visagens param). É só estado de sessão: não vai para o salvamento.
+ *
+ * Escolha de bênção: com a escolha aberta (scene.blessingOffer), a própria cena
+ * não anda (src/domain/expeditionScene.ts) até chooseBlessing. A pausa cobre a
+ * escolha: pausada, a bênção não pode ser escolhida.
  *
  * Mapa:
  *   1. Ações de expedição
@@ -28,6 +33,7 @@ import {
   getSceneSetup,
   startExpedition,
 } from '../domain/expedition';
+import { chooseBlessing } from '../domain/expeditionBlessings';
 import { advanceScene, createExpeditionScene } from '../domain/expeditionScene';
 import { getFallenIds } from '../domain/expeditionTeam';
 import { pickGameState } from '../domain/state';
@@ -55,6 +61,7 @@ export type ExpeditionActions = Pick<
   | 'setMoveInput'
   | 'triggerSpecial'
   | 'swapFighter'
+  | 'chooseBlessing'
   | 'pauseExpedition'
   | 'resumeExpedition'
   | 'dismissExpeditionReport'
@@ -131,6 +138,36 @@ export function createExpeditionActions(set: SetStore, get: GetStore): Expeditio
       if (get().expedition !== null && !get().isExpeditionPaused && Number.isInteger(index)) {
         set({ swapPending: index });
       }
+    },
+
+    /**
+     * Escolhe uma das bênçãos oferecidas (tecla 1, 2 ou 3, ou clique). A cena volta a
+     * andar no próximo tick, ou abre outra escolha se a barra continuar cheia
+     * (src/domain/expeditionBlessings.ts).
+     *
+     * @param index Posição da bênção na escolha: 0 é a tecla 1.
+     * @returns true se escolheu. False sem escolha aberta, com a expedição pausada, com
+     *          o jogo aberto em outra aba ou com uma posição que não existe.
+     */
+    chooseBlessing: (index) => {
+      const store = get();
+      const scene = store.expeditionScene;
+
+      if (store.isOpenInAnotherTab || store.isExpeditionPaused || scene === null) {
+        return false;
+      }
+
+      const next = chooseBlessing(scene, index, Math.random);
+
+      if (next === scene) {
+        return false;
+      }
+
+      // O tick corre antes até agora (a cena está parada, só a marca de tempo anda), para o
+      // próximo passo medir só o tempo depois da escolha
+      get().tick(Date.now());
+      set({ expeditionScene: next, isSpecialPending: false, swapPending: null });
+      return true;
     },
 
     /**

@@ -88,6 +88,7 @@ export interface GameActions {
   setMoveInput: (input: MoveInput) => void;
   triggerSpecial: () => void;
   swapFighter: (index: number) => void;
+  chooseBlessing: (index: number) => boolean;
   pauseExpedition: () => void;
   resumeExpedition: () => void;
   dismissExpeditionReport: () => void;

@@ -770,6 +770,35 @@ describe('expedições e salvamento da versão 5', () => {
     expect(useGameStore.getState().swapPending).toBeNull();
   });
 
+  it('com a escolha de bênção aberta, a cena para até a escolha', async () => {
+    const useGameStore = await openExpedition();
+    const scene = useGameStore.getState().expeditionScene;
+
+    if (scene === null) {
+      throw new Error('Deveria haver cena.');
+    }
+
+    expect(useGameStore.getState().chooseBlessing(0)).toBe(false); // nenhuma escolha aberta
+    useGameStore.setState({
+      expeditionScene: { ...scene, blessingKills: 2, blessingOffer: ['vento-a-favor'] },
+    });
+    runTicks(useGameStore, 10);
+    expect(useGameStore.getState().expeditionScene?.elapsedSeconds).toBe(0);
+    expect(useGameStore.getState().expedition?.activeSeconds).toBe(0);
+
+    // Pausada, não escolhe
+    useGameStore.getState().pauseExpedition();
+    expect(useGameStore.getState().chooseBlessing(0)).toBe(false);
+    useGameStore.getState().resumeExpedition();
+
+    expect(useGameStore.getState().chooseBlessing(3)).toBe(false); // posição que não existe
+    expect(useGameStore.getState().chooseBlessing(0)).toBe(true);
+    expect(useGameStore.getState().expeditionScene?.modifiers.attackSpeed).toBeCloseTo(1.15, 9);
+
+    runTicks(useGameStore, 10);
+    expect(useGameStore.getState().expeditionScene?.elapsedSeconds).toBeCloseTo(1, 6);
+  });
+
   it('parte com um preparo: paga as Oferendas e a cena já começa com o efeito', async () => {
     const useGameStore = await openGame();
     useGameStore.getState().chooseStarter('saci');

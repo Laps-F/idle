@@ -1,9 +1,10 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/expedition/ExpeditionSidePanel.tsx
- * O que faz: o painel ao lado do mapa durante a expedição. Mostra quem saiu
- * e quanto já está na bolsa, o botão de voltar agora, os controles e a
- * legenda das imagens que ainda vão entrar. Só formata o que recebe.
+ * O que faz: o painel ao lado do mapa durante a expedição. Mostra quem saiu,
+ * quanto já está na bolsa, as bênçãos da partida e quanto falta para a próxima,
+ * o botão de voltar agora, os controles e a legenda das imagens que ainda vão
+ * entrar. Só formata o que recebe.
  * Vida, tempo e golpe especial ficam no próprio mapa (mapRenderer.ts).
  */
 
@@ -33,6 +34,7 @@ export function ExpeditionSidePanel() {
   return (
     <aside className="space-y-3">
       <ExpeditionSection />
+      <BlessingsSection />
       <HowToPlaySection />
       <LegendSection />
     </aside>
@@ -74,6 +76,39 @@ function ExpeditionSection() {
   );
 }
 
+// Bênçãos escolhidas nesta partida e a barra da próxima
+function BlessingsSection() {
+  const hud = useGameStore(selectExpeditionHud);
+
+  if (hud === null) {
+    return null;
+  }
+
+  const filled = Math.min(hud.blessingKills, hud.blessingKillsNeeded);
+
+  return (
+    <section className={SECTION_CLASS} aria-label="Bênçãos">
+      <h2 className={TITLE_CLASS}>Bênçãos</h2>
+      <p className="text-sm">
+        Próxima bênção: {formatNumber(filled)} de {formatNumber(hud.blessingKillsNeeded)} visagens
+      </p>
+      {hud.blessings.length === 0 ? (
+        <p className="text-sm">Nenhuma ainda. Valem até o fim desta expedição.</p>
+      ) : (
+        <ul className="space-y-1 text-sm">
+          {hud.blessings.map((blessing) => (
+            <li key={blessing.id}>
+              <strong>{blessing.name}</strong>
+              {blessing.stacks > 1 && ` (${blessing.stacks} vezes)`}
+              {blessing.ownerName !== null && `, de ${blessing.ownerName}`}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 // Os controles do protótipo
 function HowToPlaySection() {
   return (
@@ -92,6 +127,11 @@ function HowToPlaySection() {
           continua recarregando. Quem cai fica fora, e o próximo entra sozinho.
         </li>
         <li>As visagens perseguem e batem ao encostar. Fuja, elas são mais lentas.</li>
+        <li>
+          A cada tantas visagens derrotadas, a partida para e você escolhe uma bênção (teclas 1,
+          2 e 3). As da comitiva valem para quem estiver em campo; as de um encantado fortalecem
+          o golpe especial dele. Todas valem até o fim da expedição.
+        </li>
         <li>
           Os blocos laranja pequenos são pegadas de encantados. Passe por cima para guardar um
           Rastro na bolsa. É aqui que os Rastros dos pactos aparecem mais.

@@ -2,8 +2,8 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/store/expeditionSelectors.ts
  * O que faz: prepara os dados da expedição para a tela: a aba "Expedições" da
- * clareira, o painel ao lado do mapa, a janela da volta e a leitura de cada
- * quadro do canvas. Segue as mesmas regras de src/store/selectors.ts: os
+ * clareira, o painel ao lado do mapa, a escolha de bênção, a janela da volta e a
+ * leitura de cada quadro do canvas. Segue as mesmas regras de src/store/selectors.ts: os
  * componentes recebem tudo pronto e não fazem conta de jogo.
  *
  * Uso: const list = useGameStore(selectExpeditionList);
@@ -17,8 +17,9 @@
  *   3. Construção das visões
  */
 
-import { BALANCE, EXPEDITION_MAPS, EXPEDITION_PREPARATIONS } from '../data';
+import { BALANCE, BLESSINGS, EXPEDITION_MAPS, EXPEDITION_PREPARATIONS } from '../data';
 import {
+  getBlessing,
   getEncantado,
   getEnemy,
   getExpeditionMap,
@@ -27,6 +28,7 @@ import {
   getMapSize,
   getSpecial,
   getTileAt,
+  hasBlessing,
   hasSpecial,
 } from '../domain/catalog';
 import {
@@ -35,6 +37,7 @@ import {
   getExpeditionFighters,
   getTrailTargets,
 } from '../domain/expedition';
+import { getBlessingKillsNeeded } from '../domain/expeditionBlessings';
 import { canAffordPreparation } from '../domain/expeditionModifiers';
 import { getSpecialCooldown } from '../domain/expeditionSpecials';
 import { getMapStartLevel, getTeamBaseLevel } from '../domain/expeditionScaling';
@@ -111,6 +114,21 @@ export interface TeamKeyView {
   specialName: string;
 }
 
+// Uma bênção escolhida nesta partida, ou oferecida na escolha aberta
+export interface BlessingView {
+  id: string;
+  name: string;
+  description: string;
+  ownerName: string | null; // dono da bênção de encantado; null na da comitiva
+  stacks: number; // vezes já escolhida nesta partida
+  maxStacks: number;
+}
+
+// Escolha de bênção aberta (a cena está parada esperando)
+export interface BlessingOfferView {
+  options: (BlessingView & { key: string })[]; // key: tecla que escolhe ('1', '2' ou '3')
+}
+
 // Painel ao lado do mapa durante a expedição
 export interface ExpeditionHudView {
   mapName: string;
@@ -120,6 +138,9 @@ export interface ExpeditionHudView {
   lootCount: number; // visagens na bolsa
   trailCount: number; // Rastros das pegadas na bolsa
   preparationName: string | null; // preparo desta expedição, ou null
+  blessings: BlessingView[]; // bênçãos escolhidas, na ordem de src/data/blessings.ts
+  blessingKills: number; // visagens na barra de bênção
+  blessingKillsNeeded: number; // visagens que enchem a barra
 }
 
 // Um de quem saiu, no quadro atual (faixa de baixo do mapa)
@@ -209,6 +230,7 @@ export interface ExpeditionReportView {
   guaranteeXp: number;
   teamNames: string[]; // quem saiu
   fallenNames: string[]; // quem caiu no caminho
+  blessings: NamedAmount[]; // bênçãos que a comitiva levou
 }
 
 // Os eventos do mapa chegam à tela como o domínio manda (golpe, derrota e dano)
@@ -254,6 +276,7 @@ export function selectIsExpeditionPaused(snapshot: GameSnapshot): boolean {
 export const selectExpeditionList = createStableSelector(buildExpeditionList);
 export const selectExpeditionHud = createStableSelector(buildExpeditionHud);
 export const selectExpeditionReport = createStableSelector(buildExpeditionReport);
+export const selectBlessingOffer = createStableSelector(buildBlessingOffer);
 
 /**
  * Leitura de cada quadro do canvas: personagem, visagens, projéteis, vida e tempo.
@@ -297,7 +320,7 @@ export function readSceneFrame(snapshot: GameSnapshot): SceneFrame | null {
     secondsLeft: Math.max(0, BALANCE.expeditionDurationSeconds - scene.elapsedSeconds),
     lootCount: countLoot(expedition.loot),
     trailCount: countTrails(expedition.trails),
-    attackRange: BALANCE.attackRange,
+    attackRange: BALANCE.attackRange * scene.modifiers.attackRange,
     projectileRadius: BALANCE.projectileRadius,
     projectiles: scene.projectiles.map(({ uid, isSpecial, x, y }) => ({ uid, isSpecial, x, y })),
     footprints: scene.footprints.map(({ uid, encantadoId, x, y }) => ({
@@ -393,7 +416,57 @@ function buildExpeditionHud(snapshot: GameSnapshot): ExpeditionHudView | null {
     lootCount: countLoot(expedition.loot),
     trailCount: countTrails(expedition.trails),
     preparationName: getPreparationName(expedition.preparationId),
+    blessings: buildBlessingList(scene),
+    blessingKills: scene?.blessingKills ?? 0,
+    blessingKillsNeeded: getBlessingKillsNeeded(scene?.blessingsTaken ?? 0),
   };
+}
+
+// Bênçãos escolhidas nesta partida, na ordem dos dados
+function buildBlessingList(scene: ExpeditionScene | null): BlessingView[] {
+  if (scene === null) {
+    return [];
+  }
+
+  return Object.keys(scene.blessings)
+    .filter(hasBlessing)
+    .map((id) => buildBlessingView(scene, id))
+    .sort((first, second) => blessingOrder(first.id) - blessingOrder(second.id));
+}
+
+// Escolha aberta, com a tecla de cada opção. Null sem escolha ou com a expedição pausada.
+function buildBlessingOffer(snapshot: GameSnapshot): BlessingOfferView | null {
+  const scene = snapshot.expeditionScene;
+  const offer = scene?.blessingOffer ?? null;
+
+  if (scene === null || offer === null || snapshot.isExpeditionPaused) {
+    return null;
+  }
+
+  return {
+    options: offer.filter(hasBlessing).map((id, index) => ({
+      ...buildBlessingView(scene, id),
+      key: String(index + 1),
+    })),
+  };
+}
+
+// Nome, texto, dono e quantas vezes da bênção nesta cena
+function buildBlessingView(scene: ExpeditionScene, id: string): BlessingView {
+  const blessing = getBlessing(id);
+  return {
+    id,
+    name: blessing.name,
+    description: blessing.description,
+    ownerName: blessing.encantadoId === null ? null : getEncantado(blessing.encantadoId).name,
+    stacks: scene.blessings[id] ?? 0,
+    maxStacks: blessing.maxStacks,
+  };
+}
+
+// Posição da bênção em src/data/blessings.ts
+function blessingOrder(id: string): number {
+  return BLESSINGS.findIndex((blessing) => blessing.id === id);
 }
 
 // Janela da volta, com nomes no lugar dos ids
@@ -426,6 +499,9 @@ function buildExpeditionReport(snapshot: GameSnapshot): ExpeditionReportView | n
     guaranteeXp: report.guaranteeXp,
     teamNames: report.team.map(encantadoName),
     fallenNames: report.fallen.map(encantadoName),
+    blessings: toNamedAmounts(report.blessings, (id) =>
+      hasBlessing(id) ? getBlessing(id).name : id,
+    ),
   };
 }
 

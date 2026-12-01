@@ -5,7 +5,7 @@
  * O que faz: testa as telas da expedição num navegador simulado: a aba
  * "Expedições" da clareira, a troca de tela ao partir, o painel ao lado do
  * mapa, o teclado (direção, golpe especial e pausa), a pausa ao trocar de
- * aba ou de janela, o botão de voltar e a janela da volta. O navegador
+ * aba ou de janela, a escolha de bênção, o botão de voltar e a janela da volta. O navegador
  * simulado não tem canvas, então o desenho do mapa não é testado aqui (as
  * regras do mapa estão em tests/expedition.test.ts).
  */
@@ -205,6 +205,67 @@ describe('tela da expedição', () => {
 
     await press('keydown', 'KeyP');
     expect(useGameStore.getState().isExpeditionPaused).toBe(true);
+  });
+
+  it('a escolha de bênção cobre o mapa, escolhe pela tecla e some com a pausa', async () => {
+    useGameStore.getState().startExpedition('beira-da-mata');
+    const scene = useGameStore.getState().expeditionScene;
+
+    if (scene === null) {
+      throw new Error('Deveria haver cena.');
+    }
+
+    useGameStore.setState({
+      expeditionScene: {
+        ...scene,
+        blessingKills: 2,
+        blessingOffer: ['mao-benta', 'corpo-fechado', 'voz-do-rio'],
+      },
+    });
+    await mount();
+    const dialog = () => host.querySelector('[aria-label="Escolha uma bênção"]');
+
+    expect(dialog()?.textContent).toContain('Mão benta');
+    expect(dialog()?.textContent).toContain('Para a comitiva toda');
+    expect(dialog()?.textContent).toContain('Só para: Iara');
+    expect(host.textContent).toContain('Próxima bênção: 2 de 2 visagens');
+
+    // Pausada, a escolha some e a tecla só continua
+    await press('keydown', 'KeyP');
+    expect(dialog()).toBeNull();
+    await press('keydown', 'Digit2');
+    expect(useGameStore.getState().expeditionScene?.blessingOffer).not.toBeNull();
+    expect(dialog()).not.toBeNull();
+
+    // A tecla 2 escolhe a segunda, e não troca quem está em campo
+    await press('keydown', 'Digit2');
+    const after = useGameStore.getState();
+    expect(after.expeditionScene?.blessings).toEqual({ 'corpo-fechado': 1 });
+    expect(after.expeditionScene?.blessingOffer).toBeNull();
+    expect(after.swapPending).toBeNull();
+    expect(dialog()).toBeNull();
+    expect(host.querySelector('[aria-label="Bênçãos"]')?.textContent).toContain('Corpo fechado');
+
+    // Na volta, a janela diz quais bênçãos a comitiva levou
+    await click('Voltar para a clareira agora');
+    expect(document.querySelector('[role=dialog]')?.textContent).toContain('Corpo fechado');
+  });
+
+  it('a bênção também se escolhe com um clique no cartão', async () => {
+    useGameStore.getState().startExpedition('beira-da-mata');
+    const scene = useGameStore.getState().expeditionScene;
+
+    if (scene === null) {
+      throw new Error('Deveria haver cena.');
+    }
+
+    useGameStore.setState({
+      expeditionScene: { ...scene, blessingKills: 2, blessingOffer: ['pe-ligeiro', 'mao-benta'] },
+    });
+    await mount();
+    await click('Tecla 2');
+
+    expect(useGameStore.getState().expeditionScene?.blessings).toEqual({ 'mao-benta': 1 });
   });
 
   it('volta para a clareira pelo botão e mostra a janela da volta', async () => {

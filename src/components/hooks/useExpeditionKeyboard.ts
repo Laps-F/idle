@@ -4,7 +4,9 @@
  * O que faz: liga o teclado à expedição. As setas ou W, A, S e D viram a
  * direção em que a personagem anda (setMoveInput), a barra de espaço pede o
  * golpe especial (triggerSpecial) e as teclas 1, 2 e 3 (em cima das letras ou
- * no teclado numérico) pedem para trocar quem está em campo (swapFighter).
+ * no teclado numérico) pedem para trocar quem está em campo (swapFighter). Com
+ * a escolha de bênção aberta, as teclas 1, 2 e 3 escolhem a bênção
+ * (chooseBlessing).
  *
  * Pausa: a tecla P pausa a expedição. Com ela pausada (pela tecla, pela aba
  * escondida ou por outra janela), qualquer tecla continua. A tecla que continua
@@ -19,7 +21,7 @@
 
 import { useEffect } from 'react';
 
-import { selectIsExpeditionPaused } from '../../store/expeditionSelectors';
+import { selectBlessingOffer, selectIsExpeditionPaused } from '../../store/expeditionSelectors';
 import { useGameStore } from '../../store/useGameStore';
 
 // =============================================================================
@@ -78,6 +80,7 @@ export function useExpeditionKeyboard(): void {
   const setMoveInput = useGameStore((store) => store.setMoveInput);
   const triggerSpecial = useGameStore((store) => store.triggerSpecial);
   const swapFighter = useGameStore((store) => store.swapFighter);
+  const chooseBlessing = useGameStore((store) => store.chooseBlessing);
   const pauseExpedition = useGameStore((store) => store.pauseExpedition);
   const resumeExpedition = useGameStore((store) => store.resumeExpedition);
 
@@ -116,7 +119,14 @@ export function useExpeditionKeyboard(): void {
         event.preventDefault();
         triggerSpecial();
       } else if (event.code in SWAP_KEYS) {
-        swapFighter(SWAP_KEYS[event.code] ?? 0);
+        const index = SWAP_KEYS[event.code] ?? 0;
+        const isChoosing = selectBlessingOffer(useGameStore.getState()) !== null;
+
+        if (isChoosing) {
+          chooseBlessing(index);
+        } else {
+          swapFighter(index);
+        }
       } else if (event.code in KEY_DIRECTIONS) {
         event.preventDefault();
         pressed.add(event.code);
@@ -145,7 +155,14 @@ export function useExpeditionKeyboard(): void {
       window.removeEventListener('blur', releaseAll);
       releaseAll();
     };
-  }, [setMoveInput, triggerSpecial, swapFighter, pauseExpedition, resumeExpedition]);
+  }, [
+    setMoveInput,
+    triggerSpecial,
+    swapFighter,
+    chooseBlessing,
+    pauseExpedition,
+    resumeExpedition,
+  ]);
 }
 
 // Diz se a tecla foi apertada dentro de uma caixa de texto
