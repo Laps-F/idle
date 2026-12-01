@@ -35,6 +35,7 @@ function createScene(changes: Partial<ExpeditionScene> = {}): ExpeditionScene {
     baseLevel: 1,
     footprints: [],
     trailTargets: [],
+    bondFootprints: false,
     footprintTimer: 999,
     footprintIntervalSeconds: 20,
     nextFootprintUid: 1,
@@ -124,6 +125,7 @@ describe('recarga do golpe especial', () => {
         mapId: FIRST_MAP,
         fighters: [{ encantadoId, maxHp: 100, damage: 1 }],
         trailTargets: [],
+        bondFootprints: false,
         trailChance: 1,
         modifiers: { ...NEUTRAL_RUN_MODIFIERS },
       };

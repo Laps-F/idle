@@ -38,6 +38,7 @@ import { BALANCE } from '../data/balance';
 import { BLESSINGS } from '../data/blessings';
 import type { RandomSource } from '../utils/random';
 import { getBlessing, hasBlessing } from './catalog';
+import { canSpawnFootprint } from './expeditionFootprints';
 import { applyModifierChanges } from './expeditionModifiers';
 import type { BlessingDef, ExpeditionScene, RunModifiers } from './types';
 
@@ -101,8 +102,7 @@ export function listAvailableBlessings(scene: ExpeditionScene): BlessingDef[] {
   const standing = new Set(
     scene.team.filter((member) => !member.isDown).map((member) => member.encantadoId),
   );
-  const hasFootprintsLeft =
-    scene.footprints.length > 0 || scene.trailTargets.some((target) => target.remaining > 0);
+  const hasFootprintsLeft = scene.footprints.length > 0 || canSpawnFootprint(scene);
 
   return BLESSINGS.filter(
     (blessing) =>

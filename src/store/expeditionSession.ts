@@ -27,6 +27,7 @@
 import { BALANCE } from '../data/balance';
 import {
   addKillsToLoot,
+  addBondsToLoot,
   addTrailsToLoot,
   finishExpedition,
   getExpeditionFighters,
@@ -270,7 +271,8 @@ export function runExpeditionTick(
   const isTabActive = elapsedSeconds <= BALANCE.maxSecondsWithEvents;
   const hasEvents = isTabActive && step.events.length > 0;
 
-  const withLoot = addTrailsToLoot(addKillsToLoot(current, step.kills), step.trails);
+  const withTrails = addTrailsToLoot(addKillsToLoot(current, step.kills), step.trails);
+  const withLoot = addBondsToLoot(withTrails, step.bonds);
   const next = withActiveSeconds(withLoot, step.scene.elapsedSeconds, now);
 
   commitState(set, current, next, {

@@ -54,6 +54,7 @@ function createScene(changes: Partial<ExpeditionScene> = {}): ExpeditionScene {
     baseLevel: 1,
     footprints: [],
     trailTargets: [],
+    bondFootprints: false,
     footprintTimer: 999,
     footprintIntervalSeconds: 20,
     nextFootprintUid: 1,

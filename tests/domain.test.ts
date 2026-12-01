@@ -313,6 +313,7 @@ describe('ações da pessoa', () => {
         team: ['saci'],
         loot: [],
         trails: {},
+        bonds: {},
         preparationId: null,
         activeSeconds: 0,
       },

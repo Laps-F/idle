@@ -246,7 +246,15 @@ export interface OwnedEncantado {
   id: string;
   level: number;
   xp: number;
-  bond: number;
+  bond: number; // Rastros de laço juntados (src/domain/bonds.ts). Fica na Rebrota.
+}
+
+// Um marco do laço (src/data/bonds.ts): título, quadra nova e bônus de origem
+export interface BondMilestoneDef {
+  level: number; // nível do laço em que o marco chega
+  title: string; // título no masculino (Compadre)
+  titleFeminine: string; // título no feminino (Comadre), para os encantados de BOND_FEMININE
+  originBonus: number; // bônus de origem para toda a clareira, de 0 a 1 (0,03 = +3%)
 }
 
 export interface CombatState {
@@ -406,6 +414,7 @@ export interface ExpeditionState {
   team: string[]; // quem saiu, na ordem da comitiva (team[0] é encantadoId). Revezam no mapa.
   loot: ExpeditionLoot[];
   trails: Record<string, number>; // Rastros das pegadas pegas, por encantado, entregues na volta
+  bonds: Record<string, number>; // Rastros de laço, por quem estava em campo ao pegar a pegada
   preparationId: string | null; // preparo pago ao partir (src/data/expeditionPreparations.ts)
   activeSeconds: number; // tempo em que a expedição andou, sem as pausas (para a garantia)
 }
@@ -471,9 +480,11 @@ export interface TrailTarget {
 }
 
 // Uma pegada no chão do mapa. Passar por cima vira um Rastro na bolsa.
+// De pacto: o Rastro é do encantado da pegada. De laço (encantadoId null): o Rastro de laço é
+// de quem está em campo quando a pegada é pega (src/domain/expeditionFootprints.ts).
 export interface SceneFootprint {
   uid: number;
-  encantadoId: string;
+  encantadoId: string | null;
   x: number;
   y: number;
 }
@@ -483,7 +494,9 @@ export interface SceneSetup {
   mapId: string;
   // Quem sai, na ordem em que revezam (o primeiro entra em campo). Vazio: vida base e nível 1.
   fighters: Pick<ExpeditionFighter, 'encantadoId' | 'maxHp' | 'damage'>[];
-  trailTargets: TrailTarget[]; // de quem as pegadas podem ser. Vazio: nenhuma pegada.
+  trailTargets: TrailTarget[]; // de quem as pegadas de pacto podem ser
+  // Sem pegada de pacto a surgir, surgem pegadas de laço (true quando alguém saiu)
+  bondFootprints: boolean;
   trailChance: number; // multiplicador de chance de Rastro de quem sai (1: normal)
   modifiers: RunModifiers; // preparo desta partida (as bênçãos entram durante a partida)
 }
@@ -533,7 +546,7 @@ export type SpecialEffect =
   | { kind: 'confuse'; radius: number; seconds: number } // visagens perdem a pista e passeiam
   | { kind: 'slow'; radius: number; seconds: number; speedMultiplier: number }
   | { kind: 'heal'; fraction: number } // recupera parte da vida máxima
-  | { kind: 'footprint' }; // surge uma pegada, se alguém precisar de Rastro
+  | { kind: 'footprint' }; // surge uma pegada (de pacto, ou de laço depois dos pactos)
 
 // O golpe especial de um encantado (src/data/specials.ts)
 export interface SpecialDef {
@@ -567,6 +580,7 @@ export interface ExpeditionScene {
   nextProjectileUid: number;
   footprints: SceneFootprint[];
   trailTargets: TrailTarget[]; // "remaining" desce a cada pegada que surge
+  bondFootprints: boolean; // sem pegada de pacto a surgir, surgem pegadas de laço
   footprintTimer: number; // segundos até a próxima pegada surgir
   footprintIntervalSeconds: number; // intervalo entre pegadas, já com a chance de Rastro
   nextFootprintUid: number;
@@ -644,6 +658,7 @@ export type SceneEvent =
   | { type: 'defeat'; x: number; y: number; enemyId: string }
   | { type: 'hurt'; x: number; y: number; damage: number }
   | { type: 'trail'; x: number; y: number; encantadoId: string }
+  | { type: 'bond'; x: number; y: number; encantadoId: string } // Rastro de laço de quem pegou
   | { type: 'special'; x: number; y: number; encantadoId: string; radius: number }
   | { type: 'heal'; x: number; y: number; amount: number }
   | { type: 'swap'; x: number; y: number; encantadoId: string } // entrou em campo
@@ -653,7 +668,8 @@ export type SceneEvent =
 export interface SceneStepResult {
   scene: ExpeditionScene;
   kills: MapKill[];
-  trails: string[]; // encantado de cada pegada pega no passo (um Rastro cada)
+  trails: string[]; // encantado de cada pegada de pacto pega no passo (um Rastro cada)
+  bonds: string[]; // quem estava em campo em cada pegada de laço pega no passo
   events: SceneEvent[];
   outcome: ExpeditionOutcome | null;
 }
@@ -669,6 +685,7 @@ export interface ExpeditionReport {
   team: string[]; // quem saiu
   fallen: string[]; // quem caiu no caminho (todos, quando a expedição termina em "caiu")
   blessings: Record<string, number>; // bênçãos que a comitiva levou: id -> vezes
+  bonds: Record<string, number>; // Rastros de laço entregues, por encantado
   summary: SimulationSummary; // tudo o que rendeu, já com a garantia
   clearingGold: number; // Patacas que a clareira teria rendido no mesmo tempo
   clearingXp: number; // XP que a clareira teria rendido no mesmo tempo

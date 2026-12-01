@@ -1,8 +1,8 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/domain/modifiers.ts
- * O que faz: junta melhorias, sinergias, dons, amuletos, Raízes e juazeiro nos
- * multiplicadores finais que o combate usa.
+ * O que faz: junta melhorias, sinergias, dons, laços, amuletos, Raízes e
+ * juazeiro nos multiplicadores finais que o combate usa.
  *
  * Mapa:
  *   1. Sinergias ativas
@@ -14,6 +14,7 @@ import { BALANCE } from '../data/balance';
 import { SYNERGIES } from '../data/synergies';
 import { UPGRADES } from '../data/upgrades';
 import { getPartyAmuletBonuses } from './amulets';
+import { sumBondOriginBonuses } from './bonds';
 import { findGift, getEncantado } from './catalog';
 import { getRootsMultiplier } from './formulas';
 import { getJuazeiroBonuses } from './juazeiro';
@@ -53,11 +54,12 @@ export function getActiveSynergies(party: readonly string[], dayPhase: DayPhase)
  * Calcula os multiplicadores finais que o combate usa.
  *
  * Para cada atributo: (1 + soma das melhorias) × (1 + soma das sinergias) ×
- * (1 + soma dos amuletos vestidos pela comitiva) × (1 + soma dos dons da comitiva).
+ * (1 + soma dos amuletos vestidos pela comitiva) × (1 + soma dos dons da comitiva) ×
+ * (1 + soma dos bônus de origem dos laços, de todos os conquistados).
  * Dano e Patacas ainda são multiplicados pelo bônus das Raízes fincadas.
  * Dano e dano em chefes ganham também o fator do juazeiro (1 + bônus do galho).
  * A chance de crítico é uma soma: base + melhorias + sinergias + amuletos +
- * juazeiro + dons, limitada a 100%.
+ * juazeiro + dons + laços, limitada a 100%.
  * As chances de Rastro, de Oferenda e de amuleto partem da chance de achado e
  * ganham o fator próprio do juazeiro. As de Rastro e de Oferenda ganham também o
  * fator do dom (1 + dom), como o da Caipora e o do Curupira.
@@ -73,11 +75,13 @@ export function getModifiers(state: GameState, dayPhase: DayPhase): Modifiers {
   const juazeiro = getJuazeiroBonuses(state.juazeiro);
   const rootsMultiplier = getRootsMultiplier(state.roots);
   const giftBonus = sumGiftBonuses(state.party);
+  const bondBonus = sumBondOriginBonuses(state);
   const multiplierOf = (stat: ModifierStat) =>
     (1 + upgradeBonus[stat]) *
     (1 + synergyBonus[stat]) *
     (1 + amuletBonus[stat]) *
-    (1 + giftBonus[stat]);
+    (1 + giftBonus[stat]) *
+    (1 + bondBonus[stat]);
   const dropChance = multiplierOf('dropChance');
   const critChance =
     BALANCE.baseCritChance +
@@ -85,7 +89,8 @@ export function getModifiers(state: GameState, dayPhase: DayPhase): Modifiers {
     synergyBonus.critChance +
     amuletBonus.critChance +
     juazeiro.critChance +
-    giftBonus.critChance;
+    giftBonus.critChance +
+    bondBonus.critChance;
 
   return {
     damage: multiplierOf('damage') * rootsMultiplier * (1 + juazeiro.damage),

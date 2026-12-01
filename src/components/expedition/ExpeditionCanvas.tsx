@@ -24,6 +24,7 @@
 import { useEffect, useRef } from 'react';
 
 import {
+  getEncantadoName,
   readSceneFrame,
   selectExpeditionMapView,
   selectIsExpeditionPaused,
@@ -192,6 +193,18 @@ function toEffect(event: SceneEventView): MapEffect[] {
           y: event.y - 0.4,
           text: '+1 Rastro',
           color: EFFECT_COLORS.trail,
+          isBig: true,
+          ageSeconds: 0,
+          ringRadius: 0,
+        },
+      ];
+    case 'bond':
+      return [
+        {
+          x: event.x,
+          y: event.y - 0.4,
+          text: `+1 laço: ${getEncantadoName(event.encantadoId)}`,
+          color: EFFECT_COLORS.bond,
           isBig: true,
           ageSeconds: 0,
           ringRadius: 0,

@@ -8,7 +8,7 @@
  * Regras (decididas em 26/11/2026, Caminho 1):
  *   - A expedição é a fonte principal de Rastros. A clareira continua dando
  *     poucos (clearingTrailMultiplier), para quem só joga idle não travar.
- *   - Só aparecem pegadas de encantados que ainda precisam de Rastro para o
+ *   - Pegadas de pacto: só de encantados que ainda precisam de Rastro para o
  *     pacto, da zona do mapa e na hora certa (o Boitatá só à noite). Quem são e
  *     quantas faltam vem pronto na montagem da cena (TrailTarget), calculado
  *     por getTrailTargets, em src/domain/expedition.ts.
@@ -16,6 +16,12 @@
  *     surge. Pegada que fica no chão quando a expedição acaba se perde.
  *   - A chance de Rastro de quem sai (Olho de mateiro, sinergia da mata, Faro
  *     de mateiro do juazeiro) encurta o intervalo entre pegadas.
+ *
+ * Pegadas de laço (01/12/2026, claude/design-lacos.md): quando não há mais
+ * pegada de pacto a surgir e alguém saiu (scene.bondFootprints), as pegadas que
+ * surgem são de laço (encantadoId null). Pegar uma dá um Rastro de laço a quem
+ * está em campo naquele instante: a pessoa troca para o encantado cujo laço
+ * quer apertar. As de pacto vêm sempre primeiro.
  *
  * Pureza: as funções alteram só a cena de trabalho (o "draft" de advanceScene)
  * e as listas do contexto do passo, como o resto do passo da cena.
@@ -55,7 +61,8 @@ export interface FootprintContext {
   map: ExpeditionMapDef;
   random: RandomSource;
   events: SceneEvent[];
-  trails: string[]; // encantado de cada pegada pega no passo
+  trails: string[]; // encantado de cada pegada de pacto pega no passo
+  bonds: string[]; // quem estava em campo em cada pegada de laço pega no passo
 }
 
 
@@ -116,28 +123,41 @@ export function spawnFootprintNow(context: FootprintContext): boolean {
   return spot !== null && placeFootprint(context, spot);
 }
 
-// Passou por cima (ou perto, com a bênção Chamado do rastro): a pegada vira um Rastro na bolsa
+// Passou por cima (ou perto, com a bênção Chamado do rastro): a pegada vira um Rastro na bolsa.
+// A de laço vai para quem está em campo; sem ninguém em campo, ela fica no chão.
 function collectNearbyFootprints(context: FootprintContext): void {
   const { draft } = context;
   const player = getPlayerPoint(draft);
   const pickupRange = BALANCE.footprintPickupRange * draft.modifiers.pickupRange;
+  const activeId = draft.team[draft.activeIndex]?.encantadoId ?? null;
   const remaining: SceneFootprint[] = [];
 
   for (const footprint of draft.footprints) {
-    if (getDistance(footprint, player) <= pickupRange) {
-      context.trails.push(footprint.encantadoId);
-      context.events.push({
-        type: 'trail',
-        x: footprint.x,
-        y: footprint.y,
-        encantadoId: footprint.encantadoId,
-      });
-    } else {
+    const isNear = getDistance(footprint, player) <= pickupRange;
+    const owner = footprint.encantadoId ?? activeId;
+
+    if (!isNear || owner === null) {
       remaining.push(footprint);
+      continue;
+    }
+
+    const point = { x: footprint.x, y: footprint.y };
+
+    if (footprint.encantadoId === null) {
+      context.bonds.push(owner);
+      context.events.push({ type: 'bond', ...point, encantadoId: owner });
+    } else {
+      context.trails.push(owner);
+      context.events.push({ type: 'trail', ...point, encantadoId: owner });
     }
   }
 
   draft.footprints = remaining;
+}
+
+// Diz se ainda pode surgir alguma pegada nesta partida (de pacto ou de laço)
+export function canSpawnFootprint(scene: ExpeditionScene): boolean {
+  return scene.bondFootprints || scene.trailTargets.some((target) => target.remaining > 0);
 }
 
 // Ladrilho livre longe da personagem, sorteado. Sem nenhum longe, qualquer livre.
@@ -153,11 +173,12 @@ function pickFootprintSpot(context: FootprintContext): Point | null {
 }
 
 /**
- * Põe uma pegada no ponto pedido, se houver encantado que ainda precise e se o
- * chão ainda não estiver cheio (footprintMaxOnMap).
+ * Põe uma pegada no ponto pedido, se ainda puder surgir pegada e se o chão ainda
+ * não estiver cheio (footprintMaxOnMap).
  *
- * O encantado é sorteado entre os que ainda têm pegada a surgir. O "remaining"
- * dele desce um.
+ * De pacto primeiro: o encantado é sorteado entre os que ainda têm pegada a
+ * surgir, e o "remaining" dele desce um. Sem nenhum, e com pegadas de laço na
+ * partida, surge uma de laço.
  *
  * @param context Contexto do passo. Altera draft.footprints e draft.trailTargets.
  * @param spot Centro da pegada, em ladrilhos.
@@ -167,15 +188,21 @@ function placeFootprint(context: FootprintContext, spot: Point): boolean {
   const { draft, random } = context;
   const candidates = draft.trailTargets.filter((target) => target.remaining > 0);
 
-  if (candidates.length === 0 || draft.footprints.length >= BALANCE.footprintMaxOnMap) {
+  if (!canSpawnFootprint(draft) || draft.footprints.length >= BALANCE.footprintMaxOnMap) {
     return false;
   }
 
-  const target = pickRandom(candidates, random);
-  target.remaining -= 1;
+  let encantadoId: string | null = null;
+
+  if (candidates.length > 0) {
+    const target = pickRandom(candidates, random);
+    target.remaining -= 1;
+    encantadoId = target.encantadoId;
+  }
+
   draft.footprints.push({
     uid: draft.nextFootprintUid,
-    encantadoId: target.encantadoId,
+    encantadoId,
     x: spot.x,
     y: spot.y,
   });
@@ -191,7 +218,7 @@ function placeFootprint(context: FootprintContext, spot: Point): boolean {
 // Com sorte (footprintDropChance), a visagem derrotada deixa uma pegada onde caiu
 export function maybeDropFootprint(context: FootprintContext, spot: Point): void {
   const { draft } = context;
-  const hasTarget = draft.trailTargets.some((target) => target.remaining > 0);
+  const hasTarget = canSpawnFootprint(draft);
   const hasRoom = draft.footprints.length < BALANCE.footprintMaxOnMap;
 
   // Sem quem precise ou sem lugar, nem sorteia (o sorteio das outras coisas não muda)

@@ -28,6 +28,7 @@
  */
 
 import { BALANCE } from '../data/balance';
+import { grantBondTrails } from './bonds';
 import { getEncantado, getExpeditionMap, getZone, hasExpeditionMap } from './catalog';
 import { getDayPhase, matchesClock } from './clock';
 import { getAttackDamage, getAttackInterval, getExpeditionMaxHp } from './formulas';
@@ -81,7 +82,7 @@ export function getExpeditionFighters(state: GameState, timestamp: number): Expe
     return [
       {
         encantadoId,
-        damage: getAttackDamage(encantado, owned.level, modifiers, false),
+        damage: getAttackDamage(encantado, owned.level, modifiers, false, owned.bond),
         attackInterval: getAttackInterval(encantado, modifiers),
         critChance: modifiers.critChance,
         maxHp: getExpeditionMaxHp(owned.level),
@@ -150,6 +151,7 @@ export function startExpedition(
     team: [...state.party],
     loot: [],
     trails: {},
+    bonds: {},
     preparationId,
     activeSeconds: 0,
   };
@@ -163,8 +165,9 @@ export function startExpedition(
  * @param state Estado com a expedição já em andamento (depois de startExpedition).
  * @param timestamp Instante da partida em ms. Decide sinergias de dia ou de noite e de
  *                  quem as pegadas podem ser (o Boitatá só à noite).
- * @returns Mapa, quem sai, de quem são as pegadas, a chance de Rastro de quem sai e o que
- *          o preparo muda na partida. Null sem expedição em andamento.
+ * @returns Mapa, quem sai, de quem são as pegadas de pacto, se há pegadas de laço (há
+ *          sempre que alguém sai), a chance de Rastro de quem sai e o que o preparo muda
+ *          na partida. Null sem expedição em andamento.
  */
 export function getSceneSetup(state: GameState, timestamp: number): SceneSetup | null {
   const { expedition } = state;
@@ -173,10 +176,12 @@ export function getSceneSetup(state: GameState, timestamp: number): SceneSetup |
     return null;
   }
 
+  const fighters = getExpeditionFighters(state, timestamp);
   return {
     mapId: expedition.mapId,
-    fighters: getExpeditionFighters(state, timestamp),
+    fighters,
     trailTargets: getTrailTargets(state, expedition.mapId, timestamp),
+    bondFootprints: fighters.length > 0,
     trailChance: getModifiers(state, getDayPhase(timestamp)).trailChance,
     modifiers: getRunModifiers(expedition.preparationId),
   };
@@ -228,6 +233,29 @@ export function addTrailsToLoot(state: GameState, encantadoIds: readonly string[
   }
 
   return { ...state, expedition: { ...expedition, trails } };
+}
+
+/**
+ * Guarda na bolsa os Rastros de laço das pegadas de laço pegas no mapa.
+ *
+ * @param state Estado do jogo. Não é alterado.
+ * @param encantadoIds Quem estava em campo em cada pegada de laço pega no passo.
+ * @returns Estado com a bolsa nova. Sem expedição ou sem pegadas, devolve o mesmo "state".
+ */
+export function addBondsToLoot(state: GameState, encantadoIds: readonly string[]): GameState {
+  const { expedition } = state;
+
+  if (expedition === null || encantadoIds.length === 0) {
+    return state;
+  }
+
+  const bonds = { ...expedition.bonds };
+
+  for (const encantadoId of encantadoIds) {
+    bonds[encantadoId] = (bonds[encantadoId] ?? 0) + 1;
+  }
+
+  return { ...state, expedition: { ...expedition, bonds } };
 }
 
 // Quantos Rastros há na bolsa
@@ -307,6 +335,9 @@ function addKill(loot: ExpeditionLoot[], kill: MapKill): ExpeditionLoot[] {
  * teria rendido em "seconds" (src/domain/expeditionGuarantee.ts), em qualquer
  * desfecho.
  *
+ * Laços: os Rastros de laço da bolsa somam no laço de quem os pegou
+ * (src/domain/bonds.ts). Não ganham bônus de conclusão.
+ *
  * Função pura: não altera "state".
  *
  * @param state Estado com a expedição em andamento. Não é alterado.
@@ -350,9 +381,10 @@ export function finishExpedition(
     teamSize: expedition.team.length,
   };
   const result = rewardExpeditionBag(state, bag, options);
+  const bonds = grantBondTrails(result.state, expedition.bonds);
 
   return {
-    state: { ...result.state, expedition: null },
+    state: { ...bonds.state, expedition: null },
     report: {
       outcome,
       mapId: expedition.mapId,
@@ -363,6 +395,7 @@ export function finishExpedition(
       team: [...expedition.team],
       fallen: [...fallen],
       blessings: { ...blessings },
+      bonds: bonds.granted,
       summary: result.summary,
       clearingGold: reference.gold,
       clearingXp: reference.xp,

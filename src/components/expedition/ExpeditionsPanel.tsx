@@ -214,12 +214,15 @@ function describeCost(preparation: ExpeditionPreparationView): string {
   return `Custa ${parts.join(' e ')}.`;
 }
 
-// "Pegadas: Caipora (faltam 3)", ou o aviso de que ninguém precisa de Rastro agora
+// "Pegadas: Caipora (faltam 3), depois de laço", ou só as de laço quando ninguém precisa
+// de Rastro para o pacto
 function describeFootprints(footprints: readonly NamedAmount[]): string {
+  const bondText = 'de laço, para quem estiver em campo ao pegar';
+
   if (footprints.length === 0) {
-    return 'Pegadas: nenhum encantado precisa de Rastro agora.';
+    return `Pegadas: ${bondText}.`;
   }
 
   const names = footprints.map(({ name, amount }) => `${name} (faltam ${formatNumber(amount)})`);
-  return `Pegadas: ${names.join(', ')}.`;
+  return `Pegadas: ${names.join(', ')}; depois, ${bondText}.`;
 }

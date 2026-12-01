@@ -30,6 +30,7 @@ Imagem que faltar continua aparecendo como bloco colorido, então dá para entre
 | `water.png` | Água (não dá para passar) | azul |
 | `portal.png` | Passagem de volta para a clareira | roxo |
 | `pegada.png` | Pegada de Rastro no chão (a mesma para todos os encantados, com o nome escrito por cima) | laranja |
+| `pegada-laco.png` | Pegada de laço no chão (vai para quem está em campo; escrito "Laço" por cima) | rosa |
 | `projectile.png` | Projétil comum | claro |
 | `special-projectile.png` | Projétil especial | azul-claro |
 | `saci.png` | Personagem: Saci | amarelo |

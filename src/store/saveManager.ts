@@ -703,7 +703,7 @@ function sanitizeAttackProgress(raw: unknown, party: readonly string[]): Record<
 
 
 // Expedição em andamento: mapa e encantados que existem (quem entrou primeiro e quem saiu
-// junto), e a bolsa conferida linha a linha (visagens e Rastros das pegadas)
+// junto), e a bolsa conferida linha a linha (visagens, Rastros das pegadas e Rastros de laço)
 function sanitizeExpedition(
   raw: unknown,
   roster: Record<string, OwnedEncantado>,
@@ -726,6 +726,8 @@ function sanitizeExpedition(
   const loot = Array.isArray(raw.loot) ? raw.loot.flatMap(sanitizeLootEntry) : [];
   // Salvamento da versão 5 de antes das pegadas não tem "trails": vira bolsa sem Rastros
   const trails = sanitizeCounters(raw.trails, hasEncantado);
+  // Rastros de laço: só de quem está no roster. Salvamento de antes dos laços não tem.
+  const bonds = sanitizeCounters(raw.bonds, (id) => roster[id] !== undefined);
   // Sem preparo salvo (ou com um que não existe mais): nenhum. O custo já tinha sido pago.
   const preparationId =
     typeof raw.preparationId === 'string' && hasExpeditionPreparation(raw.preparationId)
@@ -734,7 +736,7 @@ function sanitizeExpedition(
   // Tempo de expedição andado; salvamento de antes da garantia não tem: conta zero
   const activeSeconds = toNumber(raw.activeSeconds, 0, 0);
   const team = sanitizeTeam(raw.team, encantadoId, roster);
-  return { mapId, encantadoId, team, loot, trails, preparationId, activeSeconds };
+  return { mapId, encantadoId, team, loot, trails, bonds, preparationId, activeSeconds };
 }
 
 // Quem saiu: encantados conquistados, sem repetir, até o tamanho da comitiva, com quem entrou

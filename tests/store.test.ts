@@ -733,6 +733,7 @@ describe('expedições e salvamento da versão 5', () => {
       team: ['saci'],
       loot: [],
       trails: {},
+      bonds: {},
       preparationId: null,
       activeSeconds: 0,
     });
@@ -859,6 +860,7 @@ describe('expedições e salvamento da versão 5', () => {
         team: ['saci'],
         loot: [{ enemyId: 'visagem-da-neblina', level: 1, count: 5 }],
         trails: {},
+        bonds: {},
         preparationId: null,
         activeSeconds: 0,
       },
@@ -984,6 +986,7 @@ describe('expedições e salvamento da versão 5', () => {
         encantadoId: 'iara',
         loot: [],
         trails: {},
+        bonds: {},
         preparationId: null,
         activeSeconds: 120,
       },

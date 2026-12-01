@@ -132,6 +132,7 @@ describe('efeito no jogo', () => {
       mapId: 'beira-da-mata',
       fighters: fighter === null ? [] : [fighter],
       trailTargets: [],
+      bondFootprints: false,
       trailChance: 1,
       modifiers: getRunModifiers(null),
     };

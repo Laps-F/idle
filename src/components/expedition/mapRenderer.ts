@@ -25,6 +25,7 @@ import type { MapView, SceneEnemyFrame, SceneFrame } from '../../store/expeditio
 import { formatDuration, formatNumber } from '../../utils/format';
 import {
   EXIT_SPRITE,
+  BOND_FOOTPRINT_SPRITE,
   FOOTPRINT_SPRITE,
   getEnemySprite,
   getPlayerSprite,
@@ -67,6 +68,7 @@ const ATTACK_COLOR = '#e8b93a';
 const SPECIAL_COLOR = '#8fd3ff';
 const HURT_COLOR = '#ff5a3c';
 const TRAIL_COLOR = '#ffb35c';
+const BOND_COLOR = '#ff8fbf';
 const HEAL_COLOR = '#7be08a';
 const SLOW_TINT = 'rgba(143, 211, 255, 0.45)';
 const BURN_TINT = 'rgba(255, 120, 40, 0.5)';
@@ -215,15 +217,17 @@ function drawAttackRange(context: CanvasRenderingContext2D, frame: SceneFrame, c
   context.stroke();
 }
 
-// Cada pegada: um bloco pequeno no chão, com o nome de quem deixou
+// Cada pegada: um bloco pequeno no chão, com o nome de quem deixou (ou "Laço", na de laço)
 function drawFootprints(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
   const size = FOOTPRINT_SIZE * TILE_PX;
 
   for (const footprint of frame.footprints) {
     const left = toScreen(footprint.x, camera.left) - size / 2;
     const top = toScreen(footprint.y, camera.top) - size / 2;
-    drawSlot(context, FOOTPRINT_SPRITE, left, top, size, false);
-    drawCenteredText(context, `Pegada: ${footprint.name}`, left + size / 2, top - 4, NAME_FONT);
+    const sprite = footprint.isBond ? BOND_FOOTPRINT_SPRITE : FOOTPRINT_SPRITE;
+    const label = footprint.isBond ? 'Laço' : `Pegada: ${footprint.name}`;
+    drawSlot(context, sprite, left, top, size, false);
+    drawCenteredText(context, label, left + size / 2, top - 4, NAME_FONT);
   }
 }
 
@@ -352,6 +356,7 @@ export const EFFECT_COLORS = {
   crit: ATTACK_COLOR,
   hurt: HURT_COLOR,
   trail: TRAIL_COLOR,
+  bond: BOND_COLOR,
   heal: HEAL_COLOR,
   ring: RING_COLOR,
 } as const;

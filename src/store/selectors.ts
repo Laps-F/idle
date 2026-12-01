@@ -604,7 +604,7 @@ function buildPartyCards(snapshot: GameSnapshot): PartyCardView[] {
       xp: owned.xp,
       xpToNextLevel,
       xpFraction: xpToNextLevel > 0 ? owned.xp / xpToNextLevel : 0,
-      damagePerHit: getAttackDamage(definition, owned.level, modifiers, false),
+      damagePerHit: getAttackDamage(definition, owned.level, modifiers, false, owned.bond),
       attackInterval: getAttackInterval(definition, modifiers),
       isInParty,
       canToggle: isInParty ? canLeave : hasRoom,

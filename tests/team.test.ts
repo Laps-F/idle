@@ -50,6 +50,7 @@ function createTeamScene(changes: Partial<ExpeditionScene> = {}): ExpeditionScen
     mapId: FIRST_MAP,
     fighters: TRIO,
     trailTargets: [],
+    bondFootprints: false,
     trailChance: 1,
     modifiers: { ...NEUTRAL_RUN_MODIFIERS },
   };
@@ -135,6 +136,7 @@ describe('quem sai no revezamento', () => {
       mapId: FIRST_MAP,
       fighters,
       trailTargets: [],
+      bondFootprints: false,
       trailChance: 1,
       modifiers: { ...NEUTRAL_RUN_MODIFIERS },
     };

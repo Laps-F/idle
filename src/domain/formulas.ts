@@ -15,6 +15,7 @@
  */
 
 import { BALANCE } from '../data/balance';
+import { getBondDamageMultiplier } from './bonds';
 import type { EncantadoDef, EnemyDef, Modifiers, UpgradeDef } from './types';
 
 // =============================================================================
@@ -82,13 +83,15 @@ export function getXpToNextLevel(level: number): number {
 /**
  * Dano de um golpe, antes do crítico.
  *
- * Fórmula: ataque base × (1 + damagePerLevel × nível) × multiplicador de dano,
- * vezes o multiplicador de dano em chefes quando o alvo é um chefe.
+ * Fórmula: ataque base × (1 + damagePerLevel × nível) × laço × multiplicador de
+ * dano, vezes o multiplicador de dano em chefes quando o alvo é um chefe. O laço
+ * é o bônus pessoal (src/domain/bonds.ts): 1 + 5% por nível do laço.
  *
  * @param encantado Definição de quem ataca.
  * @param level Nível atual de quem ataca, a partir de 1.
  * @param modifiers Multiplicadores da comitiva (melhorias, sinergias e Raízes).
  * @param isBoss Se o alvo é o chefe do estágio.
+ * @param bond Rastros de laço de quem ataca (OwnedEncantado.bond). Padrão: nenhum.
  * @returns Dano do golpe. O crítico é aplicado por quem chama.
  */
 export function getAttackDamage(
@@ -96,10 +99,14 @@ export function getAttackDamage(
   level: number,
   modifiers: Modifiers,
   isBoss: boolean,
+  bond = 0,
 ): number {
   const levelMultiplier = 1 + BALANCE.damagePerLevel * level;
   const bossMultiplier = isBoss ? modifiers.bossDamage : 1;
-  return encantado.baseAttack * levelMultiplier * modifiers.damage * bossMultiplier;
+  const bondMultiplier = getBondDamageMultiplier(bond);
+  return (
+    encantado.baseAttack * levelMultiplier * bondMultiplier * modifiers.damage * bossMultiplier
+  );
 }
 
 // Segundos entre dois golpes, já com a velocidade de ataque

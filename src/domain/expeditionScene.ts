@@ -121,6 +121,7 @@ interface StepContext {
   random: RandomSource;
   kills: MapKill[];
   trails: string[];
+  bonds: string[];
   events: SceneEvent[];
   outcome: ExpeditionOutcome | null;
   isSpecialPending: boolean; // o pedido de golpe especial vale uma vez por chamada
@@ -181,6 +182,7 @@ export function createExpeditionScene(setup: SceneSetup, random: RandomSource): 
       nextProjectileUid: 1,
       footprints: [],
       trailTargets: copyTrailTargets(setup.trailTargets),
+      bondFootprints: setup.bondFootprints,
       footprintTimer: footprintInterval / 2,
       footprintIntervalSeconds: footprintInterval,
       nextFootprintUid: 1,
@@ -256,7 +258,7 @@ export function advanceScene(
   random: RandomSource,
 ): SceneStepResult {
   if (!(seconds > 0) || scene.blessingOffer !== null) {
-    return { scene, kills: [], trails: [], events: [], outcome: null };
+    return { scene, kills: [], trails: [], bonds: [], events: [], outcome: null };
   }
 
   const context = createContext(structuredClone(scene), fighters, random);
@@ -279,6 +281,7 @@ export function advanceScene(
     scene: context.draft,
     kills: context.kills,
     trails: context.trails,
+    bonds: context.bonds,
     events: context.events,
     outcome: context.outcome,
   };
@@ -304,6 +307,7 @@ function createContext(
     random,
     kills: [],
     trails: [],
+    bonds: [],
     events: [],
     outcome: null,
     isSpecialPending: false,

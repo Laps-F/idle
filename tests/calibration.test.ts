@@ -13,7 +13,8 @@
  * O robô: foge das visagens que chegam perto, chega mais perto quando não há
  * visagem no alcance, solta o golpe especial com visagem perto (a Iara, com a
  * vida abaixo de 60%) e troca para quem tem mais vida quando a vida cai abaixo
- * de 35%. Escolhe as bênçãos por uma lista fixa de preferência
+ * de 35%. Na medição dos laços (e só nela), sem visagem a menos de 3,5
+ * ladrilhos, vai buscar a pegada mais perto. Escolhe as bênçãos por uma lista fixa de preferência
  * (BLESSING_PREFERENCE). Joga pior que uma pessoa atenta: mata menos e foge mais.
  *
  * Como ler a tabela: "bolsa" é a mediana de Patacas da bolsa ÷ Patacas que a
@@ -34,6 +35,7 @@ import { UPGRADES } from '../src/data/upgrades';
 import { buyUpgrade, chooseStarter } from '../src/domain/actions';
 import {
   addKillsToLoot,
+  addBondsToLoot,
   addTrailsToLoot,
   finishExpedition,
   getExpeditionFighters,
@@ -154,7 +156,7 @@ function withTrio(state: GameState): GameState {
 // R O B Ô
 
 // O que o robô aperta neste instante (regras no cabeçalho)
-function playBot(scene: ExpeditionScene): ExpeditionInput {
+function playBot(scene: ExpeditionScene, chaseFootprints: boolean): ExpeditionInput {
   const hpFraction = scene.playerHp / scene.playerMaxHp;
   const activeId = scene.team[scene.activeIndex]?.encantadoId;
   let awayX = 0;
@@ -190,11 +192,35 @@ function playBot(scene: ExpeditionScene): ExpeditionInput {
     return { moveX: awayX / awayLength, moveY: awayY / awayLength, useSpecial, swapTo };
   }
 
+  const footprint = chaseFootprints ? findNearestFootprint(scene) : null;
+
+  if (footprint !== null && nearest > 3.5) {
+    return { moveX: footprint.x, moveY: footprint.y, useSpecial, swapTo };
+  }
+
   const approachFrom = hpFraction > 0.5 ? 3 : 3.8;
   if (nearest > approachFrom && nearest < Infinity) {
     return { moveX: towardX / nearest, moveY: towardY / nearest, useSpecial, swapTo };
   }
   return { moveX: 0, moveY: 0, useSpecial, swapTo };
+}
+
+// Direção (de tamanho 1) até a pegada mais perto, ou null sem pegada no chão
+function findNearestFootprint(scene: ExpeditionScene): { x: number; y: number } | null {
+  let best: { x: number; y: number } | null = null;
+  let bestDistance = Infinity;
+
+  for (const footprint of scene.footprints) {
+    const dx = footprint.x - scene.playerX;
+    const dy = footprint.y - scene.playerY;
+    const distance = Math.hypot(dx, dy);
+
+    if (distance > 1e-6 && distance < bestDistance) {
+      bestDistance = distance;
+      best = { x: dx / distance, y: dy / distance };
+    }
+  }
+  return best;
 }
 
 // De pé, fora de campo e com mais de metade da vida: quem tem mais vida. Null se ninguém.
@@ -222,11 +248,18 @@ interface RunResult {
   seconds: number;
   kills: number;
   blessings: number; // bênçãos escolhidas
+  bonds: number; // Rastros de laço pegos
   bagRatio: number; // Patacas da bolsa ÷ Patacas da clareira no mesmo tempo
 }
 
 // Joga uma expedição do começo ao fim e entrega a bolsa
-function playExpedition(base: GameState, now: number, mapId: string, seed: number): RunResult {
+function playExpedition(
+  base: GameState,
+  now: number,
+  mapId: string,
+  seed: number,
+  chaseFootprints = false,
+): RunResult {
   const random = createSeededRandom(seed);
   let state = startExpedition(base, mapId);
   const setup = state === null ? null : getSceneSetup(state, now);
@@ -245,14 +278,16 @@ function playExpedition(base: GameState, now: number, mapId: string, seed: numbe
       continue;
     }
 
-    const step = advanceScene(scene, fighters, playBot(scene), STEP_SECONDS, random);
+    const step = advanceScene(scene, fighters, playBot(scene, chaseFootprints), STEP_SECONDS, random);
     scene = step.scene;
     state = addTrailsToLoot(addKillsToLoot(state, step.kills), step.trails);
+    state = addBondsToLoot(state, step.bonds);
     outcome = step.outcome;
   }
 
   const options = { startTimestamp: now, random };
   const fallen = getFallenIds(scene);
+  const bonds = Object.values(state.expedition?.bonds ?? {}).reduce((sum, n) => sum + n, 0);
   const { report } = finishExpedition(
     state,
     outcome,
@@ -268,6 +303,7 @@ function playExpedition(base: GameState, now: number, mapId: string, seed: numbe
     seconds: scene.elapsedSeconds,
     kills: report?.kills ?? 0,
     blessings: scene.blessingsTaken,
+    bonds,
     bagRatio: bagGold / Math.max(1, report?.clearingGold ?? 0),
   };
 }
@@ -292,6 +328,7 @@ function describeCase(label: string, results: readonly RunResult[]): string {
     `completas ${complete.length}/${results.length}`.padEnd(16),
     `visagens ${median(results.map((r) => r.kills))}`.padEnd(13),
     `bênçãos ${median(results.map((r) => r.blessings))}`.padEnd(11),
+    `laço/min ${median(results.map((r) => (r.bonds * 60) / Math.max(1, r.seconds))).toFixed(1)}`.padEnd(14),
     `bolsa ${median(results.map((r) => r.bagRatio)).toFixed(2)}x`.padEnd(13),
     `completas ${Number.isNaN(completeRatio) ? '-' : completeRatio.toFixed(2) + 'x'}`.padEnd(16),
     `piso ${results.filter((r) => r.bagRatio < 1).length}`,
@@ -316,6 +353,17 @@ describe.skipIf(!isCalibrating)('calibragem da expedição', () => {
           lines.push(describeCase(`${minutes} min ${name} ${mapId}`, results));
         }
       }
+    }
+
+    // Laços: robô que busca pegadas, com o trio de 60 minutos (pactos fechados)
+    const { state, now } = growGame(60);
+    const trio = withTrio(state);
+    lines.push('', 'Laços (robô que busca pegadas):');
+
+    for (const mapId of MAP_IDS) {
+      const seeds = Array.from({ length: RUNS_PER_CASE }, (_, index) => 100 + index);
+      const results = seeds.map((seed) => playExpedition(trio, now, mapId, seed, true));
+      lines.push(describeCase(`60 min trio ${mapId}`, results));
     }
 
     console.log(`\n${lines.join('\n')}\n`);

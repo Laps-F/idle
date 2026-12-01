@@ -243,7 +243,13 @@ function performAttack(
   }
 
   const encantado = getEncantado(encantadoId);
-  const baseDamage = getAttackDamage(encantado, owned.level, modifiers, draft.combat.isBoss);
+  const baseDamage = getAttackDamage(
+    encantado,
+    owned.level,
+    modifiers,
+    draft.combat.isBoss,
+    owned.bond,
+  );
   const isCrit = rollChance(modifiers.critChance, random);
   const damage = isCrit ? baseDamage * BALANCE.critMultiplier : baseDamage;
 

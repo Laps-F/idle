@@ -29,6 +29,7 @@ import {
   getSpecial,
   getTileAt,
   hasBlessing,
+  hasEncantado,
   hasSpecial,
 } from '../domain/catalog';
 import {
@@ -171,8 +172,8 @@ export interface SceneEnemyFrame {
 // Uma pegada de Rastro no quadro atual
 export interface SceneFootprintFrame {
   uid: number;
-  encantadoId: string;
-  name: string; // nome do encantado que deixou a pegada
+  isBond: boolean; // pegada de laço: vai para quem estiver em campo ao pegar
+  name: string; // nome do encantado que deixou a pegada (vazio na de laço)
   x: number;
   y: number;
 }
@@ -278,6 +279,11 @@ export const selectExpeditionHud = createStableSelector(buildExpeditionHud);
 export const selectExpeditionReport = createStableSelector(buildExpeditionReport);
 export const selectBlessingOffer = createStableSelector(buildBlessingOffer);
 
+// Nome de um encantado, para os efeitos do mapa (o "+1 laço" diz de quem)
+export function getEncantadoName(encantadoId: string): string {
+  return hasEncantado(encantadoId) ? getEncantado(encantadoId).name : encantadoId;
+}
+
 /**
  * Leitura de cada quadro do canvas: personagem, visagens, projéteis, vida e tempo.
  *
@@ -325,8 +331,8 @@ export function readSceneFrame(snapshot: GameSnapshot): SceneFrame | null {
     projectiles: scene.projectiles.map(({ uid, isSpecial, x, y }) => ({ uid, isSpecial, x, y })),
     footprints: scene.footprints.map(({ uid, encantadoId, x, y }) => ({
       uid,
-      encantadoId,
-      name: getEncantado(encantadoId).name,
+      isBond: encantadoId === null,
+      name: encantadoId === null ? '' : getEncantado(encantadoId).name,
       x,
       y,
     })),
