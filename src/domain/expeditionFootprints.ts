@@ -116,14 +116,15 @@ export function spawnFootprintNow(context: FootprintContext): boolean {
   return spot !== null && placeFootprint(context, spot);
 }
 
-// Passou por cima: a pegada some e vira um Rastro na bolsa
+// Passou por cima (ou perto, com a bênção Chamado do rastro): a pegada vira um Rastro na bolsa
 function collectNearbyFootprints(context: FootprintContext): void {
   const { draft } = context;
   const player = getPlayerPoint(draft);
+  const pickupRange = BALANCE.footprintPickupRange * draft.modifiers.pickupRange;
   const remaining: SceneFootprint[] = [];
 
   for (const footprint of draft.footprints) {
-    if (getDistance(footprint, player) <= BALANCE.footprintPickupRange) {
+    if (getDistance(footprint, player) <= pickupRange) {
       context.trails.push(footprint.encantadoId);
       context.events.push({
         type: 'trail',

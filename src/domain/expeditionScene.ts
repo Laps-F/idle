@@ -11,6 +11,11 @@
  * 1, 2 e 3). Quem cai fica fora e o próximo entra. As regras ficam em
  * src/domain/expeditionTeam.ts.
  *
+ * Bênçãos: cada visagem derrotada enche a barra de bênção. Cheia, a cena abre
+ * uma escolha (scene.blessingOffer) e para de andar até a pessoa escolher
+ * (chooseBlessing, em src/domain/expeditionBlessings.ts). As bênçãos da comitiva
+ * entram por scene.modifiers; as de encantado, pela força do golpe especial.
+ *
  * O golpe comum é um projétil que voa na visagem mais perto e para na
  * primeira que acerta. Projétil some ao bater em árvore ou água, ou depois de
  * andar a distância máxima. O golpe especial é o de quem está em campo
@@ -58,11 +63,13 @@ import {
   updateFootprints,
 } from './expeditionFootprints';
 import { launchProjectile, updateProjectiles } from './expeditionProjectiles';
+import { countBlessingKill } from './expeditionBlessings';
 import {
   applyBurn,
   castSpecial,
   getSpecialCooldown,
   getSpeedMultiplier,
+  healPlayer,
   isConfused,
   updateEnemyStatus,
 } from './expeditionSpecials';
@@ -177,7 +184,12 @@ export function createExpeditionScene(setup: SceneSetup, random: RandomSource): 
       footprintTimer: footprintInterval / 2,
       footprintIntervalSeconds: footprintInterval,
       nextFootprintUid: 1,
+      baseModifiers: { ...setup.modifiers },
       modifiers: { ...setup.modifiers },
+      blessings: {},
+      blessingKills: 0,
+      blessingsTaken: 0,
+      blessingOffer: null,
       team,
       activeIndex: 0,
       swapCooldown: 0,
@@ -206,7 +218,8 @@ export function createExpeditionScene(setup: SceneSetup, random: RandomSource): 
  * sai (se a barra encheu e há visagem no alcance), os projéteis voam e
  * acertam, as ondas trazem visagens novas, as pegadas são pegas ou surgem e o
  * fim do tempo é conferido.
- * Quando a expedição acaba, o resto do intervalo é ignorado.
+ * Quando a expedição acaba, o resto do intervalo é ignorado. Quando a barra de
+ * bênção enche, a escolha abre e o resto do intervalo também é ignorado.
  *
  * Função pura: não altera "scene" nem "input".
  *
@@ -222,6 +235,8 @@ export function createExpeditionScene(setup: SceneSetup, random: RandomSource): 
  *
  * Casos de borda:
  * - "seconds" zero, negativo ou NaN: devolve a mesma cena, sem nada acontecer.
+ * - Com uma escolha de bênção aberta (scene.blessingOffer), também: nada anda,
+ *   nem o relógio dos 5 minutos, até a escolha (chooseBlessing).
  * - O pedido de golpe especial vale uma vez por chamada. Com o golpe em recarga,
  *   o pedido é ignorado (não fica guardado). O pedido de troca também: troca
  *   para quem caiu, para quem já está em campo ou na recarga da troca é ignorada.
@@ -240,7 +255,7 @@ export function advanceScene(
   seconds: number,
   random: RandomSource,
 ): SceneStepResult {
-  if (!(seconds > 0)) {
+  if (!(seconds > 0) || scene.blessingOffer !== null) {
     return { scene, kills: [], trails: [], events: [], outcome: null };
   }
 
@@ -249,7 +264,11 @@ export function advanceScene(
   context.swapPending = input.swapTo ?? null;
   let remainingSeconds = seconds;
 
-  while (remainingSeconds > SCENE_EPSILON && context.outcome === null) {
+  while (
+    remainingSeconds > SCENE_EPSILON &&
+    context.outcome === null &&
+    context.draft.blessingOffer === null
+  ) {
     const stepSeconds = Math.min(remainingSeconds, BALANCE.sceneMaxStepSeconds);
     runStep(context, input, stepSeconds);
     remainingSeconds -= stepSeconds;
@@ -586,7 +605,8 @@ function rollWaitSeconds(random: RandomSource): number {
 // =============================================================================
 // G O L P E S :   A U T O M Á T I C O   E   E S P E C I A L
 
-// Enche a barra de ataque e, cheia, atira na visagem mais perto dentro do alcance
+// Enche a barra de ataque e, cheia, atira na visagem mais perto dentro do alcance.
+// Com projéteis a mais (bênção Dois caminhos), atira também nas seguintes mais perto.
 function updateAttack(context: StepContext, seconds: number): void {
   const { draft, fighter } = context;
 
@@ -594,27 +614,41 @@ function updateAttack(context: StepContext, seconds: number): void {
     return;
   }
 
-  draft.attackProgress = Math.min(1, draft.attackProgress + seconds / fighter.attackInterval);
+  const { modifiers } = draft;
+  const interval = fighter.attackInterval / modifiers.attackSpeed;
+  draft.attackProgress = Math.min(1, draft.attackProgress + seconds / interval);
 
   if (draft.attackProgress < 1 - SCENE_EPSILON) {
     return;
   }
 
-  const target = findNearestEnemy(draft, BALANCE.attackRange);
+  const shots = 1 + Math.max(0, Math.floor(modifiers.extraProjectiles));
+  const targets = findNearestEnemies(draft, BALANCE.attackRange * modifiers.attackRange, shots);
 
-  if (target === null) {
+  if (targets.length === 0) {
     return;
   }
 
+  draft.attackProgress = 0;
+
+  for (const target of targets) {
+    fireAt(context, fighter, target);
+  }
+}
+
+// Um projétil comum na direção da visagem, com o próprio sorteio de crítico
+function fireAt(context: StepContext, fighter: ExpeditionFighter, target: SceneEnemy): void {
+  const { draft } = context;
   const player = getPlayerPoint(draft);
   const isCrit = rollChance(fighter.critChance, context.random);
-  draft.attackProgress = 0;
+  const damage = fighter.damage * draft.modifiers.attackDamage;
+
   launchProjectile(draft, {
     isSpecial: false,
     direction: { x: target.x - player.x, y: target.y - player.y },
     speed: BALANCE.projectileSpeed,
-    maxDistance: BALANCE.projectileMaxDistance,
-    damage: isCrit ? fighter.damage * BALANCE.critMultiplier : fighter.damage,
+    maxDistance: BALANCE.projectileMaxDistance * draft.modifiers.attackRange,
+    damage: isCrit ? damage * BALANCE.critMultiplier : damage,
     isCrit,
   });
 }
@@ -643,25 +677,21 @@ function fireSpecialIfPending(context: StepContext): void {
   draft.specialCooldownTotal = draft.specialCooldown;
 }
 
-// Visagem mais perto da personagem dentro da distância pedida, ou null
-function findNearestEnemy(draft: ExpeditionScene, range: number): SceneEnemy | null {
+// As "count" visagens mais perto da personagem dentro da distância pedida, da mais perto
+// para a mais longe. Em empate, vale a ordem em que entraram no mapa.
+function findNearestEnemies(draft: ExpeditionScene, range: number, count: number): SceneEnemy[] {
   const player = getPlayerPoint(draft);
-  let nearest: SceneEnemy | null = null;
-  let nearestDistance = range;
 
-  for (const enemy of draft.enemies) {
-    const distance = getDistance(enemy, player);
-
-    if (distance <= nearestDistance) {
-      nearest = enemy;
-      nearestDistance = distance;
-    }
-  }
-
-  return nearest;
+  return draft.enemies
+    .map((enemy) => ({ enemy, distance: getDistance(enemy, player) }))
+    .filter((entry) => entry.distance <= range)
+    .sort((first, second) => first.distance - second.distance)
+    .slice(0, count)
+    .map((entry) => entry.enemy);
 }
 
-// Tira vida da visagem. Se zerar, ela sai do mapa e vai para a lista de derrotas.
+// Tira vida da visagem. Se zerar, ela sai do mapa e vai para a lista de derrotas, enche a
+// barra de bênção e, com a bênção Água benta, cura quem está em campo.
 function damageEnemy(
   context: StepContext,
   enemy: SceneEnemy,
@@ -685,4 +715,9 @@ function damageEnemy(
   context.kills.push({ enemyId: enemy.enemyId, stage: enemy.level, zoneId: map.zoneId });
   context.events.push({ type: 'defeat', x: enemy.x, y: enemy.y, enemyId: enemy.enemyId });
   maybeDropFootprint(context, { x: enemy.x, y: enemy.y });
+
+  if (draft.modifiers.healOnKill > 0 && draft.playerHp > 0) {
+    healPlayer(context, draft.modifiers.healOnKill);
+  }
+  countBlessingKill(draft, context.random);
 }

@@ -3,8 +3,8 @@
  * Arquivo: src/store/tuning.ts
  * O que faz: os ajustes de teste. Reúne num lugar só todos os números de
  * balanceamento que dá para mudar com o jogo aberto (constantes de
- * src/data/balance.ts, encantados, visagens, quedas, mapas, melhorias e
- * zonas), troca o valor na hora, lembra das mudanças no localStorage e
+ * src/data/balance.ts, encantados, visagens, quedas, mapas, preparos,
+ * bênçãos, melhorias e zonas), troca o valor na hora, lembra das mudanças no localStorage e
  * desfaz tudo quando pedido. É o que o painel "Ajustes" mostra.
  *
  * Atenção, exceção à regra "dados não mudam": para os ajustes valerem em todo
@@ -30,6 +30,7 @@
 
 import {
   BALANCE,
+  BLESSINGS,
   ENCANTADOS,
   ENEMIES,
   EXPEDITION_LOOT,
@@ -102,6 +103,7 @@ const GROUP = {
   expeditionLoot: 'Expedição: saque de cada mapa',
   footprints: 'Expedição: pegadas de Rastro',
   preparations: 'Expedição: preparos com Oferendas',
+  blessings: 'Expedição: bênçãos',
   enemies: 'Visagens: vida e recompensas (clareira e expedição)',
   enemyTypes: 'Visagens: cada tipo',
   drops: 'Quedas de Oferendas',
@@ -317,6 +319,27 @@ const BALANCE_FIELDS = {
     label: 'Segundos para as visagens novas subirem um nível',
     step: 5,
     min: 1,
+  },
+
+  blessingKillsFirst: {
+    group: GROUP.blessings,
+    label: 'Visagens para a primeira bênção',
+    step: 1,
+    min: 1,
+    isInteger: true,
+  },
+  blessingKillsStep: {
+    group: GROUP.blessings,
+    label: 'Visagens a mais que cada bênção seguinte pede',
+    step: 1,
+    isInteger: true,
+  },
+  blessingOptions: {
+    group: GROUP.blessings,
+    label: 'Bênçãos oferecidas em cada escolha',
+    step: 1,
+    min: 1,
+    isInteger: true,
   },
 
   enemyBaseHp: { group: GROUP.enemies, label: 'Vida base da visagem no nível 1', step: 1, min: 1 },
@@ -562,6 +585,50 @@ function createPreparationFields(): TuningField[] {
   });
 }
 
+// Peso, máximo e efeitos de cada bênção (só os efeitos que a bênção já tem)
+function createBlessingFields(): TuningField[] {
+  return BLESSINGS.flatMap((blessing) => {
+    const source = `src/data/blessings.ts, ${blessing.id}`;
+    const field = (
+      key: 'weight' | 'maxStacks' | 'specialPower' | 'specialCooldown',
+      label: string,
+      step: number,
+      isInteger = false,
+    ): TuningField =>
+      createObjectField(blessing, key, {
+        id: `blessing.${blessing.id}.${key}`,
+        source: `${source}, ${key}`,
+        group: GROUP.blessings,
+        label: `${blessing.name}: ${label}`,
+        step,
+        isInteger,
+      });
+    const personal =
+      blessing.encantadoId === null
+        ? []
+        : [
+            field('specialPower', 'força do golpe do dono por vez (×)', 0.05),
+            field('specialCooldown', 'recarga do golpe do dono por vez (×)', 0.05),
+          ];
+    const effectKeys = Object.keys(blessing.modifiers) as (keyof RunModifiers)[];
+    const effects = effectKeys.map((key) =>
+      createObjectField(blessing.modifiers, key, {
+        id: `blessing.${blessing.id}.modifiers.${key}`,
+        source: `${source}, modifiers.${key}`,
+        group: GROUP.blessings,
+        label: `${blessing.name}: ${key} por vez`,
+        step: 0.01,
+      }),
+    );
+    return [
+      field('weight', 'peso no sorteio', 1),
+      field('maxStacks', 'máximo de vezes', 1, true),
+      ...personal,
+      ...effects,
+    ];
+  });
+}
+
 const LOOT_LABELS = {
   goldMultiplier: 'Patacas por visagem (vezes a fórmula da clareira)',
   xpMultiplier: 'XP por visagem (vezes a fórmula da clareira)',
@@ -654,6 +721,7 @@ const FIELDS: TuningField[] = [
   ...createMapFields(),
   ...createExpeditionLootFields(),
   ...createPreparationFields(),
+  ...createBlessingFields(),
   ...createEnemyFields(),
   ...createEncantadoFields(),
   ...createZoneFields(),

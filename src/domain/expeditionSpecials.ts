@@ -14,6 +14,10 @@
  *   - O dano dos efeitos conta sobre o dano do golpe comum de quem está em
  *     campo, vezes o specialDamage da partida (preparo "Brasa no bornal").
  *   - A recarga é a do golpe, vezes o specialCooldown da partida.
+ *   - Bênção de encantado (src/domain/expeditionBlessings.ts): o golpe do dono
+ *     fica mais forte (dano, raio, distância, duração e cura, todos vezes a
+ *     força) e a recarga dele, mais curta. A velocidade a que a visagem fica
+ *     lenta não muda, só o tempo e o raio.
  *   - Um estado novo do mesmo tipo troca o antigo pelo mais longo.
  *   - A queimadura bate a cada BURN_TICK_SECONDS, para não encher a tela de números.
  *
@@ -29,6 +33,7 @@
 
 import { BALANCE } from '../data/balance';
 import { getSpecial, hasSpecial } from './catalog';
+import { getSpecialCooldownFactor, getSpecialPower } from './expeditionBlessings';
 import { spawnFootprintNow } from './expeditionFootprints';
 import type { FootprintContext } from './expeditionFootprints';
 import { launchProjectile } from './expeditionProjectiles';
@@ -77,10 +82,14 @@ export function getSpecialCooldown(encantadoId: string, cooldownMultiplier: numb
  */
 export function castSpecial(context: SpecialContext, fighter: ExpeditionFighter): void {
   const { draft } = context;
+  const power = getSpecialPower(draft, fighter.encantadoId);
   const special = getSpecialOrDefault(fighter.encantadoId);
-  const radius = Math.max(0, ...special.effects.map(getEffectRadius));
+  const effects = special.effects.map((effect) => scaleEffect(effect, power));
+  const radius = Math.max(0, ...effects.map(getEffectRadius));
+  const cooldownMultiplier =
+    draft.modifiers.specialCooldown * getSpecialCooldownFactor(draft, fighter.encantadoId);
 
-  draft.specialCooldown = getSpecialCooldown(fighter.encantadoId, draft.modifiers.specialCooldown);
+  draft.specialCooldown = getSpecialCooldown(fighter.encantadoId, cooldownMultiplier);
   context.events.push({
     type: 'special',
     x: draft.playerX,
@@ -89,8 +98,42 @@ export function castSpecial(context: SpecialContext, fighter: ExpeditionFighter)
     radius,
   });
 
-  for (const effect of special.effects) {
+  for (const effect of effects) {
     applyEffect(context, effect, fighter.damage * draft.modifiers.specialDamage);
+  }
+}
+
+// O efeito com a força das bênçãos do dono. Força 1 devolve o mesmo efeito.
+function scaleEffect(effect: SpecialEffect, power: number): SpecialEffect {
+  if (power === 1) {
+    return effect;
+  }
+
+  switch (effect.kind) {
+    case 'projectile':
+      return {
+        ...effect,
+        damageMultiplier: effect.damageMultiplier * power,
+        burnDpsMultiplier: effect.burnDpsMultiplier * power,
+        burnSeconds: effect.burnSeconds * power,
+      };
+    case 'push':
+      return {
+        ...effect,
+        radius: effect.radius * power,
+        distance: effect.distance * power,
+        damageMultiplier: effect.damageMultiplier * power,
+      };
+    case 'invulnerable':
+      return { ...effect, seconds: effect.seconds * power };
+    case 'confuse':
+      return { ...effect, radius: effect.radius * power, seconds: effect.seconds * power };
+    case 'slow':
+      return { ...effect, radius: effect.radius * power, seconds: effect.seconds * power };
+    case 'heal':
+      return { ...effect, fraction: effect.fraction * power };
+    case 'footprint':
+      return effect;
   }
 }
 
@@ -161,7 +204,7 @@ function applyEffect(context: SpecialContext, effect: SpecialEffect, damage: num
       }
       return;
     case 'heal':
-      heal(context, effect.fraction);
+      healPlayer(context, effect.fraction);
       return;
     case 'footprint':
       spawnFootprintNow(context);
@@ -201,8 +244,9 @@ function pushEnemies(context: SpecialContext, radius: number, distance: number, 
   }
 }
 
-// Recupera parte da vida máxima, sem passar dela
-function heal(context: SpecialContext, fraction: number): void {
+// Recupera parte da vida máxima de quem está em campo, sem passar dela (Canto da Iara e a
+// bênção Água benta)
+export function healPlayer(context: FootprintContext, fraction: number): void {
   const { draft } = context;
   const amount = Math.min(draft.playerMaxHp - draft.playerHp, draft.playerMaxHp * fraction);
 

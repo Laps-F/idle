@@ -161,4 +161,11 @@ export const BALANCE = {
   waveSpawnSecondsMin: 0.8, // ...até uma a cada 0,8 segundo
   waveSpawnSpeedupPerMinute: 0.5, // o intervalo cai 0,5 segundo por minuto
   waveLevelUpSeconds: 60, // a cada minuto, as visagens novas nascem um nível acima
+
+  // Expedições: bênçãos (src/data/blessings.ts e expeditionBlessings.ts). A barra enche com
+  // visagens derrotadas: a primeira bênção pede 2, e cada uma seguinte pede 1 a mais
+  // (2, 3, 4, 5...; no total 2, 5, 9, 14...). A partida para enquanto a escolha está aberta.
+  blessingKillsFirst: 2,
+  blessingKillsStep: 1,
+  blessingOptions: 3, // bênçãos sorteadas em cada escolha
 } as const;

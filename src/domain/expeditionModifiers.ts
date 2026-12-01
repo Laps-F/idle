@@ -2,9 +2,14 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/domain/expeditionModifiers.ts
  * O que faz: os preparos da expedição e o objeto único que diz o que muda numa
- * partida (RunModifiers). Hoje só o preparo muda a partida. As bênçãos e a
- * esquiva da próxima etapa entram por aqui também, somando os seus
- * multiplicadores, sem mexer na cena.
+ * partida (RunModifiers). O preparo muda a partida antes de partir; as bênçãos
+ * (src/domain/expeditionBlessings.ts), durante. As duas coisas passam por
+ * applyModifierChanges, sem mexer na cena.
+ *
+ * Multiplicadores e somas: quase todos os campos de RunModifiers são
+ * multiplicadores (1 é normal) e se juntam multiplicando. Os de
+ * ADDITIVE_RUN_MODIFIERS (projéteis a mais, cura por visagem) são somas (0 é
+ * normal) e se juntam somando.
  *
  * Regras dos preparos (decididas em 26/11/2026, Caminho 1):
  *   - Uma expedição usa no máximo um preparo, escolhido antes de partir.
@@ -14,7 +19,7 @@
  * Funções puras, sem estado.
  *
  * Mapa:
- *   1. Modificadores da partida
+ *   1. Modificadores da partida (preparo e bênçãos)
  *   2. Preparos: custo e pagamento
  */
 
@@ -25,7 +30,7 @@ import type { GameState, RunModifiers } from './types';
 // =============================================================================
 // M O D I F I C A D O R E S   D A   P A R T I D A
 
-// Partida sem nada que mude: tudo vale 1
+// Partida sem nada que mude: multiplicadores em 1, somas em 0
 export const NEUTRAL_RUN_MODIFIERS: Readonly<RunModifiers> = Object.freeze({
   playerSpeed: 1,
   specialDamage: 1,
@@ -34,16 +39,25 @@ export const NEUTRAL_RUN_MODIFIERS: Readonly<RunModifiers> = Object.freeze({
   maxEnemies: 1,
   footprintRate: 1,
   damageTaken: 1,
+  attackDamage: 1,
+  attackSpeed: 1,
+  attackRange: 1,
+  pickupRange: 1,
+  extraProjectiles: 0,
+  healOnKill: 0,
 });
 
+// Campos que se juntam somando. Todos os outros se juntam multiplicando.
+export const ADDITIVE_RUN_MODIFIERS: ReadonlySet<keyof RunModifiers> = new Set([
+  'extraProjectiles',
+  'healOnKill',
+]);
+
 /**
- * O que muda numa partida, a partir do preparo escolhido.
+ * Modificadores de uma partida que começa com o preparo escolhido.
  *
- * Cada fonte (hoje só o preparo) multiplica os valores da partida neutra.
- * Quando entrarem as bênçãos, elas multiplicam por cima do mesmo jeito.
- *
- * @param preparationId Preparo da expedição, ou null para nenhum.
- * @returns Modificadores novos (cópia). Preparo que não existe conta como nenhum.
+ * @param preparationId Preparo pago ao partir (src/data/expeditionPreparations.ts), ou null.
+ * @returns Modificadores novos. Sem preparo, ou com um que não existe, tudo normal.
  */
 export function getRunModifiers(preparationId: string | null): RunModifiers {
   const modifiers: RunModifiers = { ...NEUTRAL_RUN_MODIFIERS };
@@ -52,10 +66,39 @@ export function getRunModifiers(preparationId: string | null): RunModifiers {
     return modifiers;
   }
 
-  const changes = getExpeditionPreparation(preparationId).modifiers;
+  return applyModifierChanges(modifiers, getExpeditionPreparation(preparationId).modifiers, 1);
+}
+
+/**
+ * Junta mudanças aos modificadores, uma ou mais vezes.
+ *
+ * Multiplicadores: valor × mudança^vezes. Somas: valor + mudança × vezes.
+ * Campo que não aparece em "changes" fica como está.
+ *
+ * Função pura: não altera "base" nem "changes".
+ *
+ * @param base Modificadores de partida.
+ * @param changes O que muda a cada vez (o de um preparo ou de uma bênção).
+ * @param times Quantas vezes aplicar (as vezes que uma bênção foi escolhida). Zero: nada muda.
+ * @returns Modificadores novos.
+ */
+export function applyModifierChanges(
+  base: Readonly<RunModifiers>,
+  changes: Readonly<Partial<RunModifiers>>,
+  times: number,
+): RunModifiers {
+  const modifiers: RunModifiers = { ...base };
 
   for (const key of Object.keys(modifiers) as (keyof RunModifiers)[]) {
-    modifiers[key] *= changes[key] ?? 1;
+    const change = changes[key];
+
+    if (change === undefined) {
+      continue;
+    }
+
+    modifiers[key] = ADDITIVE_RUN_MODIFIERS.has(key)
+      ? modifiers[key] + change * times
+      : modifiers[key] * change ** times;
   }
 
   return modifiers;

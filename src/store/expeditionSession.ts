@@ -274,8 +274,9 @@ export function endExpedition(
   const scene = get().expeditionScene;
   const seconds = scene?.elapsedSeconds ?? current.expedition.activeSeconds;
   const fallen = scene === null ? [] : getFallenIds(scene);
+  const blessings = scene?.blessings ?? {};
   const options = { startTimestamp: timestamp, random: Math.random };
-  const result = finishExpedition(current, outcome, seconds, options, fallen);
+  const result = finishExpedition(current, outcome, seconds, options, fallen, blessings);
 
   commitState(set, current, result.state, {
     expeditionScene: null,

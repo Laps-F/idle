@@ -16,6 +16,7 @@
 import {
   AMULET_BASES,
   AMULET_RARITIES,
+  BLESSINGS,
   ENCANTADOS,
   ENEMIES,
   ITEMS,
@@ -32,6 +33,7 @@ import {
 import type {
   AmuletBaseDef,
   AmuletRarityDef,
+  BlessingDef,
   EncantadoDef,
   EnemyDef,
   ExpeditionLootDef,
@@ -60,6 +62,7 @@ const JUAZEIRO_NODES_BY_ID = indexById(JUAZEIRO_NODES);
 const ZONES_BY_ID = indexById(ZONES);
 const EXPEDITION_MAPS_BY_ID = indexById(EXPEDITION_MAPS);
 const EXPEDITION_PREPARATIONS_BY_ID = indexById(EXPEDITION_PREPARATIONS);
+const BLESSINGS_BY_ID = indexById(BLESSINGS);
 const SPECIALS_BY_ENCANTADO = new Map(SPECIALS.map((special) => [special.encantadoId, special]));
 const GIFTS_BY_ENCANTADO = new Map(GIFTS.map((gift) => [gift.encantadoId, gift]));
 const EXPEDITION_LOOT_BY_MAP = new Map(EXPEDITION_LOOT.map((loot) => [loot.mapId, loot]));
@@ -232,6 +235,15 @@ export function getSpecial(encantadoId: string): SpecialDef {
 
 export function hasSpecial(encantadoId: string): boolean {
   return SPECIALS_BY_ENCANTADO.has(encantadoId);
+}
+
+// Bênção da expedição (src/data/blessings.ts)
+export function getBlessing(id: string): BlessingDef {
+  return getOrThrow(BLESSINGS_BY_ID, id, 'Bênção');
+}
+
+export function hasBlessing(id: string): boolean {
+  return BLESSINGS_BY_ID.has(id);
 }
 
 // Dom de um encantado (src/data/gifts.ts), ou null se ele não tiver

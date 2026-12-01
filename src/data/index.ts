@@ -20,4 +20,5 @@ export { ZONES } from './zones';
 export { EXPEDITION_LOOT } from './expeditionLoot';
 export { EXPEDITION_PREPARATIONS } from './expeditionPreparations';
 export { SPECIALS } from './specials';
+export { BLESSINGS } from './blessings';
 export { EXPEDITION_MAPS, TILES } from './world';

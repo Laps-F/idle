@@ -115,6 +115,11 @@ describe('painel Ajustes', () => {
     expect(labels).toEqual([
       'Recarga da troca de quem está em campo (s)',
       'Recarga do golpe especial padrão (s)',
+      'Gorro encantado: recarga do golpe do dono por vez (×)',
+      'Pés bem virados: recarga do golpe do dono por vez (×)',
+      'Voz do rio: recarga do golpe do dono por vez (×)',
+      'Montada no caititu: recarga do golpe do dono por vez (×)',
+      'Olhos de brasa: recarga do golpe do dono por vez (×)',
     ]);
   });
 

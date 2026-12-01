@@ -411,8 +411,10 @@ export interface ExpeditionState {
 }
 
 /*
- * O que muda numa partida de expedição: preparos hoje, bênçãos e esquiva
- * depois. Todos são multiplicadores; 1 é o normal. Quem monta é
+ * O que muda numa partida de expedição: o preparo (antes de partir) e as
+ * bênçãos (escolhidas durante a partida). Quase todos são multiplicadores, com
+ * 1 como normal. Os dois últimos são somas, com 0 como normal
+ * (ADDITIVE_RUN_MODIFIERS em src/domain/expeditionModifiers.ts). Quem monta é
  * src/domain/expeditionModifiers.ts, e quem aplica é a cena.
  */
 export interface RunModifiers {
@@ -423,6 +425,34 @@ export interface RunModifiers {
   maxEnemies: number; // teto de visagens no mapa
   footprintRate: number; // ritmo das pegadas (maior é mais rápido)
   damageTaken: number; // dano de cada encostada
+  attackDamage: number; // dano do golpe comum
+  attackSpeed: number; // velocidade do golpe comum (maior é mais rápido)
+  attackRange: number; // alcance do golpe comum: mira e distância do projétil
+  pickupRange: number; // distância para pegar uma pegada
+  extraProjectiles: number; // soma: projéteis a mais no golpe comum, cada um noutra visagem
+  healOnKill: number; // soma: fração da vida máxima curada a cada visagem derrotada
+}
+
+/*
+ * Uma bênção da expedição (src/data/blessings.ts). A comitiva ganha uma a cada
+ * tantas visagens derrotadas, escolhendo 1 entre algumas sorteadas. Vale até o
+ * fim da partida. Decidido em 01/12/2026 (claude/design-bencaos.md).
+ *
+ * Bênção da comitiva (encantadoId null): muda os modificadores da partida e vale
+ * para quem estiver em campo. Bênção de encantado: fortalece o golpe especial
+ * do dono, que é sempre o mesmo, não importa quem esteja em campo na escolha.
+ */
+export interface BlessingDef {
+  id: string;
+  name: string;
+  description: string;
+  encantadoId: string | null; // dono da bênção de encantado; null na da comitiva
+  weight: number; // chance de aparecer no sorteio, perto das outras
+  maxStacks: number; // quantas vezes dá para pegar na mesma partida
+  modifiers: Partial<RunModifiers>; // por vez. Multiplicadores multiplicam; somas somam.
+  specialPower: number; // por vez: força do golpe especial do dono (1: nenhuma mudança)
+  specialCooldown: number; // por vez: recarga do golpe especial do dono (1: nenhuma mudança)
+  needsFootprints: boolean; // só aparece se ainda houver pegada a pegar na partida
 }
 
 // Um preparo pago com Oferendas antes de partir (src/data/expeditionPreparations.ts)
@@ -455,7 +485,7 @@ export interface SceneSetup {
   fighters: Pick<ExpeditionFighter, 'encantadoId' | 'maxHp' | 'damage'>[];
   trailTargets: TrailTarget[]; // de quem as pegadas podem ser. Vazio: nenhuma pegada.
   trailChance: number; // multiplicador de chance de Rastro de quem sai (1: normal)
-  modifiers: RunModifiers; // preparo (e, depois, bênçãos) desta partida
+  modifiers: RunModifiers; // preparo desta partida (as bênçãos entram durante a partida)
 }
 
 // Como a expedição terminou
@@ -540,7 +570,14 @@ export interface ExpeditionScene {
   footprintTimer: number; // segundos até a próxima pegada surgir
   footprintIntervalSeconds: number; // intervalo entre pegadas, já com a chance de Rastro
   nextFootprintUid: number;
-  modifiers: RunModifiers; // o que muda nesta partida (preparo). Fixo do começo ao fim.
+  baseModifiers: RunModifiers; // o que o preparo mudou. Fixo do começo ao fim.
+  modifiers: RunModifiers; // preparo vezes bênçãos. Muda a cada bênção escolhida.
+  // Bênçãos (src/domain/expeditionBlessings.ts)
+  blessings: Record<string, number>; // bênçãos escolhidas: id -> vezes
+  blessingKills: number; // visagens derrotadas que contam para a barra de bênção
+  blessingsTaken: number; // bênçãos já escolhidas (decide quantas visagens pede a próxima)
+  // Escolha aberta: ids das bênçãos sorteadas. Enquanto não for null, a cena não anda.
+  blessingOffer: string[] | null;
   // Revezamento (src/domain/expeditionTeam.ts). Os campos player* e special* acima são os de
   // quem está em campo. Fora de advanceScene, team[activeIndex] está sempre em dia com eles.
   team: SceneTeamMember[]; // quem saiu, na ordem das teclas 1, 2 e 3
@@ -631,6 +668,7 @@ export interface ExpeditionReport {
   preparationId: string | null; // preparo usado nesta expedição
   team: string[]; // quem saiu
   fallen: string[]; // quem caiu no caminho (todos, quando a expedição termina em "caiu")
+  blessings: Record<string, number>; // bênçãos que a comitiva levou: id -> vezes
   summary: SimulationSummary; // tudo o que rendeu, já com a garantia
   clearingGold: number; // Patacas que a clareira teria rendido no mesmo tempo
   clearingXp: number; // XP que a clareira teria rendido no mesmo tempo

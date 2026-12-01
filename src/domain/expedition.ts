@@ -314,6 +314,7 @@ function addKill(loot: ExpeditionLoot[], kill: MapKill): ExpeditionLoot[] {
  * @param seconds Quanto tempo a expedição andou, sem as pausas (relatório e garantia).
  * @param options Instante da entrega e sorteio das quedas (Oferendas, Rastros, amuletos).
  * @param fallen Quem caiu no caminho (para o relatório). Padrão: ninguém.
+ * @param blessings Bênçãos que a comitiva levou: id -> vezes (para o relatório). Padrão: nenhuma.
  * @returns Estado sem expedição, com o saque entregue, e o relatório da volta.
  *
  * Casos de borda: sem expedição em andamento, devolve o mesmo estado e relatório null.
@@ -325,6 +326,7 @@ export function finishExpedition(
   seconds: number,
   options: SimulationOptions,
   fallen: readonly string[] = [],
+  blessings: Readonly<Record<string, number>> = {},
 ): { state: GameState; report: ExpeditionReport | null } {
   const { expedition } = state;
 
@@ -360,6 +362,7 @@ export function finishExpedition(
       preparationId: expedition.preparationId,
       team: [...expedition.team],
       fallen: [...fallen],
+      blessings: { ...blessings },
       summary: result.summary,
       clearingGold: reference.gold,
       clearingXp: reference.xp,
