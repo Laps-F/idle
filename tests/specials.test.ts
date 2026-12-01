@@ -45,6 +45,9 @@ function createScene(changes: Partial<ExpeditionScene> = {}): ExpeditionScene {
     blessingKills: 0,
     blessingsTaken: 0,
     blessingOffer: null,
+    mudPools: [],
+    nextMudUid: 1,
+    bossState: 'present',
     elapsedSeconds: 0,
     playerX: 10.5,
     playerY: 11.5,
@@ -91,6 +94,13 @@ function createEnemy(x: number, y: number, changes: Partial<SceneEnemy> = {}): S
     burnSeconds: 0,
     burnDps: 0,
     burnTickSeconds: 0,
+    isBoss: false,
+    behaviorCooldown: 999,
+    behaviorPhase: 'none',
+    phaseSeconds: 0,
+    dashX: 0,
+    dashY: 0,
+    dashLeft: 0,
     ...changes,
   };
 }

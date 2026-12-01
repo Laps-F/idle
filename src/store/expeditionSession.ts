@@ -315,7 +315,16 @@ export function endExpedition(
   const fallen = scene === null ? [] : getFallenIds(scene);
   const blessings = scene?.blessings ?? {};
   const options = { startTimestamp: timestamp, random: Math.random };
-  const result = finishExpedition(current, outcome, seconds, options, fallen, blessings);
+  const bossDefeated = scene?.bossState === 'defeated';
+  const result = finishExpedition(
+    current,
+    outcome,
+    seconds,
+    options,
+    fallen,
+    blessings,
+    bossDefeated,
+  );
 
   commitState(set, current, result.state, {
     expeditionScene: null,

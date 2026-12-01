@@ -52,6 +52,7 @@ export const VIEW_HEIGHT_PX = 576;
 
 // Tamanho do desenho da personagem e das visagens, em ladrilhos (a colisão é menor)
 const FIGURE_SIZE = 0.8;
+const BOSS_FIGURE_SIZE = 1.4; // o chefe do fim, maior que as visagens
 
 // Pegada: menor que as figuras, para parecer coisa no chão
 const FOOTPRINT_SIZE = 0.5;
@@ -68,6 +69,8 @@ const ATTACK_COLOR = '#e8b93a';
 const SPECIAL_COLOR = '#8fd3ff';
 const HURT_COLOR = '#ff5a3c';
 const TRAIL_COLOR = '#ffb35c';
+const MUD_COLOR = 'rgba(92, 64, 32, 0.55)';
+const FADING_ALPHA = 0.35;
 const BOND_COLOR = '#ff8fbf';
 const HEAL_COLOR = '#7be08a';
 const SLOW_TINT = 'rgba(143, 211, 255, 0.45)';
@@ -125,6 +128,7 @@ export function drawExpedition(
   drawExit(context, map, camera);
 
   if (isSameMap) {
+    drawMudPools(context, frame, camera);
     drawAttackRange(context, frame, camera);
     drawFootprints(context, frame, camera);
     drawEnemies(context, frame, camera);
@@ -231,16 +235,38 @@ function drawFootprints(context: CanvasRenderingContext2D, frame: SceneFrame, ca
   }
 }
 
-// Cada visagem: bloco, nome com o nível e barra de vida
-function drawEnemies(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera): void {
-  const size = FIGURE_SIZE * TILE_PX;
+// Poças de lama do Assombro do Brejo: círculos marrons no chão, por baixo de tudo
+function drawMudPools(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
+  context.fillStyle = MUD_COLOR;
 
+  for (const pool of frame.mudPools) {
+    context.beginPath();
+    context.arc(
+      toScreen(pool.x, camera.left),
+      toScreen(pool.y, camera.top),
+      pool.radius * TILE_PX,
+      0,
+      2 * Math.PI,
+    );
+    context.fill();
+  }
+}
+
+// Cada visagem: bloco, nome com o nível e barra de vida. O chefe é maior; quem some fica
+// transparente; quem vai investir ganha um "!" em cima.
+function drawEnemies(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera): void {
   for (const enemy of frame.enemies) {
+    const size = (enemy.isBoss ? BOSS_FIGURE_SIZE : FIGURE_SIZE) * TILE_PX;
     const left = toScreen(enemy.x, camera.left) - size / 2;
     const top = toScreen(enemy.y, camera.top) - size / 2;
     const sprite = getEnemySprite(enemy.enemyId);
+    context.globalAlpha = enemy.isFading ? FADING_ALPHA : 1;
     drawSlot(context, sprite, left, top, size, false);
+    context.globalAlpha = 1;
     drawEnemyStatus(context, enemy, left, top, size);
+    if (enemy.isWarning) {
+      drawCenteredText(context, '!', left + size / 2, top - 22, HUD_FONT, HURT_COLOR);
+    }
     drawFigureLabel(context, sprite, left + size / 2, top + size + 12);
     drawBar(context, left, top - 7, size, enemy.hpFraction, HP_COLOR);
     drawCenteredText(context, `${enemy.name} ${enemy.level}`, left + size / 2, top - 10, NAME_FONT);

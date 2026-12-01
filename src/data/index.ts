@@ -22,4 +22,5 @@ export { EXPEDITION_PREPARATIONS } from './expeditionPreparations';
 export { SPECIALS } from './specials';
 export { BLESSINGS } from './blessings';
 export { BOND, BOND_FEMININE, BOND_MILESTONES, BOND_VERSES } from './bonds';
+export { ENEMY_BEHAVIORS } from './enemyBehaviors';
 export { EXPEDITION_MAPS, TILES } from './world';

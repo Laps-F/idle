@@ -117,6 +117,11 @@ entrar no lugar (lista em [SPRITES.md](SPRITES.md)).
 | 9x | Partir depois que as pegadas de pacto acabarem (ou com os pactos fechados) | Surgem blocos rosa escritos "Laço". Passar por cima mostra "+1 laço: Saci" (o nome de quem está em campo) e o painel ao lado mostra "Rastros de laço: Saci 1". |
 | 9y | Trocar para outro encantado (tecla 2) e pegar uma pegada de laço | O Rastro de laço vai para quem entrou em campo, não para quem estava antes. |
 | 9z | Voltar para a clareira | A janela da volta mostra "Rastros de laço: Saci +N" e, se subiu, "(subiu para o nível 1, Conhecido)". Na aba "Almanaque", a seção "Laços" mostra o nível, a barra até o próximo, os bônus e a quadra do marco. Na aba "Comitiva", o cartão diz "laço 1". |
+| 9aa | Chegar perto de uma Visagem da Neblina | Ela fica transparente por um instante e reaparece a 2 ou 3 ladrilhos de você. Transparente, não bate. |
+| 9ab | Chegar perto de um Vulto da Capoeira | Ele para com um "!" em cima e, logo depois, investe rápido em linha reta para onde você estava. Saindo da frente durante o aviso, ele erra. |
+| 9ac | Andar perto de um Assombro do Brejo | Ele deixa poças marrons no chão. Dentro delas você anda bem mais devagar. As poças secam em uns 6 segundos. |
+| 9ad | Aguentar até os 4 minutos | O painel ao lado diz "Corpo-Seco chega em ..." até lá. Aos 4 minutos aparece "Corpo-Seco chegou!" e um bloco vermelho maior, que persegue de qualquer distância e também investe com "!". O painel passa a dizer "Corpo-Seco está no mapa!". |
+| 9ae | Vencer o Corpo-Seco | Aparece "Corpo-Seco vencido!" no mapa e no painel. Na volta, a janela mostra "Chefe vencido: Corpo-Seco" e, entre os amuletos encontrados, pelo menos um. |
 | 9e | Na aba "Expedições", olhar "Preparo (opcional)" sem Oferendas | Os três preparos aparecem apagados, com o custo e quanto você tem ("Custa 3 Mel silvestre (você tem 0)"). |
 | 9f | Juntar 3 de mel silvestre, clicar em "Favo no toco" e partir | O botão de partir passa a dizer "Partir para ... com Favo no toco". Ao partir, o mel cai 3, chegam mais visagens e mais depressa, e o painel ao lado do mapa mostra "Preparo: Favo no toco". A janela da volta também mostra o preparo. |
 | 9g | Partir com "Trilha de cipó" (3 de cipó) | As pegadas surgem duas vezes mais rápido (a primeira uns 5 segundos depois de partir). |

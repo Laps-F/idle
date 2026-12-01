@@ -25,6 +25,7 @@ import { useEffect, useRef } from 'react';
 
 import {
   getEncantadoName,
+  getEnemyName,
   readSceneFrame,
   selectExpeditionMapView,
   selectIsExpeditionPaused,
@@ -258,6 +259,43 @@ function toEffect(event: SceneEventView): MapEffect[] {
           isBig: true,
           ageSeconds: 0,
           ringRadius: 0,
+        },
+      ];
+    case 'warn':
+      // O "!" fica desenhado em cima da visagem enquanto ela avisa; aqui só um anel curto
+      return [
+        {
+          x: event.x,
+          y: event.y,
+          text: '',
+          color: EFFECT_COLORS.hurt,
+          isBig: false,
+          ageSeconds: 0,
+          ringRadius: 0.6,
+        },
+      ];
+    case 'boss':
+      return [
+        {
+          x: event.x,
+          y: event.y - 0.8,
+          text: `${getEnemyName(event.enemyId)} chegou!`,
+          color: EFFECT_COLORS.hurt,
+          isBig: true,
+          ageSeconds: 0,
+          ringRadius: 1.5,
+        },
+      ];
+    case 'bossDefeated':
+      return [
+        {
+          x: event.x,
+          y: event.y - 0.8,
+          text: `${getEnemyName(event.enemyId)} vencido!`,
+          color: EFFECT_COLORS.trail,
+          isBig: true,
+          ageSeconds: 0,
+          ringRadius: 1.5,
         },
       ];
     case 'defeat':

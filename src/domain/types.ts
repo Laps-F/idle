@@ -526,7 +526,64 @@ export interface SceneEnemy {
   burnSeconds: number; // tempo que ainda queima (Rastro de fogo do Boitatá)
   burnDps: number; // dano por segundo da queimadura
   burnTickSeconds: number; // segundos até a próxima queimada
+  // Jeito da visagem (src/data/enemyBehaviors.ts e src/domain/expeditionEnemies.ts)
+  isBoss: boolean; // o chefe do fim da expedição (Corpo-Seco)
+  behaviorCooldown: number; // segundos até poder usar o jeito de novo
+  behaviorPhase: EnemyBehaviorPhase;
+  phaseSeconds: number; // tempo que ainda falta na fase atual
+  dashX: number; // direção da investida (tamanho 1)
+  dashY: number;
+  dashLeft: number; // ladrilhos que ainda faltam na investida
 }
+
+// Fase do jeito de uma visagem: nada, avisando (parada antes de agir) ou investindo
+export type EnemyBehaviorPhase = 'none' | 'windup' | 'dash';
+
+/*
+ * Jeito de uma visagem na expedição (src/data/enemyBehaviors.ts). Todas perseguem
+ * e batem ao encostar; o jeito é o que cada uma faz a mais. Decidido em
+ * 01/12/2026 (análise de 27/11/2026, opção A).
+ *   - blink: some e reaparece perto da personagem, depois de um aviso curto.
+ *   - charge: para, avisa e investe em linha reta, rápido.
+ *   - mud: deixa poças de lama por onde passa; dentro delas a personagem anda devagar.
+ */
+export type EnemyBehaviorDef =
+  | {
+      kind: 'blink';
+      cooldownSeconds: number;
+      windupSeconds: number; // tempo sumindo antes de reaparecer
+      minDistance: number; // distância da personagem onde reaparece, em ladrilhos
+      maxDistance: number;
+    }
+  | {
+      kind: 'charge';
+      cooldownSeconds: number;
+      windupSeconds: number; // tempo parada avisando antes de investir
+      triggerRange: number; // só investe com a personagem até essa distância
+      speed: number; // ladrilhos por segundo na investida
+      maxDistance: number; // ladrilhos da investida
+    }
+  | {
+      kind: 'mud';
+      cooldownSeconds: number; // entre uma poça e outra
+      radius: number; // em ladrilhos
+      durationSeconds: number;
+      slowMultiplier: number; // velocidade da personagem dentro da poça
+      maxPools: number; // teto de poças no mapa, de todas as visagens juntas
+    };
+
+// Uma poça de lama no mapa (jeito "mud"). Só existe com o jogo aberto.
+export interface SceneMudPool {
+  uid: number;
+  x: number;
+  y: number;
+  radius: number;
+  secondsLeft: number;
+  slowMultiplier: number;
+}
+
+// O chefe do fim da expedição: ainda não veio, já veio (está no mapa), foi vencido
+export type SceneBossState = 'waiting' | 'present' | 'defeated';
 
 // Um efeito de golpe especial (src/data/specials.ts). Quem aplica é expeditionSpecials.ts.
 export type SpecialEffect =
@@ -592,6 +649,10 @@ export interface ExpeditionScene {
   blessingsTaken: number; // bênçãos já escolhidas (decide quantas visagens pede a próxima)
   // Escolha aberta: ids das bênçãos sorteadas. Enquanto não for null, a cena não anda.
   blessingOffer: string[] | null;
+  // Jeitos das visagens e chefe (src/domain/expeditionEnemies.ts)
+  mudPools: SceneMudPool[];
+  nextMudUid: number;
+  bossState: SceneBossState;
   // Revezamento (src/domain/expeditionTeam.ts). Os campos player* e special* acima são os de
   // quem está em campo. Fora de advanceScene, team[activeIndex] está sempre em dia com eles.
   team: SceneTeamMember[]; // quem saiu, na ordem das teclas 1, 2 e 3
@@ -662,7 +723,10 @@ export type SceneEvent =
   | { type: 'special'; x: number; y: number; encantadoId: string; radius: number }
   | { type: 'heal'; x: number; y: number; amount: number }
   | { type: 'swap'; x: number; y: number; encantadoId: string } // entrou em campo
-  | { type: 'fall'; x: number; y: number; encantadoId: string }; // caiu e saiu de campo
+  | { type: 'fall'; x: number; y: number; encantadoId: string } // caiu e saiu de campo
+  | { type: 'warn'; x: number; y: number } // uma visagem avisa que vai agir (investir, sumir)
+  | { type: 'boss'; x: number; y: number; enemyId: string } // o chefe chegou
+  | { type: 'bossDefeated'; x: number; y: number; enemyId: string };
 
 // O que um passo da cena devolve. "outcome" vem preenchido quando a expedição acabou.
 export interface SceneStepResult {
@@ -686,6 +750,7 @@ export interface ExpeditionReport {
   fallen: string[]; // quem caiu no caminho (todos, quando a expedição termina em "caiu")
   blessings: Record<string, number>; // bênçãos que a comitiva levou: id -> vezes
   bonds: Record<string, number>; // Rastros de laço entregues, por encantado
+  bossDefeated: boolean; // o Corpo-Seco do fim da expedição foi vencido
   summary: SimulationSummary; // tudo o que rendeu, já com a garantia
   clearingGold: number; // Patacas que a clareira teria rendido no mesmo tempo
   clearingXp: number; // XP que a clareira teria rendido no mesmo tempo

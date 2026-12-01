@@ -190,6 +190,10 @@ rendido no tempo andado.
   dos multiplicadores (`src/domain/modifiers.ts`), na clareira e na expedição.
 - Cada encantado tem um golpe especial próprio na expedição (`src/data/specials.ts`, aplicado por
   `src/domain/expeditionSpecials.ts`). O golpe de quem sai aparece na aba "Expedições".
+- Visagens com jeito próprio (`src/data/enemyBehaviors.ts`, regras em
+  `src/domain/expeditionEnemies.ts`): a Visagem da Neblina some e reaparece perto, o Vulto da
+  Capoeira avisa e investe em linha reta, o Assombro do Brejo deixa poças de lama. Aos 4
+  minutos chega o Corpo-Seco, o chefe do fim; vencer rende como chefe e deixa um amuleto.
 - Laços (`src/data/bonds.ts`, regras em `src/domain/bonds.ts`): sem pegada de pacto a surgir,
   surgem pegadas de laço. Cada uma aperta o laço de quem está em campo ao pegar. O laço dá +5% de
   dano por nível ao próprio encantado e, nos marcos, título, quadra e bônus de origem para toda a
@@ -346,5 +350,6 @@ Os botões de teste usam as ações `debugHitEnemy`, `debugGrantGold`, `debugSki
 4. Bênçãos da expedição: prontas (01/12/2026), com recalibragem das ondas e do saque.
 5. Laços: prontos (01/12/2026). Depois dos pactos, as pegadas da expedição apertam o laço de
    quem está em campo, com bônus de dano, títulos, quadras e bônus de origem.
-6. Repensar a Rebrota com a clareira e as expedições.
-7. Imagens no lugar dos blocos coloridos (docs/SPRITES.md) e controle na tela para celular.
+6. Visagens com jeito próprio e o Corpo-Seco no fim da expedição: prontos (01/12/2026).
+7. Repensar a Rebrota com a clareira e as expedições.
+8. Imagens no lugar dos blocos coloridos (docs/SPRITES.md) e controle na tela para celular.

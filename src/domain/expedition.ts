@@ -346,6 +346,7 @@ function addKill(loot: ExpeditionLoot[], kill: MapKill): ExpeditionLoot[] {
  * @param options Instante da entrega e sorteio das quedas (Oferendas, Rastros, amuletos).
  * @param fallen Quem caiu no caminho (para o relatório). Padrão: ninguém.
  * @param blessings Bênçãos que a comitiva levou: id -> vezes (para o relatório). Padrão: nenhuma.
+ * @param bossDefeated Se o chefe do fim foi vencido (para o relatório). Padrão: não.
  * @returns Estado sem expedição, com o saque entregue, e o relatório da volta.
  *
  * Casos de borda: sem expedição em andamento, devolve o mesmo estado e relatório null.
@@ -358,6 +359,7 @@ export function finishExpedition(
   options: SimulationOptions,
   fallen: readonly string[] = [],
   blessings: Readonly<Record<string, number>> = {},
+  bossDefeated = false,
 ): { state: GameState; report: ExpeditionReport | null } {
   const { expedition } = state;
 
@@ -396,6 +398,7 @@ export function finishExpedition(
       fallen: [...fallen],
       blessings: { ...blessings },
       bonds: bonds.granted,
+      bossDefeated,
       summary: result.summary,
       clearingGold: reference.gold,
       clearingXp: reference.xp,

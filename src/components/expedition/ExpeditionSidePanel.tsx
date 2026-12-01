@@ -9,8 +9,9 @@
  */
 
 import { selectExpeditionHud } from '../../store/expeditionSelectors';
+import type { ExpeditionHudView } from '../../store/expeditionSelectors';
 import { useGameStore } from '../../store/useGameStore';
-import { formatNumber } from '../../utils/format';
+import { formatDuration, formatNumber } from '../../utils/format';
 import { Button } from '../ui/Button';
 import {
   EXIT_SPRITE,
@@ -75,11 +76,23 @@ function ExpeditionSection() {
         </p>
       )}
       <p className="text-sm">Preparo: {hud.preparationName ?? 'nenhum'}</p>
+      {hud.boss !== null && <p className="text-sm">{describeBoss(hud.boss)}</p>}
       <Button variant="outline" onClick={leaveExpedition}>
         Voltar para a clareira agora
       </Button>
     </section>
   );
+}
+
+// "Corpo-Seco chega em 1min 20s", "Corpo-Seco está no mapa!" ou "Corpo-Seco vencido"
+function describeBoss(boss: NonNullable<ExpeditionHudView['boss']>): string {
+  if (boss.state === 'defeated') {
+    return `${boss.name} vencido.`;
+  }
+  if (boss.state === 'present') {
+    return `${boss.name} está no mapa! Vencer rende muito e deixa um amuleto.`;
+  }
+  return `${boss.name} chega em ${formatDuration(boss.arrivesInSeconds)}.`;
 }
 
 // Bênçãos escolhidas nesta partida e a barra da próxima
@@ -133,6 +146,15 @@ function HowToPlaySection() {
           continua recarregando. Quem cai fica fora, e o próximo entra sozinho.
         </li>
         <li>As visagens perseguem e batem ao encostar. Fuja, elas são mais lentas.</li>
+        <li>
+          Cada visagem tem um jeito: a da Neblina some e reaparece perto; o Vulto da Capoeira para
+          (com um "!" em cima) e investe em linha reta, então saia da frente; o Assombro do Brejo
+          deixa poças de lama que deixam você lenta.
+        </li>
+        <li>
+          Aos 4 minutos chega o Corpo-Seco, o chefe: maior, mais forte e também investe. Vencer
+          rende como chefe e deixa um amuleto.
+        </li>
         <li>
           A cada tantas visagens derrotadas, a partida para e você escolhe uma bênção (teclas 1,
           2 e 3). As da comitiva valem para quem estiver em campo; as de um encantado fortalecem

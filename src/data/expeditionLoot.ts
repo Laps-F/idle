@@ -28,6 +28,10 @@
  * (Beira 5 -> 4, Brejo 6,5 -> 5,2). Medido: mediana de 1,8 a 3,8 vezes (perto
  * de 2,4 no geral), com 4 a 7 bênçãos por expedição.
  *
+ * Recalibrado com os jeitos das visagens (01/12/2026): a Visagem da Neblina
+ * reaparece perto, e na Beira da Mata morrem perto de 50% a mais de visagens.
+ * A Beira desceu de 4 para 3. Medido: mediana perto de 2,5 vezes no geral.
+ *
  * Todo mapa de src/data/world.ts precisa de uma entrada aqui (tests/data.test.ts).
  */
 
@@ -40,8 +44,8 @@ import type { ExpeditionLootDef } from '../domain/types';
 export const EXPEDITION_LOOT: ExpeditionLootDef[] = [
   {
     mapId: 'beira-da-mata',
-    goldMultiplier: 4,
-    xpMultiplier: 4,
+    goldMultiplier: 3,
+    xpMultiplier: 3,
     amuletChance: 0.06,
     drops: [
       { itemId: 'mel-silvestre', chance: 0.2, min: 1, max: 2 },

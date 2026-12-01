@@ -249,6 +249,7 @@ interface RunResult {
   kills: number;
   blessings: number; // bênçãos escolhidas
   bonds: number; // Rastros de laço pegos
+  bossDefeated: boolean; // venceu o chefe do fim
   bagRatio: number; // Patacas da bolsa ÷ Patacas da clareira no mesmo tempo
 }
 
@@ -295,6 +296,7 @@ function playExpedition(
     options,
     fallen,
     scene.blessings,
+    scene.bossState === 'defeated',
   );
   const bagGold = (report?.summary.gold ?? 0) - (report?.guaranteeGold ?? 0);
 
@@ -304,6 +306,7 @@ function playExpedition(
     kills: report?.kills ?? 0,
     blessings: scene.blessingsTaken,
     bonds,
+    bossDefeated: scene.bossState === 'defeated',
     bagRatio: bagGold / Math.max(1, report?.clearingGold ?? 0),
   };
 }
@@ -331,7 +334,8 @@ function describeCase(label: string, results: readonly RunResult[]): string {
     `laço/min ${median(results.map((r) => (r.bonds * 60) / Math.max(1, r.seconds))).toFixed(1)}`.padEnd(14),
     `bolsa ${median(results.map((r) => r.bagRatio)).toFixed(2)}x`.padEnd(13),
     `completas ${Number.isNaN(completeRatio) ? '-' : completeRatio.toFixed(2) + 'x'}`.padEnd(16),
-    `piso ${results.filter((r) => r.bagRatio < 1).length}`,
+    `piso ${results.filter((r) => r.bagRatio < 1).length}`.padEnd(8),
+    `chefe ${results.filter((r) => r.bossDefeated).length}`,
   ].join(' ');
 }
 

@@ -32,6 +32,7 @@ import {
   BALANCE,
   BLESSINGS,
   ENCANTADOS,
+  ENEMY_BEHAVIORS,
   ENEMIES,
   EXPEDITION_LOOT,
   EXPEDITION_MAPS,
@@ -104,6 +105,8 @@ const GROUP = {
   footprints: 'Expedição: pegadas de Rastro',
   preparations: 'Expedição: preparos com Oferendas',
   blessings: 'Expedição: bênçãos',
+  behaviors: 'Expedição: jeito das visagens',
+  boss: 'Expedição: chefe do fim',
   enemies: 'Visagens: vida e recompensas (clareira e expedição)',
   enemyTypes: 'Visagens: cada tipo',
   drops: 'Quedas de Oferendas',
@@ -282,6 +285,31 @@ const BALANCE_FIELDS = {
     group: GROUP.sceneEnemies,
     label: 'Distância mínima da personagem ao nascer',
     step: 0.5,
+  },
+
+  expeditionBossSeconds: {
+    group: GROUP.boss,
+    label: 'Segundos até o chefe chegar',
+    step: 10,
+    min: 0,
+  },
+  expeditionBossHpMultiplier: {
+    group: GROUP.boss,
+    label: 'Vida do chefe (vezes a de chefe da clareira)',
+    step: 0.1,
+    min: 0.05,
+  },
+  expeditionBossContactMultiplier: {
+    group: GROUP.boss,
+    label: 'Encostada do chefe (vezes a de uma visagem)',
+    step: 0.1,
+    min: 0,
+  },
+  expeditionBossSpeedMultiplier: {
+    group: GROUP.boss,
+    label: 'Velocidade do chefe (vezes a das visagens)',
+    step: 0.05,
+    min: 0,
   },
 
   waveStartEnemies: {
@@ -585,6 +613,39 @@ function createPreparationFields(): TuningField[] {
   });
 }
 
+// Números do jeito de cada visagem (src/data/enemyBehaviors.ts), menos o tipo
+function createBehaviorFields(): TuningField[] {
+  return Object.entries(ENEMY_BEHAVIORS).flatMap(([enemyId, behavior]) => {
+    const name = ENEMIES.find((enemy) => enemy.id === enemyId)?.name ?? enemyId;
+    const keys = Object.keys(behavior).filter((key) => key !== 'kind');
+
+    return keys.map((key) =>
+      createObjectField(behavior as unknown as Record<string, number>, key, {
+        id: `behavior.${enemyId}.${key}`,
+        source: `src/data/enemyBehaviors.ts, ${enemyId}, ${key}`,
+        group: GROUP.behaviors,
+        label: `${name}: ${BEHAVIOR_LABELS[key] ?? key}`,
+        step: key === 'maxPools' ? 1 : 0.1,
+        isInteger: key === 'maxPools',
+      }),
+    );
+  });
+}
+
+// Nome de cada número de jeito no painel
+const BEHAVIOR_LABELS: Record<string, string> = {
+  cooldownSeconds: 'tempo entre um uso e outro do jeito (s)',
+  windupSeconds: 'aviso antes de agir (s)',
+  minDistance: 'reaparece a partir de (ladrilhos)',
+  maxDistance: 'distância máxima (ladrilhos)',
+  triggerRange: 'investe com a personagem até (ladrilhos)',
+  speed: 'velocidade da investida',
+  radius: 'raio da poça (ladrilhos)',
+  durationSeconds: 'duração da poça (s)',
+  slowMultiplier: 'velocidade dentro da poça (×)',
+  maxPools: 'poças no mapa, no máximo',
+};
+
 // Peso, máximo e efeitos de cada bênção (só os efeitos que a bênção já tem)
 function createBlessingFields(): TuningField[] {
   return BLESSINGS.flatMap((blessing) => {
@@ -722,6 +783,7 @@ const FIELDS: TuningField[] = [
   ...createExpeditionLootFields(),
   ...createPreparationFields(),
   ...createBlessingFields(),
+  ...createBehaviorFields(),
   ...createEnemyFields(),
   ...createEncantadoFields(),
   ...createZoneFields(),

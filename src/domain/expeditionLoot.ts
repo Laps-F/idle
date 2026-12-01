@@ -31,7 +31,7 @@
  */
 
 import { BALANCE } from '../data/balance';
-import { getEnemy, getExpeditionLoot } from './catalog';
+import { getEnemy, getExpeditionLoot, getZone, hasZone } from './catalog';
 import { getGoldReward, getXpReward } from './formulas';
 import {
   createRewardContext,
@@ -159,12 +159,18 @@ function grantExpeditionKill(
 ): void {
   const modifiers = getCurrentModifiers(context);
   const enemy = getEnemy(kill.enemyId);
-  const goldBase = getGoldReward(kill.stage, enemy, false, modifiers.gold);
+  const isBoss = hasZone(kill.zoneId) && getZone(kill.zoneId).bossId === kill.enemyId;
+  const goldBase = getGoldReward(kill.stage, enemy, isBoss, modifiers.gold);
   const gold = goldBase * loot.goldMultiplier * teamFactor;
-  const xp = getXpReward(kill.stage, enemy, false) * loot.xpMultiplier * teamFactor;
+  const xp = getXpReward(kill.stage, enemy, isBoss) * loot.xpMultiplier * teamFactor;
 
-  grantKill(context, enemy.id, false, gold, xp);
+  grantKill(context, enemy.id, isBoss, gold, xp);
   rollItemDrops(context, loot.drops, modifiers);
-  rollAmulet(context, kill.stage, false, modifiers, loot.amuletChance);
+
+  // O chefe do fim deixa também as quedas dele e sempre um amuleto
+  if (isBoss) {
+    rollItemDrops(context, enemy.drops, modifiers);
+  }
+  rollAmulet(context, kill.stage, isBoss, modifiers, isBoss ? 1 : loot.amuletChance);
   runAutoBuy(context);
 }

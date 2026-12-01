@@ -87,6 +87,13 @@ function createBiter(damage: number): SceneEnemy {
     burnSeconds: 0,
     burnDps: 0,
     burnTickSeconds: 0,
+    isBoss: false,
+    behaviorCooldown: 999,
+    behaviorPhase: 'none',
+    phaseSeconds: 0,
+    dashX: 0,
+    dashY: 0,
+    dashLeft: 0,
   };
 }
 

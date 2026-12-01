@@ -193,6 +193,23 @@ some e não pode ser feita. As regras ficam em `src/domain/expeditionBlessings.t
 - As bênçãos somem no fim da partida. O relatório da volta guarda quais foram (`blessings`).
 - Decisão e números de partida: documento `claude/design-bencaos.md`, no projeto.
 
+**Jeito das visagens e chefe do fim.** A perseguição, o passeio e a encostada ficam em
+`src/domain/expeditionEnemies.ts`, que também aplica o jeito de cada visagem
+(`src/data/enemyBehaviors.ts`):
+
+- `blink` (Visagem da Neblina): some por um instante (desenhada transparente, sem bater) e
+  reaparece perto da personagem.
+- `charge` (Vulto da Capoeira e o Corpo-Seco): para com um "!" em cima (`behaviorPhase`
+  "windup") e investe em linha reta ("dash") para onde a personagem estava no fim do aviso.
+- `mud` (Assombro do Brejo): deixa poças de lama (`scene.mudPools`); dentro delas a personagem
+  anda mais devagar (`getTerrainSpeedMultiplier`, lido por `movePlayer`).
+- Sem a pista (Pés virados), o aviso e a investida param. Lenta (Assobio), tudo fica mais lento.
+- Chefe: em `expeditionBossSeconds`, `updateBoss` põe o chefe da zona no mapa (`isBoss`), longe
+  da personagem. Ele persegue sempre, não conta no teto de visagens e, vencido, marca
+  `bossState` "defeated". Na bolsa, rende com as fórmulas de chefe, solta as quedas dele e um
+  amuleto garantido (`grantExpeditionKill`, em `expeditionLoot.ts`). O relatório guarda
+  `bossDefeated`.
+
 **Laços.** Rastros juntados depois do pacto apertam o laço com o encantado. O total fica em
 `OwnedEncantado.bond` (no salvamento desde o começo, e que fica na Rebrota). As regras estão em
 `src/domain/bonds.ts`, os números e as quadras em `src/data/bonds.ts`:
@@ -255,6 +272,8 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Saque de um mapa: Patacas e XP por visagem, Oferendas que caem, chance de amuleto | `src/data/expeditionLoot.ts`, `EXPEDITION_LOOT` |
 | Preparos antes de partir: nome, texto, custo em Oferendas e o que mudam | `src/data/expeditionPreparations.ts`, `EXPEDITION_PREPARATIONS` |
 | Laços: custo por nível, dano por nível, marcos (título, bônus de origem), títulos no feminino e as quadras de cada marco | `src/data/bonds.ts` |
+| Jeito de cada visagem na expedição (sumir, investir, lama): tempos, distâncias, velocidade, poças | `src/data/enemyBehaviors.ts`, `ENEMY_BEHAVIORS` |
+| Chefe do fim da expedição: quando chega, vida, encostada, velocidade | `src/data/balance.ts`, bloco "Expedições: o chefe do fim" |
 | Bênçãos: nome, texto, dono, peso no sorteio, máximo de vezes e efeito | `src/data/blessings.ts`, `BLESSINGS` |
 | Ritmo das bênçãos (visagens por bênção) e quantas aparecem em cada escolha | `src/data/balance.ts`, bloco "Expedições: bênçãos" |
 | Tipos de ladrilho: símbolo no desenho e se dá para passar | `src/data/world.ts`, `TILES` |
@@ -300,6 +319,7 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Dia, noite e fases da lua | `src/domain/clock.ts` |
 | O que um pacto exige e o que acontece ao fechar | `src/domain/pact.ts` |
 | Laços: nível, marcos, quadras liberadas, bônus pessoal e de origem, entrega dos Rastros de laço | `src/domain/bonds.ts` |
+| Visagens na expedição: nascer, passear, perseguir, bater, jeito de cada uma, poças de lama e o chefe do fim | `src/domain/expeditionEnemies.ts` |
 | Cálculo do progresso offline e junção de relatórios | `src/domain/offline.ts` |
 | Estado de um jogo novo, combate contra visagem ou chefe | `src/domain/state.ts` |
 | Mapa, ladrilho de uma coluna e linha, tamanho do mapa, zona por id | `src/domain/catalog.ts` |
@@ -582,6 +602,17 @@ atributo em `src/domain/modifiers.ts`, usá-lo na conta certa do domínio e dar 
 2. Os efeitos possíveis são os campos de `RunModifiers` (`src/domain/types.ts`). A aba
    "Expedições" e o painel "Ajustes" mostram o preparo sozinhos.
 3. Rode `npm test`. O teste de dados confere ids, Oferendas e efeitos.
+
+### Dar um jeito a uma visagem
+
+1. Acrescente a visagem em `ENEMY_BEHAVIORS` (`src/data/enemyBehaviors.ts`) com um dos jeitos que
+   já existem (`blink`, `charge`, `mud`) e os números dele. Ela passa a usar o jeito na
+   expedição; o painel "Ajustes" mostra os números sozinho.
+2. Para um jeito novo: acrescente o tipo em `EnemyBehaviorDef` (`src/domain/types.ts`), o começo
+   em `startBehaviorIfReady` e o andamento em `updateBehaviorPhase`
+   (`src/domain/expeditionEnemies.ts`), e o desenho em `drawEnemies` (`mapRenderer.ts`), se ele
+   precisar de aviso próprio.
+3. Rode `npm test` e `npm run calibrate`: jeitos novos mudam muito o equilíbrio.
 
 ### Acrescentar uma bênção
 

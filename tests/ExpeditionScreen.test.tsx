@@ -277,6 +277,27 @@ describe('tela da expedição', () => {
     );
   });
 
+  it('mostra quando o chefe chega e, vencido, a janela da volta conta', async () => {
+    useGameStore.getState().startExpedition('beira-da-mata');
+    await mount();
+
+    expect(host.textContent).toContain('Corpo-Seco chega em 4min');
+
+    const scene = useGameStore.getState().expeditionScene;
+
+    if (scene === null) {
+      throw new Error('Deveria haver cena.');
+    }
+
+    await act(async () =>
+      useGameStore.setState({ expeditionScene: { ...scene, bossState: 'defeated' } }),
+    );
+    expect(host.textContent).toContain('Corpo-Seco vencido.');
+
+    await click('Voltar para a clareira agora');
+    expect(document.querySelector('[role=dialog]')?.textContent).toContain('Chefe vencido');
+  });
+
   it('a bênção também se escolhe com um clique no cartão', async () => {
     useGameStore.getState().startExpedition('beira-da-mata');
     const scene = useGameStore.getState().expeditionScene;

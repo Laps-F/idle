@@ -39,7 +39,9 @@
  * Arquivos vizinhos: o voo e o acerto dos projéteis ficam em
  * src/domain/expeditionProjectiles.ts, os golpes especiais em
  * src/domain/expeditionSpecials.ts, as pegadas de Rastro em
- * src/domain/expeditionFootprints.ts, o nível e o dano das visagens em
+ * src/domain/expeditionFootprints.ts, as visagens (perseguição, passeio, jeito
+ * de cada uma, poças de lama e o chefe do fim) em src/domain/expeditionEnemies.ts,
+ * o nível e o dano das visagens em
  * src/domain/expeditionScaling.ts, e distâncias, colisão e ladrilhos livres em
  * src/domain/sceneGeometry.ts.
  *
@@ -48,14 +50,14 @@
  *   2. Funções públicas
  *   3. Passo da cena
  *   4. Personagem: movimento e passagem de volta
- *   5. Visagens: ondas, passeio, perseguição e encostada (bloco "Visagens")
+ *   5. Visagens: ondas e visagem nova (o resto em expeditionEnemies.ts)
  *   6. Golpes: automático e especial (os disparos e o dano na visagem)
  */
 
 import { BALANCE } from '../data/balance';
 import { pickRandom, rollChance } from '../utils/random';
 import type { RandomSource } from '../utils/random';
-import { getEnemy, getExpeditionMap } from './catalog';
+import { getExpeditionMap } from './catalog';
 import {
   copyTrailTargets,
   getFootprintInterval,
@@ -65,22 +67,24 @@ import {
 import { launchProjectile, updateProjectiles } from './expeditionProjectiles';
 import { countBlessingKill } from './expeditionBlessings';
 import {
+  countRegularEnemies,
+  createSceneEnemy,
+  getTerrainSpeedMultiplier,
+  updateBoss,
+  updateEnemy,
+  updateMudPools,
+} from './expeditionEnemies';
+import {
   applyBurn,
   castSpecial,
   getSpecialCooldown,
-  getSpeedMultiplier,
   healPlayer,
-  isConfused,
-  updateEnemyStatus,
 } from './expeditionSpecials';
 import {
-  getEnemyContactDamage,
   getTeamBaseLevel,
   getTeamContactHp,
-  getWaveLevel,
 } from './expeditionScaling';
 import { createTeam, replaceFallen, swapTo, syncActiveMember, updateBench } from './expeditionTeam';
-import { getEnemyMaxHp } from './formulas';
 import {
   getDistance,
   getPlayerPoint,
@@ -107,8 +111,6 @@ import type {
 // =============================================================================
 // C O N S T A N T E S   E   T I P O S
 
-// Quantas vezes a visagem tenta achar um ponto livre para passear antes de ficar parada
-const WANDER_ATTEMPTS = 6;
 
 const SECONDS_PER_MINUTE = 60;
 
@@ -192,6 +194,9 @@ export function createExpeditionScene(setup: SceneSetup, random: RandomSource): 
       blessingKills: 0,
       blessingsTaken: 0,
       blessingOffer: null,
+      mudPools: [],
+      nextMudUid: 1,
+      bossState: 'waiting',
       team,
       activeIndex: 0,
       swapCooldown: 0,
@@ -348,6 +353,8 @@ function runStep(context: StepContext, input: ExpeditionInput, seconds: number):
     applyBurn(enemy, projectile.burnDps, projectile.burnSeconds);
   });
   updateWaves(context, seconds);
+  updateBoss(context, () => pickSpawnSpot(context));
+  updateMudPools(draft, seconds);
   updateFootprints(context, seconds);
 
   if (draft.elapsedSeconds >= BALANCE.expeditionDurationSeconds - SCENE_EPSILON) {
@@ -364,7 +371,8 @@ function runStep(context: StepContext, input: ExpeditionInput, seconds: number):
 function movePlayer(context: StepContext, input: ExpeditionInput, seconds: number): void {
   const { draft, map } = context;
   const direction = normalizeInput(input);
-  const distance = BALANCE.playerSpeed * draft.modifiers.playerSpeed * seconds;
+  const terrain = getTerrainSpeedMultiplier(draft);
+  const distance = BALANCE.playerSpeed * draft.modifiers.playerSpeed * terrain * seconds;
   const nextX = draft.playerX + direction.x * distance;
   const nextY = draft.playerY + direction.y * distance;
 
@@ -403,7 +411,7 @@ function isOnExit(context: StepContext): boolean {
 
 // =============================================================================
 // =============================================================================
-// V I S A G E N S :   O N D A S ,   P A S S E I O ,   P E R S E G U I Ç Ã O
+// V I S A G E N S :   O N D A S
 
 // Conta o tempo até a próxima visagem. Ela só entra se o mapa ainda não estiver cheio.
 function updateWaves(context: StepContext, seconds: number): void {
@@ -416,7 +424,7 @@ function updateWaves(context: StepContext, seconds: number): void {
 
   draft.spawnTimer = Math.max(0, draft.spawnTimer - seconds);
 
-  if (draft.spawnTimer > 0 || draft.enemies.length >= maxEnemies) {
+  if (draft.spawnTimer > 0 || countRegularEnemies(draft) >= maxEnemies) {
     return;
   }
 
@@ -438,32 +446,7 @@ function spawnEnemy(context: StepContext): void {
   }
 
   const enemyId = pickRandom(map.enemyIds, random);
-  const enemyDef = getEnemy(enemyId);
-  const level = getWaveLevel(draft.baseLevel, map, draft.elapsedSeconds);
-  const maxHp = getEnemyMaxHp(level, enemyDef, false);
-  const enemy: SceneEnemy = {
-    uid: draft.nextEnemyUid,
-    enemyId,
-    level,
-    x: spot.x,
-    y: spot.y,
-    hp: maxHp,
-    maxHp,
-    damage: getEnemyContactDamage(draft.contactBaseHp, level, draft.baseLevel, enemyDef),
-    hitCooldown: 0,
-    targetX: spot.x,
-    targetY: spot.y,
-    waitSeconds: rollWaitSeconds(random),
-    slowSeconds: 0,
-    slowMultiplier: 1,
-    confusedSeconds: 0,
-    burnSeconds: 0,
-    burnDps: 0,
-    burnTickSeconds: 0,
-  };
-
-  draft.nextEnemyUid += 1;
-  draft.enemies.push(enemy);
+  draft.enemies.push(createSceneEnemy(draft, enemyId, spot, random));
 }
 
 // Centro de um ladrilho livre, de preferência a enemyMinSpawnDistance da personagem
@@ -477,133 +460,6 @@ function pickSpawnSpot(context: StepContext): Point | null {
   const options = farSpots.length > 0 ? farSpots : freeSpots;
   return options.length > 0 ? pickRandom(options, random) : null;
 }
-
-// Perto da personagem, a visagem persegue e bate. Longe, ou sem a pista, passeia.
-// Lenta, faz tudo mais devagar. Se a queimadura derrubar, para por aqui.
-function updateEnemy(context: StepContext, enemy: SceneEnemy, seconds: number): void {
-  const player = getPlayerPoint(context.draft);
-  const distance = getDistance(enemy, player);
-  enemy.hitCooldown = Math.max(0, enemy.hitCooldown - seconds);
-  updateEnemyStatus(context, enemy, seconds);
-
-  if (enemy.hp <= 0) {
-    return;
-  }
-
-  const movingSeconds = seconds * getSpeedMultiplier(enemy);
-
-  if (distance <= BALANCE.enemyAggroRange && !isConfused(enemy)) {
-    chasePlayer(context, enemy, distance, movingSeconds);
-    touchPlayer(context, enemy);
-  } else {
-    wander(context, enemy, movingSeconds);
-  }
-}
-
-// Anda em direção à personagem, até encostar. Encostada em árvore, desliza pelo eixo livre.
-function chasePlayer(
-  context: StepContext,
-  enemy: SceneEnemy,
-  distance: number,
-  seconds: number,
-): void {
-  const player = getPlayerPoint(context.draft);
-  const stepLength = Math.min(
-    BALANCE.enemyChaseSpeed * seconds,
-    Math.max(0, distance - BALANCE.enemyContactRange * 0.8),
-  );
-
-  if (stepLength <= 0 || distance <= SCENE_EPSILON) {
-    return;
-  }
-
-  const nextX = enemy.x + ((player.x - enemy.x) / distance) * stepLength;
-  const nextY = enemy.y + ((player.y - enemy.y) / distance) * stepLength;
-
-  if (isWalkablePosition(context.map, nextX, enemy.y)) {
-    enemy.x = nextX;
-  }
-  if (isWalkablePosition(context.map, enemy.x, nextY)) {
-    enemy.y = nextY;
-  }
-}
-
-// Encostada na personagem e fora da recarga, a visagem bate. No Redemoinho, não acerta.
-function touchPlayer(context: StepContext, enemy: SceneEnemy): void {
-  const { draft } = context;
-  const distance = getDistance(enemy, getPlayerPoint(draft));
-
-  if (
-    distance > BALANCE.enemyContactRange ||
-    enemy.hitCooldown > 0 ||
-    draft.invulnerableSeconds > 0
-  ) {
-    return;
-  }
-
-  const damage = Math.max(1, Math.ceil(enemy.damage * draft.modifiers.damageTaken));
-  draft.playerHp = Math.max(0, draft.playerHp - damage);
-  draft.hurtSeconds = BALANCE.hurtFlashSeconds;
-  enemy.hitCooldown = BALANCE.enemyHitCooldownSeconds;
-  context.events.push({ type: 'hurt', x: draft.playerX, y: draft.playerY, damage });
-}
-
-// A visagem espera parada ou anda até o ponto escolhido. Ao chegar, escolhe outro.
-function wander(context: StepContext, enemy: SceneEnemy, seconds: number): void {
-  if (enemy.waitSeconds > 0) {
-    enemy.waitSeconds = Math.max(0, enemy.waitSeconds - seconds);
-    return;
-  }
-
-  const target = { x: enemy.targetX, y: enemy.targetY };
-  const distanceLeft = getDistance(enemy, target);
-  const stepLength = BALANCE.enemyWanderSpeed * seconds;
-
-  if (distanceLeft <= stepLength) {
-    enemy.x = target.x;
-    enemy.y = target.y;
-    chooseNextWander(context, enemy);
-    return;
-  }
-
-  const nextX = enemy.x + ((target.x - enemy.x) / distanceLeft) * stepLength;
-  const nextY = enemy.y + ((target.y - enemy.y) / distanceLeft) * stepLength;
-
-  if (isWalkablePosition(context.map, nextX, nextY)) {
-    enemy.x = nextX;
-    enemy.y = nextY;
-  } else {
-    chooseNextWander(context, enemy);
-  }
-}
-
-// Sorteia o tempo parada e o próximo ponto do passeio. Sem ponto livre, fica onde está.
-function chooseNextWander(context: StepContext, enemy: SceneEnemy): void {
-  const { map, random } = context;
-  enemy.waitSeconds = rollWaitSeconds(random);
-  enemy.targetX = enemy.x;
-  enemy.targetY = enemy.y;
-
-  for (let attempt = 0; attempt < WANDER_ATTEMPTS; attempt += 1) {
-    const angle = random() * 2 * Math.PI;
-    const distance = random() * BALANCE.enemyWanderRadius;
-    const x = enemy.x + Math.cos(angle) * distance;
-    const y = enemy.y + Math.sin(angle) * distance;
-
-    if (isWalkablePosition(map, x, y)) {
-      enemy.targetX = x;
-      enemy.targetY = y;
-      return;
-    }
-  }
-}
-
-// Tempo parada entre dois passeios, entre enemyWaitSecondsMin e enemyWaitSecondsMax
-function rollWaitSeconds(random: RandomSource): number {
-  const range = BALANCE.enemyWaitSecondsMax - BALANCE.enemyWaitSecondsMin;
-  return BALANCE.enemyWaitSecondsMin + random() * range;
-}
-
 
 // =============================================================================
 // =============================================================================
@@ -718,6 +574,10 @@ function damageEnemy(
   draft.enemies = draft.enemies.filter((candidate) => candidate.uid !== enemy.uid);
   context.kills.push({ enemyId: enemy.enemyId, stage: enemy.level, zoneId: map.zoneId });
   context.events.push({ type: 'defeat', x: enemy.x, y: enemy.y, enemyId: enemy.enemyId });
+  if (enemy.isBoss) {
+    draft.bossState = 'defeated';
+    context.events.push({ type: 'bossDefeated', x: enemy.x, y: enemy.y, enemyId: enemy.enemyId });
+  }
   maybeDropFootprint(context, { x: enemy.x, y: enemy.y });
 
   if (draft.modifiers.healOnKill > 0 && draft.playerHp > 0) {

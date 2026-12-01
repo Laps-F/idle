@@ -41,6 +41,7 @@ Imagem que faltar continua aparecendo como bloco colorido, então dá para entre
 | `visagem-da-neblina.png` | Visagem da Neblina | vermelho |
 | `vulto-da-capoeira.png` | Vulto da Capoeira | vermelho |
 | `assombro-do-brejo.png` | Assombro do Brejo | vermelho |
+| `corpo-seco.png` | Corpo-Seco, o chefe do fim da expedição (desenhado maior) | vermelho |
 
 A personagem usa o arquivo do primeiro encantado da comitiva. Encantado ou visagem novos seguem
 a mesma regra: o id dele, de `src/data`, com `.png` no fim.

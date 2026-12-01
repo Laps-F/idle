@@ -17,7 +17,13 @@
  *   3. Construção das visões
  */
 
-import { BALANCE, BLESSINGS, EXPEDITION_MAPS, EXPEDITION_PREPARATIONS } from '../data';
+import {
+  BALANCE,
+  BLESSINGS,
+  ENEMY_BEHAVIORS,
+  EXPEDITION_MAPS,
+  EXPEDITION_PREPARATIONS,
+} from '../data';
 import {
   getBlessing,
   getEncantado,
@@ -28,8 +34,10 @@ import {
   getMapSize,
   getSpecial,
   getTileAt,
+  getZone,
   hasBlessing,
   hasEncantado,
+  hasEnemy,
   hasSpecial,
 } from '../domain/catalog';
 import {
@@ -42,7 +50,12 @@ import { getBlessingKillsNeeded } from '../domain/expeditionBlessings';
 import { canAffordPreparation } from '../domain/expeditionModifiers';
 import { getSpecialCooldown } from '../domain/expeditionSpecials';
 import { getMapStartLevel, getTeamBaseLevel } from '../domain/expeditionScaling';
-import type { ExpeditionOutcome, ExpeditionScene, SceneEvent } from '../domain/types';
+import type {
+  ExpeditionOutcome,
+  ExpeditionScene,
+  SceneBossState,
+  SceneEvent,
+} from '../domain/types';
 import { buildBondGains } from './bondSelectors';
 import type { BondGainView } from './bondSelectors';
 import { createStableSelector, toNamedAmounts } from './selectorTools';
@@ -141,6 +154,7 @@ export interface ExpeditionHudView {
   lootCount: number; // visagens na bolsa
   trailCount: number; // Rastros das pegadas na bolsa
   bonds: NamedAmount[]; // Rastros de laço na bolsa, por encantado
+  boss: { name: string; state: SceneBossState; arrivesInSeconds: number } | null;
   preparationName: string | null; // preparo desta expedição, ou null
   blessings: BlessingView[]; // bênçãos escolhidas, na ordem de src/data/blessings.ts
   blessingKills: number; // visagens na barra de bênção
@@ -170,6 +184,17 @@ export interface SceneEnemyFrame {
   isSlowed: boolean; // Assobio da Caipora
   isConfused: boolean; // Pés virados do Curupira
   isBurning: boolean; // Rastro de fogo do Boitatá
+  isBoss: boolean; // o chefe do fim (desenhado maior)
+  isWarning: boolean; // parada avisando que vai investir ("!" em cima)
+  isFading: boolean; // sumindo para reaparecer perto (desenhada transparente)
+}
+
+// Uma poça de lama no quadro atual
+export interface SceneMudFrame {
+  uid: number;
+  x: number;
+  y: number;
+  radius: number;
 }
 
 // Uma pegada de Rastro no quadro atual
@@ -212,6 +237,7 @@ export interface SceneFrame {
   enemies: SceneEnemyFrame[];
   projectiles: SceneProjectileFrame[];
   footprints: SceneFootprintFrame[];
+  mudPools: SceneMudFrame[];
 }
 
 // Janela da volta: como terminou e o que a bolsa rendeu
@@ -236,6 +262,7 @@ export interface ExpeditionReportView {
   fallenNames: string[]; // quem caiu no caminho
   blessings: NamedAmount[]; // bênçãos que a comitiva levou
   bonds: BondGainView[]; // Rastros de laço entregues e laços que subiram
+  bossName: string | null; // o chefe do fim, se foi vencido
 }
 
 // Os eventos do mapa chegam à tela como o domínio manda (golpe, derrota e dano)
@@ -282,6 +309,38 @@ export const selectExpeditionList = createStableSelector(buildExpeditionList);
 export const selectExpeditionHud = createStableSelector(buildExpeditionHud);
 export const selectExpeditionReport = createStableSelector(buildExpeditionReport);
 export const selectBlessingOffer = createStableSelector(buildBlessingOffer);
+
+// O chefe do fim no painel: quanto falta para chegar, ou se está no mapa ou foi vencido
+function buildBossView(
+  scene: ExpeditionScene | null,
+  mapId: string,
+): ExpeditionHudView['boss'] {
+  if (scene === null) {
+    return null;
+  }
+
+  return {
+    name: getBossName(mapId),
+    state: scene.bossState,
+    // Em segundos inteiros, para o painel redesenhar só uma vez por segundo
+    arrivesInSeconds: Math.max(0, Math.ceil(BALANCE.expeditionBossSeconds - scene.elapsedSeconds)),
+  };
+}
+
+// Nome do chefe da zona do mapa
+function getBossName(mapId: string): string {
+  return getEnemyName(getZone(getExpeditionMap(mapId).zoneId).bossId);
+}
+
+// Se o jeito da visagem é sumir e reaparecer (o aviso dela é ficar transparente)
+function isBlinking(enemyId: string): boolean {
+  return ENEMY_BEHAVIORS[enemyId]?.kind === 'blink';
+}
+
+// Nome de uma visagem, para os efeitos do mapa ("Corpo-Seco chegou!")
+export function getEnemyName(enemyId: string): string {
+  return hasEnemy(enemyId) ? getEnemy(enemyId).name : enemyId;
+}
 
 // Nome de um encantado, para os efeitos do mapa (o "+1 laço" diz de quem)
 export function getEncantadoName(encantadoId: string): string {
@@ -350,8 +409,12 @@ export function readSceneFrame(snapshot: GameSnapshot): SceneFrame | null {
       hpFraction: enemy.maxHp > 0 ? enemy.hp / enemy.maxHp : 0,
       isSlowed: enemy.slowSeconds > 0,
       isConfused: enemy.confusedSeconds > 0,
+      isBoss: enemy.isBoss,
+      isWarning: enemy.behaviorPhase === 'windup' && !isBlinking(enemy.enemyId),
+      isFading: enemy.behaviorPhase === 'windup' && isBlinking(enemy.enemyId),
       isBurning: enemy.burnSeconds > 0,
     })),
+    mudPools: scene.mudPools.map(({ uid, x, y, radius }) => ({ uid, x, y, radius })),
   };
 }
 
@@ -426,6 +489,7 @@ function buildExpeditionHud(snapshot: GameSnapshot): ExpeditionHudView | null {
     lootCount: countLoot(expedition.loot),
     trailCount: countTrails(expedition.trails),
     bonds: toNamedAmounts(expedition.bonds, (id) => getEncantado(id).name),
+    boss: buildBossView(scene, expedition.mapId),
     preparationName: getPreparationName(expedition.preparationId),
     blessings: buildBlessingList(scene),
     blessingKills: scene?.blessingKills ?? 0,
@@ -511,6 +575,7 @@ function buildExpeditionReport(snapshot: GameSnapshot): ExpeditionReportView | n
     teamNames: report.team.map(encantadoName),
     fallenNames: report.fallen.map(encantadoName),
     bonds: buildBondGains(snapshot, report),
+    bossName: report.bossDefeated ? getBossName(report.mapId) : null,
     blessings: toNamedAmounts(report.blessings, (id) =>
       hasBlessing(id) ? getBlessing(id).name : id,
     ),

@@ -1,0 +1,523 @@
+/*
+ * Encantados - idle de coleção com folclore brasileiro
+ * Arquivo: src/domain/expeditionEnemies.ts
+ * O que faz: as visagens no mapa da expedição: como nascem, passeiam, perseguem
+ * e batem, o jeito de cada uma (src/data/enemyBehaviors.ts), as poças de lama e
+ * o chefe do fim (Corpo-Seco). Saiu de expeditionScene.ts em 01/12/2026, junto
+ * com os jeitos (análise de 27/11/2026, opção A).
+ *
+ * Regras:
+ *   - Perto da personagem (enemyAggroRange) e com a pista, a visagem persegue e
+ *     bate ao encostar. Longe, ou sem a pista (Pés virados), passeia.
+ *   - Perseguindo, usa o jeito dela quando a recarga acaba:
+ *       blink: some (aviso) e reaparece perto da personagem;
+ *       charge: para (aviso "!"), e investe em linha reta para onde a personagem
+ *         estava no fim do aviso. Encostar na investida bate, como sempre;
+ *       mud: deixa uma poça de lama onde está.
+ *   - Lenta (Assobio) faz tudo mais devagar, também o aviso e a investida. Sem a
+ *     pista, o aviso e a investida param.
+ *   - O chefe chega em expeditionBossSeconds, num lugar longe da personagem. Ele
+ *     persegue sempre (não passeia), mais devagar, bate mais forte e investe. Não
+ *     conta no teto de visagens. Vencido, a cena marca bossState "defeated".
+ *
+ * Pureza: as funções alteram só a cena de trabalho (o "draft" de advanceScene)
+ * e a lista de eventos do contexto.
+ *
+ * Mapa:
+ *   1. Tipos
+ *   2. Visagem nova e chefe
+ *   3. Passo de uma visagem
+ *   4. Jeitos: sumir, investir, lama
+ *   5. Poças de lama
+ *   6. Passeio
+ */
+
+import { BALANCE } from '../data/balance';
+import { ENEMY_BEHAVIORS } from '../data/enemyBehaviors';
+import { pickRandom } from '../utils/random';
+import type { RandomSource } from '../utils/random';
+import { getEnemy, getExpeditionMap, getZone } from './catalog';
+import { getEnemyContactDamage, getWaveLevel } from './expeditionScaling';
+import { getSpeedMultiplier, isConfused, updateEnemyStatus } from './expeditionSpecials';
+import type { SpecialContext } from './expeditionSpecials';
+import { getEnemyMaxHp } from './formulas';
+import {
+  getDistance,
+  getPlayerPoint,
+  isWalkablePosition,
+  listFreeTileCenters,
+  SCENE_EPSILON,
+} from './sceneGeometry';
+import type { Point } from './sceneGeometry';
+import type { EnemyBehaviorDef, ExpeditionScene, SceneEnemy } from './types';
+
+// =============================================================================
+// =============================================================================
+// T I P O S
+
+// O que as visagens precisam do passo da cena. O StepContext de expeditionScene.ts serve.
+export type EnemyContext = SpecialContext;
+
+// Quantas vezes a visagem tenta achar um ponto livre para passear antes de ficar parada
+const WANDER_ATTEMPTS = 6;
+
+// Em quantos pedaços o passo da investida é conferido contra árvore e água
+const DASH_STEPS = 4;
+
+
+// =============================================================================
+// =============================================================================
+// V I S A G E M   N O V A   E   C H E F E
+
+/**
+ * Monta uma visagem nova no ponto pedido, no nível da onda atual.
+ *
+ * @param draft Cena de trabalho. Só é lida (nível, tempo, vida de referência), e o
+ *              número da visagem avança.
+ * @param enemyId Visagem (src/data/enemies.ts).
+ * @param spot Centro de onde ela nasce.
+ * @param random Fonte de sorteio (tempo parada e recarga inicial do jeito).
+ * @param isBoss Se é o chefe do fim: vida de chefe, encostada mais forte.
+ * @returns A visagem, ainda fora do mapa (quem chama põe em draft.enemies).
+ */
+export function createSceneEnemy(
+  draft: ExpeditionScene,
+  enemyId: string,
+  spot: Point,
+  random: RandomSource,
+  isBoss = false,
+): SceneEnemy {
+  const enemyDef = getEnemy(enemyId);
+  const level = getWaveLevel(draft.baseLevel, getExpeditionMap(draft.mapId), draft.elapsedSeconds);
+  const hpMultiplier = isBoss ? BALANCE.expeditionBossHpMultiplier : 1;
+  const maxHp = Math.max(1, Math.ceil(getEnemyMaxHp(level, enemyDef, isBoss) * hpMultiplier));
+  const contact = getEnemyContactDamage(draft.contactBaseHp, level, draft.baseLevel, enemyDef);
+  const behavior = ENEMY_BEHAVIORS[enemyId];
+
+  const enemy: SceneEnemy = {
+    uid: draft.nextEnemyUid,
+    enemyId,
+    level,
+    x: spot.x,
+    y: spot.y,
+    hp: maxHp,
+    maxHp,
+    damage: isBoss ? contact * BALANCE.expeditionBossContactMultiplier : contact,
+    hitCooldown: 0,
+    targetX: spot.x,
+    targetY: spot.y,
+    waitSeconds: rollWaitSeconds(random),
+    slowSeconds: 0,
+    slowMultiplier: 1,
+    confusedSeconds: 0,
+    burnSeconds: 0,
+    burnDps: 0,
+    burnTickSeconds: 0,
+    isBoss,
+    behaviorCooldown: behavior === undefined ? 0 : random() * behavior.cooldownSeconds,
+    behaviorPhase: 'none',
+    phaseSeconds: 0,
+    dashX: 0,
+    dashY: 0,
+    dashLeft: 0,
+  };
+
+  draft.nextEnemyUid += 1;
+  return enemy;
+}
+
+/**
+ * Faz o chefe do fim chegar, na hora (expeditionBossSeconds), longe da personagem.
+ *
+ * @param context Contexto do passo. Altera draft.enemies, draft.bossState e os eventos.
+ * @param pickSpot Escolhe o lugar onde ele nasce (o mesmo das visagens), ou null sem lugar.
+ *
+ * Caso de borda: sem lugar livre, ele não vem nesta expedição (bossState fica
+ * "present", sem chefe no mapa).
+ */
+export function updateBoss(context: EnemyContext, pickSpot: () => Point | null): void {
+  const { draft, map } = context;
+
+  if (draft.bossState !== 'waiting' || draft.elapsedSeconds < BALANCE.expeditionBossSeconds) {
+    return;
+  }
+
+  const bossId = getZone(map.zoneId).bossId;
+  const spot = pickSpot();
+  draft.bossState = 'present';
+
+  if (spot === null) {
+    return; // sem lugar: ele não vem nesta expedição
+  }
+
+  const boss = createSceneEnemy(draft, bossId, spot, context.random, true);
+  draft.enemies.push(boss);
+  context.events.push({ type: 'boss', x: boss.x, y: boss.y, enemyId: bossId });
+}
+
+// Quantas visagens contam no teto (o chefe não conta)
+export function countRegularEnemies(draft: ExpeditionScene): number {
+  return draft.enemies.filter((enemy) => !enemy.isBoss).length;
+}
+
+
+// =============================================================================
+// =============================================================================
+// P A S S O   D E   U M A   V I S A G E M
+
+/**
+ * Um passo de uma visagem: estados dos golpes, jeito, perseguição ou passeio.
+ *
+ * @param context Contexto do passo.
+ * @param enemy Visagem (alterada no lugar).
+ * @param seconds Duração do passo.
+ */
+export function updateEnemy(context: EnemyContext, enemy: SceneEnemy, seconds: number): void {
+  const player = getPlayerPoint(context.draft);
+  const distance = getDistance(enemy, player);
+  enemy.hitCooldown = Math.max(0, enemy.hitCooldown - seconds);
+  updateEnemyStatus(context, enemy, seconds);
+
+  if (enemy.hp <= 0) {
+    return;
+  }
+
+  const movingSeconds = seconds * getSpeedMultiplier(enemy);
+  const hasTrail = !isConfused(enemy);
+  const isChasing = hasTrail && (enemy.isBoss || distance <= BALANCE.enemyAggroRange);
+
+  if (!hasTrail && enemy.behaviorPhase !== 'none') {
+    enemy.behaviorPhase = 'none'; // sem a pista, o aviso e a investida param
+  }
+  enemy.behaviorCooldown = Math.max(0, enemy.behaviorCooldown - movingSeconds);
+
+  if (enemy.behaviorPhase !== 'none') {
+    updateBehaviorPhase(context, enemy, movingSeconds);
+    touchPlayer(context, enemy);
+    return;
+  }
+
+  if (isChasing) {
+    const speed = enemy.isBoss ? BALANCE.expeditionBossSpeedMultiplier : 1;
+    chasePlayer(context, enemy, distance, movingSeconds * speed);
+    touchPlayer(context, enemy);
+    startBehaviorIfReady(context, enemy, getDistance(enemy, player));
+  } else {
+    wander(context, enemy, movingSeconds);
+  }
+}
+
+// Anda em direção à personagem, até encostar. Encostada em árvore, desliza pelo eixo livre.
+function chasePlayer(
+  context: EnemyContext,
+  enemy: SceneEnemy,
+  distance: number,
+  seconds: number,
+): void {
+  const player = getPlayerPoint(context.draft);
+  const stepLength = Math.min(
+    BALANCE.enemyChaseSpeed * seconds,
+    Math.max(0, distance - BALANCE.enemyContactRange * 0.8),
+  );
+
+  if (stepLength <= 0 || distance <= SCENE_EPSILON) {
+    return;
+  }
+
+  const nextX = enemy.x + ((player.x - enemy.x) / distance) * stepLength;
+  const nextY = enemy.y + ((player.y - enemy.y) / distance) * stepLength;
+
+  if (isWalkablePosition(context.map, nextX, enemy.y)) {
+    enemy.x = nextX;
+  }
+  if (isWalkablePosition(context.map, enemy.x, nextY)) {
+    enemy.y = nextY;
+  }
+}
+
+// Encostada na personagem e fora da recarga, a visagem bate. No Redemoinho, não acerta.
+// Sumindo (aviso do "blink"), não bate.
+function touchPlayer(context: EnemyContext, enemy: SceneEnemy): void {
+  const { draft } = context;
+  const distance = getDistance(enemy, getPlayerPoint(draft));
+  const isFading = enemy.behaviorPhase === 'windup' && getBehavior(enemy)?.kind === 'blink';
+
+  if (
+    distance > BALANCE.enemyContactRange ||
+    enemy.hitCooldown > 0 ||
+    draft.invulnerableSeconds > 0 ||
+    isFading
+  ) {
+    return;
+  }
+
+  const damage = Math.max(1, Math.ceil(enemy.damage * draft.modifiers.damageTaken));
+  draft.playerHp = Math.max(0, draft.playerHp - damage);
+  draft.hurtSeconds = BALANCE.hurtFlashSeconds;
+  enemy.hitCooldown = BALANCE.enemyHitCooldownSeconds;
+  context.events.push({ type: 'hurt', x: draft.playerX, y: draft.playerY, damage });
+}
+
+
+// =============================================================================
+// =============================================================================
+// J E I T O S :   S U M I R ,   I N V E S T I R ,   L A M A
+
+// Jeito da visagem, ou undefined se ela só persegue
+function getBehavior(enemy: SceneEnemy): EnemyBehaviorDef | undefined {
+  return ENEMY_BEHAVIORS[enemy.enemyId];
+}
+
+// Perseguindo e com a recarga pronta: começa o jeito (ou, na lama, só deixa a poça)
+function startBehaviorIfReady(context: EnemyContext, enemy: SceneEnemy, distance: number): void {
+  const behavior = getBehavior(enemy);
+
+  if (behavior === undefined || enemy.behaviorCooldown > 0) {
+    return;
+  }
+
+  switch (behavior.kind) {
+    case 'blink':
+      if (distance > behavior.maxDistance + 1) {
+        beginWindup(context, enemy, behavior.windupSeconds);
+      }
+      return;
+    case 'charge':
+      if (distance <= behavior.triggerRange && distance > BALANCE.enemyContactRange) {
+        beginWindup(context, enemy, behavior.windupSeconds);
+      }
+      return;
+    case 'mud':
+      dropMudPool(context, enemy, behavior);
+      enemy.behaviorCooldown = behavior.cooldownSeconds;
+      return;
+  }
+}
+
+// Para e avisa: o desenho mostra o aviso e o evento "warn" chama a atenção
+function beginWindup(context: EnemyContext, enemy: SceneEnemy, seconds: number): void {
+  enemy.behaviorPhase = 'windup';
+  enemy.phaseSeconds = seconds;
+  context.events.push({ type: 'warn', x: enemy.x, y: enemy.y });
+}
+
+// Aviso correndo, investida andando, ou o fim de cada um
+function updateBehaviorPhase(context: EnemyContext, enemy: SceneEnemy, seconds: number): void {
+  const behavior = getBehavior(enemy);
+
+  if (behavior === undefined) {
+    enemy.behaviorPhase = 'none';
+    return;
+  }
+
+  if (enemy.behaviorPhase === 'dash' && behavior.kind === 'charge') {
+    dash(context, enemy, behavior, seconds);
+    return;
+  }
+
+  enemy.phaseSeconds = Math.max(0, enemy.phaseSeconds - seconds);
+
+  if (enemy.phaseSeconds > SCENE_EPSILON) {
+    return;
+  }
+
+  enemy.behaviorCooldown = behavior.cooldownSeconds;
+
+  if (behavior.kind === 'blink') {
+    blinkNearPlayer(context, enemy, behavior);
+    enemy.behaviorPhase = 'none';
+  } else if (behavior.kind === 'charge') {
+    beginDash(context, enemy, behavior);
+  } else {
+    enemy.behaviorPhase = 'none';
+  }
+}
+
+// Reaparece num ladrilho livre a uma distância sorteada da personagem. Sem lugar, fica.
+function blinkNearPlayer(
+  context: EnemyContext,
+  enemy: SceneEnemy,
+  behavior: Extract<EnemyBehaviorDef, { kind: 'blink' }>,
+): void {
+  const player = getPlayerPoint(context.draft);
+  const spots = listFreeTileCenters(context.map).filter((spot) => {
+    const distance = getDistance(spot, player);
+    return distance >= behavior.minDistance && distance <= behavior.maxDistance;
+  });
+
+  if (spots.length === 0) {
+    return;
+  }
+
+  const spot = pickRandom(spots, context.random);
+  enemy.x = spot.x;
+  enemy.y = spot.y;
+  enemy.targetX = spot.x;
+  enemy.targetY = spot.y;
+}
+
+// Mira onde a personagem está agora e começa a investida
+function beginDash(
+  context: EnemyContext,
+  enemy: SceneEnemy,
+  behavior: Extract<EnemyBehaviorDef, { kind: 'charge' }>,
+): void {
+  const player = getPlayerPoint(context.draft);
+  const distance = getDistance(enemy, player);
+
+  if (distance <= SCENE_EPSILON) {
+    enemy.behaviorPhase = 'none';
+    return;
+  }
+
+  enemy.behaviorPhase = 'dash';
+  enemy.dashX = (player.x - enemy.x) / distance;
+  enemy.dashY = (player.y - enemy.y) / distance;
+  enemy.dashLeft = behavior.maxDistance;
+}
+
+// Anda reto e rápido. Para ao bater em árvore ou água, ou ao acabar a distância.
+function dash(
+  context: EnemyContext,
+  enemy: SceneEnemy,
+  behavior: Extract<EnemyBehaviorDef, { kind: 'charge' }>,
+  seconds: number,
+): void {
+  const total = Math.min(enemy.dashLeft, behavior.speed * seconds);
+  const piece = total / DASH_STEPS;
+
+  for (let step = 0; step < DASH_STEPS; step += 1) {
+    const nextX = enemy.x + enemy.dashX * piece;
+    const nextY = enemy.y + enemy.dashY * piece;
+
+    if (!isWalkablePosition(context.map, nextX, nextY)) {
+      enemy.dashLeft = 0;
+      break;
+    }
+
+    enemy.x = nextX;
+    enemy.y = nextY;
+    enemy.dashLeft -= piece;
+    touchPlayer(context, enemy);
+  }
+
+  if (enemy.dashLeft <= SCENE_EPSILON) {
+    enemy.behaviorPhase = 'none';
+    enemy.dashLeft = 0;
+  }
+}
+
+
+// =============================================================================
+// =============================================================================
+// P O Ç A S   D E   L A M A
+
+// Deixa uma poça onde a visagem está, se o mapa ainda não tiver poças demais
+function dropMudPool(
+  context: EnemyContext,
+  enemy: SceneEnemy,
+  behavior: Extract<EnemyBehaviorDef, { kind: 'mud' }>,
+): void {
+  const { draft } = context;
+
+  if (draft.mudPools.length >= behavior.maxPools) {
+    return;
+  }
+
+  draft.mudPools.push({
+    uid: draft.nextMudUid,
+    x: enemy.x,
+    y: enemy.y,
+    radius: behavior.radius,
+    secondsLeft: behavior.durationSeconds,
+    slowMultiplier: behavior.slowMultiplier,
+  });
+  draft.nextMudUid += 1;
+}
+
+// As poças secam com o tempo
+export function updateMudPools(draft: ExpeditionScene, seconds: number): void {
+  if (draft.mudPools.length === 0) {
+    return;
+  }
+
+  for (const pool of draft.mudPools) {
+    pool.secondsLeft -= seconds;
+  }
+  draft.mudPools = draft.mudPools.filter((pool) => pool.secondsLeft > SCENE_EPSILON);
+}
+
+// Velocidade da personagem no chão onde ela está: a da poça mais lenta, ou 1 fora delas
+export function getTerrainSpeedMultiplier(draft: ExpeditionScene): number {
+  const player = getPlayerPoint(draft);
+  let multiplier = 1;
+
+  for (const pool of draft.mudPools) {
+    if (getDistance(pool, player) <= pool.radius) {
+      multiplier = Math.min(multiplier, pool.slowMultiplier);
+    }
+  }
+
+  return multiplier;
+}
+
+
+// =============================================================================
+// =============================================================================
+// P A S S E I O
+
+// A visagem espera parada ou anda até o ponto escolhido. Ao chegar, escolhe outro.
+function wander(context: EnemyContext, enemy: SceneEnemy, seconds: number): void {
+  if (enemy.waitSeconds > 0) {
+    enemy.waitSeconds = Math.max(0, enemy.waitSeconds - seconds);
+    return;
+  }
+
+  const target = { x: enemy.targetX, y: enemy.targetY };
+  const distanceLeft = getDistance(enemy, target);
+  const stepLength = BALANCE.enemyWanderSpeed * seconds;
+
+  if (distanceLeft <= stepLength) {
+    enemy.x = target.x;
+    enemy.y = target.y;
+    chooseNextWander(context, enemy);
+    return;
+  }
+
+  const nextX = enemy.x + ((target.x - enemy.x) / distanceLeft) * stepLength;
+  const nextY = enemy.y + ((target.y - enemy.y) / distanceLeft) * stepLength;
+
+  if (isWalkablePosition(context.map, nextX, nextY)) {
+    enemy.x = nextX;
+    enemy.y = nextY;
+  } else {
+    chooseNextWander(context, enemy);
+  }
+}
+
+// Sorteia o tempo parada e o próximo ponto do passeio. Sem ponto livre, fica onde está.
+function chooseNextWander(context: EnemyContext, enemy: SceneEnemy): void {
+  const { map, random } = context;
+  enemy.waitSeconds = rollWaitSeconds(random);
+  enemy.targetX = enemy.x;
+  enemy.targetY = enemy.y;
+
+  for (let attempt = 0; attempt < WANDER_ATTEMPTS; attempt += 1) {
+    const angle = random() * 2 * Math.PI;
+    const distance = random() * BALANCE.enemyWanderRadius;
+    const x = enemy.x + Math.cos(angle) * distance;
+    const y = enemy.y + Math.sin(angle) * distance;
+
+    if (isWalkablePosition(map, x, y)) {
+      enemy.targetX = x;
+      enemy.targetY = y;
+      return;
+    }
+  }
+}
+
+// Tempo parada entre dois passeios, entre enemyWaitSecondsMin e enemyWaitSecondsMax
+function rollWaitSeconds(random: RandomSource): number {
+  const range = BALANCE.enemyWaitSecondsMax - BALANCE.enemyWaitSecondsMin;
+  return BALANCE.enemyWaitSecondsMin + random() * range;
+}

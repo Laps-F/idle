@@ -2,6 +2,68 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 01/12/2026: jeito das visagens e o chefe do fim
+
+Resto da opção A da análise de 27/11/2026: as visagens só mudavam nos números, então a partida se
+resolvia sempre andando em círculo, e o fim era só o relógio acabar.
+
+Jeitos (`src/data/enemyBehaviors.ts`, aplicados por `src/domain/expeditionEnemies.ts`):
+
+- **Visagem da Neblina, sumir:** perseguindo, a cada 5 segundos some por 0,6 segundo
+  (transparente, sem bater) e reaparece a 1,8 a 3 ladrilhos da personagem.
+- **Vulto da Capoeira, investir:** com a personagem a até 5 ladrilhos, a cada 4 segundos para com
+  um "!" por 0,8 segundo e investe em linha reta (7 ladrilhos por segundo, até 5) para onde ela
+  estava no fim do aviso. Dá para sair da frente.
+- **Assombro do Brejo, lama:** perseguindo, a cada 4 segundos deixa uma poça de lama (raio 1,1,
+  dura 6 segundos, no máximo 6 no mapa). Dentro dela a personagem anda a 55% da velocidade.
+- Sem a pista (Pés virados), o aviso e a investida param. Lenta (Assobio), tudo fica mais lento.
+- Cada visagem nasce com uma parte sorteada da recarga, para não agirem todas juntas.
+
+Chefe do fim (Corpo-Seco, o chefe da zona do mapa):
+
+- Chega aos 4 minutos, longe da personagem, com "Corpo-Seco chegou!". É maior, persegue de
+  qualquer distância (a 70% da velocidade das visagens) e investe como o Vulto, com aviso mais
+  longo (1,1 segundo). Não conta no teto de visagens.
+- Vida: 60% da de chefe da clareira no nível em que chega. Encostada: 1,5 vez a de uma visagem.
+- Vencido, rende com as fórmulas de chefe (5 vezes as Patacas), solta as quedas dele (brasa viva
+  em metade das vezes) e sempre um amuleto. A janela da volta mostra "Chefe vencido".
+- O painel ao lado do mapa conta quanto falta para ele chegar.
+
+Arrumação: a perseguição, o passeio e a encostada saíram de `expeditionScene.ts` para
+`expeditionEnemies.ts`, junto com os jeitos, como a análise de 27/11/2026 pedia.
+
+Calibragem (robô, sem mexer nele):
+
+- Só os jeitos, sem chefe: 26% das expedições chegam ao fim (antes, 30%). Na Beira da Mata morrem
+  perto de 50% a mais de visagens (a Neblina reaparece perto), e a bolsa foi a quase 3 vezes a
+  clareira. O saque da Beira desceu de 4 para 3.
+- Com o chefe como pensado no começo (vida de chefe inteira, encostada dobrada, 80% da
+  velocidade), só 10%. Testado também sem a investida dele: 9%. O peso vem dele perseguir sempre,
+  e o robô só foge de quem chega a 2,5 ladrilhos. Ficou: vida 60%, encostada 1,5 vez, 70% da
+  velocidade.
+- Final: 15% das expedições chegam ao fim, bolsa perto de 2,5 vezes a clareira (de 1,6 a 3,4), e o
+  robô vence o chefe em 13 de 240 expedições, todas na Beira da Mata. Uma pessoa desvia da
+  investida e corre do chefe melhor que o robô; vale conferir jogando. Se o fim ficar pesado
+  demais, os ajustes estão no painel, no grupo "Expedição: chefe do fim".
+
+Arquivos:
+
+- `src/data/enemyBehaviors.ts` (novo): o jeito de cada visagem e do chefe.
+- `src/data/balance.ts`: bloco "Expedições: o chefe do fim".
+- `src/data/expeditionLoot.ts`: Beira da Mata de 4 para 3.
+- `src/domain/expeditionEnemies.ts` (novo): visagem nova, chefe, perseguição, passeio, encostada,
+  jeitos e poças.
+- `src/domain/expeditionScene.ts`: usa o módulo novo; lama na velocidade da personagem; o chefe
+  vencido marca a cena.
+- `src/domain/expeditionLoot.ts`: o chefe rende como chefe, com quedas e amuleto garantido.
+- `src/domain/expedition.ts`, `src/domain/types.ts`: jeito e chefe na visagem, poças e estado do
+  chefe na cena, eventos `warn`, `boss` e `bossDefeated`, `bossDefeated` no relatório.
+- `src/store/expeditionSelectors.ts`, `expeditionSession.ts`, `tuning.ts`.
+- `src/components/expedition/mapRenderer.ts` (poças, "!", transparência, chefe maior),
+  `ExpeditionCanvas.tsx`, `ExpeditionSidePanel.tsx`, `ExpeditionReportModal.tsx`.
+- Testes: `tests/enemies.test.ts` (novo); chefe na tela (`tests/ExpeditionScreen.test.tsx`);
+  coluna "chefe" no robô (`tests/calibration.test.ts`).
+
 ## 01/12/2026: laços
 
 Com só 8 Rastros no jogo, as pegadas sumiam depois dos dois pactos. Decidido em 01/12/2026: os laços

@@ -133,6 +133,10 @@ function getGains(report: ExpeditionReportView): Gain[] {
     gains.unshift({ label: 'Caíram no caminho', value: report.fallenNames.join(', ') });
   }
 
+  if (report.bossName !== null) {
+    gains.push({ label: 'Chefe vencido', value: report.bossName });
+  }
+
   if (report.bonusKills > 0) {
     gains.push({ label: 'Visagens de bônus', value: `+${formatNumber(report.bonusKills)}` });
   }
