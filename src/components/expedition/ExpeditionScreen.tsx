@@ -14,7 +14,8 @@
  *   │  ├─ TuningButton           painel "Ajustes" (números de teste)
  *   │  └─ SaveMenu               Exportar, Importar e Apagar tudo
  *   ├─ ExpeditionCanvas          mapa, efeitos e painel de vida (mapRenderer.ts)
- *   ├─ ExpeditionSidePanel       bolsa, voltar agora, como jogar e legenda das imagens
+ *   │  └─ BlessingChoice         escolha de bênção por cima do mapa
+ *   ├─ ExpeditionSidePanel       bolsa, bênçãos, voltar agora, como jogar e legenda
  *   └─ OtherTabNotice            aviso de jogo aberto em outra aba
  *
  * Mapa:

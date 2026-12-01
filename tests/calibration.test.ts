@@ -13,7 +13,8 @@
  * O robô: foge das visagens que chegam perto, chega mais perto quando não há
  * visagem no alcance, solta o golpe especial com visagem perto (a Iara, com a
  * vida abaixo de 60%) e troca para quem tem mais vida quando a vida cai abaixo
- * de 35%. Joga pior que uma pessoa atenta: mata menos e foge mais.
+ * de 35%. Escolhe as bênçãos por uma lista fixa de preferência
+ * (BLESSING_PREFERENCE). Joga pior que uma pessoa atenta: mata menos e foge mais.
  *
  * Como ler a tabela: "bolsa" é a mediana de Patacas da bolsa ÷ Patacas que a
  * clareira renderia no mesmo tempo (antes da garantia). "completas" é a mesma
@@ -39,6 +40,7 @@ import {
   getSceneSetup,
   startExpedition,
 } from '../src/domain/expedition';
+import { chooseBlessing } from '../src/domain/expeditionBlessings';
 import { advanceScene, createExpeditionScene } from '../src/domain/expeditionScene';
 import { getFallenIds } from '../src/domain/expeditionTeam';
 import { advanceSimulation } from '../src/domain/simulation';
@@ -64,6 +66,40 @@ const STEP_SECONDS = 0.1;
 // Só roda no modo "calibrate" do Vitest (npm run calibrate), e não no npm test.
 // Assim funciona igual no Windows, no Mac e no Linux, sem variável de ambiente.
 const isCalibrating = import.meta.env.MODE === 'calibrate';
+
+// Ordem em que o robô prefere as bênçãos: primeiro o que mata mais, depois o que aguenta mais
+const BLESSING_PREFERENCE = [
+  'dois-caminhos',
+  'mao-benta',
+  'vento-a-favor',
+  'corpo-fechado',
+  'agua-benta',
+  'voz-do-rio',
+  'olhos-de-brasa',
+  'gorro-encantado',
+  'olho-comprido',
+  'paciencia-de-santo',
+  'montada-no-caititu',
+  'pes-bem-virados',
+  'pe-ligeiro',
+  'chamado-do-rastro',
+];
+
+// Posição da bênção preferida na escolha aberta
+function pickBlessing(offer: readonly string[]): number {
+  const rank = (id: string) => {
+    const index = BLESSING_PREFERENCE.indexOf(id);
+    return index < 0 ? BLESSING_PREFERENCE.length : index;
+  };
+  let best = 0;
+
+  offer.forEach((id, index) => {
+    if (rank(id) < rank(offer[best] ?? '')) {
+      best = index;
+    }
+  });
+  return best;
+}
 
 // Jogo com o Saci depois de "minutes" de clareira, comprando toda melhoria que der
 function growGame(minutes: number): { state: GameState; now: number } {
@@ -185,6 +221,7 @@ interface RunResult {
   outcome: ExpeditionOutcome;
   seconds: number;
   kills: number;
+  blessings: number; // bênçãos escolhidas
   bagRatio: number; // Patacas da bolsa ÷ Patacas da clareira no mesmo tempo
 }
 
@@ -203,6 +240,11 @@ function playExpedition(base: GameState, now: number, mapId: string, seed: numbe
   let outcome: ExpeditionOutcome | null = null;
 
   while (outcome === null) {
+    if (scene.blessingOffer !== null) {
+      scene = chooseBlessing(scene, pickBlessing(scene.blessingOffer), random);
+      continue;
+    }
+
     const step = advanceScene(scene, fighters, playBot(scene), STEP_SECONDS, random);
     scene = step.scene;
     state = addTrailsToLoot(addKillsToLoot(state, step.kills), step.trails);
@@ -211,13 +253,21 @@ function playExpedition(base: GameState, now: number, mapId: string, seed: numbe
 
   const options = { startTimestamp: now, random };
   const fallen = getFallenIds(scene);
-  const { report } = finishExpedition(state, outcome, scene.elapsedSeconds, options, fallen);
+  const { report } = finishExpedition(
+    state,
+    outcome,
+    scene.elapsedSeconds,
+    options,
+    fallen,
+    scene.blessings,
+  );
   const bagGold = (report?.summary.gold ?? 0) - (report?.guaranteeGold ?? 0);
 
   return {
     outcome,
     seconds: scene.elapsedSeconds,
     kills: report?.kills ?? 0,
+    blessings: scene.blessingsTaken,
     bagRatio: bagGold / Math.max(1, report?.clearingGold ?? 0),
   };
 }
@@ -241,6 +291,7 @@ function describeCase(label: string, results: readonly RunResult[]): string {
     `tempo ${Math.round(median(results.map((r) => r.seconds)))} s`.padEnd(12),
     `completas ${complete.length}/${results.length}`.padEnd(16),
     `visagens ${median(results.map((r) => r.kills))}`.padEnd(13),
+    `bênçãos ${median(results.map((r) => r.blessings))}`.padEnd(11),
     `bolsa ${median(results.map((r) => r.bagRatio)).toFixed(2)}x`.padEnd(13),
     `completas ${Number.isNaN(completeRatio) ? '-' : completeRatio.toFixed(2) + 'x'}`.padEnd(16),
     `piso ${results.filter((r) => r.bagRatio < 1).length}`,

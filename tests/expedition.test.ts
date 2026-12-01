@@ -335,13 +335,14 @@ describe('visagens', () => {
 
   it('as ondas trazem visagens cada vez mais fortes', () => {
     const map = getExpeditionMap(FIRST_MAP);
-    const scene = createScene({ spawnTimer: 0.01, elapsedSeconds: 125 });
+    const step = BALANCE.waveLevelUpSeconds;
+    const scene = createScene({ spawnTimer: 0.01, elapsedSeconds: step * 2 + 5 });
     const result = advanceScene(scene, [], STOPPED, 0.05, createSeededRandom(4));
 
     expect(result.scene.enemies).toHaveLength(1);
     expect(result.scene.enemies[0]?.level).toBe(getMapStartLevel(1, map) + 2);
-    expect(getWaveLevel(5, map, 59)).toBe(getMapStartLevel(5, map));
-    expect(getWaveLevel(5, map, 60)).toBe(getMapStartLevel(5, map) + 1);
+    expect(getWaveLevel(5, map, step - 1)).toBe(getMapStartLevel(5, map));
+    expect(getWaveLevel(5, map, step)).toBe(getMapStartLevel(5, map) + 1);
   });
 
   it('a expedição termina como "concluida" no fim do tempo', () => {

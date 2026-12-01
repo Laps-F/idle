@@ -2,6 +2,98 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 01/12/2026: bênçãos da expedição
+
+A expedição era plana: em 5 minutos só a dificuldade mudava. Com as bênçãos, a comitiva cresce
+dentro da partida. Decisões da usuária: a escolha pausa a partida, e os laços entram logo depois
+das bênçãos. Quem recebe a bênção ficou para eu decidir: a comitiva toda, com algumas bênçãos de
+encantado que têm dono fixo. Só quem está em campo castigaria a troca, que é o que dá papel à
+comitiva. Desenho completo no documento `claude/design-bencaos.md`, no projeto.
+
+Regras:
+
+- **Barra:** cada visagem derrotada enche a barra. A primeira bênção pede 2 visagens, e cada uma
+  seguinte pede 1 a mais (2, 3, 4, 5...).
+- **Escolha:** 1 entre 3 bênçãos sorteadas pelo peso, sem repetir, no máximo uma de encantado.
+  Teclas 1, 2 e 3 ou um clique. A partida fica parada (até o relógio dos 5 minutos) enquanto a
+  escolha está aberta. Pausada (P, aba escondida), a escolha some e volta ao continuar.
+- **Da comitiva (9):** Mão benta (dano do golpe comum), Vento a favor (velocidade do golpe
+  comum), Olho comprido (alcance), Dois caminhos (projétil a mais, noutra visagem), Corpo fechado
+  (encostada mais fraca), Água benta (cura por visagem derrotada), Pé ligeiro (velocidade),
+  Paciência de santo (recarga dos especiais) e Chamado do rastro (pega pegadas de longe; só
+  aparece se houver pegada a pegar). Valem para quem estiver em campo.
+- **De encantado (5):** Gorro encantado (Saci), Pés bem virados (Curupira), Voz do rio (Iara),
+  Montada no caititu (Caipora) e Olhos de brasa (Boitatá). O golpe especial do dono fica 40% mais
+  forte (dano, alcance, duração e cura) e recarrega 15% mais rápido, a cada vez. Só aparecem para
+  quem saiu e está de pé.
+- Somem no fim da partida. A janela da volta mostra quais foram.
+
+Recalibragem. Com as bênçãos e os números antigos, o robô chegava ao fim em 55% a 95% das
+expedições (antes, de 24% a 38%) e a bolsa ia a 3 a 6 vezes a clareira. Mudou:
+
+- `waveLevelUpSeconds` de 60 para 30: as visagens novas sobem um nível a cada 30 segundos.
+- `enemyContactGrowth` de 1,15 para 1,18.
+- Saque (`src/data/expeditionLoot.ts`): Beira da Mata de 5 para 4 vezes, Brejo Escuro de 6,5 para
+  5,2 (as visagens de nível mais alto rendem mais cada uma).
+
+Testado também: ritmo mais lento (3, 5, 7...), que dava só 3 bênçãos por partida, pouco para a
+meta de 4 a 6. Ficou o ritmo de 2, 3, 4... com as visagens crescendo mais rápido.
+
+Medição final (robô, 20 expedições por linha; mesmas colunas do passo 6 do Caminho 2, mais a
+mediana de bênçãos escolhidas):
+
+| Jogo | Quem saiu | Mapa | Tempo | Completas | Visagens | Bênçãos | Bolsa | Completas | Piso |
+|---|---|---|---|---|---|---|---|---|---|
+| 5 min | sozinho | Beira | 230 s | 3/20 | 17 | 4 | 1,77 | 1,34 | 2 |
+| 5 min | sozinho | Brejo | 180 s | 1/20 | 15 | 4 | 2,45 | 1,04 | 2 |
+| 5 min | três | Beira | 250 s | 4/20 | 20 | 5 | 2,39 | 2,78 | 4 |
+| 5 min | três | Brejo | 251 s | 4/20 | 18 | 4 | 2,18 | 5,80 | 2 |
+| 20 min | sozinho | Beira | 282 s | 7/20 | 23 | 5 | 2,85 | 3,89 | 1 |
+| 20 min | sozinho | Brejo | 239 s | 6/20 | 17 | 4 | 2,89 | 5,31 | 0 |
+| 20 min | três | Beira | 300 s | 13/20 | 21 | 5 | 2,10 | 2,10 | 2 |
+| 20 min | três | Brejo | 300 s | 10/20 | 21 | 5 | 2,88 | 3,93 | 2 |
+| 60 min | sozinho | Beira | 300 s | 11/20 | 41 | 7 | 3,80 | 4,62 | 3 |
+| 60 min | sozinho | Brejo | 246 s | 5/20 | 17 | 4 | 1,97 | 2,28 | 3 |
+| 60 min | três | Beira | 300 s | 12/20 | 23 | 5 | 1,79 | 4,07 | 6 |
+| 60 min | três | Brejo | 267 s | 6/20 | 21 | 5 | 2,38 | 3,05 | 2 |
+
+Leitura:
+
+- 34% das expedições chegam ao fim (antes das bênçãos, de 24% a 38% por linha). A bolsa fica
+  perto de 2,4 vezes a clareira (de 1,8 a 3,8). A garantia pagou em 12% das expedições (antes,
+  8%).
+- De 4 a 7 bênçãos por expedição (mediana 5).
+- O fim ficou mais apertado: as visagens chegam ao último minuto uns 10 níveis acima da partida,
+  com a encostada perto de 5 vezes a do começo. Jogando de verdade, vale conferir se o último
+  minuto ficou tenso na medida, ou pesado demais.
+
+Arquivos:
+
+- `src/data/blessings.ts` (novo): as 14 bênçãos.
+- `src/data/balance.ts`: bloco "Expedições: bênçãos" (`blessingKillsFirst`, `blessingKillsStep`,
+  `blessingOptions`), `waveLevelUpSeconds` e `enemyContactGrowth`.
+- `src/data/expeditionLoot.ts`: multiplicadores do saque.
+- `src/domain/expeditionBlessings.ts` (novo): barra, sorteio, escolha e força dos golpes.
+- `src/domain/types.ts`: `BlessingDef`; `RunModifiers` com dano, velocidade e alcance do golpe
+  comum, alcance das pegadas, projéteis a mais e cura por visagem; a cena com `baseModifiers`,
+  `blessings`, `blessingKills`, `blessingsTaken` e `blessingOffer`; o relatório com `blessings`.
+- `src/domain/expeditionModifiers.ts`: somas (`ADDITIVE_RUN_MODIFIERS`) e `applyModifierChanges`.
+- `src/domain/expeditionScene.ts`: a cena para com a escolha aberta; o golpe comum com dano,
+  velocidade, alcance e projéteis a mais das bênçãos; a derrota enche a barra e cura.
+- `src/domain/expeditionSpecials.ts`: força e recarga das bênçãos de encantado; `healPlayer`.
+- `src/domain/expeditionFootprints.ts`: alcance das pegadas.
+- `src/domain/expedition.ts`: `finishExpedition` leva as bênçãos ao relatório.
+- `src/store/expeditionSession.ts`: ação `chooseBlessing`.
+- `src/store/expeditionSelectors.ts`: `selectBlessingOffer`, as bênçãos no painel e no
+  relatório, e o círculo de alcance com o Olho comprido.
+- `src/store/tuning.ts`: grupo "Expedição: bênçãos" no painel "Ajustes".
+- `src/components/expedition/BlessingChoice.tsx` (novo): os cartões por cima do mapa.
+- `src/components/expedition/ExpeditionCanvas.tsx`, `ExpeditionSidePanel.tsx`,
+  `src/components/hooks/useExpeditionKeyboard.ts` e
+  `src/components/modals/ExpeditionReportModal.tsx`.
+- Testes: `tests/blessings.test.ts` (novo); escolha na tela (`tests/ExpeditionScreen.test.tsx`)
+  e na store (`tests/store.test.ts`); o robô escolhe bênçãos (`tests/calibration.test.ts`).
+
 ## 27/11/2026: calibragem da expedição (Passo 6 do Caminho 2)
 
 Com a clareira parada durante a expedição, o revezamento e os dons, o saque foi recalibrado para

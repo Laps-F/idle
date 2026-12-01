@@ -17,7 +17,9 @@ Estado atual: o jogo tem duas partes.
   visto de cima, um encantado em campo por vez (as teclas 1, 2 e 3 trocam, e quem cai fica fora). As visagens perseguem e batem, e as ondas ficam mais fortes com o tempo. O
   golpe comum é um projétil que sai sozinho na visagem mais perto. Na tecla espaço sai o golpe
   especial, um para cada encantado: o Redemoinho do Saci, os Pés virados do Curupira, o Canto da
-  Iara, o Assobio da Caipora e o Rastro de fogo do Boitatá. A bolsa volta inteira, e quem aguenta os 5 minutos ganha um bônus. Dois mapas, sem imagens ainda (cada coisa é um bloco colorido com o nome do arquivo
+  Iara, o Assobio da Caipora e o Rastro de fogo do Boitatá. A cada tantas visagens derrotadas,
+  a partida para e a pessoa escolhe uma bênção, que vale até o fim da expedição. A bolsa volta
+  inteira, e quem aguenta os 5 minutos ganha um bônus. Dois mapas, sem imagens ainda (cada coisa é um bloco colorido com o nome do arquivo
   que vai entrar).
 
 O visual segue o folheto de cordel: página de papel pardo, painéis de papel jornal e a arena
@@ -188,6 +190,9 @@ rendido no tempo andado.
   dos multiplicadores (`src/domain/modifiers.ts`), na clareira e na expedição.
 - Cada encantado tem um golpe especial próprio na expedição (`src/data/specials.ts`, aplicado por
   `src/domain/expeditionSpecials.ts`). O golpe de quem sai aparece na aba "Expedições".
+- Bênçãos (`src/data/blessings.ts`, regras em `src/domain/expeditionBlessings.ts`): a barra
+  enche com visagens derrotadas e, cheia, a partida para numa escolha de 1 entre 3. As da
+  comitiva valem para quem estiver em campo; as de encantado fortalecem o golpe especial do dono.
 - Antes de partir, dá para pagar um preparo com Oferendas (`src/data/expeditionPreparations.ts`):
   mais visagens, mais pegadas ou um golpe especial mais forte. O que muda na partida passa por um
   objeto só, `RunModifiers` (`src/domain/expeditionModifiers.ts`).
@@ -256,7 +261,8 @@ App                          liga o laço do jogo e escolhe a tela
 ├─ ExpeditionScreen          expedição em andamento (fica no lugar da clareira)
 │  ├─ ResourceBar, SaveMenu  recursos e salvamento, como na clareira
 │  ├─ ExpeditionCanvas       mapa, efeitos, vida e tempo no canvas (mapRenderer.ts)
-│  ├─ ExpeditionSidePanel    bolsa, voltar agora, como jogar e legenda das imagens
+│  │  └─ BlessingChoice     escolha de bênção por cima do mapa
+│  ├─ ExpeditionSidePanel    bolsa, bênçãos, voltar agora, como jogar e legenda das imagens
 │  └─ OtherTabNotice
 ├─ GameScreen                a clareira
 │  ├─ AppHeader
@@ -332,6 +338,9 @@ Os botões de teste usam as ações `debugHitEnemy`, `debugGrantGold`, `debugSki
 2. Jogar a expedição e decidir se o combate é divertido. Balancear as ondas e os preparos.
 3. Caminho 2 (a comitiva em campo): pronto. Escolher quem entra primeiro, clareira parada com
    garantia, golpe especial de cada encantado, revezamento, dons e calibragem (`npm run calibrate`
-   mede de novo). Esquiva e bênçãos depois.
-4. Repensar a Rebrota com a clareira e as expedições.
-5. Imagens no lugar dos blocos coloridos (docs/SPRITES.md) e controle na tela para celular.
+   mede de novo).
+4. Bênçãos da expedição: prontas (01/12/2026), com recalibragem das ondas e do saque.
+5. Laços (desenhados no projeto, em `claude/design-lacos.md`): logo depois das bênçãos, sem
+   esperar o Cerrado.
+6. Repensar a Rebrota com a clareira e as expedições.
+7. Imagens no lugar dos blocos coloridos (docs/SPRITES.md) e controle na tela para celular.

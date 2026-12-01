@@ -174,6 +174,25 @@ a cena ainda na memória (`holdExpeditionDuringAbsence`). Só continua pela pess
 (`useExpeditionKeyboard.ts`) ou um clique no aviso (`ExpeditionCanvas.tsx`), que chamam
 `resumeExpedition`. Durante a pausa, a direção e o golpe especial pedidos são ignorados.
 
+**Bênçãos.** Cada visagem derrotada enche a barra de bênção (`blessingKills`, na cena). A
+bênção número n (contando de 0) pede `blessingKillsFirst + n × blessingKillsStep` visagens.
+Cheia, a cena sorteia `blessingOptions` bênçãos (`blessingOffer`) e para de andar: com
+`blessingOffer` diferente de null, `advanceScene` devolve a mesma cena, sem passar o tempo. A
+pessoa escolhe pelas teclas 1, 2 e 3 (`useExpeditionKeyboard.ts`, que só chama `chooseBlessing`
+com a escolha aberta) ou por um clique no cartão (`BlessingChoice.tsx`); a ação
+`chooseBlessing` (`expeditionSession.ts`) chama a regra pura de mesmo nome. Pausada, a escolha
+some e não pode ser feita. As regras ficam em `src/domain/expeditionBlessings.ts`:
+
+- Dois tipos (`src/data/blessings.ts`). Da comitiva (`encantadoId` null): mudam os modificadores
+  da partida. A cena guarda o preparo em `baseModifiers` e as bênçãos em `blessings` (id -> vezes),
+  e `modifiers` é refeito a cada escolha (`getBlessedModifiers`). De encantado: fortalecem o golpe
+  especial do dono, seja quem estiver em campo (`getSpecialPower` e `getSpecialCooldownFactor`,
+  lidos por `castSpecial`).
+- O sorteio deixa de fora as que chegaram ao máximo, as de encantado cujo dono não saiu ou caiu, e
+  as que pedem pegadas quando não há mais pegada a pegar. No máximo uma de encantado por escolha.
+- As bênçãos somem no fim da partida. O relatório da volta guarda quais foram (`blessings`).
+- Decisão e números de partida: documento `claude/design-bencaos.md`, no projeto.
+
 O golpe comum da expedição é um projétil que voa pelo mapa (`projectiles`, na cena). Ele sai
 sozinho na visagem mais perto e para na primeira que acerta. Os projéteis somem ao bater em árvore
 ou água, ou depois da distância máxima.
@@ -219,6 +238,8 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Desenho de um mapa, bônus de nível (`levelBonus`), visagens que aparecem, início e passagem de volta | `src/data/world.ts`, `EXPEDITION_MAPS` |
 | Saque de um mapa: Patacas e XP por visagem, Oferendas que caem, chance de amuleto | `src/data/expeditionLoot.ts`, `EXPEDITION_LOOT` |
 | Preparos antes de partir: nome, texto, custo em Oferendas e o que mudam | `src/data/expeditionPreparations.ts`, `EXPEDITION_PREPARATIONS` |
+| Bênçãos: nome, texto, dono, peso no sorteio, máximo de vezes e efeito | `src/data/blessings.ts`, `BLESSINGS` |
+| Ritmo das bênçãos (visagens por bênção) e quantas aparecem em cada escolha | `src/data/balance.ts`, bloco "Expedições: bênçãos" |
 | Tipos de ladrilho: símbolo no desenho e se dá para passar | `src/data/world.ts`, `TILES` |
 | Ataque, velocidade, origem, raridade, quadra ou pacto de um encantado | `src/data/encantados.ts` |
 | Vida, Patacas, XP ou itens que uma visagem ou chefe deixa cair | `src/data/enemies.ts` |
@@ -280,7 +301,8 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Pegadas de Rastro: quando surgem, onde, de quem, como são pegas, pegada da visagem derrotada | `src/domain/expeditionFootprints.ts` |
 | De quem as pegadas podem ser num mapa e quantas faltam (zona, hora, pacto, bolsa) | `src/domain/expedition.ts`, `getTrailTargets` |
 | O que a cena recebe para começar (mapa, quem sai, pegadas, chance de Rastro, modificadores) | `src/domain/expedition.ts`, `getSceneSetup` |
-| Modificadores da partida (preparo hoje; bênçãos e esquiva depois), pagar e conferir o preparo | `src/domain/expeditionModifiers.ts` |
+| Modificadores da partida (preparo e bênçãos; esquiva depois), pagar e conferir o preparo | `src/domain/expeditionModifiers.ts` |
+| Barra de bênção, sorteio, escolha e força dos golpes pelas bênçãos de encantado | `src/domain/expeditionBlessings.ts` |
 | Partir com preparo (paga as Oferendas) | `src/domain/expedition.ts`, `startExpedition` |
 | Quem entra em campo primeiro (pôr um encantado em primeiro na comitiva) | `src/domain/actions.ts`, `setPartyLeader`; botões em `ExpeditionsPanel.tsx`, `LeaderPicker` |
 | Clareira parada durante a expedição (o que o tick anda) | `src/store/useGameStore.ts`, `tick`; `src/store/expeditionSession.ts`, `runExpeditionTick` e `holdExpeditionDuringAbsence` |
@@ -347,8 +369,9 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Como o mapa é pintado: câmera, camadas (projéteis inclusos), painel de vida e tempo, tamanho do ladrilho | `src/components/expedition/mapRenderer.ts` |
 | Arquivo de imagem e cor provisória de cada ladrilho, da personagem e das visagens | `src/components/expedition/sprites.ts` |
 | Ligar as imagens de verdade ou tirar os nomes escritos nos blocos | `src/components/expedition/sprites.ts`, `LOAD_SPRITE_IMAGES` e `SHOW_SPRITE_LABELS` |
-| Painel ao lado do mapa: bolsa, voltar agora, como jogar, legenda | `src/components/expedition/ExpeditionSidePanel.tsx` |
-| Teclas da expedição (direção, golpe especial, pausa e quais teclas continuam) | `src/components/hooks/useExpeditionKeyboard.ts` |
+| Painel ao lado do mapa: bolsa, bênçãos, voltar agora, como jogar, legenda | `src/components/expedition/ExpeditionSidePanel.tsx` |
+| Escolha de bênção por cima do mapa (cartões) | `src/components/expedition/BlessingChoice.tsx` |
+| Teclas da expedição (direção, golpe especial, troca, escolha de bênção, pausa e quais teclas continuam) | `src/components/hooks/useExpeditionKeyboard.ts` |
 | Aviso "Pausado" por cima do mapa | `src/components/expedition/ExpeditionCanvas.tsx`, `PauseNotice` |
 | Cor do papel de cada bioma, textos de origem, raridade, fase do dia e lua | `src/components/theme.ts` |
 | Carimbo de cada raridade, texto de cada bônus e opções do desmanche automático | `src/components/theme.ts`, bloco "Amuletos" |
@@ -538,12 +561,23 @@ atributo em `src/domain/modifiers.ts`, usá-lo na conta certa do domínio e dar 
    "Expedições" e o painel "Ajustes" mostram o preparo sozinhos.
 3. Rode `npm test`. O teste de dados confere ids, Oferendas e efeitos.
 
-### Acrescentar algo que muda uma partida (bênção, esquiva)
+### Acrescentar uma bênção
+
+1. Acrescente uma entrada em `src/data/blessings.ts`. Da comitiva: `...TEAM_DEFAULTS` e os
+   `modifiers` que mudam a cada vez. De encantado: `...PERSONAL_DEFAULTS` e o `encantadoId` do
+   dono.
+2. Se o efeito ainda não existe, crie um campo em `RunModifiers` (receita abaixo).
+3. O sorteio, a tela e o painel "Ajustes" mostram a bênção sozinhos. Rode `npm test` (o teste das
+   bênçãos confere ids, donos e campos) e `npm run calibrate` para ver o efeito no equilíbrio.
+
+### Acrescentar algo que muda uma partida (efeito de bênção, esquiva)
 
 1. Ponha o efeito novo como campo de `RunModifiers` (`src/domain/types.ts`) e em
-   `NEUTRAL_RUN_MODIFIERS` (`src/domain/expeditionModifiers.ts`), valendo 1.
-2. Em `getRunModifiers`, multiplique os valores da nova fonte por cima do preparo.
-3. Na cena, leia `draft.modifiers.<campo>` onde o número é usado, nunca o preparo direto.
+   `NEUTRAL_RUN_MODIFIERS` (`src/domain/expeditionModifiers.ts`): 1 se for multiplicador, 0 se
+   for soma. Sendo soma, inclua o nome em `ADDITIVE_RUN_MODIFIERS`.
+2. Preparos e bênçãos já passam por `applyModifierChanges`: não precisa mudar nada para eles.
+3. Na cena, leia `draft.modifiers.<campo>` onde o número é usado, nunca o preparo direto. Os
+   modificadores mudam no meio da partida (a cada bênção), então leia na hora de usar.
 
 ### Acrescentar um mapa de expedição
 
@@ -590,7 +624,11 @@ O passo a passo está em [SPRITES.md](SPRITES.md). Em resumo: arquivos em `publi
 - Para medir sem jogar: `npm run calibrate` roda o robô de `tests/calibration.test.ts` (uns 15
   segundos) e mostra, para jogos de 5, 20 e 60 minutos, sozinho e com três, nos dois mapas:
   tempo, expedições completas, visagens e quanto a bolsa rendeu perto da clareira. Compare com a
-  tabela do histórico (passo 6 do Caminho 2) depois de mexer nos números.
+  tabela do histórico (bênçãos, 01/12/2026) depois de mexer nos números. O robô escolhe as
+  bênçãos pela lista `BLESSING_PREFERENCE` do mesmo arquivo.
+- Bênçãos fortes ou fracas demais: o efeito de cada uma em `src/data/blessings.ts`, ou o ritmo
+  (`blessingKillsFirst` e `blessingKillsStep`). Com mais bênçãos, a partida fica mais fácil: o
+  contrapeso é `waveLevelUpSeconds` e `enemyContactGrowth`.
 
 ### Acrescentar algo ao passo do mapa (uma regra nova na expedição)
 

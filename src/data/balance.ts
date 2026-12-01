@@ -139,7 +139,7 @@ export const BALANCE = {
   enemyContactRange: 0.6, // distância entre os centros para a visagem encostar
   enemyHitCooldownSeconds: 1, // cada visagem bate no máximo uma vez por segundo
   enemyContactHpFraction: 0.03, // uma encostada no nível de partida tira 3% da vida máxima...
-  enemyContactGrowth: 1.15, // ...e 15% a mais a cada nível acima dele (bônus do mapa e ondas)
+  enemyContactGrowth: 1.18, // ...e 18% a mais a cada nível acima dele (bônus do mapa e ondas)
   enemyWanderRadius: 2.5, // até onde a visagem passeia a cada vez que anda
   enemyWaitSecondsMin: 1, // tempo parada entre dois passeios: de 1...
   enemyWaitSecondsMax: 3, // ...a 3 segundos
@@ -160,7 +160,9 @@ export const BALANCE = {
   waveSpawnSecondsStart: 2, // uma visagem nova a cada 2 segundos no começo...
   waveSpawnSecondsMin: 0.8, // ...até uma a cada 0,8 segundo
   waveSpawnSpeedupPerMinute: 0.5, // o intervalo cai 0,5 segundo por minuto
-  waveLevelUpSeconds: 60, // a cada minuto, as visagens novas nascem um nível acima
+  // A cada 30 s, as visagens novas nascem um nível acima. Era 60 até as bênçãos (01/12/2026):
+  // com a comitiva crescendo durante a partida, as visagens precisam crescer mais rápido.
+  waveLevelUpSeconds: 30,
 
   // Expedições: bênçãos (src/data/blessings.ts e expeditionBlessings.ts). A barra enche com
   // visagens derrotadas: a primeira bênção pede 2, e cada uma seguinte pede 1 a mais

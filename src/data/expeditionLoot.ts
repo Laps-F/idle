@@ -23,6 +23,11 @@
  * tests/calibration.test.ts (npm run calibrate): mediana de 2 a 2,9 vezes,
  * completas de 2,5 a 3,5 vezes. Tabela no histórico (docs/HISTORICO.md).
  *
+ * Recalibrado com as bênçãos (01/12/2026): as visagens sobem de nível duas
+ * vezes mais rápido e rendem mais cada uma, então os multiplicadores desceram
+ * (Beira 5 -> 4, Brejo 6,5 -> 5,2). Medido: mediana de 1,8 a 3,8 vezes (perto
+ * de 2,4 no geral), com 4 a 7 bênçãos por expedição.
+ *
  * Todo mapa de src/data/world.ts precisa de uma entrada aqui (tests/data.test.ts).
  */
 
@@ -35,8 +40,8 @@ import type { ExpeditionLootDef } from '../domain/types';
 export const EXPEDITION_LOOT: ExpeditionLootDef[] = [
   {
     mapId: 'beira-da-mata',
-    goldMultiplier: 5,
-    xpMultiplier: 5,
+    goldMultiplier: 4,
+    xpMultiplier: 4,
     amuletChance: 0.06,
     drops: [
       { itemId: 'mel-silvestre', chance: 0.2, min: 1, max: 2 },
@@ -45,8 +50,8 @@ export const EXPEDITION_LOOT: ExpeditionLootDef[] = [
   },
   {
     mapId: 'brejo-escuro',
-    goldMultiplier: 6.5,
-    xpMultiplier: 6.5,
+    goldMultiplier: 5.2,
+    xpMultiplier: 5.2,
     amuletChance: 0.08,
     drops: [
       { itemId: 'cipo-trancado', chance: 0.2, min: 1, max: 2 },
