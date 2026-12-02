@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 .rascunho/
+
+# Saída do robô de testes (npm run robo)
+tools/robo/saida/

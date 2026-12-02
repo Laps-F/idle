@@ -2,6 +2,90 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 02/12/2026: Diário de Expedições e robô de testes novo
+
+Dois pedidos juntos: registrar cada expedição para calibrar o jogo com dados, e um robô que jogue
+a expedição de verdade (o antigo não desviava, não recuava e travava a caminho das pegadas).
+
+### Diário de Expedições (no jogo)
+
+- Cada expedição que termina, por qualquer desfecho (aguentou, caiu, voltou, interrompida), vira
+  uma linha: mapa, quem saiu, preparo, duração, desfecho, visagens (total, bônus e por tipo),
+  bênçãos, se o Corpo-Seco chegou e se foi vencido, quem caiu, bolsa entregue (Patacas, XP,
+  Rastros de pacto e de laço, Oferendas, amuletos), **quanto a clareira teria rendido no mesmo
+  tempo** e quanto a garantia pagou.
+- "Quanto a clareira teria rendido" é o custo de oportunidade de sair, já que a clareira para
+  durante a expedição. Precisa ser medido antes de ligar a Rebrota à expedição.
+- Fica no salvamento (versão 6; quem vem da 5 começa com o diário vazio), com as últimas 100.
+  A aba Expedições mostra as 10 mais recentes e baixa o diário inteiro em CSV ou JSON.
+
+Arquivos novos: `src/domain/expeditionLog.ts`, `src/store/expeditionLogSelectors.ts`,
+`src/components/expedition/ExpeditionLogPanel.tsx`, `tests/expeditionLog.test.ts`. Alterados:
+`types.ts` (`ExpeditionLogEntry`, `GameState.expeditionLog`), `state.ts`, `balance.ts`
+(`saveVersion` 6, `expeditionLogMaxEntries`), `saveManager.ts` (`MIGRATIONS[5]`,
+`sanitizeExpeditionLog`), `expeditionSession.ts` (grava a linha em `endExpedition`), `tuning.ts`,
+`format.ts` (`formatDayAndTime`), `ExpeditionsPanel.tsx`.
+
+### Robô de testes (`npm run robo`)
+
+Fica em `tools/robo/`, fora de `src` (o teste de arquitetura agora confere que o jogo não importa
+nada de lá). Joga direto no motor, com seed, e grava no formato do diário. Guia completo:
+`docs/ROBO_DE_TESTES.md`.
+
+Por que o antigo travava (medido em 20 partidas com o trio): havia pegada no chão em 91% a 96%
+do tempo, mas ele só ia atrás em 8% a 13%; quando ia, ficava parado em 59% a 79% do tempo,
+empurrando árvore ou água (andava em linha reta); e trocava de ideia 34 a 82 vezes por minuto.
+
+O novo:
+
+- **Navegação por mapa de distâncias**, que contorna árvore e água, com a passagem de volta como
+  parede (conferida a cada passo de 0,05 s, para não cortar a quina). Vigia de travamento: alvo
+  que não chega perto em 4 s fica de lado por 10 s; parado 30 s é "preso".
+- **Desvio**: testa 16 direções prevendo 0,5 s de visagens (perseguição, aviso e investida) e
+  escolhe a de menos perigo que ainda avança. Sai da linha da investida (testado).
+- **Golpes e revezamento** pelo efeito de cada golpe, troca por vida, por golpe de defesa pronto,
+  pelo Corpo-Seco e por laço.
+- **Três perfis**: cauteloso, agressivo e objetivos.
+- **Relatório** que separa falha de IA (preso, saída sem querer, sem progresso) de derrota em
+  combate, e lista onde o robô mais travou.
+
+Medição (20 partidas por grupo, 720 no total, sem preparo): **nenhuma falha de IA** e 46 segundos
+empurrando parede em mais de 55 horas de jogo. Os 1.960 travamentos foram todos por perigo (o
+robô recuou das visagens), nenhum por parede. Resumo (mediana de "bolsa ÷ clareira"):
+
+| Cenário | Mapa | cauteloso | agressivo | objetivos |
+|---|---|---|---|---|
+| 5 min solo | Beira | 60% fim, 7,1x | 75% fim, 32x | 55% fim, 5,2x |
+| 5 min solo | Brejo | 30% fim, 5,5x | 45% fim, 31x | 15% fim, 5,2x |
+| 20 min trio | Beira | 100% fim, 4,9x | 95% fim, 23x | 100% fim, 5,7x |
+| 20 min trio | Brejo | 90% fim, 6,7x | 95% fim, 38x | 95% fim, 11x |
+| 60 min trio | Beira | 100% fim, 4,7x | 95% fim, 23x | 100% fim, 6,7x |
+| 60 min trio | Brejo | 90% fim, 7,6x | 70% fim, 32x | 95% fim, 12x |
+
+O que a medição mostra (a conferir com partidas de gente, pelo diário):
+
+- Jogando bem, a expedição rende muito mais que a clareira: de quase 4x (cauteloso) a mais de
+  20x (agressivo). A garantia não pagou em nenhuma das 720. O robô antigo media perto de 2,5x
+  porque travava e caía.
+- Com o trio, de 60% a 100% chegam ao fim (quase sempre 90% ou mais): a meta de 5 minutos ficou
+  fácil para quem desvia.
+- O Corpo-Seco chega em quase todas, mas só o perfil agressivo vai atrás dele. Sozinho, o Saci
+  agressivo vence o chefe em 35% a 100%; com o trio, em 0% a 30%.
+- O Brejo Escuro é o mapa difícil: é onde mais partidas caem.
+- Preparos (20 min trio, 10 partidas por grupo): a **Trilha de cipó** quase dobra as pegadas por
+  minuto (de 3,7 para 5 a 7). A **Brasa no bornal** dobra as vitórias do agressivo sobre o
+  Corpo-Seco na Beira (de 30% para 60%) e aumenta um pouco a bolsa. O **Favo no toco** derruba o
+  Brejo Escuro (só 20% a 60% chegam ao fim) e não enche mais a bolsa: hoje não compensa.
+- O robô vê tudo e decide a cada 0,1 s, melhor que uma pessoa. Com `--reacao 0.3` (decide a cada
+  0,3 s) ele já cai mais. Os números de gente vão sair do diário.
+
+Arquivos novos: `tools/robo/` (`sceneReader.ts`, `navigation.ts`, `steering.ts`,
+`stuckDetector.ts`, `profiles.ts`, `brain.ts`, `setup.ts`, `runExpedition.ts`, `report.ts`,
+`cli.ts`), `tests/robo.test.ts`, `docs/ROBO_DE_TESTES.md`. Alterados: `package.json` (script
+`robo` e o `tsx`), `tsconfig.app.json` (inclui `tools`), `.gitignore` (`tools/robo/saida/`),
+`tests/architecture.test.ts`. O robô antigo (`npm run calibrate`) ficou, só para comparar com as
+tabelas antigas.
+
 ## 02/12/2026: som
 
 Primeiro pedaço da opção C da análise de 27/11/2026. O jogo não tinha som nenhum; agora tem sons

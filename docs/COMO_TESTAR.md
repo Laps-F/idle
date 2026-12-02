@@ -36,7 +36,8 @@ npm install
 npm test
 ```
 
-O esperado é terminar com todos os arquivos e testes como `passed`. Esses testes conferem os
+O esperado é terminar com todos os arquivos e testes como `passed` (o robô de testes da
+expedição também tem testes rápidos aqui: navegação, esquiva e travamento). Esses testes conferem os
 dados (incluindo os mapas), as fórmulas, o combate, as expedições (movimento, perseguição,
 golpes, ondas, fim do tempo, bolsa e bônus), as ações, os pactos, os amuletos, a Rebrota e o
 juazeiro, o progresso offline, o
@@ -140,6 +141,28 @@ entrar no lugar (lista em [SPRITES.md](SPRITES.md)).
 | 12f | Partir, ficar uns 30 segundos sem fazer nada e voltar | Durante a expedição, as Patacas do cabeçalho não sobem. Na janela da volta aparece "Na clareira, esse tempo renderia N Patacas" e a linha "Garantia da clareira", completando até esse valor. |
 | 12g | Fazer uma expedição boa (muitas visagens) e voltar | A janela diz "A expedição rendeu X vezes isso", sem linha de garantia. |
 | 12h | Recarregar a página no meio de uma expedição | Além de "Expedição interrompida", a garantia vale pelo tempo que a expedição andou, e a ausência depois da recarga rende na clareira, como sempre. |
+
+### Diário de Expedições
+
+| # | O que fazer | O que deve acontecer |
+|---|---|---|
+| D1 | Abrir a aba "Expedições" num jogo novo | No fim da aba, "Diário de Expedições" diz "Cada expedição que terminar aparece aqui." |
+| D2 | Partir, jogar um pouco e voltar pelo botão | Aparece "#1" com o mapa, a hora, "Voltou pela passagem em ...", quem saiu, visagens, bênçãos, se o chefe chegou, a bolsa, "A clareira teria rendido N", se a garantia pagou, os Rastros e quem caiu. |
+| D3 | Fazer mais expedições (cair, aguentar até o fim, recarregar no meio) | Cada uma vira uma linha nova, a mais nova em cima, com "Todos caíram", "Aguentou até o fim" ou "Interrompida". Aparecem as 10 mais recentes. |
+| D4 | Clicar em "Baixar CSV" e abrir numa planilha | Uma linha por expedição, com as colunas `mapId`, `team`, `outcome`, `gold`, `clearingGold`, `guaranteeGold` e as outras. |
+| D5 | Clicar em "Baixar JSON" e rodar `npm run robo -- --diario caminho/do/arquivo.json` | O terminal mostra o resumo das suas expedições, nas mesmas tabelas do robô. |
+| D6 | Exportar o jogo, apagar tudo e importar de novo | O diário volta junto. |
+
+### Robô de testes (terminal)
+
+```bash
+npm run robo -- --partidas 5
+```
+
+O terminal mostra uma linha por grupo enquanto joga e, no fim, as três tabelas (desfecho, bolsa
+perto da clareira e diagnóstico do robô). Em "falhas de IA" o esperado é "nenhuma", e em "tempo
+empurrando parede", perto de 0%. Os arquivos ficam em `tools/robo/saida/`. Como ler cada coluna:
+[ROBO_DE_TESTES.md](ROBO_DE_TESTES.md).
 
 ### Som
 
