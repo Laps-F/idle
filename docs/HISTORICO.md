@@ -2,6 +2,30 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 02/12/2026: som
+
+Primeiro pedaço da opção C da análise de 27/11/2026. O jogo não tinha som nenhum; agora tem sons
+curtos montados na hora pela Web Audio API, sem arquivo de áudio.
+
+- Expedição: golpe (crítico mais agudo), visagem que cai, encostada, pegada de pacto e de laço,
+  golpe especial, cura, troca de quem está em campo, queda, aviso antes do jeito da visagem,
+  chegada e derrota do chefe, escolha de bênção abrindo e janela da volta.
+- Clareira: só subir de nível, amuleto épico ou lendário que fica na mochila e a Rebrota. Os
+  golpes da clareira ficam em silêncio, porque ela roda sozinha e viraria barulho.
+- Cada som tem um intervalo mínimo antes de tocar de novo, e num mesmo tick cada som entra uma
+  vez só.
+- Botão "Som"/"Mudo" e barra de volume no cabeçalho. A escolha fica no navegador (chave
+  `encantados-som`), fora do salvamento.
+- O navegador só deixa tocar depois do primeiro clique ou tecla. Sem Web Audio, nada toca e nada
+  quebra.
+
+Arquivos novos: `src/store/soundCues.ts` (qual evento pede qual som),
+`src/components/audio/soundRecipes.ts` (as notas de cada som),
+`src/components/audio/soundEngine.ts` (toque e preferência),
+`src/components/hooks/useGameSounds.ts` (liga a store aos sons),
+`src/components/header/SoundControl.tsx` e `tests/sound.test.ts`. Alterados: `AppHeader.tsx`
+(botão), `GameScreen.tsx` (monta os sons).
+
 ## 01/12/2026: jeito das visagens e o chefe do fim
 
 Resto da opção A da análise de 27/11/2026: as visagens só mudavam nos números, então a partida se

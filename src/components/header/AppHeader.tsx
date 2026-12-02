@@ -10,6 +10,7 @@ import { TuningButton } from '../debug/TuningPanel';
 import { useGameStore } from '../../store/useGameStore';
 import { ResourceBar } from './ResourceBar';
 import { SaveMenu } from './SaveMenu';
+import { SoundControl } from './SoundControl';
 import { StageBadge } from './StageBadge';
 
 // =============================================================================
@@ -37,6 +38,7 @@ export function AppHeader() {
       <div className={ROW_CLASS}>
         <ResourceBar />
         <div className="flex flex-wrap gap-2">
+          <SoundControl />
           <TuningButton />
           <SaveMenu />
         </div>

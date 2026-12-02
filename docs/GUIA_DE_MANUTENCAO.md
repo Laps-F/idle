@@ -415,6 +415,11 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Carimbo de cada raridade, texto de cada bônus e opções do desmanche automático | `src/components/theme.ts`, bloco "Amuletos" |
 | Cores e fontes do tema, animações (número flutuante, tranco, carimbo, barras) | `src/index.css` |
 | O que aparece no cabeçalho | `src/components/header/AppHeader.tsx` |
+| Botão de som e barra de volume no cabeçalho | `src/components/header/SoundControl.tsx` |
+| Como cada som soa (notas, timbre, duração, intervalo mínimo entre repetições) | `src/components/audio/soundRecipes.ts` |
+| Qual evento toca qual som, e quais ficam em silêncio | `src/store/soundCues.ts` |
+| Como o som é tocado, liberado no primeiro clique e guardado (ligado, volume) | `src/components/audio/soundEngine.ts` |
+| Onde os sons ouvem o jogo (bênção abrindo, janela da volta) | `src/components/hooks/useGameSounds.ts` |
 | Recursos do cabeçalho (Patacas, Raízes, Cavacos, Oferendas) | `src/components/header/ResourceBar.tsx` |
 | Zona, estágio e relógio no cabeçalho | `src/components/header/StageBadge.tsx` |
 | Botões de exportar, importar e apagar tudo | `src/components/header/SaveMenu.tsx` |
@@ -649,6 +654,18 @@ atributo em `src/domain/modifiers.ts`, usá-lo na conta certa do domínio e dar 
 2. `src/components/expedition/sprites.ts`: a vaga de imagem em `TILE_SPRITES`. Se for chão,
    inclua o id em `GROUND_TILE_IDS`, para não escrever o nome do arquivo em cada ladrilho.
 3. `docs/SPRITES.md`: uma linha na lista.
+
+### Acrescentar um som
+
+1. Dar um nome novo em `SoundId`, em `src/store/soundCues.ts`.
+2. Escrever a receita em `SOUND_RECIPES`, em `src/components/audio/soundRecipes.ts` (o topo do
+   arquivo explica cada campo de uma nota). O TypeScript reclama se faltar a receita.
+3. Ligar ao evento: se for um evento da cena ou da clareira, em `getSceneSound` ou
+   `getCombatSound` (`src/store/soundCues.ts`); se for uma mudança de estado (uma janela que
+   abre), em `src/components/hooks/useGameSounds.ts`.
+4. Se o som tocar muitas vezes seguidas, aumentar o `minGapSeconds` da receita.
+5. A preferência de som fica no navegador (chave `encantados-som`), fora do salvamento do jogo:
+   exportar e importar não levam ela, e "Apagar tudo" não mexe nela.
 
 ### Trocar os blocos coloridos por imagens
 

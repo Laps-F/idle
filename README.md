@@ -118,11 +118,13 @@ src/
     gameLoop.ts        liga o tick (mais rápido na expedição) e grava ao esconder ou fechar a aba
     tabGuard.ts        garante que só uma aba cuida do jogo
     tuning.ts          ajustes de teste: troca números de balanceamento com o jogo aberto
+    soundCues.ts       qual som cada evento do jogo pede
   components/          componentes visuais burros
     expedition/        expedições: aba da clareira, tela, canvas do mapa, painel e vagas de imagem
     GameScreen.tsx     a clareira: cabeçalho, arena, abas laterais e janelas
     theme.ts           cor do papel de cada bioma e textos de origem, raridade e relógio
-    header/            cabeçalho: recursos, zona e estágio, controles de salvamento
+    header/            cabeçalho: recursos, zona e estágio, som, controles de salvamento
+    audio/             sons feitos na hora pela Web Audio API (receitas e toque)
     arena/             capa com o inimigo, barras de ataque, números flutuantes e registro
     party/             comitiva, sinergias e Almanaque de pactos
     progress/          melhorias, navegação de estágios e amuletos
@@ -131,7 +133,7 @@ src/
     ui/                peças reutilizáveis: figura, barras, botão e abas
     art/               xilogravuras em SVG
     debug/             painel "Ajustes" (números de balanceamento para testes)
-    hooks/             barra movida por ref, escuta dos eventos de combate e teclado da expedição
+    hooks/             barra movida por ref, escuta dos eventos de combate, sons e teclado da expedição
     DebugView.tsx      painel de debug: métricas, indicador de tick, ausência e controles
   utils/               funções utilitárias puras
     format.ts          números grandes, porcentagem, bônus com sinal, plural, duração e horário
@@ -352,4 +354,5 @@ Os botões de teste usam as ações `debugHitEnemy`, `debugGrantGold`, `debugSki
    quem está em campo, com bônus de dano, títulos, quadras e bônus de origem.
 6. Visagens com jeito próprio e o Corpo-Seco no fim da expedição: prontos (01/12/2026).
 7. Repensar a Rebrota com a clareira e as expedições.
-8. Imagens no lugar dos blocos coloridos (docs/SPRITES.md) e controle na tela para celular.
+8. Som: pronto (02/12/2026), feito na hora pela Web Audio API, com botão de mudo e volume.
+9. Imagens no lugar dos blocos coloridos (docs/SPRITES.md) e controle na tela para celular.

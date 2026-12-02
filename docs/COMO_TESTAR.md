@@ -141,6 +141,22 @@ entrar no lugar (lista em [SPRITES.md](SPRITES.md)).
 | 12g | Fazer uma expedição boa (muitas visagens) e voltar | A janela diz "A expedição rendeu X vezes isso", sem linha de garantia. |
 | 12h | Recarregar a página no meio de uma expedição | Além de "Expedição interrompida", a garantia vale pelo tempo que a expedição andou, e a ausência depois da recarga rende na clareira, como sempre. |
 
+### Som
+
+Os sons não usam arquivo: cada um é montado na hora pelo navegador. O navegador só deixa tocar
+depois do primeiro clique ou tecla na página.
+
+| # | O que fazer | O que deve acontecer |
+|---|---|---|
+| S1 | Olhar o cabeçalho | Ao lado de "Ajustes" há o botão "Som" e uma barra de volume. |
+| S2 | Partir para uma expedição e lutar | Cada golpe faz um toque curto, o crítico é mais agudo, e cada visagem que cai faz um som que desce. Quando muitas caem juntas, o som não vira metralhadora. |
+| S3 | Pegar uma pegada, apanhar de uma visagem, usar o golpe especial | Pegada de pacto: duas notas que sobem. Pegada de laço: três notas. Apanhar: um baque grave. Golpe especial: um sopro que sobe. |
+| S4 | Encher a barra de bênção e esperar o chefe | Abrir a escolha toca um brilho. Antes de investir, o Vulto faz dois bips. O Corpo-Seco chega com um ronco grave; vencido, toca quatro notas que sobem. |
+| S5 | Voltar da expedição | A janela da volta abre com três notas. |
+| S6 | Ficar na clareira | Golpes e quedas da clareira ficam em silêncio. Só tocam subir de nível, amuleto épico ou lendário que fica na mochila e a Rebrota. |
+| S7 | Clicar em "Som" | O botão vira "Mudo", a barra some e nada mais toca. Recarregar a página mantém o mudo. |
+| S8 | Ligar de novo e baixar a barra até o fim | Nada toca. Subir a barra volta o som no volume escolhido. |
+
 ### Ajustes de teste
 
 | # | O que fazer | O que deve acontecer |
