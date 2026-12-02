@@ -16,7 +16,8 @@
  *   3. Exportação e importação
  *   4. Migração entre versões
  *   5. Conferência do salvamento
- *   6. Ferramentas de conferência
+ *   6. Diário de Expedições
+ *   7. Ferramentas de conferência
  */
 
 import type { PersistStorage, StorageValue } from 'zustand/middleware';
@@ -44,6 +45,8 @@ import type {
   Amulet,
   AmuletBonus,
   CombatState,
+  ExpeditionLogEntry,
+  ExpeditionOutcome,
   GameState,
   GameStats,
   ExpeditionLoot,
@@ -351,6 +354,10 @@ const MIGRATIONS: Record<number, Migration> = {
     const { world: _world, ...rest } = save;
     return { ...rest, expedition: null };
   },
+
+  // Versão 5 -> 6: entrou o Diário de Expedições. Quem jogava antes começa com ele vazio:
+  // as expedições de antes não guardaram o que o diário pede.
+  5: (save) => ({ ...save, expeditionLog: [] }),
 };
 
 /**
@@ -415,6 +422,9 @@ export function migrateSave(save: unknown, fromVersion: number): unknown {
  * - Edição abaixo de 1 vira 1. O tempo do chefe aceita o bônus do juazeiro.
  * - Expedição num mapa que não existe ou de um encantado que a pessoa não tem: é
  *   descartada (a comitiva fica na clareira). Linha da bolsa estragada é descartada.
+ * - Diário de Expedições: salvamento de antes do diário começa com ele vazio. Linha
+ *   estragada é descartada. Ids de mapa, encantado e bênção não são conferidos: o
+ *   diário é história e guarda o que aconteceu, mesmo que o dado mude depois.
  */
 export function sanitizeGameState(raw: unknown, now: number, random: RandomSource): GameState {
   if (!isRecord(raw)) {
@@ -453,6 +463,7 @@ export function sanitizeGameState(raw: unknown, now: number, random: RandomSourc
     nextAmuletNumber: sanitizeNextAmuletNumber(raw.nextAmuletNumber, amulets),
     combat: sanitizeCombat(raw.combat, { stage, party, juazeiro }, random),
     expedition: sanitizeExpedition(raw.expedition, roster),
+    expeditionLog: sanitizeExpeditionLog(raw.expeditionLog),
     lastSaveTimestamp: Math.min(toNumber(raw.lastSaveTimestamp, now, 0), now),
     stats: sanitizeStats(raw.stats),
   };
@@ -764,6 +775,107 @@ function sanitizeLootEntry(raw: unknown): ExpeditionLoot[] {
   const level = Math.floor(toNumber(raw.level, 0, 0));
   const count = Math.floor(toNumber(raw.count, 0, 0));
   return level >= 1 && count >= 1 ? [{ enemyId: raw.enemyId, level, count }] : [];
+}
+
+
+// =============================================================================
+// =============================================================================
+// D I Á R I O   D E   E X P E D I Ç Õ E S
+
+const LOG_OUTCOMES: readonly ExpeditionOutcome[] = ['concluida', 'caiu', 'voltou', 'interrompida'];
+
+/**
+ * Confere o Diário de Expedições lido de fora (salvamento, importação ou arquivo
+ * exportado, que o robô de testes também lê).
+ *
+ * @param raw Lista lida de fora. Qualquer outra coisa vira diário vazio.
+ * @param maxEntries Quantas linhas guardar (as últimas). Padrão: expeditionLogMaxEntries.
+ * @returns Linhas conferidas, sem id repetido.
+ */
+export function sanitizeExpeditionLog(
+  raw: unknown,
+  maxEntries: number = BALANCE.expeditionLogMaxEntries,
+): ExpeditionLogEntry[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+
+  const seenIds = new Set<number>();
+  const entries = raw.flatMap((item) => {
+    const entry = sanitizeLogEntry(item);
+
+    if (entry === null || seenIds.has(entry.id)) {
+      return [];
+    }
+    seenIds.add(entry.id);
+    return [entry];
+  });
+  return Number.isFinite(maxEntries) ? entries.slice(-maxEntries) : entries;
+}
+
+// Uma linha do diário. Null se faltar o que identifica a linha (id, mapa ou desfecho).
+function sanitizeLogEntry(raw: unknown): ExpeditionLogEntry | null {
+  if (!isRecord(raw) || typeof raw.mapId !== 'string') {
+    return null;
+  }
+
+  const id = toInteger(raw.id, 0, 0);
+  const outcome = LOG_OUTCOMES.find((candidate) => candidate === raw.outcome);
+
+  if (id < 1 || outcome === undefined) {
+    return null;
+  }
+
+  return {
+    id,
+    endedAt: toNumber(raw.endedAt, 0, 0),
+    source: raw.source === 'robo' ? 'robo' : 'jogo',
+    label: typeof raw.label === 'string' ? raw.label : null,
+    edition: toInteger(raw.edition, 1, 1),
+    mapId: raw.mapId,
+    team: toStringList(raw.team),
+    preparationId: typeof raw.preparationId === 'string' ? raw.preparationId : null,
+    seconds: toNumber(raw.seconds, 0, 0),
+    outcome,
+    kills: toInteger(raw.kills, 0, 0),
+    bonusKills: toInteger(raw.bonusKills, 0, 0),
+    killsByEnemy: toNumberRecord(raw.killsByEnemy),
+    blessings: toNumberRecord(raw.blessings),
+    bossReached: raw.bossReached === true,
+    bossDefeated: raw.bossDefeated === true,
+    fallen: toStringList(raw.fallen),
+    gold: toNumber(raw.gold, 0, 0),
+    xp: toNumber(raw.xp, 0, 0),
+    trails: toNumberRecord(raw.trails),
+    bonds: toNumberRecord(raw.bonds),
+    items: toNumberRecord(raw.items),
+    amuletsFound: toInteger(raw.amuletsFound, 0, 0),
+    clearingGold: toNumber(raw.clearingGold, 0, 0),
+    clearingXp: toNumber(raw.clearingXp, 0, 0),
+    guaranteeGold: toNumber(raw.guaranteeGold, 0, 0),
+    guaranteeXp: toNumber(raw.guaranteeXp, 0, 0),
+  };
+}
+
+// Lista só com os textos
+function toStringList(raw: unknown): string[] {
+  return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === 'string') : [];
+}
+
+// Contador { id: número }, sem conferir os ids. Número inválido ou negativo é descartado.
+function toNumberRecord(raw: unknown): Record<string, number> {
+  const counters: Record<string, number> = {};
+
+  if (!isRecord(raw)) {
+    return counters;
+  }
+
+  for (const [id, amount] of Object.entries(raw)) {
+    if (typeof amount === 'number' && Number.isFinite(amount) && amount >= 0) {
+      counters[id] = amount;
+    }
+  }
+  return counters;
 }
 
 

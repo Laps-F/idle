@@ -657,7 +657,7 @@ describe('Rebrota e salvamento da versão 3', () => {
   });
 });
 
-describe('expedições e salvamento da versão 5', () => {
+describe('expedições e salvamento das versões 5 e 6', () => {
   // Estado como a versão 4 gravava: com a posição no mundo aberto e sem expedição
   const versionFourState = {
     version: 4,
@@ -970,9 +970,18 @@ describe('expedições e salvamento da versão 5', () => {
     // "preparationId", abre com a bolsa sem Rastros e sem preparo
     expect(useGameStore.getState().expedition?.trails).toEqual({});
     expect(useGameStore.getState().expedition?.preparationId).toBeNull();
+    // Versão 5 -> 6: o Diário de Expedições começa vazio
+    expect(useGameStore.getState().expeditionLog).toEqual([]);
     runTicks(useGameStore, 1);
     expect(useGameStore.getState().expedition).toBeNull();
     expect(useGameStore.getState().expeditionReport?.kills).toBe(3);
+    // A expedição entregue na abertura também entra no diário
+    expect(useGameStore.getState().expeditionLog).toHaveLength(1);
+    expect(useGameStore.getState().expeditionLog[0]).toMatchObject({
+      outcome: 'interrompida',
+      mapId: 'brejo-escuro',
+      killsByEnemy: { 'assombro-do-brejo': 3 },
+    });
   });
 
   it('recarga no meio: garantia pelo tempo salvo, e a ausência rende na clareira', async () => {

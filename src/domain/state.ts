@@ -64,6 +64,7 @@ export function createInitialState(now: number, random: RandomSource): GameState
     nextAmuletNumber: 1,
     combat: createCommonEnemyCombat(FIRST_STAGE, {}, random),
     expedition: null,
+    expeditionLog: [],
     lastSaveTimestamp: now,
     stats: createEmptyStats(),
   };
@@ -196,6 +197,7 @@ export function pickGameState(source: GameState): GameState {
     nextAmuletNumber: source.nextAmuletNumber,
     combat: source.combat,
     expedition: source.expedition,
+    expeditionLog: source.expeditionLog,
     lastSaveTimestamp: source.lastSaveTimestamp,
     stats: source.stats,
   };

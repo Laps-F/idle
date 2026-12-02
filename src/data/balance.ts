@@ -24,7 +24,7 @@ const SECONDS_PER_HOUR = 3600;
 
 export const BALANCE = {
   // Salvamento
-  saveVersion: 5, // 2: amuletos. 3: Rebrota. 4: mundo aberto. 5: expedições. (MIGRATIONS)
+  saveVersion: 6, // 2: amuletos. 3: Rebrota. 4: mundo aberto. 5: expedições. 6: diário (MIGRATIONS)
   saveIntervalMs: 5 * MS_PER_SECOND, // intervalo mínimo entre gravações no localStorage
 
   // Laço do jogo
@@ -103,6 +103,8 @@ export const BALANCE = {
   // Cada encantado a mais que saiu soma isto às Patacas e ao XP de cada visagem da bolsa. Na
   // clareira os três batem juntos; no mapa, um por vez. Sem isso, sair com três valeria menos.
   expeditionTeamLootBonus: 0.75,
+  // Diário de Expedições (expeditionLog.ts): linhas guardadas no salvamento. A mais antiga sai.
+  expeditionLogMaxEntries: 100,
 
   // Expedições: escala. O nível de partida acompanha o poder de quem sai (expeditionScaling.ts).
   expeditionHitsPerEnemy: 3, // no nível de partida, uma visagem comum aguenta uns 3 golpes
