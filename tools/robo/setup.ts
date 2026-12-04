@@ -4,7 +4,9 @@
  * O que faz: monta os jogos de partida do robô de testes. Um jogo "cresce"
  * na clareira por alguns minutos comprando toda melhoria que der (como a
  * calibragem antiga), e depois recebe a comitiva pedida, no mesmo nível, e as
- * Oferendas do preparo escolhido.
+ * Oferendas do preparo escolhido. Para jogar uma Promessa acima da 0, o
+ * recorde dos mapas é forçado para a Promessa de baixo (withPromiseRecord): a
+ * Promessa pedida fica liberada e, se cumprida, rende as Raízes da primeira vez.
  *
  * Tudo com sorteio fixo (seed) e relógio fixo: o mesmo pedido dá sempre o
  * mesmo jogo.
@@ -13,11 +15,13 @@
  *   1. Constantes
  *   2. Jogo crescido na clareira
  *   3. Comitiva e preparo
+ *   4. Promessa
  */
 
 import { UPGRADES } from '../../src/data/upgrades';
 import { buyUpgrade, chooseStarter } from '../../src/domain/actions';
 import { getEncantado, getExpeditionPreparation, hasEncantado } from '../../src/domain/catalog';
+import { getPromiseRecord } from '../../src/domain/expeditionPromises';
 import { advanceSimulation } from '../../src/domain/simulation';
 import { createInitialState } from '../../src/domain/state';
 import type { GameState } from '../../src/domain/types';
@@ -149,4 +153,51 @@ export function withPreparationCost(state: GameState, preparationId: string | nu
 // Laço de cada encantado do elenco (para o perfil que aperta laços)
 export function readBondLevels(state: GameState): Record<string, number> {
   return Object.fromEntries(Object.entries(state.roster).map(([id, owned]) => [id, owned.bond]));
+}
+
+
+// =============================================================================
+// =============================================================================
+// P R O M E S S A
+
+/**
+ * Força o recorde dos mapas para que a Promessa pedida fique liberada.
+ *
+ * Regra: liberada = recorde + 1 (src/domain/expeditionPromises.ts). Para jogar a
+ * Promessa N, o recorde de cada mapa vira N − 1, como se a pessoa já tivesse
+ * cumprido a escada até ali. Recorde que já é maior fica como está. Assim a
+ * partida mede também as Raízes da primeira vez (só quando N passa do recorde).
+ *
+ * @param state Jogo.
+ * @param mapIds Mapas que recebem o recorde.
+ * @param promise Promessa que o robô vai jogar.
+ * @param timestamp Instante gravado no recorde forçado, em ms.
+ * @returns Jogo com os recordes forçados (o mesmo jogo na Promessa 0).
+ * @throws Error com Promessa negativa ou que não é inteira.
+ */
+export function withPromiseRecord(
+  state: GameState,
+  mapIds: readonly string[],
+  promise: number,
+  timestamp: number,
+): GameState {
+  if (!Number.isInteger(promise) || promise < 0) {
+    throw new Error(`A Promessa precisa ser um número inteiro a partir de 0 (veio ${promise}).`);
+  }
+  if (promise === 0) {
+    return state;
+  }
+
+  const promiseRecords = { ...state.promiseRecords };
+
+  for (const mapId of mapIds) {
+    if (getPromiseRecord(state, mapId).best < promise - 1) {
+      promiseRecords[mapId] = {
+        best: promise - 1,
+        bestAt: timestamp,
+        bestEdition: state.edition,
+      };
+    }
+  }
+  return { ...state, promiseRecords };
 }

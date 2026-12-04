@@ -812,6 +812,8 @@ export interface ExpeditionReport {
   promise: number; // Promessa da expedição
   promiseFulfilled: boolean; // a Promessa foi cumprida (o Corpo-Seco caiu): bônus de saque
   rootsEarned: number; // Raízes guardadas em expeditionRoots nesta volta
+  promiseRecord: number; // recorde do mapa depois da volta (-1: nenhuma Promessa cumprida)
+  bossGold: number; // Patacas que vieram do chefe (já com o bônus, sem a garantia)
   summary: SimulationSummary; // tudo o que rendeu, já com a garantia
   clearingGold: number; // Patacas que a clareira teria rendido no mesmo tempo
   clearingXp: number; // XP que a clareira teria rendido no mesmo tempo
@@ -849,6 +851,12 @@ export interface ExpeditionLogEntry {
   promise: number; // Promessa da expedição (0 nas linhas de antes das Promessas)
   promiseFulfilled: boolean; // a Promessa foi cumprida (o Corpo-Seco caiu)
   rootsEarned: number; // Raízes guardadas para a próxima Rebrota nesta expedição
+  // Recorde de Promessa do mapa logo depois da volta (-1: nenhuma cumprida). Null nas linhas
+  // gravadas antes deste campo existir.
+  promiseRecord: number | null;
+  // Patacas que vieram do chefe (já com o bônus da Promessa, sem a garantia). Dividido por
+  // "gold" dá a parte do chefe na bolsa. Null nas linhas gravadas antes deste campo existir.
+  bossGold: number | null;
   fallen: string[]; // quem caiu no caminho
   gold: number; // Patacas entregues, já com a garantia
   xp: number; // XP entregue a cada um, já com a garantia

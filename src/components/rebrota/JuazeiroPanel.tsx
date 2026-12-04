@@ -111,6 +111,7 @@ function RebrotaBox({ panel }: { panel: JuazeiroPanelView }) {
     <div className={SECTION_CLASS}>
       <h3 className={SECTION_TITLE_CLASS}>Rebrota</h3>
       {panel.canRebrota ? <RebrotaReady panel={panel} /> : <RebrotaLocked panel={panel} />}
+      <p className="text-xs text-tinta/70">{describeExpeditionRoots(panel.expeditionRoots)}</p>
       {panel.recordStage > 0 && (
         <p className="text-xs text-tinta/70">
           Recorde das edições passadas: estágio {panel.recordStage}.
@@ -158,6 +159,14 @@ function RebrotaLocked({ panel }: { panel: JuazeiroPanelView }) {
       {formatRoots(panel.minRoots)}. A comitiva já liberou o estágio {panel.maxStage}.
     </p>
   );
+}
+
+// Raízes guardadas pelas Promessas da expedição, que entram na próxima Rebrota
+function describeExpeditionRoots(amount: number): string {
+  if (amount <= 0) {
+    return 'Cumprir uma Promessa nova na expedição guarda Raízes para a próxima Rebrota.';
+  }
+  return `Guardadas pelas Promessas: ${formatRoots(amount)}, que entram na próxima Rebrota.`;
 }
 
 // Chave da compra automática de melhorias ("Mão ligeira")

@@ -2,8 +2,9 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/modals/ExpeditionReportModal.tsx
  * O que faz: a janela da volta de uma expedição. Abre sozinha quando a
- * store tem um relatório de expedição: diz como ela terminou, quanto durou e
- * o que a bolsa rendeu na clareira.
+ * store tem um relatório de expedição: diz como ela terminou, quanto durou, se
+ * a Promessa foi cumprida (bônus, Raízes guardadas e recorde do mapa) e o que a
+ * bolsa rendeu na clareira.
  *
  * Mapa:
  *   1. Janela
@@ -14,7 +15,7 @@ import { selectExpeditionReport } from '../../store/expeditionSelectors';
 import type { ExpeditionReportView } from '../../store/expeditionSelectors';
 import type { NamedAmount } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
-import { formatDuration, formatNumber } from '../../utils/format';
+import { formatCount, formatDuration, formatNumber, formatPercent } from '../../utils/format';
 import { Button } from '../ui/Button';
 import { Modal } from './Modal';
 
@@ -105,6 +106,20 @@ function describeComparison(report: ExpeditionReportView): string {
   return clearing;
 }
 
+// "cumprida, +30% na bolsa, +1 Raiz guardada. Recorde: Promessa 2"
+function describePromise(report: ExpeditionReportView): string {
+  const parts = [report.promiseFulfilled ? 'cumprida' : 'não cumprida'];
+
+  if (report.promiseLootBonus > 0) {
+    parts.push(`+${formatPercent(report.promiseLootBonus)} na bolsa`);
+  }
+  if (report.rootsEarned > 0) {
+    parts.push(`+${formatCount(report.rootsEarned, 'Raiz guardada', 'Raízes guardadas')}`);
+  }
+  const record = report.promiseRecord < 0 ? 'nenhum' : `Promessa ${report.promiseRecord}`;
+  return `${parts.join(', ')}. Recorde: ${record}`;
+}
+
 // "1,8 vez" ou "3 vezes"
 function formatMultiplier(times: number): string {
   const rounded = Math.round(times * 10) / 10;
@@ -136,6 +151,8 @@ function getGains(report: ExpeditionReportView): Gain[] {
   if (report.bossName !== null) {
     gains.push({ label: 'Chefe vencido', value: report.bossName });
   }
+
+  gains.push({ label: `Promessa ${report.promise}`, value: describePromise(report) });
 
   if (report.bonusKills > 0) {
     gains.push({ label: 'Visagens de bônus', value: `+${formatNumber(report.bonusKills)}` });

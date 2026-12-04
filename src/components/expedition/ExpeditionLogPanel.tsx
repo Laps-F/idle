@@ -2,8 +2,9 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/expedition/ExpeditionLogPanel.tsx
  * O que faz: o Diário de Expedições, no fim da aba "Expedições". Mostra as
- * últimas expedições (mapa, quem saiu, desfecho, bolsa perto do que a clareira
- * teria rendido, garantia, chefe, Rastros e quem caiu) e baixa o diário
+ * últimas expedições (mapa, quem saiu, desfecho, Promessa e recorde do mapa,
+ * bolsa perto do que a clareira teria rendido, garantia, chefe, Rastros e quem
+ * caiu) e baixa o diário
  * inteiro em CSV ou JSON para a calibragem. Só formata o que recebe do
  * seletor (src/store/expeditionLogSelectors.ts).
  *
@@ -19,7 +20,7 @@ import type {
   ExpeditionLogFormat,
 } from '../../store/expeditionLogSelectors';
 import { useGameStore } from '../../store/useGameStore';
-import { formatDayAndTime, formatDuration, formatNumber } from '../../utils/format';
+import { formatCount, formatDayAndTime, formatDuration, formatNumber } from '../../utils/format';
 import { Button } from '../ui/Button';
 
 // =============================================================================
@@ -87,6 +88,7 @@ function LogEntry({ entry }: { entry: ExpeditionLogEntryView }) {
         {entry.bonusKills > 0 ? ` (+${formatNumber(entry.bonusKills)} de bônus)` : ''},{' '}
         {formatNumber(entry.blessingCount)} bênção(ões). {describeBoss(entry)}
       </p>
+      <p className="text-xs">{describePromise(entry)}</p>
       <p className="text-xs">
         Bolsa: {formatNumber(entry.gold)} Patacas. A clareira teria rendido{' '}
         {formatNumber(entry.clearingGold)}.{' '}
@@ -137,6 +139,25 @@ const OUTCOME_TEXTS: Record<ExpeditionLogEntryView['outcome'], string> = {
 // "Caíram: Saci, Iara." ou "Ninguém caiu."
 function describeFallen(names: readonly string[]): string {
   return names.length > 0 ? `Caíram: ${names.join(', ')}.` : 'Ninguém caiu.';
+}
+
+// "Promessa 2 cumprida, +1 Raiz guardada. Recorde do mapa: Promessa 2."
+// Linha antiga, sem recorde gravado: só a Promessa.
+function describePromise(entry: ExpeditionLogEntryView): string {
+  const status = entry.promiseFulfilled ? 'cumprida' : 'não cumprida';
+  const roots =
+    entry.rootsEarned > 0
+      ? `, +${formatCount(entry.rootsEarned, 'Raiz guardada', 'Raízes guardadas')}`
+      : '';
+  return `Promessa ${entry.promise} ${status}${roots}.${describeRecord(entry.promiseRecord)}`;
+}
+
+// " Recorde do mapa: Promessa 2.", " Recorde do mapa: nenhum." ou nada (linha antiga)
+function describeRecord(record: number | null): string {
+  if (record === null) {
+    return '';
+  }
+  return ` Recorde do mapa: ${record < 0 ? 'nenhum' : `Promessa ${record}`}.`;
 }
 
 // "Chefe vencido.", "O chefe chegou e não foi vencido." ou "O chefe não chegou."

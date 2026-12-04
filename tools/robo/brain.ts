@@ -8,7 +8,9 @@
  * Ordem das decisões:
  *   1. Modo: sair (perfil cauteloso, só um de pé e quase caindo), buscar
  *      pegada (se o caminho e a vida permitem), caçar visagens ou só se
- *      proteger (vida baixa sem ninguém para trocar).
+ *      proteger (vida baixa sem ninguém para trocar). O perfil que caça o
+ *      Corpo-Seco na Promessa da partida (BotProfile.bossChase) vai atrás dele
+ *      quando ele está no mapa; com overFootprints, larga as pegadas por isso.
  *   2. Alvo e vigia de travamento: alvo parado que não se aproxima em 4 s
  *      fica de lado por FOOTPRINT_BLACKLIST_SECONDS (tools/robo/stuckDetector.ts).
  *   3. Direção: a de maior nota entre 16 (tools/robo/steering.ts), que já
@@ -64,6 +66,7 @@ export interface BrainMemory {
   specialsUsed: number;
   swaps: Record<SwapReason, number>;
   isLeaving: boolean;
+  promise: number; // Promessa da partida (decide se o perfil caça o Corpo-Seco)
 }
 
 const FOOTPRINT_BLACKLIST_SECONDS = 10;
@@ -83,10 +86,12 @@ const IDLE_WEIGHT = 0.3; // vontade de ir para o meio do mapa sem nada para faze
  *
  * @param map Mapa da expedição.
  * @param bondLevels Laço de cada encantado que saiu (GameState.roster[id].bond).
+ * @param promise Promessa da partida. Padrão: 0.
  */
 export function createBrain(
   map: ExpeditionMapDef,
   bondLevels: Record<string, number> = {},
+  promise = 0,
 ): BrainMemory {
   return {
     grid: createNavGrid(map),
@@ -99,6 +104,7 @@ export function createBrain(
     specialsUsed: 0,
     swaps: { vida: 0, golpe: 0, chefe: 0, laco: 0 },
     isLeaving: false,
+    promise,
   };
 }
 
@@ -177,7 +183,11 @@ function pickGoal(reading: SceneReading, memory: BrainMemory, profile: BotProfil
     return { mode: 'saida', steering: { field, weight: 1.5, allowExit: true } };
   }
 
-  const footprint = hp >= profile.footprintMinHp ? pickFootprint(reading, memory, profile) : null;
+  // Com o Corpo-Seco no mapa, o perfil que larga as pegadas por ele não busca pegada
+  const isBossFirst =
+    profile.bossChase?.overFootprints === true && isChasingBoss(reading, memory, profile);
+  const footprint =
+    hp >= profile.footprintMinHp && !isBossFirst ? pickFootprint(reading, memory, profile) : null;
 
   if (footprint !== null) {
     const field = getDistanceField(grid, toTile(footprint.x, footprint.y));
@@ -204,7 +214,16 @@ function pickGoal(reading: SceneReading, memory: BrainMemory, profile: BotProfil
     return { mode: 'protecao', steering: { field: null, weight: 0, allowExit: false } };
   }
 
-  return { mode: 'caca', steering: getHuntGoal(reading, grid, profile) };
+  return { mode: 'caca', steering: getHuntGoal(reading, memory, profile) };
+}
+
+// O perfil caça o Corpo-Seco nesta Promessa e ele está no mapa
+function isChasingBoss(reading: SceneReading, memory: BrainMemory, profile: BotProfile): boolean {
+  return (
+    profile.bossChase !== null &&
+    memory.promise >= profile.bossChase.fromPromise &&
+    reading.threats.some((threat) => threat.isBoss && isActiveThreat(threat))
+  );
 }
 
 // Pegada a buscar: a de agora, se ainda vale; senão a mais perto pelo caminho
@@ -258,11 +277,18 @@ function watchStaticGoal(
   return trackGoalProgress(memory.stuck, key, distance, reading.elapsedSeconds, reading.player);
 }
 
-// Caçar: ir até a visagem mais perto (o chefe, se estiver no mapa e o perfil for de dano),
-// parando de puxar quando já está na distância de caça
-function getHuntGoal(reading: SceneReading, grid: NavGrid, profile: BotProfile): SteeringGoal {
+// Caçar: ir até a visagem mais perto (o chefe, se estiver no mapa e o perfil caçar o chefe
+// nesta Promessa), parando de puxar quando já está na distância de caça
+function getHuntGoal(
+  reading: SceneReading,
+  memory: BrainMemory,
+  profile: BotProfile,
+): SteeringGoal {
+  const { grid } = memory;
   const chasers = reading.threats.filter(isActiveThreat);
-  const boss = profile.spendSpecialsFreely ? chasers.find((threat) => threat.isBoss) : undefined;
+  const boss = isChasingBoss(reading, memory, profile)
+    ? chasers.find((threat) => threat.isBoss)
+    : undefined;
   const target = boss ?? chasers[0] ?? reading.threats[0];
 
   if (target === undefined) {

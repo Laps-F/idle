@@ -47,7 +47,9 @@ export interface LogDetails {
 
 // Identificação do arquivo exportado em JSON
 export const EXPEDITION_LOG_EXPORT_NAME = 'encantados-diario-de-expedicoes';
-export const EXPEDITION_LOG_EXPORT_VERSION = 1;
+// Versão 2 (04/12/2026): entraram promiseRecord e bossGold. A versão 1 continua sendo lida
+// (src/store/saveManager.ts, sanitizeExpeditionLog): os campos que faltam viram null.
+export const EXPEDITION_LOG_EXPORT_VERSION = 2;
 
 // Colunas do CSV, na ordem. Contadores viram "id:quantidade" separados por "|".
 const CSV_COLUMNS: readonly (keyof ExpeditionLogEntry)[] = [
@@ -70,8 +72,10 @@ const CSV_COLUMNS: readonly (keyof ExpeditionLogEntry)[] = [
   'promise',
   'promiseFulfilled',
   'rootsEarned',
+  'promiseRecord',
   'fallen',
   'gold',
+  'bossGold',
   'xp',
   'trails',
   'bonds',
@@ -127,6 +131,8 @@ export function createLogEntry(
     promise: report.promise,
     promiseFulfilled: report.promiseFulfilled,
     rootsEarned: report.rootsEarned,
+    promiseRecord: report.promiseRecord,
+    bossGold: report.bossGold,
     fallen: [...report.fallen],
     gold: summary.gold,
     xp: summary.xp,

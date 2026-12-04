@@ -20,7 +20,13 @@ npm run robo -- --minutos 5,20,60 --comitiva solo,trio
 npm run robo -- --preparos todos   # sem preparo e com cada um dos preparos
 npm run robo -- --reacao 0.3       # decide a cada 0,3 s, perto do tempo de reação de uma pessoa
 npm run robo -- --comitiva saci+caipora+boitata
+npm run robo -- --promessa 0,1,2,3 # cada mapa em cada Promessa (padrão: só a 0)
 ```
+
+Com `--promessa`, da Promessa 1 em diante o robô força o recorde do mapa para a Promessa de baixo
+(`setup.ts`, `withPromiseRecord`). Assim a Promessa pedida fica liberada e, se for cumprida, rende
+as Raízes da primeira vez, como para quem acabou de subir a escada. O modo `--carreira` (sair,
+gastar a bolsa e repetir) ainda não existe: fica para depois das Etapas 0 a 3 da calibragem.
 
 Cada partida leva perto de 1 segundo. A combinação padrão (6 grupos × 20 partidas) leva uns 2
 minutos. Roda no terminal, pelo `tsx`, sem abrir o navegador, e funciona igual no Windows.
@@ -44,15 +50,15 @@ para o Git), ou na pasta de `--saida`:
 
 | Arquivo | O que tem |
 |---|---|
-| `resumo.md` | O resumo do terminal: três tabelas e os lugares onde o robô mais travou |
+| `resumo.md` | O resumo do terminal: quatro tabelas e os lugares onde o robô mais travou |
 | `diario.json` | As partidas no formato do Diário de Expedições (o mesmo do botão "Baixar JSON") |
 | `diario.csv` | As mesmas partidas para abrir numa planilha |
 | `diagnostico.json` | O diagnóstico do robô em cada partida: veredito, travamentos com lugar e causa, tempo empurrando parede, tempo em cada modo, golpes e trocas |
 
 ## 3. Como ler o resumo
 
-Os grupos são `cenário · mapa · preparo · perfil`. O cenário diz quantos minutos de clareira o jogo
-teve antes de sair e quem saiu (`20 min trio`).
+Os grupos são `cenário · mapa · Promessa · preparo · perfil`. O cenário diz quantos minutos de
+clareira o jogo teve antes de sair e quem saiu (`20 min trio`).
 
 **Desfecho.** Quantas partidas aguentaram até o fim (concluída), caíram em combate ou saíram pela
 passagem, quantas viram o Corpo-Seco chegar e quantas o venceram, e o tempo médio.
@@ -65,6 +71,18 @@ durante a expedição:
 - `entregue ÷ clareira`: o mesmo, já com a garantia.
 - `garantia pagou`: em quantas partidas a garantia precisou completar a bolsa.
 - `quedas por partida`: quantas vezes cada encantado caiu, em média.
+
+**Promessa e chefe.**
+
+- `nível visagens − seu`: mediana da diferença entre o nível das visagens no começo do mapa e o
+  nível de partida de quem saiu. É o eixo da tabela "chance de cumprir" da Etapa 3. Só nas
+  partidas do robô.
+- `Promessa cumprida`: partidas com o Corpo-Seco vencido.
+- `Raízes por partida`: Raízes guardadas, em média (só na primeira vez acima do recorde).
+- `recorde do mapa`: o maior recorde gravado nas linhas do grupo.
+- `Patacas do chefe`: parte das Patacas da bolsa, sem a garantia, que veio do Corpo-Seco.
+
+Diário exportado antes destes campos mostra `-` onde falta o dado.
 
 **Robô.** Serve para separar defeito do robô de dificuldade do jogo:
 
@@ -127,8 +145,10 @@ chega perto em 4 s, em vez de insistir.
 | Perfil | Jeito |
 |---|---|
 | `cauteloso` | Fica longe (3,4 ladrilhos), troca abaixo de 50% de vida, só busca pegada com o caminho limpo, sai pela passagem quando sobra um de pé com menos de 25% |
-| `agressivo` | Fica perto (2,3 ladrilhos), solta golpe que tira vida sempre que há alvo, vai atrás do chefe, troca abaixo de 30%, nunca sai |
-| `objetivos` | Prioriza pegadas, aceita até 3 visagens perto delas, troca para quem tem menos laço antes da pegada de laço |
+| `agressivo` | Fica perto (2,3 ladrilhos), solta golpe que tira vida sempre que há alvo, vai atrás do chefe em qualquer Promessa, troca abaixo de 30%, nunca sai |
+| `objetivos` | Prioriza pegadas, aceita até 3 visagens perto delas, troca para quem tem menos laço antes da pegada de laço. Da Promessa 1 em diante, com o Corpo-Seco no mapa, larga as pegadas e vai atrás dele |
+
+Quem caça o chefe, e a partir de qual Promessa, fica em `bossChase`, no perfil (`profiles.ts`).
 
 ## 5. Onde mexer
 

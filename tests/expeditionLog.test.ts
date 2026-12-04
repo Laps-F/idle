@@ -3,7 +3,9 @@
  * Arquivo: tests/expeditionLog.test.ts
  * O que faz: testa o Diário de Expedições: a linha montada na volta, o limite
  * de linhas, a exportação em CSV e JSON, a conferência do salvamento e a
- * gravação pela store quando a expedição termina.
+ * gravação pela store quando a expedição termina. Promessas: a Promessa, se foi
+ * cumprida, as Raízes, o recorde do mapa e as Patacas do chefe em cada linha, e
+ * a leitura do arquivo antigo (versão 1), sem esses dois últimos campos.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,7 +22,7 @@ import {
 } from '../src/domain/expeditionLog';
 import { createInitialState } from '../src/domain/state';
 import type { ExpeditionLogEntry, GameState } from '../src/domain/types';
-import { sanitizeGameState } from '../src/store/saveManager';
+import { sanitizeExpeditionLog, sanitizeGameState } from '../src/store/saveManager';
 import { createSeededRandom } from '../src/utils/random';
 
 const START = 1_800_000_000_000;
@@ -81,6 +83,8 @@ function sampleEntry(id: number, overrides: Partial<ExpeditionLogEntry> = {}): E
     promise: 0,
     promiseFulfilled: false,
     rootsEarned: 0,
+    promiseRecord: -1,
+    bossGold: 0,
     fallen: [],
     gold: 1000,
     xp: 200,
@@ -142,6 +146,45 @@ describe('linha do diário', () => {
     expect(getNextLogId(log)).toBe(BALANCE.expeditionLogMaxEntries + 6);
   });
 
+  it('grava a Promessa, as Raízes, o recorde do mapa e as Patacas do chefe', () => {
+    const before = stateOnExpedition();
+    const expedition = before.expedition;
+    if (expedition === null) {
+      throw new Error('Deveria estar em expedição.');
+    }
+    // O Corpo-Seco vencido no fim da bolsa
+    const withBoss: GameState = {
+      ...before,
+      expedition: {
+        ...expedition,
+        loot: [...expedition.loot, { enemyId: 'corpo-seco', level: 3, count: 1 }],
+      },
+    };
+    const options = { startTimestamp: START, random: createSeededRandom(9) };
+    const finished = finishExpedition(withBoss, 'voltou', 0, options, [], {}, true);
+    const logged = logFinishedExpedition(withBoss, finished, {
+      endedAt: START,
+      source: 'jogo',
+      label: null,
+      bossReached: true,
+    });
+    const [entry] = logged.expeditionLog;
+
+    // Promessa 0 cumprida: recorde 0, sem Raízes
+    expect(entry).toMatchObject({
+      promise: 0,
+      promiseFulfilled: true,
+      rootsEarned: 0,
+      promiseRecord: 0,
+    });
+    expect(entry?.bossGold).toBeGreaterThan(0);
+    expect(entry?.bossGold).toBeLessThan(entry?.gold ?? 0);
+
+    // Sem o chefe na bolsa e sem cumprir: nenhuma Pataca do chefe, recorde -1
+    const missed = finishAndLog(stateOnExpedition());
+    expect(missed.expeditionLog[0]).toMatchObject({ bossGold: 0, promiseRecord: -1 });
+  });
+
   it('não grava nada sem expedição em andamento', () => {
     const state = createInitialState(START, createSeededRandom(1));
     const finished = { state, report: null };
@@ -163,11 +206,50 @@ describe('exportar o diário', () => {
     expect(exportLogAsCsv([])).toBe(header);
   });
 
+  it('CSV com as colunas das Promessas; linha antiga sai com a célula vazia', () => {
+    const csv = exportLogAsCsv([
+      sampleEntry(1, { promise: 3, promiseFulfilled: true, rootsEarned: 1, promiseRecord: 3 }),
+      sampleEntry(2, { promiseRecord: null, bossGold: null }),
+    ]);
+    const [header, fulfilled, old] = csv.split('\n').map((line) => line.split(','));
+    const cell = (row: string[] | undefined, column: string) =>
+      row?.[header?.indexOf(column) ?? -1];
+
+    const columns = ['promise', 'promiseFulfilled', 'rootsEarned', 'promiseRecord', 'bossGold'];
+    for (const column of columns) {
+      expect(header).toContain(column);
+    }
+    expect(cell(fulfilled, 'promise')).toBe('3');
+    expect(cell(fulfilled, 'promiseFulfilled')).toBe('true');
+    expect(cell(fulfilled, 'rootsEarned')).toBe('1');
+    expect(cell(fulfilled, 'promiseRecord')).toBe('3');
+    expect(cell(old, 'promiseRecord')).toBe('');
+    expect(cell(old, 'bossGold')).toBe('');
+  });
+
+  it('o arquivo da versão 1, sem recorde e sem Patacas do chefe, continua sendo lido', () => {
+    const v1 = sampleEntry(1) as Partial<ExpeditionLogEntry>;
+    delete v1.promiseRecord;
+    delete v1.bossGold;
+    const v6 = { ...v1, id: 2 } as Partial<ExpeditionLogEntry>;
+    delete v6.promise;
+    delete v6.promiseFulfilled;
+    delete v6.rootsEarned;
+
+    const [first, second] = sanitizeExpeditionLog([v1, v6]);
+
+    expect(first).toMatchObject({ promiseRecord: null, bossGold: null, promise: 0 });
+    expect(second).toMatchObject({ promise: 0, promiseFulfilled: false, rootsEarned: 0 });
+    expect(sanitizeExpeditionLog([sampleEntry(3, { promiseRecord: 2, bossGold: 50 })])).toEqual([
+      sampleEntry(3, { promiseRecord: 2, bossGold: 50 }),
+    ]);
+  });
+
   it('JSON com nome, versão e as linhas, que volta igual', () => {
     const entries = [sampleEntry(1), sampleEntry(2)];
     const parsed: unknown = JSON.parse(exportLogAsJson(entries));
 
-    expect(parsed).toMatchObject({ name: 'encantados-diario-de-expedicoes', version: 1 });
+    expect(parsed).toMatchObject({ name: 'encantados-diario-de-expedicoes', version: 2 });
     expect((parsed as { entries: unknown }).entries).toEqual(entries);
   });
 });

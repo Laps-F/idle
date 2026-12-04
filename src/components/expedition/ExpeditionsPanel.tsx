@@ -4,27 +4,32 @@
  * O que faz: a aba "Expedições" da clareira. Explica como a expedição
  * funciona, mostra quem sairia e com quanta vida, e lista os mapas com o
  * nível, as visagens, de quem são as pegadas que podem surgir e o botão de
- * partir. Antes de partir dá para escolher um preparo pago com Oferendas. No
- * fim fica o Diário de Expedições (ExpeditionLogPanel.tsx). Só
- * formata o que recebe do seletor. A escolha do preparo é estado só da tela:
- * quem confere e paga é a store (startExpedition).
+ * partir. Antes de partir dá para escolher um preparo pago com Oferendas e,
+ * em cada mapa, a Promessa (nível das visagens, agravos, bônus, Raízes da
+ * primeira vez e o recorde do mapa). No fim fica o Diário de Expedições
+ * (ExpeditionLogPanel.tsx). Só formata o que recebe do seletor. As escolhas de
+ * preparo e de Promessa são estado só da tela: quem confere e paga é a store
+ * (startExpedition).
  *
  * Mapa:
  *   1. Aba
  *   2. Quem sai
  *   3. Preparos
- *   4. Textos
+ *   4. Promessas
+ *   5. Textos
  */
 
 import { useState } from 'react';
 import { selectExpeditionList } from '../../store/expeditionSelectors';
 import type {
+  ExpeditionOptionView,
   ExpeditionPreparationView,
   PartyLeaderOptionView,
+  PromiseOptionView,
 } from '../../store/expeditionSelectors';
 import type { NamedAmount } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
-import { formatDuration, formatNumber, formatPercent } from '../../utils/format';
+import { formatCount, formatDuration, formatNumber, formatPercent } from '../../utils/format';
 import { Button } from '../ui/Button';
 import { ExpeditionLogPanel } from './ExpeditionLogPanel';
 
@@ -43,6 +48,8 @@ export function ExpeditionsPanel() {
   // Escolha só da tela, até partir. Preparo que deixou de caber no inventário vira "nenhum".
   const [chosenId, setChosenId] = useState<string | null>(null);
   const chosen = list.preparations.find((item) => item.id === chosenId && item.canAfford) ?? null;
+  // Promessa escolhida em cada mapa. Sem escolha: a maior liberada.
+  const [chosenPromises, setChosenPromises] = useState<Record<string, number>>({});
 
   return (
     <div className="space-y-3">
@@ -92,29 +99,39 @@ export function ExpeditionsPanel() {
         onChoose={setChosenId}
       />
       <ul className="space-y-2">
-        {list.options.map((option) => (
-          <li key={option.id} className={CARD_CLASS}>
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-lg leading-none">{option.name}</h3>
-              <span className="text-xs">nível {option.level}</span>
-            </div>
-            <p className="text-xs">{option.enemyNames.join(', ')}</p>
-            <p className="text-xs">{describeFootprints(option.footprints)}</p>
-            <Button
-              size="small"
-              variant="solid"
-              disabled={!canStart}
-              onClick={() => {
-                if (startExpedition(option.id, chosen?.id ?? null)) {
-                  setChosenId(null);
+        {list.options.map((option) => {
+          const promise = pickPromise(option, chosenPromises[option.id]);
+          return (
+            <li key={option.id} className={CARD_CLASS}>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-lg leading-none">{option.name}</h3>
+                <span className="text-xs">nível {promise.level}</span>
+              </div>
+              <p className="text-xs">{option.enemyNames.join(', ')}</p>
+              <p className="text-xs">{describeFootprints(option.footprints)}</p>
+              <PromisePicker
+                option={option}
+                chosen={promise}
+                onChoose={(value) =>
+                  setChosenPromises((current) => ({ ...current, [option.id]: value }))
                 }
-              }}
-            >
-              Partir para {option.name}
-              {chosen === null ? '' : ` com ${chosen.name}`}
-            </Button>
-          </li>
-        ))}
+              />
+              <Button
+                size="small"
+                variant="solid"
+                disabled={!canStart}
+                onClick={() => {
+                  if (startExpedition(option.id, chosen?.id ?? null, promise.promise)) {
+                    setChosenId(null);
+                  }
+                }}
+              >
+                Partir para {option.name}
+                {chosen === null ? '' : ` com ${chosen.name}`} (Promessa {promise.promise})
+              </Button>
+            </li>
+          );
+        })}
       </ul>
       <ExpeditionLogPanel />
     </div>
@@ -206,7 +223,104 @@ function PreparationPicker({ preparations, chosenId, onChoose }: PreparationPick
 
 // =============================================================================
 // =============================================================================
+// P R O M E S S A S
+
+// A Promessa escolhida, se ainda estiver liberada; senão a maior liberada
+function pickPromise(option: ExpeditionOptionView, chosen: number | undefined): PromiseOptionView {
+  const fallback = option.promises[option.promises.length - 1];
+  const picked = option.promises.find((item) => item.promise === chosen) ?? fallback;
+
+  if (picked === undefined) {
+    throw new Error(`Mapa sem Promessa liberada: ${option.id}`); // a Promessa 0 sempre existe
+  }
+  return picked;
+}
+
+interface PromisePickerProps {
+  option: ExpeditionOptionView;
+  chosen: PromiseOptionView;
+  onChoose: (promise: number) => void;
+}
+
+// Um botão por Promessa liberada e o que a escolhida muda
+function PromisePicker({ option, chosen, onChoose }: PromisePickerProps) {
+  return (
+    <div className="space-y-1">
+      {option.promises.length > 1 && (
+        <div
+          className="flex flex-wrap items-center gap-1"
+          role="group"
+          aria-label={`Promessa em ${option.name}`}
+        >
+          <span className="text-xs">Promessa:</span>
+          {option.promises.map((item) => (
+            <Button
+              key={item.promise}
+              size="small"
+              variant={item.promise === chosen.promise ? 'solid' : 'outline'}
+              aria-pressed={item.promise === chosen.promise}
+              onClick={() => onChoose(item.promise)}
+            >
+              {item.promise}
+            </Button>
+          ))}
+        </div>
+      )}
+      <p className="text-xs">{describePromiseLevel(chosen, option.baseLevel)}</p>
+      <p className="text-xs">{describeAggravations(chosen)}</p>
+      <p className="text-xs">{describePromiseReward(chosen)}</p>
+      <p className="text-xs">{describeRecord(option)}</p>
+    </div>
+  );
+}
+
+
+// =============================================================================
+// =============================================================================
 // T E X T O S
+
+// "Promessa 2: visagens nível 16, seu nível 13." (a 0 diz que acompanha o seu)
+function describePromiseLevel(promise: PromiseOptionView, baseLevel: number): string {
+  const levels = `visagens nível ${promise.level}, seu nível ${baseLevel}`;
+  const note = promise.isFixedLevel ? '' : ' (a Promessa 0 acompanha a força de quem sai)';
+  return `Promessa ${promise.promise}: ${levels}${note}.`;
+}
+
+// "Agravos: Cerco, Jeito apressado. Corpo-Seco chega em 3min 40s."
+function describeAggravations(promise: PromiseOptionView): string {
+  const names = promise.aggravations.map(({ name, times }) =>
+    times > 1 ? `${name} (${times} vezes)` : name,
+  );
+  const list = names.length === 0 ? 'nenhum' : names.join(', ');
+  return `Agravos: ${list}. Corpo-Seco chega em ${formatDuration(promise.bossArrivalSeconds)}.`;
+}
+
+// O que vencer o Corpo-Seco nesta Promessa rende
+function describePromiseReward(promise: PromiseOptionView): string {
+  if (promise.promise === 0) {
+    return (
+      'Vencer o Corpo-Seco cumpre a Promessa e libera a Promessa 1. ' +
+      'A Promessa 0 não rende Raízes.'
+    );
+  }
+
+  const bonus = `+${formatPercent(promise.lootBonus)} de Patacas e XP na bolsa`;
+  const roots =
+    promise.rootsReward > 0
+      ? ` e ${formatCount(promise.rootsReward, 'Raiz guardada', 'Raízes guardadas')} para a` +
+        ' próxima Rebrota'
+      : '. As Raízes desta Promessa já vieram';
+  return `Vencer o Corpo-Seco cumpre a Promessa: ${bonus}${roots}.`;
+}
+
+// "Recorde: Promessa 3, edição 2." ou "Recorde: nenhuma Promessa cumprida ainda."
+function describeRecord(option: ExpeditionOptionView): string {
+  if (option.record < 0) {
+    return 'Recorde: nenhuma Promessa cumprida ainda.';
+  }
+  const edition = option.recordEdition === null ? '' : `, edição ${option.recordEdition}`;
+  return `Recorde: Promessa ${option.record}${edition}.`;
+}
 
 // "Custa 3 Mel silvestre (você tem 5)"
 function describeCost(preparation: ExpeditionPreparationView): string {

@@ -67,9 +67,10 @@ export interface ExpeditionBag {
   lootMultiplier?: number;
 }
 
-// Resultado da entrega, com o que a garantia pagou
+// Resultado da entrega, com o que a garantia pagou e as Patacas que vieram do chefe
 export interface ExpeditionBagResult extends SimulationResult {
   guarantee: { gold: number; xp: number };
+  bossGold: number; // Patacas do chefe na bolsa (com o bônus da Promessa, sem a garantia)
 }
 
 /**
@@ -103,20 +104,28 @@ export function rewardExpeditionBag(
   const hasFloor = floor.gold > 0 || floor.xp > 0;
 
   if (bag.kills.length === 0 && !hasTrails && !hasFloor) {
-    return { state, summary: createEmptySummary(), events: [], guarantee: { gold: 0, xp: 0 } };
+    return {
+      state,
+      summary: createEmptySummary(),
+      events: [],
+      guarantee: { gold: 0, xp: 0 },
+      bossGold: 0,
+    };
   }
 
   const loot = getExpeditionLoot(bag.mapId);
   const context = createRewardContext(state, options);
   const lootFactor = getTeamLootFactor(bag.teamSize ?? 1) * getBagLootMultiplier(bag);
 
+  let bossGold = 0;
+
   for (const kill of bag.kills) {
-    grantExpeditionKill(context, loot, kill, lootFactor);
+    bossGold += grantExpeditionKill(context, loot, kill, lootFactor);
   }
   grantBagTrails(context, bag.trails);
   const guarantee = payGuarantee(context, floor);
 
-  return { ...toResult(context), guarantee };
+  return { ...toResult(context), guarantee, bossGold };
 }
 
 // Fator do time: 1 com um só, e expeditionTeamLootBonus a mais por encantado a mais
@@ -160,13 +169,14 @@ function grantBagTrails(context: RewardContext, trails: Readonly<Record<string, 
   }
 }
 
-// Tudo que uma visagem da bolsa rende, na ordem descrita no cabeçalho
+// Tudo que uma visagem da bolsa rende, na ordem descrita no cabeçalho.
+// Devolve as Patacas dela se for o chefe (zero nas outras), para o Diário.
 function grantExpeditionKill(
   context: RewardContext,
   loot: ExpeditionLootDef,
   kill: MapKill,
   lootFactor: number, // fator do time vezes o bônus da Promessa
-): void {
+): number {
   const modifiers = getCurrentModifiers(context);
   const enemy = getEnemy(kill.enemyId);
   const isBoss = hasZone(kill.zoneId) && getZone(kill.zoneId).bossId === kill.enemyId;
@@ -183,4 +193,5 @@ function grantExpeditionKill(
   }
   rollAmulet(context, kill.stage, isBoss, modifiers, isBoss ? 1 : loot.amuletChance);
   runAutoBuy(context);
+  return isBoss ? gold : 0;
 }

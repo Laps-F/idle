@@ -9,7 +9,10 @@
  *   agressivo: fica perto para bater mais, gasta os golpes especiais assim que
  *     há alvo, troca tarde e nunca sai antes do fim.
  *   objetivos: prioriza as pegadas (Rastros e laços), aceita mais risco por
- *     elas e troca para quem tem menos laço antes de pegar pegada de laço.
+ *     elas e troca para quem tem menos laço antes de pegar pegada de laço. Da
+ *     Promessa 1 em diante, larga as pegadas e vai atrás do Corpo-Seco quando ele
+ *     chega, porque vencer o chefe é o que cumpre a Promessa (decidido em
+ *     04/12/2026, claude/design-promessas.md, Etapa 3).
  *
  * Só dados: as regras ficam em tools/robo/brain.ts.
  *
@@ -26,6 +29,12 @@ import type { SteeringWeights } from './steering';
 
 export type ProfileId = 'cauteloso' | 'agressivo' | 'objetivos';
 
+// Ir atrás do Corpo-Seco quando ele está no mapa
+export interface BossChase {
+  fromPromise: number; // a partir de qual Promessa o perfil caça o chefe
+  overFootprints: boolean; // com o chefe no mapa, deixa as pegadas para depois
+}
+
 export interface BotProfile {
   id: ProfileId;
   description: string;
@@ -41,6 +50,7 @@ export interface BotProfile {
   healBelow: number; // golpe de cura abaixo desta vida (0 a 1)
   leaveHp: number | null; // sai quando só sobra um de pé com vida abaixo disto; null: nunca
   bondSwap: boolean; // troca para quem tem menos laço antes de pegar pegada de laço
+  bossChase: BossChase | null; // quando caça o Corpo-Seco; null: trata como outra visagem
   blessingPreference: string[]; // ordem de preferência das bênçãos (as de fora vão para o fim)
 }
 
@@ -65,6 +75,7 @@ export const BOT_PROFILES: Record<ProfileId, BotProfile> = {
     healBelow: 0.7,
     leaveHp: 0.25,
     bondSwap: false,
+    bossChase: null,
     blessingPreference: [
       'corpo-fechado',
       'agua-benta',
@@ -97,6 +108,7 @@ export const BOT_PROFILES: Record<ProfileId, BotProfile> = {
     healBelow: 0.6,
     leaveHp: null,
     bondSwap: false,
+    bossChase: { fromPromise: 0, overFootprints: false },
     blessingPreference: [
       'dois-caminhos',
       'mao-benta',
@@ -129,6 +141,7 @@ export const BOT_PROFILES: Record<ProfileId, BotProfile> = {
     healBelow: 0.65,
     leaveHp: null,
     bondSwap: true,
+    bossChase: { fromPromise: 1, overFootprints: true },
     blessingPreference: [
       'chamado-do-rastro',
       'pe-ligeiro',

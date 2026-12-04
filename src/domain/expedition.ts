@@ -48,6 +48,7 @@ import {
   getBossArrivalSeconds,
   getPromiseLevel,
   getPromiseLootMultiplier,
+  getPromiseRecord,
   isPromiseFulfilled,
   settlePromise,
 } from './expeditionPromises';
@@ -447,6 +448,8 @@ export function finishExpedition(
       promise: expedition.promise,
       promiseFulfilled: settled.fulfilled,
       rootsEarned: settled.rootsEarned,
+      promiseRecord: getPromiseRecord(settled.state, expedition.mapId).best,
+      bossGold: result.bossGold,
       summary: result.summary,
       clearingGold: reference.gold,
       clearingXp: reference.xp,
