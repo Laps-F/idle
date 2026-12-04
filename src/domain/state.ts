@@ -15,6 +15,7 @@ import { BALANCE } from '../data/balance';
 import { pickRandom } from '../utils/random';
 import type { RandomSource } from '../utils/random';
 import { getEnemy, getZoneForStage } from './catalog';
+import { createPromiseRecords } from './expeditionPromises';
 import { getEnemyMaxHp } from './formulas';
 import type {
   CombatState,
@@ -65,6 +66,8 @@ export function createInitialState(now: number, random: RandomSource): GameState
     combat: createCommonEnemyCombat(FIRST_STAGE, {}, random),
     expedition: null,
     expeditionLog: [],
+    promiseRecords: createPromiseRecords(),
+    expeditionRoots: 0,
     lastSaveTimestamp: now,
     stats: createEmptyStats(),
   };
@@ -198,6 +201,8 @@ export function pickGameState(source: GameState): GameState {
     combat: source.combat,
     expedition: source.expedition,
     expeditionLog: source.expeditionLog,
+    promiseRecords: source.promiseRecords,
+    expeditionRoots: source.expeditionRoots,
     lastSaveTimestamp: source.lastSaveTimestamp,
     stats: source.stats,
   };

@@ -14,6 +14,8 @@
  *   - Fator do time: 1 + expeditionTeamLootBonus × (quem saiu − 1). Na clareira
  *     os três batem juntos e rendem cerca de três vezes; no mapa, um por vez.
  *     Sem o fator, sair com a comitiva inteira valeria menos que sair sozinho.
+ *   - Bônus da Promessa cumprida (lootMultiplier da bolsa): multiplica as Patacas
+ *     e o XP de cada visagem. Não mexe nas quedas nem na garantia.
  *   - Oferendas: a tabela "drops" do mapa, para qualquer visagem.
  *   - Amuleto: a chance "amuletChance" do mapa, com a força do nível da visagem.
  *   - Rastros: não vêm das visagens. Vêm das pegadas pegas no chão
@@ -61,6 +63,8 @@ export interface ExpeditionBag {
   trails: Readonly<Record<string, number>>;
   floor?: { gold: number; xp: number }; // garantia da clareira. Ausente: nenhum piso.
   teamSize?: number; // quantos saíram (fator do time). Ausente: 1.
+  // Bônus da Promessa cumprida, nas Patacas e no XP de cada visagem. Ausente: 1.
+  lootMultiplier?: number;
 }
 
 // Resultado da entrega, com o que a garantia pagou
@@ -104,10 +108,10 @@ export function rewardExpeditionBag(
 
   const loot = getExpeditionLoot(bag.mapId);
   const context = createRewardContext(state, options);
-  const teamFactor = getTeamLootFactor(bag.teamSize ?? 1);
+  const lootFactor = getTeamLootFactor(bag.teamSize ?? 1) * getBagLootMultiplier(bag);
 
   for (const kill of bag.kills) {
-    grantExpeditionKill(context, loot, kill, teamFactor);
+    grantExpeditionKill(context, loot, kill, lootFactor);
   }
   grantBagTrails(context, bag.trails);
   const guarantee = payGuarantee(context, floor);
@@ -118,6 +122,12 @@ export function rewardExpeditionBag(
 // Fator do time: 1 com um só, e expeditionTeamLootBonus a mais por encantado a mais
 export function getTeamLootFactor(teamSize: number): number {
   return 1 + BALANCE.expeditionTeamLootBonus * Math.max(0, Math.floor(teamSize) - 1);
+}
+
+// Bônus da Promessa da bolsa: número positivo, ou 1 (ausente ou inválido)
+function getBagLootMultiplier(bag: ExpeditionBag): number {
+  const multiplier = bag.lootMultiplier ?? 1;
+  return Number.isFinite(multiplier) && multiplier > 0 ? multiplier : 1;
 }
 
 // O que faltou para o piso: Patacas e XP pagos de uma vez, depois da bolsa
@@ -155,14 +165,14 @@ function grantExpeditionKill(
   context: RewardContext,
   loot: ExpeditionLootDef,
   kill: MapKill,
-  teamFactor: number,
+  lootFactor: number, // fator do time vezes o bônus da Promessa
 ): void {
   const modifiers = getCurrentModifiers(context);
   const enemy = getEnemy(kill.enemyId);
   const isBoss = hasZone(kill.zoneId) && getZone(kill.zoneId).bossId === kill.enemyId;
   const goldBase = getGoldReward(kill.stage, enemy, isBoss, modifiers.gold);
-  const gold = goldBase * loot.goldMultiplier * teamFactor;
-  const xp = getXpReward(kill.stage, enemy, isBoss) * loot.xpMultiplier * teamFactor;
+  const gold = goldBase * loot.goldMultiplier * lootFactor;
+  const xp = getXpReward(kill.stage, enemy, isBoss) * loot.xpMultiplier * lootFactor;
 
   grantKill(context, enemy.id, isBoss, gold, xp);
   rollItemDrops(context, loot.drops, modifiers);

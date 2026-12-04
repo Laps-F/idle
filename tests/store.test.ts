@@ -736,6 +736,7 @@ describe('expedições e salvamento das versões 5 e 6', () => {
       bonds: {},
       preparationId: null,
       activeSeconds: 0,
+      promise: 0,
     });
     expect(state.expeditionScene?.trailTargets).toEqual([{ encantadoId: 'caipora', remaining: 3 }]);
     expect(state.expeditionScene?.playerHp).toBe(BALANCE.playerBaseHp);
@@ -863,6 +864,7 @@ describe('expedições e salvamento das versões 5 e 6', () => {
         bonds: {},
         preparationId: null,
         activeSeconds: 0,
+        promise: 0,
       },
     });
     const goldBefore = useGameStore.getState().gold;
@@ -998,6 +1000,7 @@ describe('expedições e salvamento das versões 5 e 6', () => {
         bonds: {},
         preparationId: null,
         activeSeconds: 120,
+        promise: 0,
       },
     };
     localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify({ state: saved, version: 5 }));
@@ -1046,5 +1049,44 @@ describe('expedições e salvamento das versões 5 e 6', () => {
     const first = useGameStore.getState().moveInput;
     useGameStore.getState().setMoveInput({ moveX: 1, moveY: 0 });
     expect(useGameStore.getState().moveInput).toBe(first);
+  });
+});
+
+describe('Promessas e salvamento da versão 7', () => {
+  it('abre um salvamento da v6 com o recorde 0 onde a pessoa venceu o Corpo-Seco', async () => {
+    const useGameStore = await openGame();
+    useGameStore.getState().chooseStarter('saci');
+    const {
+      promiseRecords: _records,
+      expeditionRoots: _roots,
+      ...current
+    } = useGameStore.getState();
+    const entry = {
+      id: 1,
+      endedAt: START - 1000,
+      source: 'jogo',
+      label: null,
+      edition: 1,
+      mapId: 'brejo-escuro',
+      outcome: 'caiu',
+      bossDefeated: true,
+    };
+    const saved = { ...JSON.parse(JSON.stringify(current)), version: 6, expeditionLog: [entry] };
+    localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify({ state: saved, version: 6 }));
+
+    const reopened = await openGame();
+    const state = reopened.getState();
+
+    expect(state.version).toBe(BALANCE.saveVersion);
+    expect(state.promiseRecords['brejo-escuro']?.best).toBe(0);
+    expect(state.promiseRecords['beira-da-mata']?.best).toBe(-1);
+    expect(state.expeditionRoots).toBe(0);
+    expect(state.expeditionLog[0]).toMatchObject({ promise: 0, promiseFulfilled: true });
+
+    // A Promessa 1 só está liberada no Brejo
+    expect(state.startExpedition('beira-da-mata', null, 1)).toBe(false);
+    expect(reopened.getState().startExpedition('brejo-escuro', null, 1)).toBe(true);
+    expect(reopened.getState().expedition?.promise).toBe(1);
+    expect(reopened.getState().expeditionScene?.fixedStartLevel).toBe(16);
   });
 });

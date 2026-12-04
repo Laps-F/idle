@@ -316,6 +316,7 @@ describe('ações da pessoa', () => {
         bonds: {},
         preparationId: null,
         activeSeconds: 0,
+        promise: 0,
       },
     };
 

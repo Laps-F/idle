@@ -5,6 +5,11 @@
  * nascem e quanto cada encostada tira da personagem.
  *
  * Regras (decididas em 26/11/2026, Caminho 1):
+ *   - Promessas (04/12/2026): na Promessa 0, vale tudo o que está abaixo. Da
+ *     Promessa 1 em diante, o nível do começo do mapa é fixo (fixedLevel, de
+ *     src/domain/expeditionPromises.ts) e não acompanha o poder. A encostada
+ *     continua medida a partir do nível de partida de quem sai: visagem acima
+ *     do seu nível bate mais forte; abaixo, não bate menos que o mínimo.
  *   - O nível acompanha o poder de quem sai, e não o estágio da clareira. O
  *     nível de partida é aquele em que uma visagem comum aguenta cerca de
  *     expeditionHitsPerEnemy golpes do encantado. Assim melhorias, amuletos,
@@ -92,19 +97,36 @@ export function getFighterBaseLevel(damage: number): number {
   return 1 + Math.floor(levelsAbove + LEVEL_EPSILON);
 }
 
-// Nível das visagens no começo de um mapa: o de partida mais o bônus do mapa
-export function getMapStartLevel(baseLevel: number, map: ExpeditionMapDef): number {
-  return Math.max(1, baseLevel + map.levelBonus);
+/**
+ * Nível das visagens no começo de um mapa.
+ *
+ * Promessa 0 (fixedLevel null): o de partida mais o bônus do mapa. Promessa 1 em
+ * diante: o nível fixo da Promessa (src/domain/expeditionPromises.ts), que não
+ * acompanha o poder de quem sai e já inclui a diferença entre os mapas.
+ *
+ * @param baseLevel Nível de partida de quem sai (getTeamBaseLevel).
+ * @param map O mapa.
+ * @param fixedLevel Nível fixo da Promessa, ou null (padrão) para acompanhar o poder.
+ * @returns Nível, no mínimo 1.
+ */
+export function getMapStartLevel(
+  baseLevel: number,
+  map: ExpeditionMapDef,
+  fixedLevel: number | null = null,
+): number {
+  return Math.max(1, fixedLevel ?? baseLevel + map.levelBonus);
 }
 
-// Nível das visagens que nascem em certo momento: sobe um a cada waveLevelUpSeconds
+// Nível das visagens que nascem em certo momento: o do começo do mapa (getMapStartLevel),
+// mais um a cada waveLevelUpSeconds
 export function getWaveLevel(
   baseLevel: number,
   map: ExpeditionMapDef,
   elapsedSeconds: number,
+  fixedLevel: number | null = null,
 ): number {
   const levelsFromTime = Math.floor(elapsedSeconds / BALANCE.waveLevelUpSeconds);
-  return getMapStartLevel(baseLevel, map) + Math.max(0, levelsFromTime);
+  return getMapStartLevel(baseLevel, map, fixedLevel) + Math.max(0, levelsFromTime);
 }
 
 
@@ -126,8 +148,8 @@ export function getWaveLevel(
  * @param enemy A visagem. Visagem de mais vida também bate mais forte.
  * @returns Dano de uma encostada.
  *
- * Caso de borda: visagem abaixo do nível de partida (não acontece no jogo) bate
- * como se estivesse no nível de partida.
+ * Caso de borda: visagem abaixo do nível de partida (Promessa fácil para quem
+ * já está forte) bate como se estivesse no nível de partida.
  */
 export function getEnemyContactDamage(
   maxHp: number,

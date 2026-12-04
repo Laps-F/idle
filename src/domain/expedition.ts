@@ -16,6 +16,12 @@
  *     tabela de src/data/expeditionLoot.ts, e os Rastros da bolsa.
  *   - getTrailTargets e getSceneSetup dizem de quem as pegadas podem ser e o que
  *     a cena recebe para começar.
+ *   - Promessas (04/12/2026, src/domain/expeditionPromises.ts): a expedição parte
+ *     numa Promessa já liberada no mapa. Ela decide o nível das visagens, os
+ *     agravos e a hora do Corpo-Seco. Na volta, com o Corpo-Seco vencido, a bolsa
+ *     inteira ganha o bônus da Promessa e o recorde do mapa (com as Raízes da
+ *     primeira vitória) é atualizado. Sem o Corpo-Seco, a bolsa vem inteira, sem
+ *     o bônus.
  *
  * Funções puras: recebem o estado e devolvem um estado novo. Ação recusada
  * devolve null.
@@ -36,6 +42,15 @@ import { getModifiers } from './modifiers';
 import { getClearingReference } from './expeditionGuarantee';
 import { rewardExpeditionBag } from './expeditionLoot';
 import { getRunModifiers, payPreparation } from './expeditionModifiers';
+import {
+  applyPromiseAggravations,
+  canChoosePromise,
+  getBossArrivalSeconds,
+  getPromiseLevel,
+  getPromiseLootMultiplier,
+  isPromiseFulfilled,
+  settlePromise,
+} from './expeditionPromises';
 import { isTrailStillNeeded } from './rewards';
 import type { SimulationOptions } from './rewards';
 import type {
@@ -110,9 +125,15 @@ export function getExpeditionFighter(
 // =============================================================================
 // P A R T I R
 
-// Dá para partir: tem comitiva, não há expedição em andamento e o mapa existe
-export function canStartExpedition(state: GameState, mapId: string): boolean {
-  return state.party.length > 0 && state.expedition === null && hasExpeditionMap(mapId);
+// Dá para partir: tem comitiva, não há expedição em andamento, o mapa existe e a Promessa
+// está liberada nele (padrão: Promessa 0, sempre liberada)
+export function canStartExpedition(state: GameState, mapId: string, promise = 0): boolean {
+  return (
+    state.party.length > 0 &&
+    state.expedition === null &&
+    hasExpeditionMap(mapId) &&
+    canChoosePromise(state, mapId, promise)
+  );
 }
 
 /**
@@ -124,18 +145,21 @@ export function canStartExpedition(state: GameState, mapId: string): boolean {
  * @param state Estado do jogo. Não é alterado.
  * @param mapId Mapa da expedição.
  * @param preparationId Preparo de src/data/expeditionPreparations.ts, ou null para nenhum.
+ * @param promise Promessa da expedição (src/domain/expeditionPromises.ts). Padrão: 0.
  * @returns Estado com a expedição em andamento, a bolsa vazia e as Oferendas do preparo
  *          descontadas, ou null se não der para partir (sem comitiva, já em expedição, mapa
- *          que não existe, preparo que não existe ou Oferendas de menos).
+ *          que não existe, Promessa ainda não liberada no mapa, preparo que não existe ou
+ *          Oferendas de menos).
  */
 export function startExpedition(
   state: GameState,
   mapId: string,
   preparationId: string | null = null,
+  promise = 0,
 ): GameState | null {
   const encantadoId = state.party[0];
 
-  if (!canStartExpedition(state, mapId) || encantadoId === undefined) {
+  if (!canStartExpedition(state, mapId, promise) || encantadoId === undefined) {
     return null;
   }
 
@@ -154,6 +178,7 @@ export function startExpedition(
     bonds: {},
     preparationId,
     activeSeconds: 0,
+    promise,
   };
   return { ...paid, expedition };
 }
@@ -166,8 +191,9 @@ export function startExpedition(
  * @param timestamp Instante da partida em ms. Decide sinergias de dia ou de noite e de
  *                  quem as pegadas podem ser (o Boitatá só à noite).
  * @returns Mapa, quem sai, de quem são as pegadas de pacto, se há pegadas de laço (há
- *          sempre que alguém sai), a chance de Rastro de quem sai e o que o preparo muda
- *          na partida. Null sem expedição em andamento.
+ *          sempre que alguém sai), a chance de Rastro de quem sai, o que o preparo e os
+ *          agravos da Promessa mudam na partida, o nível fixo da Promessa (null na 0) e a
+ *          hora do Corpo-Seco. Null sem expedição em andamento.
  */
 export function getSceneSetup(state: GameState, timestamp: number): SceneSetup | null {
   const { expedition } = state;
@@ -183,7 +209,12 @@ export function getSceneSetup(state: GameState, timestamp: number): SceneSetup |
     trailTargets: getTrailTargets(state, expedition.mapId, timestamp),
     bondFootprints: fighters.length > 0,
     trailChance: getModifiers(state, getDayPhase(timestamp)).trailChance,
-    modifiers: getRunModifiers(expedition.preparationId),
+    modifiers: applyPromiseAggravations(
+      getRunModifiers(expedition.preparationId),
+      expedition.promise,
+    ),
+    startLevel: getPromiseLevel(expedition.mapId, expedition.promise),
+    bossArrivalSeconds: getBossArrivalSeconds(expedition.promise),
   };
 }
 
@@ -338,6 +369,11 @@ function addKill(loot: ExpeditionLoot[], kill: MapKill): ExpeditionLoot[] {
  * Laços: os Rastros de laço da bolsa somam no laço de quem os pegou
  * (src/domain/bonds.ts). Não ganham bônus de conclusão.
  *
+ * Promessa: com o Corpo-Seco vencido, as Patacas e o XP de toda a bolsa (também
+ * as visagens de bônus) são multiplicados por getPromiseLootMultiplier, e o
+ * recorde do mapa é atualizado (settlePromise: Raízes da primeira vitória acima
+ * do recorde vão para expeditionRoots). Sem o Corpo-Seco, a bolsa vem sem o bônus.
+ *
  * Função pura: não altera "state".
  *
  * @param state Estado com a expedição em andamento. Não é alterado.
@@ -346,7 +382,7 @@ function addKill(loot: ExpeditionLoot[], kill: MapKill): ExpeditionLoot[] {
  * @param options Instante da entrega e sorteio das quedas (Oferendas, Rastros, amuletos).
  * @param fallen Quem caiu no caminho (para o relatório). Padrão: ninguém.
  * @param blessings Bênçãos que a comitiva levou: id -> vezes (para o relatório). Padrão: nenhuma.
- * @param bossDefeated Se o chefe do fim foi vencido (para o relatório). Padrão: não.
+ * @param bossDefeated Se o chefe do fim foi vencido (cumpre a Promessa). Padrão: não.
  * @returns Estado sem expedição, com o saque entregue, e o relatório da volta.
  *
  * Casos de borda: sem expedição em andamento, devolve o mesmo estado e relatório null.
@@ -375,18 +411,27 @@ export function finishExpedition(
     .filter((kill): kill is MapKill => kill !== undefined);
   const allKills = [...kills, ...bonusKills];
   const reference = getClearingReference(state, seconds, options.startTimestamp);
+  const fulfilled = isPromiseFulfilled(bossDefeated);
   const bag = {
     mapId: expedition.mapId,
     kills: allKills,
     trails: expedition.trails,
     floor: reference,
     teamSize: expedition.team.length,
+    lootMultiplier: fulfilled ? getPromiseLootMultiplier(expedition.promise) : 1,
   };
   const result = rewardExpeditionBag(state, bag, options);
   const bonds = grantBondTrails(result.state, expedition.bonds);
+  const settled = settlePromise(
+    bonds.state,
+    expedition.mapId,
+    expedition.promise,
+    bossDefeated,
+    options.startTimestamp,
+  );
 
   return {
-    state: { ...bonds.state, expedition: null },
+    state: { ...settled.state, expedition: null },
     report: {
       outcome,
       mapId: expedition.mapId,
@@ -399,6 +444,9 @@ export function finishExpedition(
       blessings: { ...blessings },
       bonds: bonds.granted,
       bossDefeated,
+      promise: expedition.promise,
+      promiseFulfilled: settled.fulfilled,
+      rootsEarned: settled.rootsEarned,
       summary: result.summary,
       clearingGold: reference.gold,
       clearingXp: reference.xp,

@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { BOND, BOND_MILESTONES, BOND_VERSES, ENCANTADOS } from '../src/data';
+import { BALANCE, BOND, BOND_MILESTONES, BOND_VERSES, ENCANTADOS } from '../src/data';
 import { chooseStarter } from '../src/domain/actions';
 import {
   getBondLevel,
@@ -82,6 +82,8 @@ function createScene(changes: Partial<ExpeditionScene> = {}): ExpeditionScene {
   return {
     mapId: FIRST_MAP,
     baseLevel: 1,
+    fixedStartLevel: null,
+    bossArrivalSeconds: BALANCE.expeditionBossSeconds,
     footprints: [],
     trailTargets: [],
     bondFootprints: true,

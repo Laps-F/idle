@@ -55,6 +55,19 @@ export function getRebrotaGain(state: GameState): number {
 }
 
 /**
+ * Raízes que rebrotar agora entregaria de fato: as do estágio (getRebrotaGain)
+ * mais as da expedição guardadas em expeditionRoots (Promessas, decididas em
+ * 04/12/2026). As da expedição não liberam a Rebrota sozinhas: canRebrota
+ * continua olhando só o estágio.
+ *
+ * @param state Estado atual. Só é lido.
+ * @returns Raízes que a próxima Rebrota finca.
+ */
+export function getRebrotaTotalGain(state: GameState): number {
+  return getRebrotaGain(state) + state.expeditionRoots;
+}
+
+/**
  * Primeiro estágio em que o ganho da Rebrota sobe mais uma Raiz.
  *
  * @param state Estado atual. Só é lido.
@@ -136,8 +149,11 @@ export function isJuazeiroRevealed(state: GameState): boolean {
  * Rebrota a clareira: começa uma nova edição do folheto.
  *
  * Fica: elenco (encantados conquistados), comitiva, Rastros, amuletos, Cavacos,
- * Raízes, juazeiro, recorde, estatísticas totais e as chaves da pessoa (avanço
- * automático, desmanche automático, compra automática).
+ * Raízes, juazeiro, recorde, recordes das Promessas, estatísticas totais e as
+ * chaves da pessoa (avanço automático, desmanche automático, compra automática).
+ *
+ * Raízes fincadas: as do estágio mais as da expedição (expeditionRoots), que
+ * voltam a zero (getRebrotaTotalGain).
  *
  * Volta ao começo: estágio, Patacas, melhorias, Oferendas e o nível e o XP de
  * cada encantado. O laço (bond) dos encantados fica.
@@ -156,7 +172,7 @@ export function performRebrota(state: GameState, random: RandomSource): GameStat
     return null;
   }
 
-  const gain = getRebrotaGain(state);
+  const gain = getRebrotaTotalGain(state);
   const recordStage = Math.max(state.recordStage, state.maxStage);
   const bonuses = getJuazeiroBonuses(state.juazeiro);
   const startStage = getStartStage(bonuses.startStage, recordStage);
@@ -171,6 +187,7 @@ export function performRebrota(state: GameState, random: RandomSource): GameStat
     inventory: {},
     upgrades: {},
     roots: state.roots + gain,
+    expeditionRoots: 0,
     edition: state.edition + 1,
     recordStage,
     editionSeconds: 0,

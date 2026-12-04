@@ -24,7 +24,8 @@ const SECONDS_PER_HOUR = 3600;
 
 export const BALANCE = {
   // Salvamento
-  saveVersion: 6, // 2: amuletos. 3: Rebrota. 4: mundo aberto. 5: expedições. 6: diário (MIGRATIONS)
+  // 2: amuletos. 3: Rebrota. 4: mundo aberto. 5: expedições. 6: diário. 7: Promessas (MIGRATIONS)
+  saveVersion: 7,
   saveIntervalMs: 5 * MS_PER_SECOND, // intervalo mínimo entre gravações no localStorage
 
   // Laço do jogo

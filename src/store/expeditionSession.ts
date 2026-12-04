@@ -78,14 +78,17 @@ export function createExpeditionActions(set: SetStore, get: GetStore): Expeditio
      * @param mapId Mapa da expedição (src/data/world.ts).
      * @param preparationId Opcional. Preparo pago com Oferendas ao partir
      *                      (src/data/expeditionPreparations.ts). Ausente ou null: nenhum.
+     * @param promise Opcional. Promessa da expedição (src/domain/expeditionPromises.ts).
+     *                Ausente: 0.
      * @returns true se partiu. False sem comitiva, já em expedição, com mapa que não existe,
-     *          ou com preparo que não existe ou sem Oferendas bastantes.
+     *          com Promessa ainda não liberada no mapa, ou com preparo que não existe ou
+     *          sem Oferendas bastantes.
      */
-    startExpedition: (mapId, preparationId = null) =>
+    startExpedition: (mapId, preparationId = null, promise = 0) =>
       applyInput(
         set,
         get,
-        (state) => startExpedition(state, mapId, preparationId),
+        (state) => startExpedition(state, mapId, preparationId, promise),
         (_previous, next) => ({
           expeditionScene: createSceneFor(next),
           moveInput: NO_INPUT,

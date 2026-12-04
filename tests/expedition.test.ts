@@ -86,6 +86,8 @@ function createScene(changes: Partial<ExpeditionScene> = {}): ExpeditionScene {
   return deepFreeze({
     mapId: FIRST_MAP,
     baseLevel: 1,
+    fixedStartLevel: null,
+    bossArrivalSeconds: BALANCE.expeditionBossSeconds,
     footprints: [],
     trailTargets: [],
     bondFootprints: false,
@@ -210,6 +212,7 @@ function createGameOnExpedition(): GameState {
       bonds: {},
       preparationId: null,
       activeSeconds: 0,
+      promise: 0,
     },
   });
 }
@@ -497,6 +500,7 @@ describe('partir, bolsa e volta', () => {
       bonds: {},
       preparationId: null,
       activeSeconds: 0,
+      promise: 0,
     });
     expect(started === null ? null : startExpedition(started, FIRST_MAP)).toBeNull();
   });
@@ -604,6 +608,7 @@ describe('garantia da clareira', () => {
         bonds: {},
         preparationId: null,
         activeSeconds: 60,
+        promise: 0,
       },
     };
     const result = finishExpedition(rich, 'voltou', 60, {
@@ -795,6 +800,7 @@ describe('pegadas de Rastro', () => {
         bonds: {},
         preparationId: null,
         activeSeconds: 0,
+        promise: 0,
       },
     };
     const withPact = { ...game, trails: { caipora: 3 } };
