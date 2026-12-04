@@ -25,6 +25,11 @@ Outros documentos:
 Fora das pastas, `src` só tem `App.tsx`, `main.tsx` e `index.css`. Os testes ficam em `tests/`,
 na raiz do projeto.
 
+Fora de `src` também fica `tools/robo/`, o robô de testes da expedição (`npm run robo`, ver
+[ROBO_DE_TESTES.md](ROBO_DE_TESTES.md)). Ele pode importar qualquer coisa de `src`, mas `src` nunca
+importa nada dele: lógica de robô não entra no jogo. Ele entra no `npm run typecheck` e no lint
+(`tsconfig.app.json` inclui `tools`).
+
 ### Regras de cada pasta
 
 **`src/domain` é puro.**
@@ -91,7 +96,8 @@ na raiz do projeto.
 
 `tests/architecture.test.ts` lê os arquivos de `src` e falha se: aparecer uma pasta fora das
 cinco, uma camada importar o que não pode, `src/data` tiver função, `src/domain` usar relógio,
-sorteio, navegador ou console, ou aparecer `any`. Roda junto com `npm test`.
+sorteio, navegador ou console, `src` importar o robô de testes (`tools/`), ou aparecer `any`. Roda
+junto com `npm test`.
 
 ## 2. O caminho de um tick
 
@@ -355,6 +361,7 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Como a bolsa junta as visagens | `src/domain/expedition.ts`, `addKillsToLoot` |
 | O bônus de quem aguenta até o fim | `src/domain/expedition.ts`, `finishExpedition` |
 | O que cada visagem da bolsa rende (ordem das peças de recompensa) | `src/domain/expeditionLoot.ts`, `rewardExpeditionBag` |
+| Diário de Expedições: o que cada linha guarda, quantas linhas ficam, colunas do CSV e formato do JSON | `src/domain/expeditionLog.ts` (tipo `ExpeditionLogEntry` em `src/domain/types.ts`; limite `expeditionLogMaxEntries` em `src/data/balance.ts`) |
 
 ### Estado, ações e salvamento (`src/store`)
 
@@ -364,6 +371,9 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | O que o `tick` faz e quando conta como ausência | `src/store/useGameStore.ts`, bloco "Ações de simulação" |
 | Partir, voltar, direção e golpe especial | `src/store/expeditionSession.ts`, bloco "Ações de expedição" |
 | O passo da expedição dentro do tick e a entrega da bolsa | `src/store/expeditionSession.ts`, `runExpeditionTick` e `endExpedition` |
+| Gravar a linha do Diário de Expedições na volta (em qualquer desfecho) | `src/store/expeditionSession.ts`, `endExpedition` (chama `logFinishedExpedition`) |
+| Diário de Expedições pronto para a tela e texto para baixar (CSV, JSON) | `src/store/expeditionLogSelectors.ts` |
+| Conferência do Diário de Expedições de um salvamento ou de um arquivo exportado | `src/store/saveManager.ts`, `sanitizeExpeditionLog` |
 | Pausar e continuar a expedição | `src/store/expeditionSession.ts`, `pauseExpedition` e `resumeExpedition` |
 | O que acontece com a expedição numa ausência (pausa ou "interrompida") | `src/store/expeditionSession.ts`, `holdExpeditionDuringAbsence` |
 | Gravar o estado novo, aplicar uma entrada da pessoa, listas vazias únicas | `src/store/storeTools.ts` |
@@ -401,6 +411,7 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Qual tela abre (clareira, expedição ou painel de debug) | `src/App.tsx` |
 | A disposição dos painéis da clareira, as abas de cada lateral, as janelas automáticas | `src/components/GameScreen.tsx` |
 | Aba "Expedições" da clareira: texto, mapas e botão de partir | `src/components/expedition/ExpeditionsPanel.tsx` |
+| Diário de Expedições no fim da aba: linhas, textos, quantas aparecem, botões de baixar | `src/components/expedition/ExpeditionLogPanel.tsx` (quantas: `EXPEDITION_LOG_VISIBLE_ENTRIES`, em `src/store/expeditionLogSelectors.ts`) |
 | Janela da volta de uma expedição | `src/components/modals/ExpeditionReportModal.tsx` |
 | A disposição da tela da expedição | `src/components/expedition/ExpeditionScreen.tsx` |
 | O canvas da expedição e os números que sobem | `src/components/expedition/ExpeditionCanvas.tsx` |
@@ -460,7 +471,7 @@ viram golpes e linhas de registro em `src/store/eventViews.ts`.
 
 | Quero mudar | Arquivo |
 |---|---|
-| Como números, porcentagens, bônus com sinal, plurais e durações aparecem | `src/utils/format.ts` |
+| Como números, porcentagens, bônus com sinal, plurais, durações e datas aparecem | `src/utils/format.ts` |
 | Sorteios (simples e por peso) e gerador com semente | `src/utils/random.ts` |
 | Gerador de identificador único | `src/utils/id.ts` |
 
@@ -520,8 +531,8 @@ Todos os passos são obrigatórios. Pular um deles perde o campo ao salvar ou qu
    da versão anterior e confere que nada se perdeu.
 
 O exemplo pronto é a entrada dos amuletos: `MIGRATIONS[1]`, em `src/store/saveManager.ts`, e o
-bloco "amuletos e migração do salvamento", em `tests/store.test.ts`. O exemplo mais recente é a
-expedição: `MIGRATIONS[4]` e o bloco "expedições e salvamento da versão 5".
+bloco "amuletos e migração do salvamento", em `tests/store.test.ts`. O exemplo mais recente é o
+Diário de Expedições: `MIGRATIONS[5]` e o bloco "expedições e salvamento das versões 5 e 6".
 
 Campo que só existe com o jogo aberto (não é salvo) vai em `SessionState`, em
 `src/store/types.ts`.
@@ -691,11 +702,15 @@ O passo a passo está em [SPRITES.md](SPRITES.md). Em resumo: arquivos em `publi
   `src/data/expeditionLoot.ts`.
 - Para testar jogando: botão "Ajustes" no cabeçalho, com todos esses números e o nível de quem
   sai em expedição.
-- Para medir sem jogar: `npm run calibrate` roda o robô de `tests/calibration.test.ts` (uns 15
-  segundos) e mostra, para jogos de 5, 20 e 60 minutos, sozinho e com três, nos dois mapas:
-  tempo, expedições completas, visagens e quanto a bolsa rendeu perto da clareira. Compare com a
-  tabela do histórico (bênçãos, 01/12/2026) depois de mexer nos números. O robô escolhe as
-  bênçãos pela lista `BLESSING_PREFERENCE` do mesmo arquivo.
+- Para medir sem jogar: `npm run robo` (robô de `tools/robo/`, ver
+  [ROBO_DE_TESTES.md](ROBO_DE_TESTES.md)) joga com três perfis (cauteloso, agressivo e
+  objetivos): ele desvia, reveza e busca pegadas, e mostra desfecho, chegada ao Corpo-Seco,
+  quedas, garantia e bolsa perto da clareira, separando falha do robô de derrota em combate.
+  Compare com a tabela do histórico (robô de testes, 02/12/2026) depois de mexer nos números. O
+  robô antigo continua em `npm run calibrate` (`tests/calibration.test.ts`, uns 15 segundos), mas
+  ele trava nas pegadas e não desvia: use só para comparar com as tabelas antigas.
+- Para medir com partidas de gente: aba Expedições, Diário, "Baixar JSON", e depois
+  `npm run robo -- --diario arquivo.json`.
 - Bênçãos fortes ou fracas demais: o efeito de cada uma em `src/data/blessings.ts`, ou o ritmo
   (`blessingKillsFirst` e `blessingKillsStep`). Com mais bênçãos, a partida fica mais fácil: o
   contrapeso é `waveLevelUpSeconds` e `enemyContactGrowth`.
@@ -737,6 +752,20 @@ Siga esta ordem. Cada passo só depende dos anteriores.
 2. Traduza o evento em `src/store/eventViews.ts`: tipo novo em `LogEntryKind` e um caso em
    `toLogEntry`. O TypeScript acusa se faltar.
 3. Dê a frase e o ícone em `src/components/arena/EventLog.tsx`.
+
+### Acrescentar um dado ao Diário de Expedições
+
+1. Campo novo em `ExpeditionLogEntry` (`src/domain/types.ts`).
+2. Preencha em `createLogEntry` (`src/domain/expeditionLog.ts`). Se o dado vem da cena e não do
+   relatório da volta, passe por `LogDetails`, a partir de `endExpedition`
+   (`src/store/expeditionSession.ts`) e de `runExpedition` (`tools/robo/runExpedition.ts`).
+3. Coluna nova em `CSV_COLUMNS`, no mesmo arquivo.
+4. Conferência em `sanitizeLogEntry` (`src/store/saveManager.ts`), com valor padrão para linhas
+   antigas (não precisa de versão nova do salvamento: linha sem o campo recebe o padrão).
+5. Se é para aparecer na tela: `src/store/expeditionLogSelectors.ts` e
+   `src/components/expedition/ExpeditionLogPanel.tsx`. Se é para o resumo de calibragem:
+   `tools/robo/report.ts`.
+6. Testes em `tests/expeditionLog.test.ts`.
 
 ### Acrescentar um número ao painel "Ajustes"
 

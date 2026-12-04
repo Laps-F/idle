@@ -1,0 +1,156 @@
+/*
+ * Encantados - idle de coleção com folclore brasileiro
+ * Arquivo: tools/robo/profiles.ts
+ * O que faz: os perfis do robô de testes. Cada perfil joga de um jeito, para
+ * a calibragem não ficar presa a um estilo só:
+ *
+ *   cauteloso: fica longe das visagens, troca cedo, só busca pegada com o
+ *     caminho limpo e sai pela passagem quando sobra um só, quase caindo.
+ *   agressivo: fica perto para bater mais, gasta os golpes especiais assim que
+ *     há alvo, troca tarde e nunca sai antes do fim.
+ *   objetivos: prioriza as pegadas (Rastros e laços), aceita mais risco por
+ *     elas e troca para quem tem menos laço antes de pegar pegada de laço.
+ *
+ * Só dados: as regras ficam em tools/robo/brain.ts.
+ *
+ * Mapa:
+ *   1. Tipos
+ *   2. Perfis
+ */
+
+import type { SteeringWeights } from './steering';
+
+// =============================================================================
+// =============================================================================
+// T I P O S
+
+export type ProfileId = 'cauteloso' | 'agressivo' | 'objetivos';
+
+export interface BotProfile {
+  id: ProfileId;
+  description: string;
+  steering: SteeringWeights;
+  huntDistance: number; // distância que quer da visagem mais perto ao caçar (alcance: 4)
+  huntWeight: number; // vontade de ir atrás das visagens
+  footprintWeight: number; // vontade de ir até a pegada
+  footprintMaxCrowd: number; // visagens perto da pegada (até 2,5 ladrilhos) que ainda aceita
+  footprintMinHp: number; // vida mínima (0 a 1) de quem está em campo para buscar pegada
+  swapHp: number; // troca quem está em campo abaixo desta vida (0 a 1)
+  crowdForSpecial: number; // visagens a até 2,5 ladrilhos que já valem o golpe defensivo
+  spendSpecialsFreely: boolean; // solta golpe que tira vida sempre que pronto e com alvo
+  healBelow: number; // golpe de cura abaixo desta vida (0 a 1)
+  leaveHp: number | null; // sai quando só sobra um de pé com vida abaixo disto; null: nunca
+  bondSwap: boolean; // troca para quem tem menos laço antes de pegar pegada de laço
+  blessingPreference: string[]; // ordem de preferência das bênçãos (as de fora vão para o fim)
+}
+
+
+// =============================================================================
+// =============================================================================
+// P E R F I S
+
+export const BOT_PROFILES: Record<ProfileId, BotProfile> = {
+  cauteloso: {
+    id: 'cauteloso',
+    description: 'Sobrevivência: distância, troca cedo e sai se for cair.',
+    steering: { danger: 14, hurtCaution: 2, openness: 0.25 },
+    huntDistance: 3.4,
+    huntWeight: 0.6,
+    footprintWeight: 0.8,
+    footprintMaxCrowd: 1,
+    footprintMinHp: 0.5,
+    swapHp: 0.5,
+    crowdForSpecial: 2,
+    spendSpecialsFreely: false,
+    healBelow: 0.7,
+    leaveHp: 0.25,
+    bondSwap: false,
+    blessingPreference: [
+      'corpo-fechado',
+      'agua-benta',
+      'paciencia-de-santo',
+      'voz-do-rio',
+      'pes-bem-virados',
+      'gorro-encantado',
+      'montada-no-caititu',
+      'pe-ligeiro',
+      'mao-benta',
+      'vento-a-favor',
+      'dois-caminhos',
+      'olho-comprido',
+      'olhos-de-brasa',
+      'chamado-do-rastro',
+    ],
+  },
+  agressivo: {
+    id: 'agressivo',
+    description: 'Dano: perto das visagens, golpes no talo, troca tarde, nunca sai.',
+    steering: { danger: 7, hurtCaution: 1, openness: 0.15 },
+    huntDistance: 2.3,
+    huntWeight: 1,
+    footprintWeight: 0.5,
+    footprintMaxCrowd: 2,
+    footprintMinHp: 0.4,
+    swapHp: 0.3,
+    crowdForSpecial: 3,
+    spendSpecialsFreely: true,
+    healBelow: 0.6,
+    leaveHp: null,
+    bondSwap: false,
+    blessingPreference: [
+      'dois-caminhos',
+      'mao-benta',
+      'vento-a-favor',
+      'olho-comprido',
+      'olhos-de-brasa',
+      'gorro-encantado',
+      'paciencia-de-santo',
+      'agua-benta',
+      'corpo-fechado',
+      'pes-bem-virados',
+      'montada-no-caititu',
+      'voz-do-rio',
+      'pe-ligeiro',
+      'chamado-do-rastro',
+    ],
+  },
+  objetivos: {
+    id: 'objetivos',
+    description: 'Pegadas: busca Rastros e laços primeiro, aceita mais risco por eles.',
+    steering: { danger: 10, hurtCaution: 1.5, openness: 0.2 },
+    huntDistance: 3,
+    huntWeight: 0.5,
+    footprintWeight: 1.3,
+    footprintMaxCrowd: 3,
+    footprintMinHp: 0.3,
+    swapHp: 0.4,
+    crowdForSpecial: 2,
+    spendSpecialsFreely: false,
+    healBelow: 0.65,
+    leaveHp: null,
+    bondSwap: true,
+    blessingPreference: [
+      'chamado-do-rastro',
+      'pe-ligeiro',
+      'montada-no-caititu',
+      'corpo-fechado',
+      'agua-benta',
+      'dois-caminhos',
+      'mao-benta',
+      'vento-a-favor',
+      'paciencia-de-santo',
+      'pes-bem-virados',
+      'gorro-encantado',
+      'voz-do-rio',
+      'olho-comprido',
+      'olhos-de-brasa',
+    ],
+  },
+};
+
+export const PROFILE_IDS = Object.keys(BOT_PROFILES) as ProfileId[];
+
+// O perfil com este id, ou null se não existir
+export function findProfile(id: string): BotProfile | null {
+  return PROFILE_IDS.includes(id as ProfileId) ? BOT_PROFILES[id as ProfileId] : null;
+}

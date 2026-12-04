@@ -3,7 +3,8 @@
  * Arquivo: tests/architecture.test.ts
  * O que faz: vigia as regras de arquitetura do projeto. Lê os arquivos de src
  * e falha se alguma camada importar o que não pode, se o domínio ler o
- * relógio, o sorteio ou o navegador, ou se aparecer "any" no código.
+ * relógio, o sorteio ou o navegador, se o jogo importar o robô de testes
+ * (tools/robo) ou se aparecer "any" no código.
  *
  * As regras estão descritas em docs/GUIA_DE_MANUTENCAO.md, seção 1.
  */
@@ -160,6 +161,16 @@ describe('arquitetura', () => {
           (token) => `${file.path} usa ${token}`,
         ),
       );
+    expect(violations).toEqual([]);
+  });
+
+  it('o jogo (src) não importa nada do robô de testes (tools)', () => {
+    const violations = codeFiles.flatMap((file) =>
+      file.imports
+        .map((line) => posix.normalize(posix.join('src', posix.dirname(file.path), line.specifier)))
+        .filter((resolved) => resolved.startsWith('tools/'))
+        .map((resolved) => `${file.path} importa ${resolved}`),
+    );
     expect(violations).toEqual([]);
   });
 

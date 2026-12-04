@@ -5,7 +5,7 @@
  * andar, golpe especial, trocar quem está em campo, escolher a bênção, pausar
  * e voltar, o passo
  * do mapa dentro do tick, o que fazer com a expedição numa ausência e a
- * entrega da bolsa na volta. As regras
+ * entrega da bolsa na volta (com a linha nova do Diário de Expedições). As regras
  * ficam em src/domain/expedition.ts e src/domain/expeditionScene.ts. Aqui só se
  * liga a entrada à regra e se grava.
  *
@@ -35,6 +35,7 @@ import {
   startExpedition,
 } from '../domain/expedition';
 import { chooseBlessing } from '../domain/expeditionBlessings';
+import { logFinishedExpedition } from '../domain/expeditionLog';
 import { advanceScene, createExpeditionScene } from '../domain/expeditionScene';
 import { getFallenIds } from '../domain/expeditionTeam';
 import { pickGameState } from '../domain/state';
@@ -325,8 +326,15 @@ export function endExpedition(
     blessings,
     bossDefeated,
   );
+  // Diário de Expedições: uma linha por volta, em qualquer desfecho
+  const logged = logFinishedExpedition(current, result, {
+    endedAt: timestamp,
+    source: 'jogo',
+    label: null,
+    bossReached: scene !== null && scene.bossState !== 'waiting',
+  });
 
-  commitState(set, current, result.state, {
+  commitState(set, current, logged, {
     expeditionScene: null,
     moveInput: NO_INPUT,
     isSpecialPending: false,

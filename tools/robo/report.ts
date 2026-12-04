@@ -1,0 +1,355 @@
+/*
+ * Encantados - idle de coleção com folclore brasileiro
+ * Arquivo: tools/robo/report.ts
+ * O que faz: o resumo de calibragem. Junta as linhas do Diário de Expedições
+ * (do robô ou exportadas do jogo) por cenário, mapa, preparo e perfil, e
+ * calcula as taxas e médias que importam para o equilíbrio:
+ *
+ *   - desfecho: concluída, caiu em combate, saiu pela passagem;
+ *   - chegada ao Corpo-Seco e chefe vencido;
+ *   - tempo médio, visagens, bênçãos, pegadas por minuto, quedas por encantado;
+ *   - bolsa perto do que a clareira renderia no mesmo tempo (custo de
+ *     oportunidade) e quantas vezes a garantia precisou pagar;
+ *   - gargalos do robô: travamentos (parede ou perigo) e tempo empurrando parede.
+ *
+ * Falha de IA (robô preso, saída sem querer, sem progresso) é contada à parte
+ * e fica fora das contas de equilíbrio, para não confundir defeito do robô
+ * com jogo difícil demais.
+ *
+ * Mapa:
+ *   1. Tipos
+ *   2. Agrupar e resumir
+ *   3. Texto do resumo
+ */
+
+import type { ExpeditionLogEntry } from '../../src/domain/types';
+import type { RunDiagnostics } from './runExpedition';
+
+// =============================================================================
+// =============================================================================
+// T I P O S
+
+// Uma partida para o resumo: a linha do diário e, nas do robô, o diagnóstico
+export interface ReportRun {
+  entry: ExpeditionLogEntry;
+  diagnostics: RunDiagnostics | null;
+}
+
+export interface GroupSummary {
+  key: string; // "20 min trio · beira-da-mata · nenhum · cauteloso"
+  runs: number;
+  aiFailures: number;
+  aiFailureKinds: Record<string, number>;
+  valid: number; // partidas que entram nas contas de equilíbrio
+  completedRate: number;
+  fellRate: number;
+  leftRate: number;
+  bossReachedRate: number;
+  bossDefeatedRate: number;
+  averageSeconds: number;
+  medianKills: number;
+  medianBlessings: number;
+  footprintsPerMinute: number; // Rastros de pacto e de laço entregues, por minuto
+  fallsPerRun: Record<string, number>; // quedas por encantado, em média por partida
+  guaranteeRate: number; // partidas em que a garantia pagou
+  medianBagRatio: number; // Patacas da bolsa sem a garantia ÷ clareira no mesmo tempo
+  averageGain: number; // Patacas entregues − Patacas da clareira, em média
+  totalRatio: number; // soma das Patacas entregues ÷ soma das da clareira
+  hitsPerMinute: number | null; // encostadas levadas por minuto (só robô)
+  stallsPerRun: number | null; // travamentos por partida (só robô)
+  wallStallShare: number | null; // parte dos travamentos causada por parede
+  wallPushShare: number | null; // parte do tempo empurrando parede
+}
+
+
+// =============================================================================
+// =============================================================================
+// A G R U P A R   E   R E S U M I R
+
+/**
+ * Agrupa as partidas e resume cada grupo.
+ *
+ * @param runs Partidas (do robô ou do diário exportado do jogo).
+ * @param getKey Nome do grupo de cada partida.
+ * @returns Um resumo por grupo, na ordem em que os grupos aparecem.
+ */
+export function summarizeRuns(
+  runs: readonly ReportRun[],
+  getKey: (run: ReportRun) => string,
+): GroupSummary[] {
+  const groups = new Map<string, ReportRun[]>();
+
+  for (const run of runs) {
+    const key = getKey(run);
+    groups.set(key, [...(groups.get(key) ?? []), run]);
+  }
+
+  return [...groups.entries()].map(([key, group]) => summarizeGroup(key, group));
+}
+
+// Nome de grupo padrão: cenário (do robô), mapa, preparo e perfil (ou "jogo")
+export function defaultGroupKey(run: ReportRun): string {
+  const scenario = run.diagnostics?.scenario ?? `edição ${run.entry.edition}`;
+  const profile = run.entry.label ?? run.entry.source;
+  return [scenario, run.entry.mapId, run.entry.preparationId ?? 'nenhum', profile].join(' · ');
+}
+
+function summarizeGroup(key: string, group: readonly ReportRun[]): GroupSummary {
+  const failures = group.filter((run) => run.diagnostics?.isAiFailure === true);
+  const valid = group.filter((run) => run.diagnostics?.isAiFailure !== true);
+  const entries = valid.map((run) => run.entry);
+  const robotRuns = group.flatMap((run) => (run.diagnostics === null ? [] : [run.diagnostics]));
+  const totalMinutes = sum(entries.map((entry) => entry.seconds)) / 60;
+  const stalls = robotRuns.flatMap((run) => run.stallEvents);
+
+  return {
+    key,
+    runs: group.length,
+    aiFailures: failures.length,
+    aiFailureKinds: countBy(failures.map((run) => run.diagnostics?.verdict ?? '?')),
+    valid: valid.length,
+    completedRate: rate(entries, (entry) => entry.outcome === 'concluida'),
+    fellRate: rate(entries, (entry) => entry.outcome === 'caiu'),
+    leftRate: rate(entries, (entry) => entry.outcome === 'voltou'),
+    bossReachedRate: rate(entries, (entry) => entry.bossReached),
+    bossDefeatedRate: rate(entries, (entry) => entry.bossDefeated),
+    averageSeconds: average(entries.map((entry) => entry.seconds)),
+    medianKills: median(entries.map((entry) => entry.kills)),
+    medianBlessings: median(entries.map((entry) => sum(Object.values(entry.blessings)))),
+    footprintsPerMinute: totalMinutes > 0 ? sum(entries.map(countFootprints)) / totalMinutes : 0,
+    fallsPerRun: getFallsPerRun(entries),
+    guaranteeRate: rate(entries, (entry) => entry.guaranteeGold > 0),
+    medianBagRatio: median(
+      entries.map((entry) => (entry.gold - entry.guaranteeGold) / Math.max(1, entry.clearingGold)),
+    ),
+    averageGain: average(entries.map((entry) => entry.gold - entry.clearingGold)),
+    totalRatio:
+      sum(entries.map((entry) => entry.gold)) /
+      Math.max(1, sum(entries.map((entry) => entry.clearingGold))),
+    hitsPerMinute:
+      robotRuns.length === 0
+        ? null
+        : sum(robotRuns.map((run) => run.hitsTaken)) /
+          Math.max(1e-9, sum(robotRuns.map((run) => run.seconds)) / 60),
+    stallsPerRun: robotRuns.length === 0 ? null : stalls.length / robotRuns.length,
+    wallStallShare:
+      robotRuns.length === 0 ? null : rate(stalls, (stall) => stall.cause === 'parede'),
+    wallPushShare:
+      robotRuns.length === 0
+        ? null
+        : sum(robotRuns.map((run) => run.wallPushSeconds)) /
+          Math.max(1e-9, sum(robotRuns.map((run) => run.seconds))),
+  };
+}
+
+/**
+ * Os ladrilhos onde o robô mais travou, por mapa: ajuda a achar gargalo de
+ * navegação (muita "parede" no mesmo lugar) ou ponto de cerco ("perigo").
+ *
+ * @param runs Partidas do robô.
+ * @param limit Quantos ladrilhos mostrar.
+ * @returns Linhas de texto, do ladrilho com mais travamentos para o com menos.
+ */
+export function listStallHotspots(runs: readonly ReportRun[], limit = 8): string[] {
+  const spots = new Map<string, { count: number; wall: number }>();
+
+  for (const run of runs) {
+    for (const stall of run.diagnostics?.stallEvents ?? []) {
+      const key = `${run.entry.mapId} (${Math.floor(stall.x)}, ${Math.floor(stall.y)})`;
+      const spot = spots.get(key) ?? { count: 0, wall: 0 };
+      spot.count += 1;
+      spot.wall += stall.cause === 'parede' ? 1 : 0;
+      spots.set(key, spot);
+    }
+  }
+
+  return [...spots.entries()]
+    .sort((first, second) => second[1].count - first[1].count)
+    .slice(0, limit)
+    .map(([key, spot]) => {
+      const danger = spot.count - spot.wall;
+      return `${key}: ${spot.count} (parede ${spot.wall}, perigo ${danger})`;
+    });
+}
+
+// Rastros de pacto e de laço entregues numa expedição
+function countFootprints(entry: ExpeditionLogEntry): number {
+  return sum(Object.values(entry.trails)) + sum(Object.values(entry.bonds));
+}
+
+// Quedas de cada encantado, em média por partida válida
+function getFallsPerRun(entries: readonly ExpeditionLogEntry[]): Record<string, number> {
+  const falls = countBy(entries.flatMap((entry) => entry.fallen));
+  return Object.fromEntries(
+    Object.entries(falls).map(([id, count]) => [id, count / Math.max(1, entries.length)]),
+  );
+}
+
+function rate<T>(items: readonly T[], test: (item: T) => boolean): number {
+  return items.length === 0 ? 0 : items.filter(test).length / items.length;
+}
+
+function sum(values: readonly number[]): number {
+  return values.reduce((total, value) => total + value, 0);
+}
+
+function average(values: readonly number[]): number {
+  return values.length === 0 ? 0 : sum(values) / values.length;
+}
+
+function median(values: readonly number[]): number {
+  if (values.length === 0) {
+    return 0;
+  }
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? (sorted[middle] ?? 0)
+    : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
+}
+
+function countBy(items: readonly string[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const item of items) {
+    counts[item] = (counts[item] ?? 0) + 1;
+  }
+  return counts;
+}
+
+
+// =============================================================================
+// =============================================================================
+// T E X T O   D O   R E S U M O
+
+/**
+ * O resumo em Markdown: três tabelas (desfecho, bolsa perto da clareira e
+ * diagnóstico do robô, com as falhas de IA) e os ladrilhos onde mais travou.
+ *
+ * @param summaries Resumos por grupo (summarizeRuns).
+ * @param title Título do resumo.
+ * @param hotspots Linhas de listStallHotspots (vazio: a lista não aparece).
+ */
+export function formatReport(
+  summaries: readonly GroupSummary[],
+  title: string,
+  hotspots: readonly string[] = [],
+): string {
+  const percent = (value: number) => `${Math.round(value * 100)}%`;
+  const fixed = (value: number | null, digits = 1) =>
+    value === null ? '-' : value.toFixed(digits);
+
+  const outcomes = table(
+    [
+      'grupo',
+      'partidas',
+      'falha IA',
+      'concluída',
+      'caiu',
+      'saiu',
+      'chefe chegou',
+      'chefe vencido',
+      'tempo médio',
+    ],
+    summaries.map((group) => [
+      group.key,
+      String(group.runs),
+      String(group.aiFailures),
+      percent(group.completedRate),
+      percent(group.fellRate),
+      percent(group.leftRate),
+      percent(group.bossReachedRate),
+      percent(group.bossDefeatedRate),
+      `${Math.round(group.averageSeconds)} s`,
+    ]),
+  );
+  const loot = table(
+    [
+      'grupo',
+      'visagens',
+      'bênçãos',
+      'pegadas/min',
+      'bolsa ÷ clareira',
+      'entregue ÷ clareira',
+      'ganho médio',
+      'garantia pagou',
+      'quedas por partida',
+    ],
+    summaries.map((group) => [
+      group.key,
+      fixed(group.medianKills, 0),
+      fixed(group.medianBlessings, 0),
+      fixed(group.footprintsPerMinute, 2),
+      `${group.medianBagRatio.toFixed(2)}x`,
+      `${group.totalRatio.toFixed(2)}x`,
+      `${Math.round(group.averageGain)} Patacas`,
+      percent(group.guaranteeRate),
+      formatFalls(group.fallsPerRun),
+    ]),
+  );
+  const robot = table(
+    [
+      'grupo',
+      'encostadas/min',
+      'travamentos/partida',
+      'travou na parede',
+      'tempo empurrando parede',
+      'falhas de IA',
+    ],
+    summaries.map((group) => [
+      group.key,
+      fixed(group.hitsPerMinute),
+      fixed(group.stallsPerRun),
+      group.wallStallShare === null ? '-' : percent(group.wallStallShare),
+      group.wallPushShare === null ? '-' : percent(group.wallPushShare),
+      formatCounts(group.aiFailureKinds),
+    ]),
+  );
+
+  return [
+    `# ${title}`,
+    '',
+    'Falhas de IA (robô preso, saída sem querer, sem progresso) ficam fora das contas de',
+    'desfecho e de bolsa. "bolsa ÷ clareira" é a mediana das Patacas da bolsa sem a garantia',
+    'dividida pelo que a clareira renderia no mesmo tempo; "entregue ÷ clareira" já conta a',
+    'garantia. Acima de 1x, sair valeu mais que ficar na clareira.',
+    '',
+    '## Desfecho',
+    '',
+    outcomes,
+    '',
+    '## Bolsa perto da clareira (custo de oportunidade)',
+    '',
+    loot,
+    '',
+    '## Robô (para separar defeito do robô de dificuldade do jogo)',
+    '',
+    robot,
+    '',
+    ...formatHotspots(hotspots),
+  ].join('\n');
+}
+
+// Lista dos ladrilhos onde mais travou (vazia: nada)
+function formatHotspots(hotspots: readonly string[]): string[] {
+  if (hotspots.length === 0) {
+    return [];
+  }
+  const title = 'Onde o robô mais travou (mapa, coluna e linha do ladrilho):';
+  return [title, '', ...hotspots.map((line) => `- ${line}`), ''];
+}
+
+function formatFalls(falls: Record<string, number>): string {
+  const parts = Object.entries(falls).map(([id, value]) => `${id} ${value.toFixed(2)}`);
+  return parts.length === 0 ? 'ninguém' : parts.join(', ');
+}
+
+function formatCounts(counts: Record<string, number>): string {
+  const parts = Object.entries(counts).map(([id, value]) => `${id} ${value}`);
+  return parts.length === 0 ? 'nenhuma' : parts.join(', ');
+}
+
+// Tabela Markdown simples
+function table(header: readonly string[], rows: readonly string[][]): string {
+  const line = (cells: readonly string[]) => `| ${cells.join(' | ')} |`;
+  return [line(header), line(header.map(() => '---')), ...rows.map(line)].join('\n');
+}

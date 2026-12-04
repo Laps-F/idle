@@ -88,6 +88,7 @@ const TECHNICAL_BALANCE_KEYS = [
   'maxSecondsWithEvents',
   'expeditionTickIntervalMs',
   'sceneMaxStepSeconds',
+  'expeditionLogMaxEntries',
 ] as const;
 
 type BalanceKey = keyof typeof BALANCE;

@@ -328,4 +328,21 @@ describe('tela da expedição', () => {
     await click('Voltar para a clareira');
     expect(document.querySelector('[role=dialog]')).toBeNull();
   });
+
+  it('a volta entra no Diário de Expedições da aba, com os botões de baixar', async () => {
+    await mount();
+    expect(host.textContent).toContain('Cada expedição que terminar aparece aqui.');
+
+    useGameStore.getState().startExpedition('beira-da-mata');
+    await act(async () => {
+      useGameStore.getState().leaveExpedition();
+      useGameStore.getState().dismissExpeditionReport();
+    });
+
+    expect(host.textContent).toContain('#1 Beira da Mata');
+    expect(host.textContent).toContain('Voltou pela passagem');
+    expect(host.textContent).toContain('A clareira teria rendido');
+    expect(findButton('Baixar CSV')).toBeDefined();
+    expect(findButton('Baixar JSON')).toBeDefined();
+  });
 });

@@ -300,6 +300,7 @@ export interface GameState {
   nextAmuletNumber: number; // contador que dá um id único a cada amuleto encontrado
   combat: CombatState;
   expedition: ExpeditionState | null; // expedição em andamento. Null: todos na clareira.
+  expeditionLog: ExpeditionLogEntry[]; // Diário de Expedições: as últimas, da mais antiga à mais nova
   lastSaveTimestamp: number; // instante (ms) até onde o estado já foi simulado
   stats: GameStats;
 }
@@ -756,4 +757,44 @@ export interface ExpeditionReport {
   clearingXp: number; // XP que a clareira teria rendido no mesmo tempo
   guaranteeGold: number; // Patacas pagas pela garantia (zero se a bolsa já passou)
   guaranteeXp: number; // XP pago pela garantia
+}
+
+/*
+ * Uma linha do Diário de Expedições (src/domain/expeditionLog.ts). Cada
+ * expedição que termina, por qualquer desfecho, vira uma linha. Serve para a
+ * pessoa rever as partidas e para calibrar o jogo (exportar em CSV ou JSON).
+ * O robô de testes (tools/robo) grava no mesmo formato, com source "robo".
+ * Decidido em 02/12/2026: "quanto a clareira teria rendido" mede o custo de
+ * oportunidade de sair, já que a clareira para durante a expedição.
+ */
+export type ExpeditionLogSource = 'jogo' | 'robo';
+
+export interface ExpeditionLogEntry {
+  id: number; // número da expedição no diário: 1, 2, 3... (não repete)
+  endedAt: number; // instante da volta, em ms
+  source: ExpeditionLogSource; // quem jogou: a pessoa ou o robô
+  label: string | null; // rótulo livre (o perfil do robô). Null nas partidas da pessoa.
+  edition: number; // edição do folheto na volta (sobe a cada Rebrota)
+  mapId: string;
+  team: string[]; // quem saiu, na ordem do revezamento
+  preparationId: string | null;
+  seconds: number; // tempo de expedição, sem as pausas
+  outcome: ExpeditionOutcome;
+  kills: number; // visagens na bolsa, sem o bônus de quem aguentou até o fim
+  bonusKills: number;
+  killsByEnemy: Record<string, number>; // visagens da bolsa por tipo (o chefe entra aqui)
+  blessings: Record<string, number>; // bênçãos que a comitiva levou: id -> vezes
+  bossReached: boolean; // o chefe do fim chegou ao mapa
+  bossDefeated: boolean;
+  fallen: string[]; // quem caiu no caminho
+  gold: number; // Patacas entregues, já com a garantia
+  xp: number; // XP entregue a cada um, já com a garantia
+  trails: Record<string, number>; // Rastros de pacto entregues, por encantado
+  bonds: Record<string, number>; // Rastros de laço entregues, por encantado
+  items: Record<string, number>; // Oferendas entregues
+  amuletsFound: number;
+  clearingGold: number; // Patacas que a clareira teria rendido no mesmo tempo
+  clearingXp: number;
+  guaranteeGold: number; // Patacas pagas pela garantia (maior que zero: a garantia pagou)
+  guaranteeXp: number;
 }

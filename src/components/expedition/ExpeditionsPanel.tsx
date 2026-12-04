@@ -4,7 +4,8 @@
  * O que faz: a aba "Expedições" da clareira. Explica como a expedição
  * funciona, mostra quem sairia e com quanta vida, e lista os mapas com o
  * nível, as visagens, de quem são as pegadas que podem surgir e o botão de
- * partir. Antes de partir dá para escolher um preparo pago com Oferendas. Só
+ * partir. Antes de partir dá para escolher um preparo pago com Oferendas. No
+ * fim fica o Diário de Expedições (ExpeditionLogPanel.tsx). Só
  * formata o que recebe do seletor. A escolha do preparo é estado só da tela:
  * quem confere e paga é a store (startExpedition).
  *
@@ -25,6 +26,7 @@ import type { NamedAmount } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
 import { formatDuration, formatNumber, formatPercent } from '../../utils/format';
 import { Button } from '../ui/Button';
+import { ExpeditionLogPanel } from './ExpeditionLogPanel';
 
 // =============================================================================
 // =============================================================================
@@ -114,6 +116,7 @@ export function ExpeditionsPanel() {
           </li>
         ))}
       </ul>
+      <ExpeditionLogPanel />
     </div>
   );
 }

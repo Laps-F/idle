@@ -31,6 +31,8 @@ como capa do folheto, em papel colorido (uma cor por bioma) com as figuras em xi
 - [docs/COMO_TESTAR.md](docs/COMO_TESTAR.md): passo a passo para rodar e testar.
 - [docs/HISTORICO.md](docs/HISTORICO.md): o que mudou em cada etapa.
 - [docs/SPRITES.md](docs/SPRITES.md): as imagens que faltam no mapa e onde colocar cada uma.
+- [docs/ROBO_DE_TESTES.md](docs/ROBO_DE_TESTES.md): o robô que joga a expedição e mede o
+  equilíbrio (`npm run robo`).
 
 Toda mudança no código atualiza esses três documentos. A lista do que conferir está na seção 6
 do guia de manutenção.
@@ -41,7 +43,8 @@ do guia de manutenção.
 npm install
 npm run dev        # abre o jogo em http://localhost:5173 (painel de debug em /?debug)
 npm test           # roda os testes dos dados, do domínio, da store, do painel e da arquitetura
-npm run calibrate  # robô que mede a expedição: tempo, fim e saque perto da clareira (uns 15 s)
+npm run robo       # robô que joga a expedição com 3 perfis e mede o equilíbrio (uns 2 min)
+npm run calibrate  # robô antigo, só para comparar com as tabelas antigas (uns 15 s)
 npm run typecheck  # confere as tipagens
 npm run build      # gera a versão final em dist/
 npm run preview    # abre a versão final em http://localhost:4173/idle/, igual ao site
@@ -88,6 +91,7 @@ src/
     expeditionLoot.ts  saque próprio da expedição: o que cada visagem da bolsa rende
     expeditionFootprints.ts  pegadas de Rastro no mapa: surgir e pegar
     expeditionModifiers.ts  o que muda numa partida (preparos) e o pagamento do preparo
+    expeditionLog.ts   Diário de Expedições: uma linha por volta, exportar em CSV e JSON
     sceneGeometry.ts   distâncias, colisão e ladrilhos livres do mapa
   data/                datasets estáticos e tipados, sem função e sem cálculo
     balance.ts         constantes das fórmulas (ritmo do jogo)
@@ -112,6 +116,7 @@ src/
     storeTools.ts      peças comuns da store: gravar o estado novo e aplicar uma entrada
     selectors.ts       dados prontos para a tela, com reaproveitamento de resultado
     expeditionSelectors.ts  dados prontos da expedição (aba, painel, volta, cada quadro)
+    expeditionLogSelectors.ts  Diário de Expedições pronto para a tela e para baixar
     selectorTools.ts   seletor estável e listas com nome, usados pelos seletores
     eventViews.ts      eventos de combate traduzidos em golpes e linhas de registro
     saveManager.ts     gravação, exportação, importação e conferência do salvamento
@@ -144,6 +149,7 @@ src/
   App.tsx              liga o laço e escolhe a tela: clareira, expedição ou debug
 public/sprites/        onde entram as imagens do mapa (lista em docs/SPRITES.md)
 tests/                 testes automáticos, incluindo o que vigia a arquitetura
+tools/robo/            robô de testes da expedição (fora do jogo; src nunca importa daqui)
 docs/                  guia de manutenção, roteiro de teste e histórico
 .github/workflows/     publicação automática no GitHub Pages
 vite.config.ts         configuração do Vite, incluindo a base /idle/ do site
@@ -227,9 +233,12 @@ O mapa é desenhado num canvas, fora do React, a cada quadro do navegador
   gravar (`isOpenInAnotherTab`) e a nova continua de onde o salvamento parou.
 - Mudou o formato do `GameState`? Suba `saveVersion` em `balance.ts` e registre a conversão em
   `MIGRATIONS`, dentro de `saveManager.ts`.
-- O salvamento está na versão 3. Jogos gravados nas versões anteriores abrem normalmente: a
-  versão 1 (antes dos amuletos) ganha mochila vazia e zero Cavacos, e a versão 2 (antes da
-  Rebrota) começa na edição 1, sem nós no juazeiro. O mesmo vale para códigos exportados.
+- O salvamento está na versão 6. Jogos gravados nas versões anteriores abrem normalmente: a
+  versão 1 (antes dos amuletos) ganha mochila vazia e zero Cavacos, a versão 2 (antes da
+  Rebrota) começa na edição 1, sem nós no juazeiro, a 4 deixa o mundo aberto, e a 5 (antes do
+  diário) começa com o Diário de Expedições vazio. O mesmo vale para códigos exportados.
+- O Diário de Expedições guarda as últimas 100 expedições (`expeditionLogMaxEntries`) dentro do
+  salvamento. A aba Expedições baixa o diário inteiro em CSV ou JSON.
 
 ## Amuletos
 
@@ -291,6 +300,7 @@ App                          liga o laço do jogo e escolhe a tela
 │  │  └─ EventLog            registro compacto
 │  ├─ Tabs "Comitiva"        lateral esquerda
 │  │  ├─ ExpeditionsPanel    mapas e o botão de partir em expedição
+│  │  │  └─ ExpeditionLogPanel  Diário de Expedições e os botões de baixar
 │  │  ├─ PartyPanel          elenco e sinergias
 │  │  ├─ AlmanacPanel        pactos
 │  │  └─ JuazeiroPanel       Rebrota e juazeiro (aparece no primeiro muro)
@@ -355,4 +365,6 @@ Os botões de teste usam as ações `debugHitEnemy`, `debugGrantGold`, `debugSki
 6. Visagens com jeito próprio e o Corpo-Seco no fim da expedição: prontos (01/12/2026).
 7. Repensar a Rebrota com a clareira e as expedições.
 8. Som: pronto (02/12/2026), feito na hora pela Web Audio API, com botão de mudo e volume.
+   Diário de Expedições e robô de testes novo (`npm run robo`): prontos (02/12/2026). Medir o
+   custo de oportunidade da expedição antes de ligar a Rebrota a ela (item 7).
 9. Imagens no lugar dos blocos coloridos (docs/SPRITES.md) e controle na tela para celular.

@@ -120,6 +120,14 @@ export function formatClockTime(timestamp: number): string {
   return parts.map(padTwoDigits).join(':');
 }
 
+// Instante em milissegundos -> "02/12 19:12" (dia/mês e hora) no horário do aparelho
+export function formatDayAndTime(timestamp: number): string {
+  const date = new Date(timestamp);
+  const day = [date.getDate(), date.getMonth() + 1].map(padTwoDigits).join('/');
+  const time = [date.getHours(), date.getMinutes()].map(padTwoDigits).join(':');
+  return `${day} ${time}`;
+}
+
 // 5 -> "05"
 function padTwoDigits(value: number): string {
   return String(value).padStart(2, '0');
