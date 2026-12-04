@@ -83,7 +83,8 @@ export interface GameActions {
   yieldToAnotherTab: () => void;
 
   // Expedições. startExpedition e leaveExpedition devolvem true quando a ação foi aplicada.
-  startExpedition: (mapId: string, preparationId?: string | null) => boolean;
+  // promise: Promessa da expedição (src/domain/expeditionPromises.ts). Ausente: 0.
+  startExpedition: (mapId: string, preparationId?: string | null, promise?: number) => boolean;
   leaveExpedition: () => boolean;
   setMoveInput: (input: MoveInput) => void;
   triggerSpecial: () => void;

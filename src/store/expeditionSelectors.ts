@@ -323,7 +323,7 @@ function buildBossView(
     name: getBossName(mapId),
     state: scene.bossState,
     // Em segundos inteiros, para o painel redesenhar só uma vez por segundo
-    arrivesInSeconds: Math.max(0, Math.ceil(BALANCE.expeditionBossSeconds - scene.elapsedSeconds)),
+    arrivesInSeconds: Math.max(0, Math.ceil(scene.bossArrivalSeconds - scene.elapsedSeconds)),
   };
 }
 

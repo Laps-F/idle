@@ -2,8 +2,9 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/domain/expeditionModifiers.ts
  * O que faz: os preparos da expedição e o objeto único que diz o que muda numa
- * partida (RunModifiers). O preparo muda a partida antes de partir; as bênçãos
- * (src/domain/expeditionBlessings.ts), durante. As duas coisas passam por
+ * partida (RunModifiers). O preparo e os agravos da Promessa
+ * (src/domain/expeditionPromises.ts) mudam a partida antes de partir; as bênçãos
+ * (src/domain/expeditionBlessings.ts), durante. Tudo passa por
  * applyModifierChanges, sem mexer na cena.
  *
  * Multiplicadores e somas: quase todos os campos de RunModifiers são
@@ -43,6 +44,7 @@ export const NEUTRAL_RUN_MODIFIERS: Readonly<RunModifiers> = Object.freeze({
   attackSpeed: 1,
   attackRange: 1,
   pickupRange: 1,
+  enemyBehaviorRate: 1,
   extraProjectiles: 0,
   healOnKill: 0,
 });

@@ -141,12 +141,16 @@ interface StepContext {
  * Monta a cena do começo de uma expedição.
  *
  * O nível de partida (baseLevel) sai da média do dano de quem sai e fica fixo
- * durante a expedição inteira (src/domain/expeditionScaling.ts). A primeira
- * pegada surge na metade do intervalo normal, para aparecer logo.
+ * durante a expedição inteira (src/domain/expeditionScaling.ts). Numa Promessa
+ * de 1 em diante, o nível das visagens no começo do mapa é o fixo da Promessa
+ * (setup.startLevel), e o Corpo-Seco chega em setup.bossArrivalSeconds
+ * (src/domain/expeditionPromises.ts). A primeira pegada surge na metade do
+ * intervalo normal, para aparecer logo.
  *
  * @param setup Mapa, quem sai (vida e dano, na ordem do revezamento), de quem são as
- *              pegadas e a chance de Rastro. Sem quem sai: vida playerBaseHp, nível 1
- *              e time vazio.
+ *              pegadas, a chance de Rastro, os modificadores (preparo e agravos), o
+ *              nível fixo e a hora do Corpo-Seco. Sem quem sai: vida playerBaseHp,
+ *              nível 1 e time vazio.
  * @param random Fonte de sorteio para o lugar e o tipo das primeiras visagens.
  * @returns Cena no tempo zero: personagem no início do mapa, olhando para a direita, com a vida
  *          cheia, golpe especial pronto, waveStartEnemies visagens longe dela e nenhuma pegada.
@@ -164,6 +168,8 @@ export function createExpeditionScene(setup: SceneSetup, random: RandomSource): 
     {
       mapId,
       baseLevel: getTeamBaseLevel(fighters),
+      fixedStartLevel: setup.startLevel ?? null,
+      bossArrivalSeconds: setup.bossArrivalSeconds ?? BALANCE.expeditionBossSeconds,
       elapsedSeconds: 0,
       playerX: start.x,
       playerY: start.y,

@@ -17,7 +17,8 @@
  *   4. Migração entre versões
  *   5. Conferência do salvamento
  *   6. Diário de Expedições
- *   7. Ferramentas de conferência
+ *   7. Promessas
+ *   8. Ferramentas de conferência
  */
 
 import type { PersistStorage, StorageValue } from 'zustand/middleware';
@@ -38,6 +39,7 @@ import {
   hasUpgrade,
   isAmuletRarity,
 } from '../domain/catalog';
+import { createPromiseRecords } from '../domain/expeditionPromises';
 import { getJuazeiroBonuses, getSpentRoots } from '../domain/juazeiro';
 import { isModifierStat } from '../domain/modifiers';
 import { createCommonEnemyCombat, createInitialState } from '../domain/state';
@@ -52,6 +54,7 @@ import type {
   ExpeditionLoot,
   ExpeditionState,
   OwnedEncantado,
+  PromiseRecord,
 } from '../domain/types';
 import { decodeBase64, encodeBase64 } from '../utils/base64';
 import { isRecord } from '../utils/object';
@@ -358,6 +361,26 @@ const MIGRATIONS: Record<number, Migration> = {
   // Versão 5 -> 6: entrou o Diário de Expedições. Quem jogava antes começa com ele vazio:
   // as expedições de antes não guardaram o que o diário pede.
   5: (save) => ({ ...save, expeditionLog: [] }),
+
+  // Versão 6 -> 7: entraram as Promessas (src/domain/expeditionPromises.ts). Tudo da v6
+  // fica. Cada mapa ganha o recorde 0 se o diário tiver uma partida da pessoa (não do robô)
+  // com o Corpo-Seco vencido nele, e -1 nos outros. Nenhuma Raiz retroativa. As linhas do
+  // diário e a expedição em andamento eram todas da Promessa 0.
+  6: (save) => {
+    const log: unknown[] = Array.isArray(save.expeditionLog) ? save.expeditionLog : [];
+
+    return {
+      ...save,
+      promiseRecords: getPromiseRecordsFromLog(log),
+      expeditionRoots: 0,
+      expeditionLog: log.map((entry) =>
+        isRecord(entry)
+          ? { ...entry, promise: 0, promiseFulfilled: entry.bossDefeated === true, rootsEarned: 0 }
+          : entry,
+      ),
+      expedition: isRecord(save.expedition) ? { ...save.expedition, promise: 0 } : save.expedition,
+    };
+  },
 };
 
 /**
@@ -425,6 +448,9 @@ export function migrateSave(save: unknown, fromVersion: number): unknown {
  * - Diário de Expedições: salvamento de antes do diário começa com ele vazio. Linha
  *   estragada é descartada. Ids de mapa, encantado e bênção não são conferidos: o
  *   diário é história e guarda o que aconteceu, mesmo que o dado mude depois.
+ * - Promessas: recorde de mapa que não existe sai; mapa sem recorde recebe -1. O
+ *   recorde é inteiro de -1 para cima. expeditionRoots é inteiro a partir de 0. A
+ *   Promessa da expedição em andamento é inteira, de 0 até a liberada no mapa.
  */
 export function sanitizeGameState(raw: unknown, now: number, random: RandomSource): GameState {
   if (!isRecord(raw)) {
@@ -437,6 +463,7 @@ export function sanitizeGameState(raw: unknown, now: number, random: RandomSourc
   const amulets = sanitizeAmulets(raw.amulets);
   const roots = toInteger(raw.roots, 0, 0);
   const juazeiro = sanitizeJuazeiro(raw.juazeiro, roots);
+  const promiseRecords = sanitizePromiseRecords(raw.promiseRecords);
 
   return {
     version: BALANCE.saveVersion,
@@ -462,8 +489,10 @@ export function sanitizeGameState(raw: unknown, now: number, random: RandomSourc
     autoSalvage: isAmuletRarity(raw.autoSalvage) ? raw.autoSalvage : null,
     nextAmuletNumber: sanitizeNextAmuletNumber(raw.nextAmuletNumber, amulets),
     combat: sanitizeCombat(raw.combat, { stage, party, juazeiro }, random),
-    expedition: sanitizeExpedition(raw.expedition, roster),
+    expedition: sanitizeExpedition(raw.expedition, roster, promiseRecords),
     expeditionLog: sanitizeExpeditionLog(raw.expeditionLog),
+    promiseRecords,
+    expeditionRoots: toInteger(raw.expeditionRoots, 0, 0),
     lastSaveTimestamp: Math.min(toNumber(raw.lastSaveTimestamp, now, 0), now),
     stats: sanitizeStats(raw.stats),
   };
@@ -714,10 +743,12 @@ function sanitizeAttackProgress(raw: unknown, party: readonly string[]): Record<
 
 
 // Expedição em andamento: mapa e encantados que existem (quem entrou primeiro e quem saiu
-// junto), e a bolsa conferida linha a linha (visagens, Rastros das pegadas e Rastros de laço)
+// junto), a bolsa conferida linha a linha (visagens, Rastros das pegadas e Rastros de laço)
+// e a Promessa, de 0 até a liberada no mapa
 function sanitizeExpedition(
   raw: unknown,
   roster: Record<string, OwnedEncantado>,
+  promiseRecords: Readonly<Record<string, PromiseRecord>>,
 ): ExpeditionState | null {
   if (!isRecord(raw)) {
     return null;
@@ -747,7 +778,20 @@ function sanitizeExpedition(
   // Tempo de expedição andado; salvamento de antes da garantia não tem: conta zero
   const activeSeconds = toNumber(raw.activeSeconds, 0, 0);
   const team = sanitizeTeam(raw.team, encantadoId, roster);
-  return { mapId, encantadoId, team, loot, trails, bonds, preparationId, activeSeconds };
+  // Promessa: salvamento de antes das Promessas não tem (vale 0). Acima da liberada: a liberada.
+  const unlocked = (promiseRecords[mapId]?.best ?? -1) + 1;
+  const promise = Math.min(toInteger(raw.promise, 0, 0), unlocked);
+  return {
+    mapId,
+    encantadoId,
+    team,
+    loot,
+    trails,
+    bonds,
+    preparationId,
+    activeSeconds,
+    promise,
+  };
 }
 
 // Quem saiu: encantados conquistados, sem repetir, até o tamanho da comitiva, com quem entrou
@@ -843,6 +887,12 @@ function sanitizeLogEntry(raw: unknown): ExpeditionLogEntry | null {
     blessings: toNumberRecord(raw.blessings),
     bossReached: raw.bossReached === true,
     bossDefeated: raw.bossDefeated === true,
+    // Linha de antes das Promessas (arquivo exportado na v6): Promessa 0, cumprida se o
+    // Corpo-Seco caiu, sem Raízes
+    promise: toInteger(raw.promise, 0, 0),
+    promiseFulfilled:
+      typeof raw.promiseFulfilled === 'boolean' ? raw.promiseFulfilled : raw.bossDefeated === true,
+    rootsEarned: toInteger(raw.rootsEarned, 0, 0),
     fallen: toStringList(raw.fallen),
     gold: toNumber(raw.gold, 0, 0),
     xp: toNumber(raw.xp, 0, 0),
@@ -881,6 +931,76 @@ function toNumberRecord(raw: unknown): Record<string, number> {
 
 // =============================================================================
 // =============================================================================
+// P R O M E S S A S
+
+/**
+ * Recordes de Promessa conferidos: um por mapa que existe.
+ *
+ * @param raw Recordes lidos de fora. Qualquer outra coisa vira "nenhum recorde".
+ * @returns Um recorde por mapa de src/data/world.ts. Mapa desconhecido sai; mapa sem
+ *          recorde, ou com recorde estragado, recebe -1. Sem recorde (-1), o instante e
+ *          a edição ficam null.
+ */
+function sanitizePromiseRecords(raw: unknown): Record<string, PromiseRecord> {
+  const records = createPromiseRecords();
+  const saved = isRecord(raw) ? raw : {};
+
+  for (const mapId of Object.keys(records)) {
+    const record = saved[mapId];
+
+    if (!isRecord(record)) {
+      continue;
+    }
+
+    const best = toInteger(record.best, -1, -1);
+    records[mapId] = {
+      best,
+      bestAt: best >= 0 ? toNullableNumber(record.bestAt, 0) : null,
+      bestEdition: best >= 0 ? toNullableNumber(record.bestEdition, 1) : null,
+    };
+  }
+
+  return records;
+}
+
+/**
+ * Recordes da migração v6 -> v7, a partir do Diário de Expedições.
+ *
+ * Mapa com uma partida da pessoa (source diferente de "robo") com o Corpo-Seco
+ * vencido: recorde 0, com o instante e a edição da primeira dessas partidas.
+ * Os outros: -1.
+ *
+ * @param log Linhas do diário, ainda sem conferência.
+ * @returns Um recorde por mapa que existe.
+ */
+function getPromiseRecordsFromLog(log: readonly unknown[]): Record<string, PromiseRecord> {
+  const records = createPromiseRecords();
+
+  for (const entry of log) {
+    if (!isRecord(entry) || entry.source === 'robo' || entry.bossDefeated !== true) {
+      continue;
+    }
+
+    const { mapId } = entry;
+    const isFirstFulfilled = typeof mapId === 'string' && records[mapId]?.best === -1;
+
+    if (!isFirstFulfilled) {
+      continue; // mapa que não existe, ou que já ganhou o recorde 0 numa linha anterior
+    }
+
+    records[mapId] = {
+      best: 0,
+      bestAt: toNullableNumber(entry.endedAt, 0),
+      bestEdition: toNullableNumber(entry.edition, 1),
+    };
+  }
+
+  return records;
+}
+
+
+// =============================================================================
+// =============================================================================
 // F E R R A M E N T A S   D E   C O N F E R Ê N C I A
 
 // Número finito e não menor que o mínimo. Qualquer outra coisa vira o valor padrão.
@@ -892,4 +1012,9 @@ function toNumber(value: unknown, fallback: number, minimum: number): number {
 // Igual a toNumber, mas sem casas decimais
 function toInteger(value: unknown, fallback: number, minimum: number): number {
   return Math.floor(toNumber(value, fallback, minimum));
+}
+
+// Número finito, não menor que o mínimo, ou null para qualquer outra coisa
+function toNullableNumber(value: unknown, minimum: number): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(value, minimum) : null;
 }

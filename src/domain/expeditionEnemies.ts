@@ -16,7 +16,11 @@
  *       mud: deixa uma poça de lama onde está.
  *   - Lenta (Assobio) faz tudo mais devagar, também o aviso e a investida. Sem a
  *     pista, o aviso e a investida param.
- *   - O chefe chega em expeditionBossSeconds, num lugar longe da personagem. Ele
+ *   - Ritmo dos jeitos: a recarga de cada jeito é dividida por enemyBehaviorRate
+ *     (RunModifiers). O agravo "Jeito apressado" das Promessas aumenta esse ritmo,
+ *     também para o Corpo-Seco.
+ *   - O chefe chega em scene.bossArrivalSeconds (BALANCE.expeditionBossSeconds,
+ *     ou mais cedo nas Promessas altas), num lugar longe da personagem. Ele
  *     persegue sempre (não passeia), mais devagar, bate mais forte e investe. Não
  *     conta no teto de visagens. Vencido, a cena marca bossState "defeated".
  *
@@ -88,7 +92,8 @@ export function createSceneEnemy(
   isBoss = false,
 ): SceneEnemy {
   const enemyDef = getEnemy(enemyId);
-  const level = getWaveLevel(draft.baseLevel, getExpeditionMap(draft.mapId), draft.elapsedSeconds);
+  const map = getExpeditionMap(draft.mapId);
+  const level = getWaveLevel(draft.baseLevel, map, draft.elapsedSeconds, draft.fixedStartLevel);
   const hpMultiplier = isBoss ? BALANCE.expeditionBossHpMultiplier : 1;
   const maxHp = Math.max(1, Math.ceil(getEnemyMaxHp(level, enemyDef, isBoss) * hpMultiplier));
   const contact = getEnemyContactDamage(draft.contactBaseHp, level, draft.baseLevel, enemyDef);
@@ -114,7 +119,8 @@ export function createSceneEnemy(
     burnDps: 0,
     burnTickSeconds: 0,
     isBoss,
-    behaviorCooldown: behavior === undefined ? 0 : random() * behavior.cooldownSeconds,
+    behaviorCooldown:
+      behavior === undefined ? 0 : random() * getBehaviorCooldown(draft, behavior),
     behaviorPhase: 'none',
     phaseSeconds: 0,
     dashX: 0,
@@ -127,7 +133,9 @@ export function createSceneEnemy(
 }
 
 /**
- * Faz o chefe do fim chegar, na hora (expeditionBossSeconds), longe da personagem.
+ * Faz o chefe do fim chegar, na hora (draft.bossArrivalSeconds), longe da personagem.
+ * A hora sai da Promessa (src/domain/expeditionPromises.ts): 4:00 nas Promessas 0 e 1,
+ * mais cedo nas seguintes.
  *
  * @param context Contexto do passo. Altera draft.enemies, draft.bossState e os eventos.
  * @param pickSpot Escolhe o lugar onde ele nasce (o mesmo das visagens), ou null sem lugar.
@@ -138,7 +146,7 @@ export function createSceneEnemy(
 export function updateBoss(context: EnemyContext, pickSpot: () => Point | null): void {
   const { draft, map } = context;
 
-  if (draft.bossState !== 'waiting' || draft.elapsedSeconds < BALANCE.expeditionBossSeconds) {
+  if (draft.bossState !== 'waiting' || draft.elapsedSeconds < draft.bossArrivalSeconds) {
     return;
   }
 
@@ -268,6 +276,13 @@ function getBehavior(enemy: SceneEnemy): EnemyBehaviorDef | undefined {
   return ENEMY_BEHAVIORS[enemy.enemyId];
 }
 
+// Recarga do jeito na partida: a do jeito dividida pelo ritmo dos jeitos (enemyBehaviorRate,
+// que o agravo "Jeito apressado" das Promessas aumenta). Ritmo inválido: recarga normal.
+function getBehaviorCooldown(draft: ExpeditionScene, behavior: EnemyBehaviorDef): number {
+  const rate = draft.modifiers.enemyBehaviorRate;
+  return rate > 0 ? behavior.cooldownSeconds / rate : behavior.cooldownSeconds;
+}
+
 // Perseguindo e com a recarga pronta: começa o jeito (ou, na lama, só deixa a poça)
 function startBehaviorIfReady(context: EnemyContext, enemy: SceneEnemy, distance: number): void {
   const behavior = getBehavior(enemy);
@@ -289,7 +304,7 @@ function startBehaviorIfReady(context: EnemyContext, enemy: SceneEnemy, distance
       return;
     case 'mud':
       dropMudPool(context, enemy, behavior);
-      enemy.behaviorCooldown = behavior.cooldownSeconds;
+      enemy.behaviorCooldown = getBehaviorCooldown(context.draft, behavior);
       return;
   }
 }
@@ -321,7 +336,7 @@ function updateBehaviorPhase(context: EnemyContext, enemy: SceneEnemy, seconds: 
     return;
   }
 
-  enemy.behaviorCooldown = behavior.cooldownSeconds;
+  enemy.behaviorCooldown = getBehaviorCooldown(context.draft, behavior);
 
   if (behavior.kind === 'blink') {
     blinkNearPlayer(context, enemy, behavior);

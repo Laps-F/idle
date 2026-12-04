@@ -2,6 +2,38 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 04/12/2026: Promessas, primeira fatia (motor e salvamento v7)
+
+Desenho em `claude/design-promessas.md` (Projeto). Esta fatia traz só o núcleo: dados, regras,
+ligação com a cena, a bolsa e a Rebrota, e o salvamento v7. Ainda sem tela, sem `--promessa` no
+robô e sem calibragem: todos os números de `src/data/promises.ts` são valores de partida.
+
+- **Escala:** Promessa 0 igual a antes (nível pelo poder de quem sai). Da 1 em diante, nível fixo
+  `âncora + 2 × N` (Beira 12, Brejo 14). A encostada continua medida a partir do nível de quem
+  saiu, então Promessa acima do seu nível bate mais forte.
+- **Agravos acumulados** (Cerco, Jeito apressado, Corpo aberto, Ondas ligeiras; depois o ciclo
+  recomeça) entram nos modificadores da partida. Só um campo novo em `RunModifiers`:
+  `enemyBehaviorRate` (divide a recarga dos jeitos, também do Corpo-Seco).
+- **Corpo-Seco** chega de 4:00 (Promessas 0 e 1) até 3:20 (Promessa 5 em diante), contado a partir
+  de `expeditionBossSeconds`, então o painel "Ajustes" continua valendo.
+- **Volta:** Corpo-Seco vencido = Promessa cumprida. A bolsa inteira ganha `1 + 0,15 × N` nas
+  Patacas e no XP; sem o chefe, vem inteira e sem bônus. O recorde do mapa sobe e, para N ≥ 1 na
+  primeira vez acima do recorde, `1 + piso((N − 1) ÷ 3)` Raízes vão para `expeditionRoots`.
+- **Rebrota:** finca as Raízes do estágio mais `expeditionRoots`, que volta a zero. Os recordes
+  ficam. As Raízes da expedição não liberam a Rebrota sozinhas.
+- **Salvamento v7:** `promiseRecords` e `expeditionRoots` no estado, `promise` na expedição e
+  `promise`, `promiseFulfilled` e `rootsEarned` no diário (também no CSV). `MIGRATIONS[6]` dá o
+  recorde 0 aos mapas em que o diário tem uma partida da pessoa com o Corpo-Seco vencido, sem
+  Raízes retroativas.
+
+Arquivos novos: `src/data/promises.ts`, `src/domain/expeditionPromises.ts`,
+`tests/promises.test.ts`. Alterados: `types.ts`, `balance.ts`, `state.ts`, `expedition.ts`,
+`expeditionScene.ts`, `expeditionEnemies.ts`, `expeditionScaling.ts`, `expeditionModifiers.ts`,
+`expeditionLoot.ts`, `expeditionLog.ts`, `rebrota.ts`, `saveManager.ts`, `expeditionSession.ts`
+(parâmetro `promise` em `startExpedition`), `expeditionSelectors.ts` (contagem até o chefe pela
+hora da Promessa), `store/types.ts`, testes que montam cena ou expedição à mão, e
+`docs/GUIA_DE_MANUTENCAO.md`.
+
 ## 02/12/2026: Diário de Expedições e robô de testes novo
 
 Dois pedidos juntos: registrar cada expedição para calibrar o jogo com dados, e um robô que jogue

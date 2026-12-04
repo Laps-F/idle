@@ -280,6 +280,7 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Laços: custo por nível, dano por nível, marcos (título, bônus de origem), títulos no feminino e as quadras de cada marco | `src/data/bonds.ts` |
 | Jeito de cada visagem na expedição (sumir, investir, lama): tempos, distâncias, velocidade, poças | `src/data/enemyBehaviors.ts`, `ENEMY_BEHAVIORS` |
 | Chefe do fim da expedição: quando chega, vida, encostada, velocidade | `src/data/balance.ts`, bloco "Expedições: o chefe do fim" |
+| Promessas: âncora de nível de cada mapa, passo por Promessa, agravos (e a força de cada um), chegada do Corpo-Seco por Promessa, bônus de saque, Raízes da primeira vitória | `src/data/promises.ts`, `PROMISES` |
 | Bênçãos: nome, texto, dono, peso no sorteio, máximo de vezes e efeito | `src/data/blessings.ts`, `BLESSINGS` |
 | Ritmo das bênçãos (visagens por bênção) e quantas aparecem em cada escolha | `src/data/balance.ts`, bloco "Expedições: bênçãos" |
 | Tipos de ladrilho: símbolo no desenho e se dá para passar | `src/data/world.ts`, `TILES` |
@@ -346,6 +347,9 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | De quem as pegadas podem ser num mapa e quantas faltam (zona, hora, pacto, bolsa) | `src/domain/expedition.ts`, `getTrailTargets` |
 | O que a cena recebe para começar (mapa, quem sai, pegadas, chance de Rastro, modificadores) | `src/domain/expedition.ts`, `getSceneSetup` |
 | Modificadores da partida (preparo e bênçãos; esquiva depois), pagar e conferir o preparo | `src/domain/expeditionModifiers.ts` |
+| Promessas: nível fixo, agravos acumulados, hora do Corpo-Seco, bônus de saque, Raízes, recorde do mapa e Promessa liberada | `src/domain/expeditionPromises.ts` (dados em `src/data/promises.ts`) |
+| Promessa na partida e na volta (bônus só com o Corpo-Seco vencido, recorde e Raízes guardadas) | `src/domain/expedition.ts`, `startExpedition`, `getSceneSetup` e `finishExpedition` (chama `settlePromise`) |
+| Raízes da expedição somadas na Rebrota | `src/domain/rebrota.ts`, `getRebrotaTotalGain` e `performRebrota` |
 | Barra de bênção, sorteio, escolha e força dos golpes pelas bênçãos de encantado | `src/domain/expeditionBlessings.ts` |
 | Partir com preparo (paga as Oferendas) | `src/domain/expedition.ts`, `startExpedition` |
 | Quem entra em campo primeiro (pôr um encantado em primeiro na comitiva) | `src/domain/actions.ts`, `setPartyLeader`; botões em `ExpeditionsPanel.tsx`, `LeaderPicker` |
@@ -533,6 +537,8 @@ Todos os passos são obrigatórios. Pular um deles perde o campo ao salvar ou qu
 O exemplo pronto é a entrada dos amuletos: `MIGRATIONS[1]`, em `src/store/saveManager.ts`, e o
 bloco "amuletos e migração do salvamento", em `tests/store.test.ts`. O exemplo mais recente é o
 Diário de Expedições: `MIGRATIONS[5]` e o bloco "expedições e salvamento das versões 5 e 6".
+Promessas: `MIGRATIONS[6]` (o recorde sai do diário) e o bloco "salvamento v7" de
+`tests/promises.test.ts`.
 
 Campo que só existe com o jogo aberto (não é salvo) vai em `SessionState`, em
 `src/store/types.ts`.
@@ -656,7 +662,9 @@ atributo em `src/domain/modifiers.ts`, usá-lo na conta certa do domínio e dar 
    0 é o mapa mais fácil), `start`, `exit` (a passagem de volta, perto do início) e `enemyIds`.
 3. Dê o saque do mapa em `src/data/expeditionLoot.ts` (multiplicadores de Patacas e XP, chance
    de amuleto e Oferendas). Sem saque, o teste de dados falha.
-4. Rode `npm test`. O teste de dados confere o desenho, os ids, o início, a passagem e o saque. A
+4. Dê a âncora de nível das Promessas do mapa em `src/data/promises.ts` (`mapAnchors`). Sem
+   âncora, `tests/promises.test.ts` falha. O recorde do mapa nasce sozinho (-1) no salvamento.
+5. Rode `npm test`. O teste de dados confere o desenho, os ids, o início, a passagem e o saque. A
    aba "Expedições" mostra o mapa sozinha.
 
 ### Acrescentar um tipo de ladrilho
@@ -711,6 +719,8 @@ O passo a passo está em [SPRITES.md](SPRITES.md). Em resumo: arquivos em `publi
   ele trava nas pegadas e não desvia: use só para comparar com as tabelas antigas.
 - Para medir com partidas de gente: aba Expedições, Diário, "Baixar JSON", e depois
   `npm run robo -- --diario arquivo.json`.
+- Promessas fáceis ou difíceis demais: âncoras, passo e força dos agravos em
+  `src/data/promises.ts`. A Promessa 0 continua seguindo os números de cima.
 - Bênçãos fortes ou fracas demais: o efeito de cada uma em `src/data/blessings.ts`, ou o ritmo
   (`blessingKillsFirst` e `blessingKillsStep`). Com mais bênçãos, a partida fica mais fácil: o
   contrapeso é `waveLevelUpSeconds` e `enemyContactGrowth`.

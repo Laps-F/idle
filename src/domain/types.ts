@@ -301,6 +301,10 @@ export interface GameState {
   combat: CombatState;
   expedition: ExpeditionState | null; // expedição em andamento. Null: todos na clareira.
   expeditionLog: ExpeditionLogEntry[]; // Diário de Expedições: as últimas, da mais antiga à mais nova
+  // Promessas (src/domain/expeditionPromises.ts): recorde de cada mapa, por id de mapa.
+  // Atravessa a Rebrota, para a mesma Promessa nunca render Raízes duas vezes.
+  promiseRecords: Record<string, PromiseRecord>;
+  expeditionRoots: number; // Raízes da expedição à espera da próxima Rebrota (que zera este valor)
   lastSaveTimestamp: number; // instante (ms) até onde o estado já foi simulado
   stats: GameStats;
 }
@@ -418,11 +422,53 @@ export interface ExpeditionState {
   bonds: Record<string, number>; // Rastros de laço, por quem estava em campo ao pegar a pegada
   preparationId: string | null; // preparo pago ao partir (src/data/expeditionPreparations.ts)
   activeSeconds: number; // tempo em que a expedição andou, sem as pausas (para a garantia)
+  promise: number; // Promessa escolhida ao partir (0: o nível acompanha o poder de quem sai)
 }
 
 /*
- * O que muda numa partida de expedição: o preparo (antes de partir) e as
- * bênçãos (escolhidas durante a partida). Quase todos são multiplicadores, com
+ * Promessas (decididas em 04/12/2026, claude/design-promessas.md). Cada mapa tem
+ * uma escada de Promessas. A Promessa 0 acompanha o poder de quem sai. Da 1 em
+ * diante, o nível das visagens é fixo e cada Promessa soma um agravo. Vencer o
+ * Corpo-Seco cumpre a Promessa: libera a próxima, dá bônus de saque e, na
+ * primeira vez acima do recorde do mapa, Raízes. Os números ficam em
+ * src/data/promises.ts; as regras, em src/domain/expeditionPromises.ts.
+ */
+
+// Recorde de Promessas de um mapa (GameState.promiseRecords)
+export interface PromiseRecord {
+  best: number; // maior Promessa cumprida; -1: nenhuma. Liberada: best + 1.
+  bestAt: number | null; // instante (ms) em que o recorde foi feito
+  bestEdition: number | null; // edição do folheto nesse instante
+}
+
+// Um agravo: o que a Promessa muda na partida, além do nível (src/data/promises.ts)
+export interface PromiseAggravationDef {
+  id: string;
+  name: string;
+  description: string;
+  modifiers: Partial<RunModifiers>; // multiplicadores, somados aos do preparo e das bênçãos
+}
+
+// Os números das Promessas (src/data/promises.ts)
+export interface PromiseConfig {
+  mapAnchors: Record<string, number>; // por id de mapa: nível da Promessa N = âncora + passo × N
+  levelStep: number;
+  // Agravos na ordem em que entram. A Promessa firstAggravationPromise traz o primeiro, cada
+  // Promessa seguinte traz o próximo e, no fim da lista, o ciclo recomeça um degrau acima.
+  aggravations: PromiseAggravationDef[];
+  firstAggravationPromise: number;
+  // Segundos que o Corpo-Seco chega antes de BALANCE.expeditionBossSeconds, por Promessa
+  // (posição = Promessa). Acima do fim da lista, vale o último valor.
+  bossEarlierSeconds: number[];
+  lootBonusPerPromise: number; // bônus de saque por Promessa, só com ela cumprida
+  // Raízes da primeira vitória acima do recorde (N >= 1): rootsBase + piso((N − 1) ÷ rootsEvery)
+  rootsBase: number;
+  rootsEvery: number;
+}
+
+/*
+ * O que muda numa partida de expedição: o preparo e os agravos da Promessa
+ * (antes de partir) e as bênçãos (escolhidas durante a partida). Quase todos são multiplicadores, com
  * 1 como normal. Os dois últimos são somas, com 0 como normal
  * (ADDITIVE_RUN_MODIFIERS em src/domain/expeditionModifiers.ts). Quem monta é
  * src/domain/expeditionModifiers.ts, e quem aplica é a cena.
@@ -439,6 +485,7 @@ export interface RunModifiers {
   attackSpeed: number; // velocidade do golpe comum (maior é mais rápido)
   attackRange: number; // alcance do golpe comum: mira e distância do projétil
   pickupRange: number; // distância para pegar uma pegada
+  enemyBehaviorRate: number; // ritmo dos jeitos das visagens: investida, sumiço, lama (maior: mais)
   extraProjectiles: number; // soma: projéteis a mais no golpe comum, cada um noutra visagem
   healOnKill: number; // soma: fração da vida máxima curada a cada visagem derrotada
 }
@@ -499,7 +546,13 @@ export interface SceneSetup {
   // Sem pegada de pacto a surgir, surgem pegadas de laço (true quando alguém saiu)
   bondFootprints: boolean;
   trailChance: number; // multiplicador de chance de Rastro de quem sai (1: normal)
-  modifiers: RunModifiers; // preparo desta partida (as bênçãos entram durante a partida)
+  // Preparo e agravos da Promessa desta partida (as bênçãos entram durante a partida)
+  modifiers: RunModifiers;
+  // Promessas (src/domain/expeditionPromises.ts). Nível fixo das visagens no começo do mapa,
+  // ou null para acompanhar o poder de quem sai (Promessa 0). Ausente: null.
+  startLevel?: number | null;
+  // Segundos até o Corpo-Seco chegar. Ausente: BALANCE.expeditionBossSeconds.
+  bossArrivalSeconds?: number;
 }
 
 // Como a expedição terminou
@@ -619,6 +672,10 @@ export interface SpecialDef {
 export interface ExpeditionScene {
   mapId: string;
   baseLevel: number; // nível de partida de quem saiu, fixo na expedição (expeditionScaling.ts)
+  // Nível fixo das visagens no começo do mapa (Promessa 1 em diante), ou null para o nível
+  // acompanhar o poder de quem saiu (Promessa 0). A encostada mede a partir de baseLevel.
+  fixedStartLevel: number | null;
+  bossArrivalSeconds: number; // segundos até o Corpo-Seco chegar (mais cedo nas Promessas altas)
   elapsedSeconds: number; // tempo de expedição até agora
   playerX: number;
   playerY: number;
@@ -752,6 +809,9 @@ export interface ExpeditionReport {
   blessings: Record<string, number>; // bênçãos que a comitiva levou: id -> vezes
   bonds: Record<string, number>; // Rastros de laço entregues, por encantado
   bossDefeated: boolean; // o Corpo-Seco do fim da expedição foi vencido
+  promise: number; // Promessa da expedição
+  promiseFulfilled: boolean; // a Promessa foi cumprida (o Corpo-Seco caiu): bônus de saque
+  rootsEarned: number; // Raízes guardadas em expeditionRoots nesta volta
   summary: SimulationSummary; // tudo o que rendeu, já com a garantia
   clearingGold: number; // Patacas que a clareira teria rendido no mesmo tempo
   clearingXp: number; // XP que a clareira teria rendido no mesmo tempo
@@ -786,6 +846,9 @@ export interface ExpeditionLogEntry {
   blessings: Record<string, number>; // bênçãos que a comitiva levou: id -> vezes
   bossReached: boolean; // o chefe do fim chegou ao mapa
   bossDefeated: boolean;
+  promise: number; // Promessa da expedição (0 nas linhas de antes das Promessas)
+  promiseFulfilled: boolean; // a Promessa foi cumprida (o Corpo-Seco caiu)
+  rootsEarned: number; // Raízes guardadas para a próxima Rebrota nesta expedição
   fallen: string[]; // quem caiu no caminho
   gold: number; // Patacas entregues, já com a garantia
   xp: number; // XP entregue a cada um, já com a garantia
