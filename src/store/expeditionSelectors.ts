@@ -47,12 +47,23 @@ import {
   getTrailTargets,
 } from '../domain/expedition';
 import { getBlessingKillsNeeded } from '../domain/expeditionBlessings';
+import {
+  getBossArrivalSeconds,
+  getPromiseAggravations,
+  getPromiseLevel,
+  getPromiseLootMultiplier,
+  getPromiseRecord,
+  getPromiseRootsReward,
+  getUnlockedPromise,
+} from '../domain/expeditionPromises';
 import { canAffordPreparation } from '../domain/expeditionModifiers';
 import { getSpecialCooldown } from '../domain/expeditionSpecials';
 import { getMapStartLevel, getTeamBaseLevel } from '../domain/expeditionScaling';
 import type {
+  ExpeditionMapDef,
   ExpeditionOutcome,
   ExpeditionScene,
+  GameState,
   SceneBossState,
   SceneEvent,
 } from '../domain/types';
@@ -80,9 +91,32 @@ export interface MapView {
 export interface ExpeditionOptionView {
   id: string;
   name: string;
-  level: number; // nível das visagens no começo, pelo poder de quem sairia agora
+  level: number; // nível das visagens no começo na Promessa 0, pelo poder de quem sairia agora
   enemyNames: string[];
   footprints: NamedAmount[]; // de quem as pegadas podem ser agora, e quantas faltam
+  baseLevel: number; // nível de partida de quem sairia agora ("seu nível")
+  record: number; // maior Promessa cumprida no mapa; -1: nenhuma
+  recordEdition: number | null; // edição do folheto em que o recorde foi feito
+  promises: PromiseOptionView[]; // da Promessa 0 até a liberada (recorde + 1)
+}
+
+// Um agravo da Promessa, com quantas vezes ele vale (o ciclo recomeça da Promessa 6)
+export interface PromiseAggravationView {
+  id: string;
+  name: string;
+  description: string;
+  times: number;
+}
+
+// Uma Promessa que dá para escolher num mapa (src/domain/expeditionPromises.ts)
+export interface PromiseOptionView {
+  promise: number;
+  level: number; // nível das visagens no começo do mapa
+  isFixedLevel: boolean; // false na Promessa 0: o nível acompanha quem sai
+  aggravations: PromiseAggravationView[];
+  bossArrivalSeconds: number; // quando o Corpo-Seco chega
+  lootBonus: number; // bônus de Patacas e XP com ela cumprida: 0.3 = +30%
+  rootsReward: number; // Raízes se for cumprida agora (só a primeira vez acima do recorde)
 }
 
 // Aba "Expedições": quem sairia, com quanta vida, e os mapas (com as pegadas que podem surgir)
@@ -156,6 +190,10 @@ export interface ExpeditionHudView {
   bonds: NamedAmount[]; // Rastros de laço na bolsa, por encantado
   boss: { name: string; state: SceneBossState; arrivesInSeconds: number } | null;
   preparationName: string | null; // preparo desta expedição, ou null
+  promise: number; // Promessa desta expedição
+  promiseRecord: number; // recorde do mapa antes de voltar; -1: nenhum
+  rootsIfFulfilled: number; // Raízes que cumprir esta Promessa guarda (zero se já cumprida antes)
+  expeditionRoots: number; // Raízes das Promessas já guardadas para a próxima Rebrota
   blessings: BlessingView[]; // bênçãos escolhidas, na ordem de src/data/blessings.ts
   blessingKills: number; // visagens na barra de bênção
   blessingKillsNeeded: number; // visagens que enchem a barra
@@ -263,6 +301,12 @@ export interface ExpeditionReportView {
   blessings: NamedAmount[]; // bênçãos que a comitiva levou
   bonds: BondGainView[]; // Rastros de laço entregues e laços que subiram
   bossName: string | null; // o chefe do fim, se foi vencido
+  promise: number; // Promessa da expedição
+  promiseFulfilled: boolean;
+  promiseLootBonus: number; // bônus que entrou na bolsa: 0.3 = +30% (zero sem cumprir)
+  rootsEarned: number; // Raízes guardadas para a próxima Rebrota nesta volta
+  promiseRecord: number; // recorde do mapa depois da volta; -1: nenhum
+  expeditionRoots: number; // todas as Raízes das Promessas guardadas agora
 }
 
 // Os eventos do mapa chegam à tela como o domínio manda (golpe, derrota e dano)
@@ -458,6 +502,10 @@ function buildExpeditionList(snapshot: GameSnapshot): ExpeditionListView {
           amount: remaining,
         }),
       ),
+      baseLevel,
+      record: getPromiseRecord(snapshot, map.id).best,
+      recordEdition: getPromiseRecord(snapshot, map.id).bestEdition,
+      promises: buildPromiseOptions(snapshot, map, baseLevel),
     })),
     preparations: buildPreparations(snapshot),
     partyMembers: snapshot.party.map((id, index) => ({
@@ -468,6 +516,52 @@ function buildExpeditionList(snapshot: GameSnapshot): ExpeditionListView {
     })),
     relayMembers: buildTeamKeys(snapshot.party).slice(1),
   };
+}
+
+/**
+ * As Promessas que dá para escolher num mapa, da 0 até a liberada (recorde + 1).
+ *
+ * @param state Estado (só os recordes são lidos).
+ * @param map Mapa.
+ * @param baseLevel Nível de partida de quem sairia agora (Promessa 0 acompanha ele).
+ * @returns Uma visão por Promessa, em ordem.
+ */
+function buildPromiseOptions(
+  state: GameState,
+  map: ExpeditionMapDef,
+  baseLevel: number,
+): PromiseOptionView[] {
+  const record = getPromiseRecord(state, map.id).best;
+  const unlocked = getUnlockedPromise(state, map.id);
+
+  return Array.from({ length: unlocked + 1 }, (_, promise) => {
+    const fixedLevel = getPromiseLevel(map.id, promise);
+    return {
+      promise,
+      level: getMapStartLevel(baseLevel, map, fixedLevel),
+      isFixedLevel: fixedLevel !== null,
+      aggravations: countAggravations(promise),
+      bossArrivalSeconds: getBossArrivalSeconds(promise),
+      lootBonus: getPromiseLootMultiplier(promise) - 1,
+      rootsReward: promise > record ? getPromiseRootsReward(promise) : 0,
+    };
+  });
+}
+
+// Agravos de uma Promessa, um por tipo, com quantas vezes ele vale
+function countAggravations(promise: number): PromiseAggravationView[] {
+  const views: PromiseAggravationView[] = [];
+
+  for (const aggravation of getPromiseAggravations(promise)) {
+    const view = views.find((item) => item.id === aggravation.id);
+    if (view === undefined) {
+      const { id, name, description } = aggravation;
+      views.push({ id, name, description, times: 1 });
+    } else {
+      view.times += 1;
+    }
+  }
+  return views;
 }
 
 // Painel ao lado do mapa: onde, quem e quanto já está na bolsa
@@ -491,6 +585,13 @@ function buildExpeditionHud(snapshot: GameSnapshot): ExpeditionHudView | null {
     bonds: toNamedAmounts(expedition.bonds, (id) => getEncantado(id).name),
     boss: buildBossView(scene, expedition.mapId),
     preparationName: getPreparationName(expedition.preparationId),
+    promise: expedition.promise,
+    promiseRecord: getPromiseRecord(snapshot, expedition.mapId).best,
+    rootsIfFulfilled:
+      expedition.promise > getPromiseRecord(snapshot, expedition.mapId).best
+        ? getPromiseRootsReward(expedition.promise)
+        : 0,
+    expeditionRoots: snapshot.expeditionRoots,
     blessings: buildBlessingList(scene),
     blessingKills: scene?.blessingKills ?? 0,
     blessingKillsNeeded: getBlessingKillsNeeded(scene?.blessingsTaken ?? 0),
@@ -576,6 +677,12 @@ function buildExpeditionReport(snapshot: GameSnapshot): ExpeditionReportView | n
     fallenNames: report.fallen.map(encantadoName),
     bonds: buildBondGains(snapshot, report),
     bossName: report.bossDefeated ? getBossName(report.mapId) : null,
+    promise: report.promise,
+    promiseFulfilled: report.promiseFulfilled,
+    promiseLootBonus: report.promiseFulfilled ? getPromiseLootMultiplier(report.promise) - 1 : 0,
+    rootsEarned: report.rootsEarned,
+    promiseRecord: report.promiseRecord,
+    expeditionRoots: snapshot.expeditionRoots,
     blessings: toNamedAmounts(report.blessings, (id) =>
       hasBlessing(id) ? getBlessing(id).name : id,
     ),

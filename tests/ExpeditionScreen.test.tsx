@@ -5,7 +5,9 @@
  * O que faz: testa as telas da expedição num navegador simulado: a aba
  * "Expedições" da clareira, a troca de tela ao partir, o painel ao lado do
  * mapa, o teclado (direção, golpe especial e pausa), a pausa ao trocar de
- * aba ou de janela, a escolha de bênção, o botão de voltar e a janela da volta. O navegador
+ * aba ou de janela, a escolha de bênção, o botão de voltar e a janela da volta.
+ * Promessas: o seletor por mapa na aba, a linha no painel do mapa, na janela da
+ * volta e no painel do juazeiro. O navegador
  * simulado não tem canvas, então o desenho do mapa não é testado aqui (as
  * regras do mapa estão em tests/expedition.test.ts).
  */
@@ -16,6 +18,9 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import App from '../src/App';
+import { JuazeiroPanel } from '../src/components/rebrota/JuazeiroPanel';
+import { getRebrotaGain } from '../src/domain/rebrota';
+import { selectJuazeiroPanel } from '../src/store/selectors';
 import { createOwnedEncantado } from '../src/domain/state';
 import { useGameStore } from '../src/store/useGameStore';
 
@@ -344,5 +349,81 @@ describe('tela da expedição', () => {
     expect(host.textContent).toContain('A clareira teria rendido');
     expect(findButton('Baixar CSV')).toBeDefined();
     expect(findButton('Baixar JSON')).toBeDefined();
+  });
+});
+
+describe('Promessas na tela', () => {
+  // Recorde 1 na Beira da Mata, feito na edição 1
+  function setBeiraRecord(best: number): void {
+    const { promiseRecords } = useGameStore.getState();
+    useGameStore.setState({
+      promiseRecords: {
+        ...promiseRecords,
+        'beira-da-mata': { best, bestAt: 0, bestEdition: 1 },
+      },
+    });
+  }
+
+  // Botão de uma Promessa no seletor do mapa
+  function promiseButton(mapName: string, promise: number): HTMLButtonElement {
+    const group = document.querySelector(`[aria-label="Promessa em ${mapName}"]`);
+    const button = [...(group?.querySelectorAll('button') ?? [])].find(
+      (candidate) => candidate.textContent?.trim() === String(promise),
+    );
+    if (button === undefined) {
+      throw new Error(`Promessa ${promise} não aparece em ${mapName}.`);
+    }
+    return button;
+  }
+
+  it('sem recorde, só a Promessa 0, que acompanha o seu nível e não rende Raízes', async () => {
+    await mount();
+    expect(document.querySelector('[aria-label="Promessa em Beira da Mata"]')).toBeNull();
+    expect(host.textContent).toContain('a Promessa 0 acompanha a força de quem sai');
+    expect(host.textContent).toContain('A Promessa 0 não rende Raízes.');
+    expect(host.textContent).toContain('Recorde: nenhuma Promessa cumprida ainda.');
+
+    await click('Partir para Beira da Mata');
+    expect(useGameStore.getState().expedition?.promise).toBe(0);
+    expect(host.textContent).toContain('Promessa 0 (recorde: nenhum).');
+  });
+
+  it('com recorde, escolhe entre as liberadas e parte na escolhida', async () => {
+    setBeiraRecord(1);
+    await mount();
+
+    // Liberadas: 0, 1 e 2. Sem escolha, fica a maior.
+    expect(promiseButton('Beira da Mata', 2).getAttribute('aria-pressed')).toBe('true');
+    expect(() => promiseButton('Beira da Mata', 3)).toThrow();
+    expect(host.textContent).toContain('Promessa 2: visagens nível 16, seu nível');
+    expect(host.textContent).toContain('Agravos: Cerco. Corpo-Seco chega em');
+    expect(host.textContent).toContain('+30% de Patacas e XP na bolsa e 1 Raiz guardada');
+    expect(host.textContent).toContain('Recorde: Promessa 1, edição 1.');
+
+    await act(async () => promiseButton('Beira da Mata', 1).click());
+    expect(host.textContent).toContain('As Raízes desta Promessa já vieram');
+    await act(async () => promiseButton('Beira da Mata', 2).click());
+
+    await click('Partir para Beira da Mata');
+    expect(useGameStore.getState().expedition?.promise).toBe(2);
+    expect(host.textContent).toContain('Promessa 2 (recorde: 1). Cumprir guarda 1 Raiz.');
+
+    // Volta sem vencer o chefe: a janela diz que não foi cumprida e mostra o recorde
+    await act(async () => void useGameStore.getState().leaveExpedition());
+    expect(host.textContent).toContain('não cumprida. Recorde: Promessa 1');
+  });
+
+  it('o juazeiro mostra as Raízes guardadas pelas Promessas e soma no ganho', async () => {
+    useGameStore.setState({ expeditionRoots: 3 });
+    const panel = selectJuazeiroPanel(useGameStore.getState());
+    expect(panel.gain).toBe(getRebrotaGain(useGameStore.getState()) + 3);
+
+    await act(async () => root.render(<JuazeiroPanel />));
+    expect(host.textContent).toContain(
+      'Guardadas pelas Promessas: 3 Raízes, que entram na próxima Rebrota.',
+    );
+
+    await act(async () => useGameStore.setState({ expeditionRoots: 0 }));
+    expect(host.textContent).toContain('Cumprir uma Promessa nova na expedição guarda Raízes');
   });
 });

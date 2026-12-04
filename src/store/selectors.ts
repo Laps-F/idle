@@ -93,6 +93,7 @@ import {
   getNextRootStage,
   getRebrotaGain,
   getRebrotaStageNeeded,
+  getRebrotaTotalGain,
   getRootsPerHour,
   isJuazeiroRevealed,
 } from '../domain/rebrota';
@@ -273,7 +274,8 @@ export interface JuazeiroPanelView {
   roots: number; // fincadas
   freeRoots: number;
   rootsBonus: number; // bônus passivo de dano e Patacas: 0.25 = +25%
-  gain: number; // Raízes que rebrotar agora renderia
+  gain: number; // Raízes que rebrotar agora renderia (do estágio e das Promessas)
+  expeditionRoots: number; // Raízes das Promessas guardadas, já somadas em gain
   canRebrota: boolean;
   stageNeeded: number; // estágio que libera a Rebrota
   minRoots: number; // mínimo de Raízes para a Rebrota liberar
@@ -789,7 +791,8 @@ function buildJuazeiroPanel(snapshot: GameSnapshot): JuazeiroPanelView {
     roots: snapshot.roots,
     freeRoots: getFreeRoots(snapshot),
     rootsBonus: snapshot.roots * BALANCE.rootsBonusPerRoot,
-    gain: getRebrotaGain(snapshot),
+    gain: getRebrotaTotalGain(snapshot),
+    expeditionRoots: snapshot.expeditionRoots,
     canRebrota: canRebrota(snapshot),
     stageNeeded: getRebrotaStageNeeded(snapshot),
     minRoots: BALANCE.rebrotaMinRoots,

@@ -5,7 +5,9 @@
  * (mapas ligados, pegada atrás da água, passagem de volta nunca pisada sem
  * querer), a esquiva da investida, a vigia de travamento, o veredito que
  * separa falha de IA de derrota em combate, o resumo de calibragem e a
- * repetição exata com a mesma seed.
+ * repetição exata com a mesma seed. Promessas: --promessa na linha de comando,
+ * o recorde forçado, a partida numa Promessa acima da 0, o perfil objetivos
+ * indo atrás do Corpo-Seco da Promessa 1 em diante e as colunas novas do resumo.
  *
  * Roda no npm test (uns poucos segundos). As medições longas ficam no
  * npm run robo.
@@ -14,12 +16,19 @@
 import { describe, expect, it } from 'vitest';
 
 import { EXPEDITION_MAPS } from '../src/data/world';
-import { getExpeditionMap } from '../src/domain/catalog';
+import { getExpeditionMap, getZone } from '../src/domain/catalog';
 import { getExpeditionFighters, getSceneSetup, startExpedition } from '../src/domain/expedition';
 import { advanceScene, createExpeditionScene } from '../src/domain/expeditionScene';
-import type { ExpeditionInput, ExpeditionScene, GameState, SceneEnemy } from '../src/domain/types';
+import type {
+  ExpeditionInput,
+  ExpeditionLogEntry,
+  ExpeditionScene,
+  GameState,
+  SceneEnemy,
+} from '../src/domain/types';
 import { createSeededRandom } from '../src/utils/random';
 import { createBrain, decide, pickBlessing } from '../tools/robo/brain';
+import { parseOptions } from '../tools/robo/cli';
 import {
   createNavGrid,
   getDistanceField,
@@ -27,12 +36,12 @@ import {
   listOpenTiles,
 } from '../tools/robo/navigation';
 import { BOT_PROFILES } from '../tools/robo/profiles';
-import { formatReport, summarizeRuns } from '../tools/robo/report';
+import { defaultGroupKey, formatReport, summarizeRuns } from '../tools/robo/report';
 import type { ReportRun } from '../tools/robo/report';
 import { getVerdict, runExpedition } from '../tools/robo/runExpedition';
 import type { RunDiagnostics } from '../tools/robo/runExpedition';
 import { readScene } from '../tools/robo/sceneReader';
-import { growGame, NAMED_PARTIES, withParty } from '../tools/robo/setup';
+import { growGame, NAMED_PARTIES, withParty, withPromiseRecord } from '../tools/robo/setup';
 import {
   createStuckTracker,
   isFrozen,
@@ -314,7 +323,11 @@ describe('partida inteira do robô', () => {
 
 describe('resumo de calibragem', () => {
   // Uma partida falsa, com o desfecho e o veredito pedidos
-  function fakeRun(outcome: 'concluida' | 'caiu', verdict: RunDiagnostics['verdict']): ReportRun {
+  function fakeRun(
+    outcome: 'concluida' | 'caiu',
+    verdict: RunDiagnostics['verdict'],
+    entry: Partial<ExpeditionLogEntry> = {},
+  ): ReportRun {
     const isAiFailure = verdict === 'preso';
     return {
       entry: {
@@ -337,6 +350,8 @@ describe('resumo de calibragem', () => {
         promise: 0,
         promiseFulfilled: false,
         rootsEarned: 0,
+        promiseRecord: -1,
+        bossGold: 0,
         fallen: outcome === 'caiu' ? ['saci'] : [],
         gold: 200,
         xp: 10,
@@ -348,6 +363,7 @@ describe('resumo de calibragem', () => {
         clearingXp: 10,
         guaranteeGold: 0,
         guaranteeXp: 0,
+        ...entry,
       },
       diagnostics: {
         scenario: 'teste',
@@ -355,6 +371,9 @@ describe('resumo de calibragem', () => {
         mapId: BEIRA,
         preparationId: null,
         seed: 1,
+        promise: 0,
+        baseLevel: 10,
+        enemyStartLevel: 10,
         verdict,
         isAiFailure,
         outcome,
@@ -385,5 +404,156 @@ describe('resumo de calibragem', () => {
     expect(group?.medianBagRatio).toBeCloseTo(2);
     expect(group?.fallsPerRun).toEqual({ saci: 0.5 });
     expect(formatReport(summarizeRuns(runs, () => 'grupo'), 'teste')).toContain('preso 1');
+  });
+
+  it('mostra a Promessa cumprida, as Raízes, o recorde e a parte das Patacas do chefe', () => {
+    const fulfilled = {
+      promise: 2,
+      promiseFulfilled: true,
+      bossDefeated: true,
+      rootsEarned: 1,
+      promiseRecord: 2,
+      gold: 300,
+      guaranteeGold: 0,
+      bossGold: 120,
+    };
+    const missed = { promise: 2, promiseRecord: 1, gold: 100, guaranteeGold: 0, bossGold: 0 };
+    const runs = [
+      fakeRun('concluida', 'concluida', fulfilled),
+      fakeRun('caiu', 'caiu_em_combate', missed),
+    ];
+    const [group] = summarizeRuns(runs, () => 'grupo');
+
+    expect(group).toMatchObject({ promiseFulfilledRate: 0.5, rootsPerRun: 0.5, bestRecord: 2 });
+    expect(group?.bossGoldShare).toBeCloseTo(120 / 400);
+    expect(group?.medianLevelGap).toBe(0);
+    expect(defaultGroupKey(runs[0] as ReportRun)).toContain('Promessa 2');
+
+    const text = formatReport(summarizeRuns(runs, () => 'grupo'), 'teste');
+    expect(text).toContain('## Promessa e chefe');
+    expect(text).toContain('| grupo | 0 | 50% | 0.50 | Promessa 2 | 30% |');
+  });
+
+  it('diário antigo, sem recorde e sem Patacas do chefe, mostra "-"', () => {
+    const old = { promiseRecord: null, bossGold: null };
+    const run = { ...fakeRun('concluida', 'concluida', old), diagnostics: null };
+    const [group] = summarizeRuns([run], () => 'grupo');
+
+    expect(group).toMatchObject({ bestRecord: null, bossGoldShare: null, medianLevelGap: null });
+    expect(formatReport([group].flatMap((item) => (item ? [item] : [])), 't')).toContain(
+      '| grupo | - | 0% | 0.00 | - | - |',
+    );
+  });
+});
+
+
+// =============================================================================
+// =============================================================================
+// P R O M E S S A S   N O   R O B Ô
+
+describe('Promessas no robô', () => {
+  it('--promessa aceita uma lista e recusa o que não é inteiro a partir de 0', () => {
+    expect(parseOptions(['--promessa', '0,1,3', '--sem-arquivos'])?.promises).toEqual([0, 1, 3]);
+    expect(parseOptions(['--sem-arquivos'])?.promises).toEqual([0]);
+    expect(() => parseOptions(['--promessa', '-1'])).toThrow('--promessa');
+    expect(() => parseOptions(['--promessa', '1.5'])).toThrow('--promessa');
+  });
+
+  it('o recorde forçado libera a Promessa pedida sem baixar recorde maior', () => {
+    const { state, now } = growGame(0);
+    const forced = withPromiseRecord(state, [BEIRA], 3, now);
+
+    expect(withPromiseRecord(state, [BEIRA], 0, now)).toBe(state);
+    expect(forced.promiseRecords[BEIRA]).toEqual({ best: 2, bestAt: now, bestEdition: 1 });
+    expect(forced.promiseRecords['brejo-escuro']?.best).toBe(-1);
+    expect(withPromiseRecord(forced, [BEIRA], 1, now).promiseRecords[BEIRA]?.best).toBe(2);
+    expect(() => withPromiseRecord(state, [BEIRA], -1, now)).toThrow('Promessa');
+  });
+
+  it('joga uma Promessa acima da 0 no nível fixo e grava Promessa e recorde no diário', () => {
+    const { state, now } = growGame(0);
+    const base = withPromiseRecord(withParty(state, ['saci']), [BEIRA], 2, now);
+    const result = runExpedition({
+      base,
+      now,
+      mapId: BEIRA,
+      preparationId: null,
+      profile: BOT_PROFILES.objetivos,
+      seed: 3,
+      scenario: 'teste',
+      promise: 2,
+    });
+
+    // Beira da Mata: âncora 12 + 2 × 2
+    expect(result.diagnostics).toMatchObject({ promise: 2, enemyStartLevel: 16 });
+    expect(result.diagnostics.enemyStartLevel).toBeGreaterThan(result.diagnostics.baseLevel);
+    const record = result.entry.promiseFulfilled ? 2 : 1;
+    expect(result.entry).toMatchObject({ promise: 2, promiseRecord: record });
+    expect(result.entry.bossGold).not.toBeNull();
+  }, 20_000);
+
+  it('sem o recorde forçado, a Promessa acima da liberada não parte', () => {
+    const { state, now } = growGame(0);
+    const options = {
+      base: withParty(state, ['saci']),
+      now,
+      mapId: BEIRA,
+      preparationId: null,
+      profile: BOT_PROFILES.objetivos,
+      seed: 3,
+      scenario: 'teste',
+      promise: 2,
+    };
+    expect(() => runExpedition(options)).toThrow('Promessa 2');
+  });
+
+  // Corpo-Seco a 6 ladrilhos à direita e uma pegada de laço logo acima da personagem
+  function bossAndFootprintArena(): Arena {
+    const arena = quietArena(BEIRA, 8.5, 11.5);
+    const bossId = getZone(getExpeditionMap(BEIRA).zoneId).bossId;
+    arena.scene.enemies = [
+      {
+        ...arena.template,
+        enemyId: bossId,
+        isBoss: true,
+        x: 14.5,
+        y: 11.5,
+        hp: 1e9,
+        maxHp: 1e9,
+        behaviorPhase: 'none',
+        behaviorCooldown: 99,
+      },
+    ];
+    arena.scene.footprints = [{ uid: 1, encantadoId: null, x: 8.5, y: 9.5 }];
+    return arena;
+  }
+
+  it('objetivos busca a pegada na Promessa 0 e caça o Corpo-Seco da Promessa 1 em diante', () => {
+    const decideOnce = (promise: number) => {
+      const arena = bossAndFootprintArena();
+      const brain = createBrain(getExpeditionMap(BEIRA), {}, promise);
+      const input = decide(arena.scene, brain, BOT_PROFILES.objetivos, 0.1);
+      return { brain, input };
+    };
+
+    const promise0 = decideOnce(0);
+    expect(promise0.brain.modeSeconds.pegada).toBeGreaterThan(0);
+
+    for (const promise of [1, 3]) {
+      const { brain, input } = decideOnce(promise);
+      expect(brain.modeSeconds.pegada).toBe(0);
+      expect(brain.modeSeconds.caca).toBeGreaterThan(0);
+      expect(input.moveX).toBeGreaterThan(0); // para a direita, onde está o chefe
+    }
+  });
+
+  it('agressivo caça o chefe desde a Promessa 0 e cauteloso nunca larga a pegada por ele', () => {
+    expect(BOT_PROFILES.agressivo.bossChase).toEqual({ fromPromise: 0, overFootprints: false });
+    expect(BOT_PROFILES.cauteloso.bossChase).toBeNull();
+
+    const arena = bossAndFootprintArena();
+    const brain = createBrain(getExpeditionMap(BEIRA), {}, 3);
+    decide(arena.scene, brain, BOT_PROFILES.cauteloso, 0.1);
+    expect(brain.modeSeconds.pegada).toBeGreaterThan(0);
   });
 });

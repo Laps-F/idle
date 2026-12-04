@@ -2,7 +2,8 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/expedition/ExpeditionSidePanel.tsx
  * O que faz: o painel ao lado do mapa durante a expedição. Mostra quem saiu,
- * quanto já está na bolsa, as bênçãos da partida e quanto falta para a próxima,
+ * a Promessa (com o recorde e as Raízes guardadas), quanto já está na bolsa,
+ * as bênçãos da partida e quanto falta para a próxima,
  * o botão de voltar agora, os controles e a legenda das imagens que ainda vão
  * entrar. Só formata o que recebe.
  * Vida, tempo e golpe especial ficam no próprio mapa (mapRenderer.ts).
@@ -11,7 +12,7 @@
 import { selectExpeditionHud } from '../../store/expeditionSelectors';
 import type { ExpeditionHudView } from '../../store/expeditionSelectors';
 import { useGameStore } from '../../store/useGameStore';
-import { formatDuration, formatNumber } from '../../utils/format';
+import { formatCount, formatDuration, formatNumber } from '../../utils/format';
 import { Button } from '../ui/Button';
 import {
   EXIT_SPRITE,
@@ -76,12 +77,25 @@ function ExpeditionSection() {
         </p>
       )}
       <p className="text-sm">Preparo: {hud.preparationName ?? 'nenhum'}</p>
+      <p className="text-sm">{describePromise(hud)}</p>
       {hud.boss !== null && <p className="text-sm">{describeBoss(hud.boss)}</p>}
       <Button variant="outline" onClick={leaveExpedition}>
         Voltar para a clareira agora
       </Button>
     </section>
   );
+}
+
+// "Promessa 2 (recorde: 1). Cumprir guarda 1 Raiz. Raízes guardadas: 3."
+function describePromise(hud: ExpeditionHudView): string {
+  const record = hud.promiseRecord < 0 ? 'nenhum' : String(hud.promiseRecord);
+  const roots =
+    hud.rootsIfFulfilled > 0
+      ? ` Cumprir guarda ${formatCount(hud.rootsIfFulfilled, 'Raiz', 'Raízes')}.`
+      : '';
+  const saved =
+    hud.expeditionRoots > 0 ? ` Raízes guardadas: ${formatNumber(hud.expeditionRoots)}.` : '';
+  return `Promessa ${hud.promise} (recorde: ${record}).${roots}${saved}`;
 }
 
 // "Corpo-Seco chega em 1min 20s", "Corpo-Seco está no mapa!" ou "Corpo-Seco vencido"

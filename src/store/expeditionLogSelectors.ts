@@ -50,6 +50,10 @@ export interface ExpeditionLogEntryView {
   blessingCount: number; // bênçãos escolhidas, somando as repetidas
   bossReached: boolean;
   bossDefeated: boolean;
+  promise: number; // Promessa da expedição
+  promiseFulfilled: boolean;
+  rootsEarned: number; // Raízes guardadas para a próxima Rebrota
+  promiseRecord: number | null; // recorde do mapa na volta (-1: nenhum; null: linha antiga)
   fallenNames: string[];
   gold: number; // já com a garantia
   clearingGold: number; // o que a clareira teria rendido
@@ -114,6 +118,10 @@ function buildEntryView(entry: ExpeditionLogEntry): ExpeditionLogEntryView {
     blessingCount: sumValues(entry.blessings),
     bossReached: entry.bossReached,
     bossDefeated: entry.bossDefeated,
+    promise: entry.promise,
+    promiseFulfilled: entry.promiseFulfilled,
+    rootsEarned: entry.rootsEarned,
+    promiseRecord: entry.promiseRecord,
     fallenNames: entry.fallen.map(getEncantadoName),
     gold: entry.gold,
     clearingGold: entry.clearingGold,

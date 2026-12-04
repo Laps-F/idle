@@ -2,6 +2,35 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 04/12/2026: Promessas, segunda fatia (tela, Diário e robô)
+
+Continua a primeira fatia (logo abaixo), com o escopo enxuto do desenho. Sem `--carreira`, sem
+Cerrado e sem mexer em outras telas.
+
+- **Diário:** cada linha guarda também `promiseRecord` (recorde do mapa logo depois da volta) e
+  `bossGold` (Patacas que vieram do Corpo-Seco, para medir a parte do chefe na bolsa). Os dois
+  entram no CSV e no JSON, que passa para a versão 2. Linha antiga (v6 ou da primeira fatia) lê
+  esses dois campos como `null`, sem perder nada. A aba mostra, em cada linha, a Promessa, se foi
+  cumprida, as Raízes e o recorde.
+- **Aba Expedições:** cada mapa tem o seletor de Promessa (da 0 até a liberada, recorde + 1; sem
+  escolha, fica a maior liberada), o nível das visagens contra o seu, os agravos, a hora do
+  Corpo-Seco, o bônus, as Raízes da primeira vez e o recorde ("Recorde: Promessa 1, edição 1").
+- **Linhas pontuais:** no painel do mapa (Promessa, recorde, Raízes que cumprir guarda e as já
+  guardadas), na janela da volta (cumprida ou não, bônus, Raízes, recorde) e no juazeiro (Raízes
+  guardadas pelas Promessas). O ganho da Rebrota no juazeiro agora soma essas Raízes, como a
+  Rebrota já fazia.
+- **Robô:** `--promessa a,b` com recorde forçado (`withPromiseRecord`); `objetivos` vai atrás do
+  Corpo-Seco da Promessa 1 em diante (`bossChase` no perfil; o `agressivo` continua igual); o
+  resumo ganhou a tabela "Promessa e chefe". O `cli.ts` só roda pela linha de comando, para os
+  testes poderem ler as opções.
+
+Alterados: `types.ts`, `expedition.ts`, `expeditionLoot.ts` (`bossGold`), `expeditionLog.ts`,
+`saveManager.ts`, `expeditionSelectors.ts`, `expeditionLogSelectors.ts`, `selectors.ts`,
+`ExpeditionsPanel.tsx`, `ExpeditionLogPanel.tsx`, `ExpeditionSidePanel.tsx`,
+`ExpeditionReportModal.tsx`, `JuazeiroPanel.tsx`, `tools/robo/` (`cli.ts`, `setup.ts`,
+`profiles.ts`, `brain.ts`, `runExpedition.ts`, `report.ts`), testes (`expeditionLog`, `robo`,
+`ExpeditionScreen`) e `docs/ROBO_DE_TESTES.md`.
+
 ## 04/12/2026: Promessas, primeira fatia (motor e salvamento v7)
 
 Desenho em `claude/design-promessas.md` (Projeto). Esta fatia traz só o núcleo: dados, regras,

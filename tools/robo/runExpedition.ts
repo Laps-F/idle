@@ -35,6 +35,7 @@ import {
 import { chooseBlessing } from '../../src/domain/expeditionBlessings';
 import { logFinishedExpedition } from '../../src/domain/expeditionLog';
 import { advanceScene, createExpeditionScene } from '../../src/domain/expeditionScene';
+import { getMapStartLevel } from '../../src/domain/expeditionScaling';
 import { getFallenIds } from '../../src/domain/expeditionTeam';
 import type {
   ExpeditionInput,
@@ -84,6 +85,9 @@ export interface RunOptions {
   // Tempo entre duas decisões, para imitar o tempo de reação de uma pessoa. Entre uma e
   // outra o robô segue andando para o mesmo lado. Padrão: STEP_SECONDS (decide sempre).
   reactionSeconds?: number;
+  // Promessa da partida. Precisa estar liberada no jogo (setup.ts, withPromiseRecord).
+  // Padrão: 0.
+  promise?: number;
 }
 
 export interface RunDiagnostics {
@@ -92,6 +96,9 @@ export interface RunDiagnostics {
   mapId: string;
   preparationId: string | null;
   seed: number;
+  promise: number; // Promessa da partida
+  baseLevel: number; // nível de partida de quem saiu (pelo dano)
+  enemyStartLevel: number; // nível das visagens no começo do mapa
   verdict: RunVerdict;
   isAiFailure: boolean;
   outcome: ExpeditionOutcome;
@@ -128,18 +135,26 @@ export interface RunResult {
  */
 export function runExpedition(options: RunOptions): RunResult {
   const { base, now, mapId, preparationId, profile, seed } = options;
+  const promise = options.promise ?? 0;
   const random = createSeededRandom(seed);
-  let state = startExpedition(base, mapId, preparationId);
+  let state = startExpedition(base, mapId, preparationId, promise);
   const setup = state === null ? null : getSceneSetup(state, now);
 
   if (state === null || setup === null) {
     const preparation = preparationId ?? 'nenhum';
-    throw new Error(`Não deu para partir para ${mapId} com o preparo ${preparation}.`);
+    throw new Error(
+      `Não deu para partir para ${mapId} com o preparo ${preparation} na Promessa ${promise}.`,
+    );
   }
 
   let scene = createExpeditionScene(setup, random);
   const fighters = getExpeditionFighters(state, now);
-  const brain = createBrain(getExpeditionMap(mapId), readBondLevels(base));
+  const brain = createBrain(getExpeditionMap(mapId), readBondLevels(base), promise);
+  const enemyStartLevel = getMapStartLevel(
+    scene.baseLevel,
+    getExpeditionMap(mapId),
+    scene.fixedStartLevel,
+  );
   let outcome: ExpeditionOutcome | null = null;
   let frozenAt: RunDiagnostics['frozenAt'] = null;
   let hitsTaken = 0;
@@ -221,6 +236,9 @@ export function runExpedition(options: RunOptions): RunResult {
       mapId,
       preparationId,
       seed,
+      promise,
+      baseLevel: scene.baseLevel,
+      enemyStartLevel,
       verdict,
       isAiFailure: AI_FAILURE_VERDICTS.includes(verdict),
       outcome,

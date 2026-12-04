@@ -893,6 +893,9 @@ function sanitizeLogEntry(raw: unknown): ExpeditionLogEntry | null {
     promiseFulfilled:
       typeof raw.promiseFulfilled === 'boolean' ? raw.promiseFulfilled : raw.bossDefeated === true,
     rootsEarned: toInteger(raw.rootsEarned, 0, 0),
+    // Linha de antes destes campos (v6 ou a primeira versão da v7): não se sabe, fica null
+    promiseRecord: toNullableInteger(raw.promiseRecord, -1),
+    bossGold: toNullableNumber(raw.bossGold, 0),
     fallen: toStringList(raw.fallen),
     gold: toNumber(raw.gold, 0, 0),
     xp: toNumber(raw.xp, 0, 0),
@@ -1017,4 +1020,10 @@ function toInteger(value: unknown, fallback: number, minimum: number): number {
 // Número finito, não menor que o mínimo, ou null para qualquer outra coisa
 function toNullableNumber(value: unknown, minimum: number): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? Math.max(value, minimum) : null;
+}
+
+// Igual a toNullableNumber, mas sem casas decimais
+function toNullableInteger(value: unknown, minimum: number): number | null {
+  const number = toNullableNumber(value, minimum);
+  return number === null ? null : Math.floor(number);
 }

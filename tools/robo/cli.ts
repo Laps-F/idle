@@ -17,6 +17,7 @@
  *   npm run robo
  *   npm run robo -- --partidas 50 --mapas brejo-escuro --perfis agressivo
  *   npm run robo -- --minutos 5,20,60 --comitiva solo,trio --preparos todos
+ *   npm run robo -- --promessa 0,1,2,3 --minutos 20,60 --reacao 0.3
  *   npm run robo -- --diario ~/Downloads/diario-de-expedicoes-2026-12-02.json
  *   npm run robo -- --ajuda
  *
@@ -29,7 +30,8 @@
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { EXPEDITION_MAPS } from '../../src/data/world';
 import { EXPEDITION_PREPARATIONS } from '../../src/data/expeditionPreparations';
@@ -42,13 +44,19 @@ import type { BotProfile } from './profiles';
 import { defaultGroupKey, formatReport, listStallHotspots, summarizeRuns } from './report';
 import type { ReportRun } from './report';
 import { runExpedition, STEP_SECONDS } from './runExpedition';
-import { growGame, NAMED_PARTIES, withParty, withPreparationCost } from './setup';
+import {
+  growGame,
+  NAMED_PARTIES,
+  withParty,
+  withPreparationCost,
+  withPromiseRecord,
+} from './setup';
 
 // =============================================================================
 // =============================================================================
 // O P Ç Õ E S
 
-interface CliOptions {
+export interface CliOptions {
   runs: number;
   mapIds: string[];
   profiles: BotProfile[];
@@ -57,6 +65,7 @@ interface CliOptions {
   parties: { name: string; ids: string[] }[];
   seed: number;
   reactionSeconds: number;
+  promises: number[];
   outputDir: string | null;
   diaryFile: string | null;
 }
@@ -75,13 +84,23 @@ Robô de testes da expedição (Encantados)
   --seed N            primeira seed (padrão 100). A partida i usa seed + i.
   --reacao S          segundos entre duas decisões do robô, para imitar o tempo de
                       reação de uma pessoa (padrão 0.1: decide a cada passo)
+  --promessa a,b      Promessas a jogar em cada mapa (padrão 0). Da 1 em diante, o
+                      recorde do mapa é forçado para a Promessa de baixo, para ela
+                      ficar liberada e render as Raízes da primeira vez
   --saida pasta       onde gravar os arquivos (padrão: tools/robo/saida/<data-hora>)
   --sem-arquivos      só mostra o resumo
   --diario arquivo    resume um diário exportado do jogo, sem jogar
   --ajuda             mostra esta ajuda
 `;
 
-function parseOptions(args: readonly string[]): CliOptions | null {
+/**
+ * Lê os argumentos da linha de comando.
+ *
+ * @param args Argumentos depois de "npm run robo --".
+ * @returns As opções, ou null com --ajuda.
+ * @throws Error com opção que não existe ou valor inválido (a mensagem diz qual).
+ */
+export function parseOptions(args: readonly string[]): CliOptions | null {
   const values = new Map<string, string>();
   const flags = new Set<string>();
 
@@ -132,6 +151,9 @@ function parseOptions(args: readonly string[]): CliOptions | null {
     })),
     seed: toPositiveInteger(values.get('seed'), 100, 'seed', true),
     reactionSeconds: parseReaction(values.get('reacao')),
+    promises: (list('promessa') ?? ['0']).map((text) =>
+      toPositiveInteger(text, 0, 'promessa', true),
+    ),
     outputDir: flags.has('sem-arquivos') ? null : (values.get('saida') ?? defaultOutputDir()),
     diaryFile: values.get('diario') ?? null,
   };
@@ -235,31 +257,37 @@ function playAll(options: CliOptions): ReportRun[] {
       const withTeam = withParty(grown.state, party.ids);
 
       for (const mapId of options.mapIds) {
-        for (const preparationId of options.preparations) {
-          const base = withPreparationCost(withTeam, preparationId);
+        for (const promise of options.promises) {
+          const withRecord = withPromiseRecord(withTeam, [mapId], promise, grown.now);
 
-          for (const profile of options.profiles) {
-            for (let index = 0; index < options.runs; index += 1) {
-              const result = runExpedition({
-                base,
-                now: grown.now,
-                mapId,
-                preparationId,
-                profile,
-                seed: options.seed + index,
-                scenario,
-                reactionSeconds: options.reactionSeconds,
-              });
-              runs.push({
-                entry: { ...result.entry, id: runs.length + 1 },
-                diagnostics: result.diagnostics,
-              });
+          for (const preparationId of options.preparations) {
+            const base = withPreparationCost(withRecord, preparationId);
+
+            for (const profile of options.profiles) {
+              for (let index = 0; index < options.runs; index += 1) {
+                const result = runExpedition({
+                  base,
+                  now: grown.now,
+                  mapId,
+                  preparationId,
+                  profile,
+                  seed: options.seed + index,
+                  scenario,
+                  reactionSeconds: options.reactionSeconds,
+                  promise,
+                });
+                runs.push({
+                  entry: { ...result.entry, id: runs.length + 1 },
+                  diagnostics: result.diagnostics,
+                });
+              }
+              const seconds = ((performance.now() - startedAt) / 1000).toFixed(0);
+              console.error(
+                `  ${scenario} | ${mapId} | Promessa ${promise} | ` +
+                  `${preparationId ?? 'nenhum'} | ${profile.id}: ` +
+                  `${options.runs} partidas (${seconds} s até agora)`,
+              );
             }
-            const seconds = ((performance.now() - startedAt) / 1000).toFixed(0);
-            console.error(
-              `  ${scenario} | ${mapId} | ${preparationId ?? 'nenhum'} | ${profile.id}: ` +
-                `${options.runs} partidas (${seconds} s até agora)`,
-            );
           }
         }
       }
@@ -304,9 +332,15 @@ function writeFiles(directory: string, runs: readonly ReportRun[], report: strin
   writeFileSync(join(directory, 'resumo.md'), report);
 }
 
-try {
-  main();
-} catch (error) {
-  console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
+// Roda só pela linha de comando. Importado (nos testes), não joga nada.
+const isCommandLine =
+  process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isCommandLine) {
+  try {
+    main();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  }
 }

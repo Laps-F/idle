@@ -10,6 +10,9 @@
  *   - tempo médio, visagens, bênçãos, pegadas por minuto, quedas por encantado;
  *   - bolsa perto do que a clareira renderia no mesmo tempo (custo de
  *     oportunidade) e quantas vezes a garantia precisou pagar;
+ *   - Promessas: taxa de Promessa cumprida, Raízes por partida, recorde do
+ *     mapa no fim, diferença entre o nível das visagens e o de quem saiu (só
+ *     robô) e a parte das Patacas da bolsa que veio do chefe;
  *   - gargalos do robô: travamentos (parede ou perigo) e tempo empurrando parede.
  *
  * Falha de IA (robô preso, saída sem querer, sem progresso) é contada à parte
@@ -36,7 +39,7 @@ export interface ReportRun {
 }
 
 export interface GroupSummary {
-  key: string; // "20 min trio · beira-da-mata · nenhum · cauteloso"
+  key: string; // "20 min trio · beira-da-mata · Promessa 0 · nenhum · cauteloso"
   runs: number;
   aiFailures: number;
   aiFailureKinds: Record<string, number>;
@@ -55,6 +58,11 @@ export interface GroupSummary {
   medianBagRatio: number; // Patacas da bolsa sem a garantia ÷ clareira no mesmo tempo
   averageGain: number; // Patacas entregues − Patacas da clareira, em média
   totalRatio: number; // soma das Patacas entregues ÷ soma das da clareira
+  promiseFulfilledRate: number; // partidas com a Promessa cumprida (o Corpo-Seco caiu)
+  rootsPerRun: number; // Raízes guardadas, em média por partida
+  bestRecord: number | null; // maior recorde do mapa gravado nas linhas (null: linhas antigas)
+  medianLevelGap: number | null; // nível das visagens − nível de quem saiu (só robô)
+  bossGoldShare: number | null; // Patacas do chefe ÷ Patacas da bolsa sem a garantia
   hitsPerMinute: number | null; // encostadas levadas por minuto (só robô)
   stallsPerRun: number | null; // travamentos por partida (só robô)
   wallStallShare: number | null; // parte dos travamentos causada por parede
@@ -87,11 +95,17 @@ export function summarizeRuns(
   return [...groups.entries()].map(([key, group]) => summarizeGroup(key, group));
 }
 
-// Nome de grupo padrão: cenário (do robô), mapa, preparo e perfil (ou "jogo")
+// Nome de grupo padrão: cenário (do robô), mapa, Promessa, preparo e perfil (ou "jogo")
 export function defaultGroupKey(run: ReportRun): string {
   const scenario = run.diagnostics?.scenario ?? `edição ${run.entry.edition}`;
   const profile = run.entry.label ?? run.entry.source;
-  return [scenario, run.entry.mapId, run.entry.preparationId ?? 'nenhum', profile].join(' · ');
+  return [
+    scenario,
+    run.entry.mapId,
+    `Promessa ${run.entry.promise}`,
+    run.entry.preparationId ?? 'nenhum',
+    profile,
+  ].join(' · ');
 }
 
 function summarizeGroup(key: string, group: readonly ReportRun[]): GroupSummary {
@@ -126,6 +140,11 @@ function summarizeGroup(key: string, group: readonly ReportRun[]): GroupSummary 
     totalRatio:
       sum(entries.map((entry) => entry.gold)) /
       Math.max(1, sum(entries.map((entry) => entry.clearingGold))),
+    promiseFulfilledRate: rate(entries, (entry) => entry.promiseFulfilled),
+    rootsPerRun: average(entries.map((entry) => entry.rootsEarned)),
+    bestRecord: getBestRecord(entries),
+    medianLevelGap: getMedianLevelGap(valid),
+    bossGoldShare: getBossGoldShare(entries),
     hitsPerMinute:
       robotRuns.length === 0
         ? null
@@ -170,6 +189,39 @@ export function listStallHotspots(runs: readonly ReportRun[], limit = 8): string
       const danger = spot.count - spot.wall;
       return `${key}: ${spot.count} (parede ${spot.wall}, perigo ${danger})`;
     });
+}
+
+// Maior recorde gravado nas linhas. Null se nenhuma linha tiver o recorde (diário antigo).
+function getBestRecord(entries: readonly ExpeditionLogEntry[]): number | null {
+  const records = entries.flatMap((entry) =>
+    entry.promiseRecord === null ? [] : [entry.promiseRecord],
+  );
+  return records.length === 0 ? null : Math.max(...records);
+}
+
+// Mediana de (nível das visagens no começo − nível de partida de quem saiu). Só robô.
+function getMedianLevelGap(runs: readonly ReportRun[]): number | null {
+  const gaps = runs.flatMap((run) =>
+    run.diagnostics === null ? [] : [run.diagnostics.enemyStartLevel - run.diagnostics.baseLevel],
+  );
+  return gaps.length === 0 ? null : median(gaps);
+}
+
+/**
+ * Parte das Patacas da bolsa que veio do chefe: soma de bossGold ÷ soma das Patacas
+ * sem a garantia. Só conta as linhas com bossGold gravado.
+ *
+ * @returns De 0 a 1, ou null se nenhuma linha tiver bossGold (diário antigo).
+ */
+function getBossGoldShare(entries: readonly ExpeditionLogEntry[]): number | null {
+  const known = entries.filter((entry) => entry.bossGold !== null);
+
+  if (known.length === 0) {
+    return null;
+  }
+
+  const bag = sum(known.map((entry) => entry.gold - entry.guaranteeGold));
+  return bag > 0 ? sum(known.map((entry) => entry.bossGold ?? 0)) / bag : 0;
 }
 
 // Rastros de pacto e de laço entregues numa expedição
@@ -222,8 +274,9 @@ function countBy(items: readonly string[]): Record<string, number> {
 // T E X T O   D O   R E S U M O
 
 /**
- * O resumo em Markdown: três tabelas (desfecho, bolsa perto da clareira e
- * diagnóstico do robô, com as falhas de IA) e os ladrilhos onde mais travou.
+ * O resumo em Markdown: quatro tabelas (desfecho, bolsa perto da clareira,
+ * Promessa e chefe, e diagnóstico do robô, com as falhas de IA) e os ladrilhos
+ * onde mais travou.
  *
  * @param summaries Resumos por grupo (summarizeRuns).
  * @param title Título do resumo.
@@ -286,6 +339,24 @@ export function formatReport(
       formatFalls(group.fallsPerRun),
     ]),
   );
+  const promises = table(
+    [
+      'grupo',
+      'nível visagens − seu',
+      'Promessa cumprida',
+      'Raízes por partida',
+      'recorde do mapa',
+      'Patacas do chefe',
+    ],
+    summaries.map((group) => [
+      group.key,
+      group.medianLevelGap === null ? '-' : formatSigned(group.medianLevelGap),
+      percent(group.promiseFulfilledRate),
+      group.rootsPerRun.toFixed(2),
+      formatRecord(group.bestRecord),
+      group.bossGoldShare === null ? '-' : percent(group.bossGoldShare),
+    ]),
+  );
   const robot = table(
     [
       'grupo',
@@ -321,6 +392,15 @@ export function formatReport(
     '',
     loot,
     '',
+    '## Promessa e chefe',
+    '',
+    'Promessa cumprida = Corpo-Seco vencido. "Patacas do chefe" é a parte das Patacas da',
+    'bolsa (sem a garantia) que veio do chefe. "nível visagens − seu" é a mediana da',
+    'diferença entre o nível das visagens no começo do mapa e o nível de partida de quem saiu.',
+    '"-": diário antigo, sem o dado.',
+    '',
+    promises,
+    '',
     '## Robô (para separar defeito do robô de dificuldade do jogo)',
     '',
     robot,
@@ -336,6 +416,20 @@ function formatHotspots(hotspots: readonly string[]): string[] {
   }
   const title = 'Onde o robô mais travou (mapa, coluna e linha do ladrilho):';
   return [title, '', ...hotspots.map((line) => `- ${line}`), ''];
+}
+
+// "+2", "0" ou "-1"
+function formatSigned(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  return rounded > 0 ? `+${rounded}` : String(rounded);
+}
+
+// "Promessa 3", "nenhum" ou "-" (linhas sem o recorde gravado)
+function formatRecord(record: number | null): string {
+  if (record === null) {
+    return '-';
+  }
+  return record < 0 ? 'nenhum' : `Promessa ${record}`;
 }
 
 function formatFalls(falls: Record<string, number>): string {
