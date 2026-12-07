@@ -11,6 +11,10 @@
  *     como na clareira).
  *   - XP para toda a comitiva: fórmula da clareira no nível da visagem ×
  *     xpMultiplier do mapa × fator do time.
+ *   - Nível do saque (Fatia 4, 07/12/2026): nas Patacas e no XP, só uma parte
+ *     da subida das ondas conta. A bolsa conta a partir da visagem de nível
+ *     mais baixo dela: nível do saque = mais baixo + (nível − mais baixo) ×
+ *     expeditionWaveLootLevelShare. O amuleto usa o nível de verdade.
  *   - Fator do time: 1 + expeditionTeamLootBonus × (quem saiu − 1). Na clareira
  *     os três batem juntos e rendem cerca de três vezes; no mapa, um por vez.
  *     Sem o fator, sair com a comitiva inteira valeria menos que sair sozinho.
@@ -118,11 +122,13 @@ export function rewardExpeditionBag(
   const loot = getExpeditionLoot(bag.mapId);
   const context = createRewardContext(state, options);
   const lootFactor = getTeamLootFactor(bag.teamSize ?? 1) * getBagLootMultiplier(bag);
+  const lowestLevel = getLowestBagLevel(bag.kills);
 
   let bossGold = 0;
 
   for (const kill of bag.kills) {
-    bossGold += grantExpeditionKill(context, loot, kill, lootFactor);
+    const lootLevel = getExpeditionLootLevel(kill.stage, lowestLevel);
+    bossGold += grantExpeditionKill(context, loot, kill, lootLevel, lootFactor);
   }
   grantBagTrails(context, bag.trails);
   const guarantee = payGuarantee(context, floor);
@@ -133,6 +139,27 @@ export function rewardExpeditionBag(
 // Fator do time: 1 com um só, e expeditionTeamLootBonus a mais por encantado a mais
 export function getTeamLootFactor(teamSize: number): number {
   return 1 + BALANCE.expeditionTeamLootBonus * Math.max(0, Math.floor(teamSize) - 1);
+}
+
+/**
+ * Nível que vale no saque (Patacas e XP) de uma visagem da bolsa.
+ *
+ * Só a parte expeditionWaveLootLevelShare da subida das ondas conta: com 0,5, uma visagem 4
+ * níveis acima da mais baixa da bolsa rende como se estivesse 2 acima.
+ *
+ * @param level Nível da visagem.
+ * @param lowestLevel Nível da visagem mais baixa da bolsa (o começo das ondas).
+ * @returns Nível do saque. Nunca abaixo de "lowestLevel" nem acima de "level".
+ */
+export function getExpeditionLootLevel(level: number, lowestLevel: number): number {
+  const share = Math.min(1, Math.max(0, BALANCE.expeditionWaveLootLevelShare));
+  const base = Math.min(level, lowestLevel);
+  return base + (level - base) * share;
+}
+
+// Nível da visagem mais baixa da bolsa (0 com a bolsa vazia; aí não há visagem para contar)
+function getLowestBagLevel(kills: readonly MapKill[]): number {
+  return kills.reduce((lowest, kill) => Math.min(lowest, kill.stage), kills[0]?.stage ?? 0);
 }
 
 // Bônus da bolsa (Promessa e preparo): número positivo, ou 1 (ausente ou inválido)
@@ -177,14 +204,15 @@ function grantExpeditionKill(
   context: RewardContext,
   loot: ExpeditionLootDef,
   kill: MapKill,
+  lootLevel: number, // nível que vale nas Patacas e no XP (getExpeditionLootLevel)
   lootFactor: number, // fator do time vezes o bônus da Promessa
 ): number {
   const modifiers = getCurrentModifiers(context);
   const enemy = getEnemy(kill.enemyId);
   const isBoss = hasZone(kill.zoneId) && getZone(kill.zoneId).bossId === kill.enemyId;
-  const goldBase = getGoldReward(kill.stage, enemy, isBoss, modifiers.gold);
+  const goldBase = getGoldReward(lootLevel, enemy, isBoss, modifiers.gold);
   const gold = goldBase * loot.goldMultiplier * lootFactor;
-  const xp = getXpReward(kill.stage, enemy, isBoss) * loot.xpMultiplier * lootFactor;
+  const xp = getXpReward(lootLevel, enemy, isBoss) * loot.xpMultiplier * lootFactor;
 
   grantKill(context, enemy.id, isBoss, gold, xp);
   rollItemDrops(context, loot.drops, modifiers);

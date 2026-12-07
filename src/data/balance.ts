@@ -103,7 +103,14 @@ export const BALANCE = {
   expeditionCompletionBonus: 1, // fim do tempo: a bolsa rende o dobro de visagens
   // Cada encantado a mais que saiu soma isto às Patacas e ao XP de cada visagem da bolsa. Na
   // clareira os três batem juntos; no mapa, um por vez. Sem isso, sair com três valeria menos.
-  expeditionTeamLootBonus: 0.75,
+  // Fatia 4 (07/12/2026): 0,75 -> 1,5 (trio 4x). A clareira do trio rende de 4 a 6 vezes a do
+  // solo; com 0,75, a bolsa do solo rendia mais que o dobro da do trio, contada contra a clareira.
+  expeditionTeamLootBonus: 1.5,
+  // Parte da subida de nível das ondas que conta no saque (Patacas e XP). A bolsa conta a partir
+  // da visagem de nível mais baixo dela: nível do saque = mais baixo + (nível − mais baixo) × isto.
+  // 1 = o saque sobe 15% por nível como na clareira; 0,5 = metade dos níveis. Pesa mais em quem
+  // fica muito tempo nas ondas altas (agressivo). O amuleto continua com o nível de verdade.
+  expeditionWaveLootLevelShare: 0.5,
   // Diário de Expedições (expeditionLog.ts): linhas guardadas no salvamento. A mais antiga sai.
   expeditionLogMaxEntries: 100,
 

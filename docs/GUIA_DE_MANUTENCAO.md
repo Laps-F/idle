@@ -282,6 +282,7 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Duração do dia e do ciclo da lua | `src/data/balance.ts` |
 | Tempo da expedição e bônus de quem aguenta até o fim | `src/data/balance.ts`, `expeditionDurationSeconds` e `expeditionCompletionBonus` |
 | Saque a mais por encantado a mais que saiu (fator do time) | `src/data/balance.ts`, `expeditionTeamLootBonus`; conta em `src/domain/expeditionLoot.ts`, `getTeamLootFactor` |
+| Quanto da subida de nível das ondas conta no saque da bolsa (nível do saque) | `src/data/balance.ts`, `expeditionWaveLootLevelShare`; conta em `src/domain/expeditionLoot.ts`, `getExpeditionLootLevel` |
 | Personagem na expedição: velocidade, vida, alcance, golpe especial padrão | `src/data/balance.ts`, bloco "Expedições: personagem" |
 | Golpe especial de cada encantado: nome, texto, recarga, dano, raio, duração dos efeitos | `src/data/specials.ts`, `SPECIALS` |
 | Quantos golpes uma visagem aguenta no nível de partida (a escala da expedição) | `src/data/balance.ts`, `expeditionHitsPerEnemy` |
@@ -730,6 +731,11 @@ O passo a passo está em [SPRITES.md](SPRITES.md). Em resumo: arquivos em `publi
   quando sai mais de um). O `levelBonus` também muda o
   saque, porque o nível entra nas fórmulas. A meta medida está no cabeçalho de
   `src/data/expeditionLoot.ts`.
+- Quem joga ativo (perfil agressivo do robô) rende demais perto de quem joga com cuidado:
+  `expeditionWaveLootLevelShare` para baixo (0 = o saque não sobe com as ondas). Os multiplicadores
+  dos mapas e o fator do time baixam todos os perfis por igual e não mudam essa razão. Medido na
+  Fatia 4: de 1 para 0,5, a razão caiu de 4,3x a 6,2x para 3,7x a 5,1x; nem com 0 chega a 2x,
+  porque a maior parte da diferença vem do número de visagens.
 - Para testar jogando: botão "Ajustes" no cabeçalho, com todos esses números e o nível de quem
   sai em expedição.
 - Para medir sem jogar: `npm run robo` (robô de `tools/robo/`, ver
