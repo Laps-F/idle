@@ -282,7 +282,10 @@ describe('chefe do fim', () => {
     }
 
     const options = { startTimestamp: 0, random: createSeededRandom(1) };
-    const won = finishExpedition(started, 'concluida', 300, options, [], {}, true);
+    const won = finishExpedition(started, 'concluida', 300, {
+      ...options,
+      bossDefeated: true,
+    });
     const lost = finishExpedition(started, 'concluida', 300, options);
 
     expect(won.report?.bossDefeated).toBe(true);

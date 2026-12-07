@@ -19,8 +19,8 @@
  * durante a expedição, a meta é a bolsa render cerca de 2 vezes o que a
  * clareira renderia no mesmo tempo, e uma expedição completa, 3 vezes ou
  * mais. O fator do time (expeditionTeamLootBonus, em src/data/balance.ts)
- * multiplica por cima, quando sai mais de um. Medido com o robô de
- * tests/calibration.test.ts (npm run calibrate): mediana de 2 a 2,9 vezes,
+ * multiplica por cima, quando sai mais de um. Medido com o robô antigo
+ * (tests/calibration.test.ts, removido em 07/12/2026): mediana de 2 a 2,9 vezes,
  * completas de 2,5 a 3,5 vezes. Tabela no histórico (docs/HISTORICO.md).
  *
  * Recalibrado com as bênçãos (01/12/2026): as visagens sobem de nível duas

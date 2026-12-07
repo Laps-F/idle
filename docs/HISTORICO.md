@@ -2,6 +2,42 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 07/12/2026: arrumação mínima antes de crescer (Fatia 2 do roteiro)
+
+Fatia 2 de `claude/roteiro-ate-versao-para-terceiros.md` (no Projeto). Nenhuma regra, número,
+tela ou salvamento mudou (`saveVersion` continua 7). O robô dá o mesmo resultado, byte a byte,
+com a mesma seed.
+
+- **Caminho único da volta.** `src/domain/expeditionClose.ts` (novo) tem `applySceneStep`
+  (guarda na bolsa as visagens, os Rastros e os Rastros de laço de um passo da cena) e
+  `closeExpedition` (tira da cena o tempo andado, quem caiu, as bênçãos e o chefe, entrega a
+  bolsa e grava a linha do Diário). A store (`expeditionSession.ts`) e o robô
+  (`tools/robo/runExpedition.ts`) chamam só essas duas funções, em vez de repetir a sequência
+  à mão.
+- **`finishExpedition` com objeto de opções.** Os quatro parâmetros do fim (instante e sorteio,
+  quem caiu, bênçãos, chefe vencido) viraram um objeto só, `FinishOptions`:
+  `finishExpedition(state, outcome, seconds, { startTimestamp, random, fallen, blessings,
+  bossDefeated })`. Os três últimos são opcionais.
+- **Invariantes num teste só.** `tests/invariants.test.ts` (novo, 21 testes) cobre a volta nas 16
+  combinações de 4 desfechos × Promessa 0 e 2 × Corpo-Seco vencido ou não (bolsa inteira,
+  garantia, bônus de conclusão, bônus da Promessa, teto de Rastros), as Raízes, o recorde e a
+  Rebrota, a clareira parada com a expedição andando, pausada ou numa ausência, a volta depois do
+  jogo fechado e o caminho único.
+- **Robô antigo removido.** `tests/calibration.test.ts` e o script `npm run calibrate` saíram. O
+  robô de `tools/robo/` (`npm run robo`) cobre tudo o que ele media.
+
+Conferência: `npm run robo -- --minutos 20 --partidas 10 --sem-arquivos` saiu idêntico ao de
+antes da mudança, e uma rodada mais larga (`--minutos 5,20 --comitiva solo,trio --partidas 5
+--promessa 0,2 --reacao 0.3`) gerou `resumo.md`, `diario.json`, `diario.csv` e
+`diagnostico.json` idênticos.
+
+Arquivos novos: `src/domain/expeditionClose.ts`, `tests/invariants.test.ts`. Alterados:
+`src/domain/expedition.ts`, `src/store/expeditionSession.ts`, `tools/robo/runExpedition.ts`, as
+chamadas de `finishExpedition` nos testes (`blessings`, `enemies`, `expeditionLog`, `promises`,
+`team`), `package.json`, um comentário em `src/data/expeditionLoot.ts`, `README.md`,
+`docs/GUIA_DE_MANUTENCAO.md`, `docs/ROBO_DE_TESTES.md` e `docs/COMO_TESTAR.md`. Apagado:
+`tests/calibration.test.ts`.
+
 ## 04/12/2026: Promessas, segunda fatia (tela, Diário e robô)
 
 Continua a primeira fatia (logo abaixo), com o escopo enxuto do desenho. Sem `--carreira`, sem

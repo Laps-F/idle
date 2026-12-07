@@ -5,7 +5,9 @@
  * tela), do jeito que a store faz: parte, avança a cena em passos de 0,1 s,
  * escolhe as bênçãos, guarda a bolsa e entrega na volta. No fim, grava a
  * partida no Diário de Expedições (src/domain/expeditionLog.ts) com source
- * "robo" e devolve também o diagnóstico do robô.
+ * "robo" e devolve também o diagnóstico do robô. O passo na bolsa e a volta
+ * passam por src/domain/expeditionClose.ts (applySceneStep e closeExpedition),
+ * o mesmo caminho da store: regra nova na volta vale aqui sem mudança.
  *
  * O veredito separa falha do jogo de falha do robô:
  *   concluida        aguentou até o fim
@@ -24,19 +26,14 @@
 import { BALANCE } from '../../src/data/balance';
 import { getExpeditionMap } from '../../src/domain/catalog';
 import {
-  addBondsToLoot,
-  addKillsToLoot,
-  addTrailsToLoot,
-  finishExpedition,
   getExpeditionFighters,
   getSceneSetup,
   startExpedition,
 } from '../../src/domain/expedition';
 import { chooseBlessing } from '../../src/domain/expeditionBlessings';
-import { logFinishedExpedition } from '../../src/domain/expeditionLog';
+import { applySceneStep, closeExpedition } from '../../src/domain/expeditionClose';
 import { advanceScene, createExpeditionScene } from '../../src/domain/expeditionScene';
 import { getMapStartLevel } from '../../src/domain/expeditionScaling';
-import { getFallenIds } from '../../src/domain/expeditionTeam';
 import type {
   ExpeditionInput,
   ExpeditionLogEntry,
@@ -189,8 +186,7 @@ export function runExpedition(options: RunOptions): RunResult {
 
     hitsTaken += step.events.filter((event) => event.type === 'hurt').length;
     footprintsPicked += step.trails.length + step.bonds.length;
-    state = addTrailsToLoot(addKillsToLoot(state, step.kills), step.trails);
-    state = addBondsToLoot(state, step.bonds);
+    state = applySceneStep(state, step);
     outcome = step.outcome;
 
     if (outcome === null && isFrozen(brain.stuck, scene.elapsedSeconds)) {
@@ -199,22 +195,15 @@ export function runExpedition(options: RunOptions): RunResult {
     }
   }
 
+  // Diário vazio: a linha desta partida é a única (e sai com o número 1)
   const endedAt = now + scene.elapsedSeconds * 1000;
-  const finished = finishExpedition(
-    state,
-    outcome,
-    scene.elapsedSeconds,
-    { startTimestamp: endedAt, random },
-    getFallenIds(scene),
-    scene.blessings,
-    scene.bossState === 'defeated',
-  );
-  const logged = logFinishedExpedition(
-    { ...state, expeditionLog: [] },
-    { ...finished, state: { ...finished.state, expeditionLog: [] } },
-    { endedAt, source: 'robo', label: profile.id, bossReached: scene.bossState !== 'waiting' },
-  );
-  const entry = logged.expeditionLog[0];
+  const closed = closeExpedition({ ...state, expeditionLog: [] }, scene, outcome, {
+    endedAt,
+    random,
+    source: 'robo',
+    label: profile.id,
+  });
+  const entry = closed.state.expeditionLog[0];
 
   if (entry === undefined) {
     throw new Error('A expedição deveria ter virado uma linha do diário.');

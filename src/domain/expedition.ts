@@ -31,6 +31,10 @@
  *   2. Partir
  *   3. Bolsa
  *   4. Volta para a clareira
+ *
+ * Quem fecha a expedição de fato (a store e o robô) chama closeExpedition, em
+ * expeditionClose.ts, que tira da cena o que finishExpedition precisa e grava a
+ * linha do Diário.
  */
 
 import { BALANCE } from '../data/balance';
@@ -357,6 +361,14 @@ function addKill(loot: ExpeditionLoot[], kill: MapKill): ExpeditionLoot[] {
 // =============================================================================
 // V O L T A   P A R A   A   C L A R E I R A
 
+// O que a volta recebe além do estado, do desfecho e do tempo: o instante e o sorteio da
+// entrega (SimulationOptions) e o que veio da cena para o relatório e a Promessa.
+export interface FinishOptions extends SimulationOptions {
+  fallen?: readonly string[]; // quem caiu no caminho. Padrão: ninguém.
+  blessings?: Readonly<Record<string, number>>; // bênçãos (id -> vezes). Padrão: nenhuma.
+  bossDefeated?: boolean; // o Corpo-Seco foi vencido (cumpre a Promessa). Padrão: não.
+}
+
 /**
  * Termina a expedição e entrega a bolsa na clareira.
  *
@@ -380,10 +392,9 @@ function addKill(loot: ExpeditionLoot[], kill: MapKill): ExpeditionLoot[] {
  * @param state Estado com a expedição em andamento. Não é alterado.
  * @param outcome Como a expedição terminou. Só "concluida" dá bônus.
  * @param seconds Quanto tempo a expedição andou, sem as pausas (relatório e garantia).
- * @param options Instante da entrega e sorteio das quedas (Oferendas, Rastros, amuletos).
- * @param fallen Quem caiu no caminho (para o relatório). Padrão: ninguém.
- * @param blessings Bênçãos que a comitiva levou: id -> vezes (para o relatório). Padrão: nenhuma.
- * @param bossDefeated Se o chefe do fim foi vencido (cumpre a Promessa). Padrão: não.
+ * @param options Instante da entrega e sorteio das quedas (Oferendas, Rastros, amuletos), e o
+ *                que veio da cena: quem caiu e as bênçãos (para o relatório) e se o chefe do
+ *                fim foi vencido (cumpre a Promessa). Ver FinishOptions.
  * @returns Estado sem expedição, com o saque entregue, e o relatório da volta.
  *
  * Casos de borda: sem expedição em andamento, devolve o mesmo estado e relatório null.
@@ -393,12 +404,10 @@ export function finishExpedition(
   state: GameState,
   outcome: ExpeditionOutcome,
   seconds: number,
-  options: SimulationOptions,
-  fallen: readonly string[] = [],
-  blessings: Readonly<Record<string, number>> = {},
-  bossDefeated = false,
+  options: FinishOptions,
 ): { state: GameState; report: ExpeditionReport | null } {
   const { expedition } = state;
+  const { fallen = [], blessings = {}, bossDefeated = false, ...simulation } = options;
 
   if (expedition === null) {
     return { state, report: null };
@@ -421,7 +430,7 @@ export function finishExpedition(
     teamSize: expedition.team.length,
     lootMultiplier: fulfilled ? getPromiseLootMultiplier(expedition.promise) : 1,
   };
-  const result = rewardExpeditionBag(state, bag, options);
+  const result = rewardExpeditionBag(state, bag, simulation);
   const bonds = grantBondTrails(result.state, expedition.bonds);
   const settled = settlePromise(
     bonds.state,

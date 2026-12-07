@@ -425,7 +425,7 @@ describe('volta com a Promessa', () => {
   // Volta sem tempo (sem garantia da clareira), com o mesmo sorteio
   function finish(game: GameState, bossDefeated: boolean): ReturnType<typeof finishExpedition> {
     const options = { startTimestamp: START, random: createSeededRandom(9) };
-    return finishExpedition(game, 'voltou', 0, options, [], {}, bossDefeated);
+    return finishExpedition(game, 'voltou', 0, { ...options, bossDefeated });
   }
 
   it('cumprida: a bolsa inteira ganha o bônus, o recorde sobe e as Raízes ficam guardadas', () => {

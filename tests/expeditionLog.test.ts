@@ -52,7 +52,11 @@ function stateOnExpedition(): GameState {
 // Termina a expedição e grava no diário
 function finishAndLog(before: GameState, endedAt = START + 60_000): GameState {
   const options = { startTimestamp: endedAt, random: createSeededRandom(9) };
-  const finished = finishExpedition(before, 'caiu', 60, options, ['saci'], { 'mao-benta': 1 });
+  const finished = finishExpedition(before, 'caiu', 60, {
+    ...options,
+    fallen: ['saci'],
+    blessings: { 'mao-benta': 1 },
+  });
   return logFinishedExpedition(before, finished, {
     endedAt,
     source: 'jogo',
@@ -161,7 +165,7 @@ describe('linha do diário', () => {
       },
     };
     const options = { startTimestamp: START, random: createSeededRandom(9) };
-    const finished = finishExpedition(withBoss, 'voltou', 0, options, [], {}, true);
+    const finished = finishExpedition(withBoss, 'voltou', 0, { ...options, bossDefeated: true });
     const logged = logFinishedExpedition(withBoss, finished, {
       endedAt: START,
       source: 'jogo',
