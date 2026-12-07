@@ -290,8 +290,9 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Pegadas: intervalo, quantas no chão, chance na visagem derrotada, distância para pegar e para surgir; quanto a clareira ainda dá de Rastro (`clearingTrailMultiplier`) | `src/data/balance.ts`, bloco "Expedições: pegadas de Rastro" |
 | Ondas: visagens no começo, teto, ritmo de chegada, nível subindo com o tempo | `src/data/balance.ts`, bloco "Expedições: ondas" |
 | Desenho de um mapa, bônus de nível (`levelBonus`), visagens que aparecem, início e passagem de volta | `src/data/world.ts`, `EXPEDITION_MAPS` |
+| Traço de um mapa: a frase da aba Expedições (`trait`) e o que ele muda em toda partida (`modifiers`, com os nomes de `RunModifiers`; a Beira tem `footprintRate`) | `src/data/world.ts`, `EXPEDITION_MAPS` |
 | Saque de um mapa: Patacas e XP por visagem, Oferendas que caem, chance de amuleto | `src/data/expeditionLoot.ts`, `EXPEDITION_LOOT` |
-| Preparos antes de partir: nome, texto, custo em Oferendas e o que mudam | `src/data/expeditionPreparations.ts`, `EXPEDITION_PREPARATIONS` |
+| Preparos antes de partir: nome, texto, custo em Oferendas e o que mudam (`modifiers` na partida, `bagMultiplier` nas Patacas e no XP da bolsa) | `src/data/expeditionPreparations.ts`, `EXPEDITION_PREPARATIONS` |
 | Laços: custo por nível, dano por nível, marcos (título, bônus de origem), títulos no feminino e as quadras de cada marco | `src/data/bonds.ts` |
 | Jeito de cada visagem na expedição (sumir, investir, lama): tempos, distâncias, velocidade, poças | `src/data/enemyBehaviors.ts`, `ENEMY_BEHAVIORS` |
 | Chefe do fim da expedição: quando chega, vida, encostada, velocidade | `src/data/balance.ts`, bloco "Expedições: o chefe do fim" |
@@ -361,7 +362,8 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Pegadas de Rastro: quando surgem, onde, de quem, como são pegas, pegada da visagem derrotada | `src/domain/expeditionFootprints.ts` |
 | De quem as pegadas podem ser num mapa e quantas faltam (zona, hora, pacto, bolsa) | `src/domain/expedition.ts`, `getTrailTargets` |
 | O que a cena recebe para começar (mapa, quem sai, pegadas, chance de Rastro, modificadores) | `src/domain/expedition.ts`, `getSceneSetup` |
-| Modificadores da partida (preparo e bênçãos; esquiva depois), pagar e conferir o preparo | `src/domain/expeditionModifiers.ts` |
+| Modificadores da partida (mapa, preparo e bênçãos; esquiva depois), pagar e conferir o preparo | `src/domain/expeditionModifiers.ts` (`getRunModifiers(preparationId, mapId)`) |
+| Bônus do preparo na bolsa (Favo no toco), junto com o da Promessa | `src/domain/expeditionModifiers.ts`, `getPreparationBagMultiplier`; aplicado em `finishExpedition` (`src/domain/expedition.ts`) |
 | Promessas: nível fixo, agravos acumulados, hora do Corpo-Seco, bônus de saque, Raízes, recorde do mapa e Promessa liberada | `src/domain/expeditionPromises.ts` (dados em `src/data/promises.ts`) |
 | Promessa na partida e na volta (bônus só com o Corpo-Seco vencido, recorde e Raízes guardadas) | `src/domain/expedition.ts`, `startExpedition`, `getSceneSetup` e `finishExpedition` (chama `settlePromise`) |
 | Raízes da expedição somadas na Rebrota | `src/domain/rebrota.ts`, `getRebrotaTotalGain` e `performRebrota` |
@@ -720,6 +722,9 @@ O passo a passo está em [SPRITES.md](SPRITES.md). Em resumo: arquivos em `publi
   (`cooldownSeconds`, `damageMultiplier`, raios e durações). A distância da labareda é
   `specialProjectileMaxDistance`, em `src/data/balance.ts`.
 - Acertar de longe demais ou de perto demais: `attackRange` e `projectileMaxDistance`.
+- Favo no toco fraco ou forte: `bagMultiplier` (bônus da bolsa) e o perigo (`spawnRate` e
+  `maxEnemies`) em `src/data/expeditionPreparations.ts`. Medido na Fatia 3: com perigo 1,5 o
+  Favo derrubava o Brejo; com 1,1, rende de +20% a +35% na maioria dos grupos.
 - Bolsa rende pouco ou muito: `goldMultiplier`, `xpMultiplier`, `amuletChance` e `drops` do mapa,
   em `src/data/expeditionLoot.ts`, `expeditionCompletionBonus` ou `expeditionTeamLootBonus` (só
   quando sai mais de um). O `levelBonus` também muda o

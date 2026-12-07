@@ -17,7 +17,14 @@
  *       maxEnemies       teto de visagens no mapa
  *       footprintRate    ritmo das pegadas (2 = surgem duas vezes mais rápido)
  *       damageTaken      dano de cada encostada
+ *   - bagMultiplier: vezes as Patacas e o XP de cada visagem da bolsa, na
+ *     volta. Ausente: 1. Junta-se ao bônus da Promessa; a garantia e o bônus
+ *     de conclusão continuam valendo.
  *   - Uma expedição usa no máximo um preparo.
+ *
+ * Papel de cada um (Fatia 3, 07/12/2026): Favo no toco é o preparo do saque,
+ * Trilha de cipó o das pegadas e dos laços, Brasa no bornal o do chefe e da
+ * Promessa.
  *
  * Para criar um preparo novo, basta acrescentar uma entrada aqui. A aba
  * "Expedições" mostra sozinha, e tests/data.test.ts confere ids, Oferendas e
@@ -34,9 +41,14 @@ export const EXPEDITION_PREPARATIONS: ExpeditionPreparationDef[] = [
   {
     id: 'favo-no-toco',
     name: 'Favo no toco',
-    description: 'O cheiro do mel atrai mais visagens: a bolsa enche mais, e o perigo também.',
+    description:
+      'O cheiro do mel atrai mais visagens e mais saque: a bolsa rende 30% a mais de Patacas ' +
+      'e XP, e o perigo também cresce.',
     cost: { 'mel-silvestre': 3 },
-    modifiers: { spawnRate: 1.5, maxEnemies: 1.5 },
+    // Perigo menor que antes (era 1,5 e 1,5): com ele, o Favo derrubava de 35 a 55 pontos de
+    // concluídas no Brejo (robô, Fatia 3, 07/12/2026). Os dois números ficam para a Fatia 4.
+    modifiers: { spawnRate: 1.1, maxEnemies: 1.1 },
+    bagMultiplier: 1.3, // valor de partida (Fatia 3); a calibrar na Etapa 1 (Fatia 4)
   },
   {
     id: 'trilha-de-cipo',

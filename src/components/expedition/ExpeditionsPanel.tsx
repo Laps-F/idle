@@ -3,7 +3,7 @@
  * Arquivo: src/components/expedition/ExpeditionsPanel.tsx
  * O que faz: a aba "Expedições" da clareira. Explica como a expedição
  * funciona, mostra quem sairia e com quanta vida, e lista os mapas com o
- * nível, as visagens, de quem são as pegadas que podem surgir e o botão de
+ * nível, o traço do mapa, as visagens, de quem são as pegadas que podem surgir e o botão de
  * partir. Antes de partir dá para escolher um preparo pago com Oferendas e,
  * em cada mapa, a Promessa (nível das visagens, agravos, bônus, Raízes da
  * primeira vez e o recorde do mapa). No fim fica o Diário de Expedições
@@ -107,6 +107,7 @@ export function ExpeditionsPanel() {
                 <h3 className="font-display text-lg leading-none">{option.name}</h3>
                 <span className="text-xs">nível {promise.level}</span>
               </div>
+              <p className="text-xs font-bold">{option.trait}</p>
               <p className="text-xs">{option.enemyNames.join(', ')}</p>
               <p className="text-xs">{describeFootprints(option.footprints)}</p>
               <PromisePicker

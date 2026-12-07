@@ -344,7 +344,8 @@ describe('Promessas na cena', () => {
     const three = getSceneSetup(startExpedition(game, BEIRA, null, 3) ?? game, 0);
 
     expect(zero).toMatchObject({ startLevel: null, bossArrivalSeconds: 240 });
-    expect(zero?.modifiers).toEqual(NEUTRAL_RUN_MODIFIERS);
+    // Só o traço da Beira (pegadas 1,5 vez mais rápido), nenhum agravo
+    expect(zero?.modifiers).toEqual({ ...NEUTRAL_RUN_MODIFIERS, footprintRate: 1.5 });
     expect(three).toMatchObject({ startLevel: 18, bossArrivalSeconds: 220 });
     expect(three?.modifiers.maxEnemies).toBeCloseTo(1.2, 9);
     expect(three?.modifiers.enemyBehaviorRate).toBeCloseTo(1.25, 9);

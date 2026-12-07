@@ -11,6 +11,13 @@
  * passagem de volta para a clareira (exit) fica por cima do desenho, num
  * ladrilho que dá para pisar.
  *
+ * Traço de cada mapa (Fatia 3, 07/12/2026): "trait" é a frase que a aba
+ * Expedições mostra, e "modifiers" é o que o mapa muda em toda partida nele,
+ * com os mesmos nomes de RunModifiers dos preparos. A Beira da Mata é o mapa
+ * das pegadas (footprintRate). O Brejo Escuro é o mapa do saque e da brasa:
+ * o traço dele já vem do nível a mais, da lama, do saque maior e da brasa viva
+ * (src/data/expeditionLoot.ts), sem modificador próprio.
+ *
  * As imagens de cada ladrilho ainda não existem. O nome do arquivo de cada
  * uma fica em src/components/world/sprites.ts.
  *
@@ -69,6 +76,8 @@ export const EXPEDITION_MAPS: ExpeditionMapDef[] = [
     start: { x: 4, y: 10 },
     exit: { x: 1, y: 10 },
     enemyIds: ['visagem-da-neblina', 'vulto-da-capoeira'],
+    trait: 'Mapa das pegadas: as pegadas surgem 1,5 vez mais rápido. Bom para pacto e laço.',
+    modifiers: { footprintRate: 1.5 },
   },
   {
     id: 'brejo-escuro',
@@ -100,5 +109,6 @@ export const EXPEDITION_MAPS: ExpeditionMapDef[] = [
     start: { x: 4, y: 10 },
     exit: { x: 1, y: 10 },
     enemyIds: ['assombro-do-brejo', 'vulto-da-capoeira'],
+    trait: 'Mapa do saque e da brasa: um nível acima, lama no chão, mais Patacas e brasa viva.',
   },
 ];
