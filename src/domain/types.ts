@@ -398,6 +398,9 @@ export interface ExpeditionMapDef {
   // O que o mapa muda em toda partida nele (a identidade do mapa, Fatia 3, 07/12/2026). Entra
   // nos modificadores da partida junto com o preparo e os agravos. Ausente: nada muda.
   modifiers?: Partial<RunModifiers>;
+  // Encostada a mais por encantado a mais que saiu, neste mapa (Fatia 4, 07/12/2026). Ausente:
+  // enemyContactTeamBonus de src/data/balance.ts.
+  contactTeamBonus?: number;
 }
 
 // Saque próprio de um mapa de expedição (src/data/expeditionLoot.ts)
@@ -724,7 +727,7 @@ export interface ExpeditionScene {
   team: SceneTeamMember[]; // quem saiu, na ordem das teclas 1, 2 e 3
   activeIndex: number; // quem está em campo agora
   swapCooldown: number; // segundos até poder trocar de novo
-  contactBaseHp: number; // vida usada no dano da encostada: a média da vida de quem saiu
+  contactBaseHp: number; // vida usada no dano da encostada: média da vida de quem saiu × fator do time
 }
 
 // Um encantado que saiu na expedição, em campo ou esperando a vez

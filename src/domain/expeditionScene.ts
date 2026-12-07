@@ -82,6 +82,7 @@ import {
 } from './expeditionSpecials';
 import {
   getTeamBaseLevel,
+  getMapContactTeamBonus,
   getTeamContactHp,
 } from './expeditionScaling';
 import { createTeam, replaceFallen, swapTo, syncActiveMember, updateBench } from './expeditionTeam';
@@ -206,7 +207,7 @@ export function createExpeditionScene(setup: SceneSetup, random: RandomSource): 
       team,
       activeIndex: 0,
       swapCooldown: 0,
-      contactBaseHp: getTeamContactHp(fighters),
+      contactBaseHp: getTeamContactHp(fighters, getMapContactTeamBonus(map)),
     },
     [],
     random,

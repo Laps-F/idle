@@ -14,7 +14,11 @@ import { BALANCE } from '../src/data';
 import { chooseStarter } from '../src/domain/actions';
 import { getEnemy, getExpeditionLoot, getExpeditionMap, getSpecial } from '../src/domain/catalog';
 import { getClearingReference } from '../src/domain/expeditionGuarantee';
-import { getExpeditionLootLevel, rewardExpeditionBag } from '../src/domain/expeditionLoot';
+import {
+  getExpeditionLootLevel,
+  getVolumeLootFactor,
+  rewardExpeditionBag,
+} from '../src/domain/expeditionLoot';
 import {
   canAffordPreparation,
   getPreparationBagMultiplier,
@@ -36,6 +40,9 @@ import { advanceScene, createExpeditionScene } from '../src/domain/expeditionSce
 import {
   getEnemyContactDamage,
   getFighterBaseLevel,
+  getMapContactTeamBonus,
+  getTeamContactFactor,
+  getTeamContactHp,
   getMapStartLevel,
   getWaveLevel,
 } from '../src/domain/expeditionScaling';
@@ -479,6 +486,29 @@ describe('fórmulas da expedição', () => {
     expect(getEnemyContactDamage(1000, 10, 30, neblina)).toBe(atStart);
     expect(getEnemyContactDamage(1, 1, 1, neblina)).toBe(1);
   });
+
+  it('a encostada cresce com o tamanho do time, pelo bônus de cada mapa', () => {
+    const beira = getExpeditionMap('beira-da-mata');
+    const brejo = getExpeditionMap('brejo-escuro');
+    const beiraBonus = getMapContactTeamBonus(beira);
+
+    expect(beiraBonus).toBe(beira.contactTeamBonus);
+    expect(getMapContactTeamBonus(brejo)).toBe(
+      brejo.contactTeamBonus ?? BALANCE.enemyContactTeamBonus,
+    );
+    expect(getTeamContactFactor(1, beiraBonus)).toBe(1);
+    expect(getTeamContactFactor(2, beiraBonus)).toBeCloseTo(1 + beiraBonus, 12);
+    expect(getTeamContactFactor(3, beiraBonus)).toBeCloseTo(1 + 2 * beiraBonus, 12);
+    expect(getTeamContactFactor(0, beiraBonus)).toBe(1);
+    // Sem bônus informado, vale o geral
+    expect(getTeamContactFactor(3)).toBeCloseTo(1 + 2 * BALANCE.enemyContactTeamBonus, 12);
+    // Média da vida vezes o fator
+    expect(getTeamContactHp([{ maxHp: 100 }, { maxHp: 200 }], beiraBonus)).toBeCloseTo(
+      150 * (1 + beiraBonus),
+      9,
+    );
+    expect(getTeamContactHp([{ maxHp: 100 }], beiraBonus)).toBe(100);
+  });
 });
 
 describe('partir, bolsa e volta', () => {
@@ -648,10 +678,11 @@ describe('saque próprio da expedição', () => {
   const alwaysLucky = (): number => 0;
   const onFirstMap = (kills: MapKill[]) => ({ mapId: FIRST_MAP, kills, trails: {} });
 
-  it('Patacas e XP são a fórmula da clareira no nível da visagem, vezes o mapa', () => {
+  it('Patacas e XP são a fórmula da clareira no nível da visagem, vezes o mapa e o volume', () => {
     const game = createGame();
     const modifiers = getModifiers(game, 'dia');
     const enemy = getEnemy(kill.enemyId);
+    const volume = getVolumeLootFactor(2);
 
     for (const mapId of ['beira-da-mata', 'brejo-escuro']) {
       const loot = getExpeditionLoot(mapId);
@@ -660,8 +691,8 @@ describe('saque próprio da expedição', () => {
       const gold = getGoldReward(12, enemy, false, modifiers.gold) * loot.goldMultiplier;
       const xp = getXpReward(12, enemy, false) * loot.xpMultiplier;
 
-      expect(result.summary.gold).toBeCloseTo(2 * gold, 6);
-      expect(result.summary.xp).toBeCloseTo(2 * xp, 6);
+      expect(result.summary.gold).toBeCloseTo(2 * gold * volume, 6);
+      expect(result.summary.xp).toBeCloseTo(2 * xp * volume, 6);
       expect(result.summary.kills).toBe(2);
       expect(result.state.stats.totalKills).toBe(game.stats.totalKills + 2);
       expect(result.summary.items).toEqual({});
@@ -713,19 +744,58 @@ describe('saque próprio da expedição', () => {
       loot.goldMultiplier;
     const xp =
       (getXpReward(12, enemy, false) + getXpReward(highLevel, enemy, false)) * loot.xpMultiplier;
+    const volume = getVolumeLootFactor(2);
 
     expect(getExpeditionLootLevel(16, 12)).toBe(highLevel);
     expect(getExpeditionLootLevel(12, 12)).toBe(12);
     expect(share).toBeGreaterThan(0);
     expect(share).toBeLessThan(1);
-    expect(result.summary.gold).toBeCloseTo(gold, 6);
-    expect(result.summary.xp).toBeCloseTo(xp, 6);
+    expect(result.summary.gold).toBeCloseTo(gold * volume, 6);
+    expect(result.summary.xp).toBeCloseTo(xp * volume, 6);
     // Sozinha na bolsa, a visagem alta é a mais baixa: rende o nível inteiro
     const alone = rewardExpeditionBag(game, onFirstMap([high]), options);
     expect(alone.summary.gold).toBeCloseTo(
       getGoldReward(16, enemy, false, modifiers.gold) * loot.goldMultiplier,
       6,
     );
+  });
+
+  it('regra de volume: a visagem número i vale 1 ÷ (1 + i ÷ N), e cada uma recebe a média', () => {
+    const halfAt = BALANCE.expeditionLootVolumeKills;
+    const expected = (count: number): number =>
+      Array.from({ length: count }, (_, index) => 1 / (1 + index / halfAt)).reduce(
+        (sum, part) => sum + part,
+        0,
+      ) / count;
+
+    expect(halfAt).toBeGreaterThan(0);
+    expect(getVolumeLootFactor(1)).toBe(1);
+    expect(getVolumeLootFactor(2)).toBeCloseTo(expected(2), 12);
+    expect(getVolumeLootFactor(50)).toBeCloseTo(expected(50), 12);
+    expect(getVolumeLootFactor(-3)).toBe(1);
+    // A visagem número N já rende só a metade
+    expect(expected(halfAt + 1) * (halfAt + 1) - expected(halfAt) * halfAt).toBeCloseTo(0.5, 12);
+  });
+
+  it('regra de volume: as visagens de bônus não contam no volume (volumeKills)', () => {
+    const game = createGame();
+    const options = { startTimestamp: 0, random: neverLucky };
+    const four = [kill, kill, kill, kill];
+    const counted = rewardExpeditionBag(game, onFirstMap(four), options).summary.gold;
+    const asBonus = rewardExpeditionBag(game, { ...onFirstMap(four), volumeKills: 2 }, options)
+      .summary.gold;
+
+    expect(asBonus / counted).toBeCloseTo(getVolumeLootFactor(2) / getVolumeLootFactor(4), 9);
+  });
+
+  it('regra de volume desligada (0): toda visagem rende inteira', () => {
+    const saved = BALANCE.expeditionLootVolumeKills;
+    try {
+      (BALANCE as { expeditionLootVolumeKills: number }).expeditionLootVolumeKills = 0;
+      expect(getVolumeLootFactor(80)).toBe(1);
+    } finally {
+      (BALANCE as { expeditionLootVolumeKills: number }).expeditionLootVolumeKills = saved;
+    }
   });
 
   it('o amuleto da visagem alta continua com o nível de verdade', () => {

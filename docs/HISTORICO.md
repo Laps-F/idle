@@ -2,6 +2,48 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 07/12/2026: regras novas da Fatia 4 (volume da bolsa e encostada do time)
+
+Segunda parte da Fatia 4 de `claude/roteiro-ate-versao-para-terceiros.md`: as regras que a
+primeira parte deixou para decisão. Registro completo em `claude/calibragem-v7.md`, no Projeto.
+Sem mudar o salvamento (`saveVersion` 7), as telas (só o painel "Ajustes") nem o robô.
+
+- **Regra de volume na bolsa** (`expeditionLootVolumeKills` 10; `getVolumeLootFactor` em
+  `src/domain/expeditionLoot.ts`). A visagem número i da bolsa vale 1 ÷ (1 + i ÷ 10), e cada uma
+  recebe a média. As visagens de bônus de quem chega ao fim não contam no volume
+  (`ExpeditionBag.volumeKills`, preenchido em `finishExpedition`), então a concluída continua
+  rendendo o dobro. O total sempre cresce com mais visagens. A garantia não muda.
+- **Encostada pelo tamanho do time** (`getTeamContactFactor` e `getMapContactTeamBonus` em
+  `src/domain/expeditionScaling.ts`). Fator = 1 + bônus × (quem saiu − 1), fixo na partida, dentro
+  de `contactBaseHp` da cena. Bônus por mapa: `contactTeamBonus` no mapa (`src/data/world.ts`;
+  Beira 0,5) ou o geral `enemyContactTeamBonus` (0,05, vale no Brejo). Sozinho, nada muda.
+- **Saque dos mapas de volta para cima:** Beira 1 -> 3,25, Brejo 1,35 -> 3,35, para compensar a
+  regra de volume.
+- Painel "Ajustes": campos novos para o volume, o bônus geral da encostada e o bônus da Beira.
+
+Medição (`npm run robo`, trio, reação 0,3, Promessa 0, nenhuma falha de IA):
+
+| Medida | Meta | Antes | Agora |
+|---|---|---|---|
+| Cauteloso | 1,5x a 2,5x | 1,79x a 2,54x | 1,69x a 2,51x |
+| Objetivos | 2x a 3x | 1,96x a 2,97x | 1,40x a 3,03x |
+| Agressivo | 3x a 4,5x | 7,2x a 12,5x | 2,46x a 5,00x |
+| Agressivo ÷ cauteloso | até 2x (2,2x) | 3,7x a 5,1x | 1,13x a 2,14x |
+| Concluídas ÷ não concluídas (meta nova) | 1,5x ou mais | | 2,00x a 2,15x |
+| Garantia paga | 10% a 25% | 0,8% | 0% (solo 3,9%) |
+| Trio, 20 min, cauteloso / objetivos (40 partidas) | 50% a 75% | Beira 100/95, Brejo 80/70 | Beira 75/53, Brejo 73/75 |
+| Solo, 5 min, Beira, cauteloso (reação 0,3 / 0,5) | 30% / 15% | 48% / 30% | 48% / 30% |
+
+A garantia não paga no trio porque ele não cai cedo na Promessa 0 (quem não chega ao fim termina
+depois de 3:27). O Favo no toco, medido de novo, ficou dentro da meta em 2 de 6 grupos: o perigo
+a mais derruba mais partidas com a encostada nova. Os dois pontos ficam para decisão.
+
+Arquivos alterados: `src/data/balance.ts`, `src/data/expeditionLoot.ts`, `src/data/world.ts`,
+`src/domain/types.ts`, `src/domain/expeditionLoot.ts`, `src/domain/expedition.ts`,
+`src/domain/expeditionScaling.ts`, `src/domain/expeditionScene.ts`, `src/store/tuning.ts`,
+`tests/expedition.test.ts`, `tests/invariants.test.ts` (regras 10 e 11), `tests/team.test.ts`,
+`docs/GUIA_DE_MANUTENCAO.md`.
+
 ## 07/12/2026: economia da Promessa 0 calibrada (Fatia 4 do roteiro)
 
 Fatia 4 de `claude/roteiro-ate-versao-para-terceiros.md`, Etapas 1 e 2 de

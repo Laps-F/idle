@@ -24,6 +24,11 @@
  *      expedição não rende com o jogo fechado.
  *   9. Store e robô fecham a expedição pelo mesmo caminho
  *      (src/domain/expeditionClose.ts).
+ *  10. Regra de volume: mais visagens nunca rendem menos, cada uma a mais rende
+ *      menos que a anterior, e o bônus de conclusão fica fora do volume (a
+ *      concluída rende o dobro da mesma bolsa sem o bônus).
+ *  11. Encostada pelo tamanho do time: sozinho nada muda; com mais gente, a
+ *      encostada cresce pelo bônus do mapa, fixo na partida inteira.
  *
  * Mapa:
  *   1. Montagem
@@ -31,12 +36,14 @@
  *   3. Raízes, recorde e Rebrota (regras 6 e 7)
  *   4. Clareira e expedição na store (regra 8)
  *   5. Caminho único da volta (regra 9)
+ *   6. Volume da bolsa e encostada do time (regras 10 e 11)
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BALANCE, MS_PER_SECOND } from '../src/data';
 import { chooseStarter } from '../src/domain/actions';
+import { getExpeditionMap } from '../src/domain/catalog';
 import {
   addBondsToLoot,
   addKillsToLoot,
@@ -47,6 +54,9 @@ import {
 import { applySceneStep, closeExpedition } from '../src/domain/expeditionClose';
 import { logFinishedExpedition } from '../src/domain/expeditionLog';
 import { createPromiseRecords, getPromiseRootsReward } from '../src/domain/expeditionPromises';
+import { getVolumeLootFactor, rewardExpeditionBag } from '../src/domain/expeditionLoot';
+import { NEUTRAL_RUN_MODIFIERS } from '../src/domain/expeditionModifiers';
+import { getMapContactTeamBonus, getTeamContactFactor } from '../src/domain/expeditionScaling';
 import { createExpeditionScene } from '../src/domain/expeditionScene';
 import { canRebrota, getRebrotaGain, performRebrota } from '../src/domain/rebrota';
 import { createInitialState } from '../src/domain/state';
@@ -541,5 +551,88 @@ describe('caminho único da volta (expeditionClose.ts)', () => {
 
     expect(closed.state).toBe(game);
     expect(closed.report).toBeNull();
+  });
+});
+
+
+// =============================================================================
+// =============================================================================
+// V O L U M E   D A   B O L S A   E   E N C O S T A D A   D O   T I M E
+
+describe('invariantes do volume da bolsa e da encostada do time', () => {
+  // Bolsa de n visagens iguais, sem sorteio de Oferenda nem amuleto
+  function goldOf(count: number): number {
+    const kill = { enemyId: 'visagem-da-neblina', stage: 12, zoneId: 'mata-atlantica' };
+    const bag = { mapId: BEIRA, kills: Array.from({ length: count }, () => kill), trails: {} };
+    const options = { startTimestamp: START, random: () => 0.999999 };
+    return rewardExpeditionBag(createGame(), bag, options).summary.gold;
+  }
+
+  it('10. mais visagens nunca rendem menos, e cada uma a mais rende menos', () => {
+    let previousTotal = 0;
+    let previousGain = Number.POSITIVE_INFINITY;
+
+    for (let count = 1; count <= 120; count += 1) {
+      const total = goldOf(count);
+      const gain = total - previousTotal;
+      expect(total, `${count} visagens`).toBeGreaterThan(previousTotal);
+      expect(gain, `${count} visagens`).toBeLessThanOrEqual(previousGain + 1e-9);
+      previousTotal = total;
+      previousGain = gain;
+    }
+    expect(getVolumeLootFactor(0)).toBe(1);
+    expect(getVolumeLootFactor(1)).toBe(1);
+    expect(getVolumeLootFactor(60)).toBeLessThan(getVolumeLootFactor(20));
+  });
+
+  it('10. o bônus de conclusão fica fora do volume: a concluída rende o dobro', () => {
+    for (const promise of PROMISES) {
+      const game = createGameOnExpedition(promise);
+      const returned = finish(game, 'voltou', false).report;
+      const completed = finish(game, 'concluida', false).report;
+
+      expect(returned.guaranteeGold).toBe(0);
+      expect(completed.summary.gold / returned.summary.gold).toBeCloseTo(2, 6);
+      expect(completed.summary.xp / returned.summary.xp).toBeCloseTo(2, 6);
+    }
+  });
+
+  it('11. sozinho a encostada não muda; com mais gente, cresce pelo bônus do mapa', () => {
+    const fighter = (maxHp: number) => ({
+      encantadoId: 'saci',
+      maxHp,
+      damage: 10,
+      attackInterval: 1e9,
+      critChance: 0,
+    });
+    const sceneFor = (mapId: string, fighters: ReturnType<typeof fighter>[]) =>
+      createExpeditionScene(
+        {
+          mapId,
+          fighters,
+          trailTargets: [],
+          bondFootprints: false,
+          trailChance: 1,
+          modifiers: { ...NEUTRAL_RUN_MODIFIERS },
+        },
+        createSeededRandom(1),
+      );
+
+    for (const mapId of [BEIRA, 'brejo-escuro']) {
+      const bonus = getMapContactTeamBonus(getExpeditionMap(mapId));
+      const solo = sceneFor(mapId, [fighter(100)]);
+      const trio = sceneFor(mapId, [fighter(100), fighter(100), fighter(100)]);
+
+      expect(getTeamContactFactor(1, bonus), mapId).toBe(1);
+      expect(solo.contactBaseHp, mapId).toBe(100);
+      expect(trio.contactBaseHp, mapId).toBeCloseTo(100 * (1 + 2 * bonus), 9);
+      expect(trio.enemies[0]?.damage ?? 0, mapId).toBeGreaterThanOrEqual(
+        solo.enemies[0]?.damage ?? 0,
+      );
+    }
+    // A Beira, porta de entrada, pesa mais para o trio que o valor geral
+    expect(getMapContactTeamBonus(getExpeditionMap(BEIRA))).toBeGreaterThan(
+      BALANCE.enemyContactTeamBonus,
+    );
   });
 });
