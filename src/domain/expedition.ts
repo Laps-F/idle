@@ -436,6 +436,7 @@ export function finishExpedition(
     trails: expedition.trails,
     floor: reference,
     teamSize: expedition.team.length,
+    volumeKills: kills.length,
     lootMultiplier:
       getPreparationBagMultiplier(expedition.preparationId) *
       (fulfilled ? getPromiseLootMultiplier(expedition.promise) : 1),

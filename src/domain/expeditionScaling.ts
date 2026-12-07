@@ -55,15 +55,50 @@ export function getTeamBaseLevel(fighters: readonly { damage: number }[]): numbe
 }
 
 /**
- * Vida usada no dano da encostada (getEnemyContactDamage): a média da vida de quem sai.
+ * Vida usada no dano da encostada (getEnemyContactDamage): a média da vida de quem sai, vezes o
+ * fator do time na encostada (getTeamContactFactor).
  *
- * @param fighters Quem sai (só a vida conta).
- * @returns A média, ou playerBaseHp sem ninguém.
+ * @param fighters Quem sai (só a vida e quantos são contam).
+ * @param teamBonus Encostada a mais por encantado a mais (getMapContactTeamBonus). Ausente:
+ *                  enemyContactTeamBonus.
+ * @returns A média vezes o fator, ou playerBaseHp sem ninguém.
  */
-export function getTeamContactHp(fighters: readonly { maxHp: number }[]): number {
+export function getTeamContactHp(
+  fighters: readonly { maxHp: number }[],
+  teamBonus: number = BALANCE.enemyContactTeamBonus,
+): number {
   return fighters.length === 0
     ? BALANCE.playerBaseHp
-    : getAverage(fighters.map((fighter) => fighter.maxHp));
+    : getAverage(fighters.map((fighter) => fighter.maxHp)) *
+        getTeamContactFactor(fighters.length, teamBonus);
+}
+
+/**
+ * Quanto a encostada fica mais forte pelo tamanho do time (Fatia 4).
+ *
+ * Fórmula: 1 + bônus × (quem saiu − 1). Sozinho, 1. Conta quem saiu, não quem ainda está de pé:
+ * o fator fica fixo na partida inteira.
+ *
+ * @param teamSize Quantos saíram.
+ * @param teamBonus Encostada a mais por encantado a mais. Ausente: enemyContactTeamBonus.
+ * @returns O fator, no mínimo 1.
+ */
+export function getTeamContactFactor(
+  teamSize: number,
+  teamBonus: number = BALANCE.enemyContactTeamBonus,
+): number {
+  const extra = Math.max(0, Math.floor(teamSize) - 1);
+  return Math.max(1, 1 + teamBonus * extra);
+}
+
+/**
+ * Encostada a mais por encantado a mais que saiu, num mapa.
+ *
+ * @param map O mapa. Usa contactTeamBonus dele, se tiver.
+ * @returns O bônus do mapa, ou enemyContactTeamBonus.
+ */
+export function getMapContactTeamBonus(map: ExpeditionMapDef): number {
+  return map.contactTeamBonus ?? BALANCE.enemyContactTeamBonus;
 }
 
 // =============================================================================

@@ -111,6 +111,12 @@ export const BALANCE = {
   // 1 = o saque sobe 15% por nível como na clareira; 0,5 = metade dos níveis. Pesa mais em quem
   // fica muito tempo nas ondas altas (agressivo). O amuleto continua com o nível de verdade.
   expeditionWaveLootLevelShare: 0.5,
+  // Regra de volume (Fatia 4): cada visagem a mais na bolsa rende um pouco menos. A visagem número
+  // i (contando de 0, sem as de bônus de quem chega ao fim) vale 1 ÷ (1 + i ÷ isto): a de número
+  // 10 vale a metade, a de número 20, um terço. Como a bolsa guarda as visagens agrupadas, cada
+  // uma recebe a média. O total sempre cresce com mais visagens. 0 desliga a regra. Com 10, o
+  // agressivo (3 a 4 vezes mais visagens) rende no máximo perto de 2 vezes o cauteloso.
+  expeditionLootVolumeKills: 10,
   // Diário de Expedições (expeditionLog.ts): linhas guardadas no salvamento. A mais antiga sai.
   expeditionLogMaxEntries: 100,
 
@@ -150,6 +156,11 @@ export const BALANCE = {
   enemyHitCooldownSeconds: 1, // cada visagem bate no máximo uma vez por segundo
   enemyContactHpFraction: 0.03, // uma encostada no nível de partida tira 3% da vida máxima...
   enemyContactGrowth: 1.18, // ...e 18% a mais a cada nível acima dele (bônus do mapa e ondas)
+  // Fatia 4 (07/12/2026): a encostada fica mais forte a cada encantado a mais que saiu. Três vidas
+  // e o revezamento deixavam a Promessa 0 fácil demais para o trio (100% chegavam ao fim na
+  // Beira). Sozinho, nada muda. Fator = 1 + bônus × (quem saiu − 1). Este é o bônus dos mapas
+  // sem contactTeamBonus próprio (src/data/world.ts); a Beira da Mata tem o dela (0,5).
+  enemyContactTeamBonus: 0.05,
   enemyWanderRadius: 2.5, // até onde a visagem passeia a cada vez que anda
   enemyWaitSecondsMin: 1, // tempo parada entre dois passeios: de 1...
   enemyWaitSecondsMax: 3, // ...a 3 segundos

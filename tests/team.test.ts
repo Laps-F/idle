@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BALANCE } from '../src/data';
 import { chooseStarter } from '../src/domain/actions';
+import { getExpeditionMap } from '../src/domain/catalog';
 import {
   finishExpedition,
   getExpeditionFighters,
@@ -18,7 +19,11 @@ import {
 } from '../src/domain/expedition';
 import { getTeamLootFactor, rewardExpeditionBag } from '../src/domain/expeditionLoot';
 import { NEUTRAL_RUN_MODIFIERS } from '../src/domain/expeditionModifiers';
-import { getFighterBaseLevel, getTeamBaseLevel } from '../src/domain/expeditionScaling';
+import {
+  getFighterBaseLevel,
+  getMapContactTeamBonus,
+  getTeamBaseLevel,
+} from '../src/domain/expeditionScaling';
 import { advanceScene, createExpeditionScene } from '../src/domain/expeditionScene';
 import { getFallenIds } from '../src/domain/expeditionTeam';
 import { createInitialState } from '../src/domain/state';
@@ -137,7 +142,7 @@ describe('quem sai no revezamento', () => {
     ]);
   });
 
-  it('o nível de partida sai da média do dano, e a encostada, da média da vida', () => {
+  it('o nível de partida sai da média do dano, e a encostada, da média da vida vezes o time', () => {
     const fighters = [fighterFor('saci', 100, 4), fighterFor('iara', 200, 20)];
     const setup = {
       mapId: FIRST_MAP,
@@ -151,7 +156,9 @@ describe('quem sai no revezamento', () => {
 
     expect(getTeamBaseLevel(fighters)).toBe(getFighterBaseLevel(12));
     expect(scene.baseLevel).toBe(getFighterBaseLevel(12));
-    expect(scene.contactBaseHp).toBe(150);
+    // Dois saíram: a média da vida (150) vezes o fator do time na encostada do mapa
+    const bonus = getMapContactTeamBonus(getExpeditionMap(FIRST_MAP));
+    expect(scene.contactBaseHp).toBeCloseTo(150 * (1 + bonus), 9);
     expect(scene.playerMaxHp).toBe(100);
     expect(scene.team.map((member) => member.hp)).toEqual([100, 200]);
   });

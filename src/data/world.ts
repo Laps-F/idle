@@ -18,6 +18,11 @@
  * o traço dele já vem do nível a mais, da lama, do saque maior e da brasa viva
  * (src/data/expeditionLoot.ts), sem modificador próprio.
  *
+ * Encostada pelo tamanho do time (Fatia 4, 07/12/2026): "contactTeamBonus" é
+ * quanto a encostada cresce a cada encantado a mais que saiu, neste mapa.
+ * Ausente: enemyContactTeamBonus (src/data/balance.ts). A Beira é a porta de
+ * entrada, onde o trio sobrava; o Brejo já pesa por si e fica no valor geral.
+ *
  * As imagens de cada ladrilho ainda não existem. O nome do arquivo de cada
  * uma fica em src/components/world/sprites.ts.
  *
@@ -78,6 +83,9 @@ export const EXPEDITION_MAPS: ExpeditionMapDef[] = [
     enemyIds: ['visagem-da-neblina', 'vulto-da-capoeira'],
     trait: 'Mapa das pegadas: as pegadas surgem 1,5 vez mais rápido. Bom para pacto e laço.',
     modifiers: { footprintRate: 1.5 },
+    // A porta de entrada: o trio sobrava aqui (100% chegavam ao fim). Com 0,5, o trio leva
+    // encostadas 2 vezes mais fortes. Sozinho, nada muda.
+    contactTeamBonus: 0.5,
   },
   {
     id: 'brejo-escuro',

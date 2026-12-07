@@ -40,6 +40,13 @@
  * pagando cerca de 1,2 vez a Beira por partida (mapa do saque). Tabela em
  * docs/HISTORICO.md.
  *
+ * Segunda parte da Fatia 4 (07/12/2026): com a regra de volume
+ * (expeditionLootVolumeKills 10, em src/data/balance.ts), cada visagem a mais
+ * rende menos, e a encostada do trio ficou mais forte (a Beira e o Brejo caem
+ * mais). Os multiplicadores subiram para a bolsa voltar à meta: Beira 1 ->
+ * 3,25, Brejo 1,35 -> 3,35. O Brejo rende de 1 a 1,9 vez a Beira por partida,
+ * mais pelo nível a mais que pelo multiplicador.
+ *
  * Todo mapa de src/data/world.ts precisa de uma entrada aqui (tests/data.test.ts).
  */
 
@@ -52,8 +59,8 @@ import type { ExpeditionLootDef } from '../domain/types';
 export const EXPEDITION_LOOT: ExpeditionLootDef[] = [
   {
     mapId: 'beira-da-mata',
-    goldMultiplier: 1,
-    xpMultiplier: 1,
+    goldMultiplier: 3.25,
+    xpMultiplier: 3.25,
     amuletChance: 0.06,
     drops: [
       { itemId: 'mel-silvestre', chance: 0.2, min: 1, max: 2 },
@@ -62,8 +69,8 @@ export const EXPEDITION_LOOT: ExpeditionLootDef[] = [
   },
   {
     mapId: 'brejo-escuro',
-    goldMultiplier: 1.35,
-    xpMultiplier: 1.35,
+    goldMultiplier: 3.35,
+    xpMultiplier: 3.35,
     amuletChance: 0.08,
     drops: [
       { itemId: 'cipo-trancado', chance: 0.2, min: 1, max: 2 },

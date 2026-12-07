@@ -151,6 +151,11 @@ const BALANCE_FIELDS = {
     label: 'Parte dos níveis das ondas que conta no saque (1 = todos)',
     step: 0.05,
   },
+  expeditionLootVolumeKills: {
+    group: GROUP.expedition,
+    label: 'Visagem da bolsa que já rende só a metade (0 = sem regra de volume)',
+    step: 5,
+  },
   expeditionHitsPerEnemy: {
     group: GROUP.expedition,
     label: 'Golpes que uma visagem aguenta no nível de partida',
@@ -258,6 +263,11 @@ const BALANCE_FIELDS = {
     group: GROUP.sceneEnemies,
     label: 'Crescimento da encostada por nível acima da partida (×)',
     step: 0.01,
+  },
+  enemyContactTeamBonus: {
+    group: GROUP.sceneEnemies,
+    label: 'Encostada a mais por encantado a mais que saiu (0,25 = +25%)',
+    step: 0.05,
   },
   enemyHitCooldownSeconds: {
     group: GROUP.sceneEnemies,
@@ -542,7 +552,19 @@ function createMapFields(): TuningField[] {
         min: 0.1,
       }),
     );
-    return [level, ...effects];
+    const team =
+      map.contactTeamBonus === undefined
+        ? []
+        : [
+            createObjectField(map, 'contactTeamBonus', {
+              id: `map.${map.id}.contactTeamBonus`,
+              source: `${source}, contactTeamBonus`,
+              group: GROUP.maps,
+              label: `${map.name}: encostada a mais por encantado a mais (0,5 = +50%)`,
+              step: 0.05,
+            }),
+          ];
+    return [level, ...effects, ...team];
   });
 }
 

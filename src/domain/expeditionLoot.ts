@@ -15,6 +15,11 @@
  *     da subida das ondas conta. A bolsa conta a partir da visagem de nível
  *     mais baixo dela: nível do saque = mais baixo + (nível − mais baixo) ×
  *     expeditionWaveLootLevelShare. O amuleto usa o nível de verdade.
+ *   - Regra de volume (Fatia 4): a visagem número i da bolsa (contando de 0,
+ *     sem as de bônus) vale 1 ÷ (1 + i ÷ expeditionLootVolumeKills). Como a
+ *     bolsa guarda as visagens agrupadas, cada uma recebe a média
+ *     (getVolumeLootFactor), inclusive as de bônus. O total sempre cresce
+ *     com mais visagens. Patacas e XP; não mexe nas quedas nem na garantia.
  *   - Fator do time: 1 + expeditionTeamLootBonus × (quem saiu − 1). Na clareira
  *     os três batem juntos e rendem cerca de três vezes; no mapa, um por vez.
  *     Sem o fator, sair com a comitiva inteira valeria menos que sair sozinho.
@@ -68,6 +73,8 @@ export interface ExpeditionBag {
   trails: Readonly<Record<string, number>>;
   floor?: { gold: number; xp: number }; // garantia da clareira. Ausente: nenhum piso.
   teamSize?: number; // quantos saíram (fator do time). Ausente: 1.
+  // Visagens que caíram de verdade, sem as de bônus (regra de volume). Ausente: kills.length.
+  volumeKills?: number;
   // Bônus da Promessa cumprida vezes o do preparo (Favo no toco), nas Patacas e no XP de cada
   // visagem. Ausente: 1.
   lootMultiplier?: number;
@@ -121,7 +128,10 @@ export function rewardExpeditionBag(
 
   const loot = getExpeditionLoot(bag.mapId);
   const context = createRewardContext(state, options);
-  const lootFactor = getTeamLootFactor(bag.teamSize ?? 1) * getBagLootMultiplier(bag);
+  const lootFactor =
+    getTeamLootFactor(bag.teamSize ?? 1) *
+    getBagLootMultiplier(bag) *
+    getVolumeLootFactor(bag.volumeKills ?? bag.kills.length);
   const lowestLevel = getLowestBagLevel(bag.kills);
 
   let bossGold = 0;
@@ -139,6 +149,31 @@ export function rewardExpeditionBag(
 // Fator do time: 1 com um só, e expeditionTeamLootBonus a mais por encantado a mais
 export function getTeamLootFactor(teamSize: number): number {
   return 1 + BALANCE.expeditionTeamLootBonus * Math.max(0, Math.floor(teamSize) - 1);
+}
+
+/**
+ * Regra de volume: quanto cada visagem da bolsa rende, em média, com "kills" visagens nela.
+ *
+ * A visagem número i (contando de 0) vale 1 ÷ (1 + i ÷ N), com N = expeditionLootVolumeKills.
+ * O fator é a média dessas parcelas. "kills × fator" (o total) sempre cresce com mais visagens,
+ * mas cada uma a mais acrescenta menos que a anterior.
+ *
+ * @param kills Visagens que caíram (sem as de bônus de quem chega ao fim).
+ * @returns Fator de 0 a 1. Sem visagem ou com N <= 0 (regra desligada): 1.
+ */
+export function getVolumeLootFactor(kills: number): number {
+  const count = Math.max(0, Math.floor(kills));
+  const halfAt = BALANCE.expeditionLootVolumeKills;
+
+  if (count === 0 || !(halfAt > 0)) {
+    return 1;
+  }
+
+  let total = 0;
+  for (let index = 0; index < count; index += 1) {
+    total += 1 / (1 + index / halfAt);
+  }
+  return total / count;
 }
 
 /**
@@ -205,7 +240,7 @@ function grantExpeditionKill(
   loot: ExpeditionLootDef,
   kill: MapKill,
   lootLevel: number, // nível que vale nas Patacas e no XP (getExpeditionLootLevel)
-  lootFactor: number, // fator do time vezes o bônus da Promessa
+  lootFactor: number, // fator do time × bônus da bolsa × fator de volume
 ): number {
   const modifiers = getCurrentModifiers(context);
   const enemy = getEnemy(kill.enemyId);

@@ -283,6 +283,8 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Tempo da expedição e bônus de quem aguenta até o fim | `src/data/balance.ts`, `expeditionDurationSeconds` e `expeditionCompletionBonus` |
 | Saque a mais por encantado a mais que saiu (fator do time) | `src/data/balance.ts`, `expeditionTeamLootBonus`; conta em `src/domain/expeditionLoot.ts`, `getTeamLootFactor` |
 | Quanto da subida de nível das ondas conta no saque da bolsa (nível do saque) | `src/data/balance.ts`, `expeditionWaveLootLevelShare`; conta em `src/domain/expeditionLoot.ts`, `getExpeditionLootLevel` |
+| Regra de volume: a partir de que visagem da bolsa o saque cai à metade (0 desliga) | `src/data/balance.ts`, `expeditionLootVolumeKills`; conta em `src/domain/expeditionLoot.ts`, `getVolumeLootFactor` |
+| Encostada a mais por encantado a mais que saiu: valor geral e o de cada mapa | `src/data/balance.ts`, `enemyContactTeamBonus`; `src/data/world.ts`, `contactTeamBonus` do mapa; conta em `src/domain/expeditionScaling.ts`, `getTeamContactFactor` |
 | Personagem na expedição: velocidade, vida, alcance, golpe especial padrão | `src/data/balance.ts`, bloco "Expedições: personagem" |
 | Golpe especial de cada encantado: nome, texto, recarga, dano, raio, duração dos efeitos | `src/data/specials.ts`, `SPECIALS` |
 | Quantos golpes uma visagem aguenta no nível de partida (a escala da expedição) | `src/data/balance.ts`, `expeditionHitsPerEnemy` |
@@ -732,10 +734,14 @@ O passo a passo está em [SPRITES.md](SPRITES.md). Em resumo: arquivos em `publi
   saque, porque o nível entra nas fórmulas. A meta medida está no cabeçalho de
   `src/data/expeditionLoot.ts`.
 - Quem joga ativo (perfil agressivo do robô) rende demais perto de quem joga com cuidado:
-  `expeditionWaveLootLevelShare` para baixo (0 = o saque não sobe com as ondas). Os multiplicadores
-  dos mapas e o fator do time baixam todos os perfis por igual e não mudam essa razão. Medido na
-  Fatia 4: de 1 para 0,5, a razão caiu de 4,3x a 6,2x para 3,7x a 5,1x; nem com 0 chega a 2x,
-  porque a maior parte da diferença vem do número de visagens.
+  `expeditionLootVolumeKills` para baixo (cada visagem a mais rende menos) e, um pouco,
+  `expeditionWaveLootLevelShare` para baixo. Os multiplicadores dos mapas e o fator do time baixam
+  todos os perfis por igual e não mudam essa razão. Medido na Fatia 4: o nível do saque sozinho
+  (de 1 para 0,5) levou a razão de 4,3x a 6,2x para 3,7x a 5,1x; com o volume em 10, ficou entre
+  1,1x e 2,1x. Mexeu no volume, ajuste os multiplicadores dos mapas para a bolsa voltar à meta.
+- Trio sobrando ou sofrendo num mapa (e o solo bem): `contactTeamBonus` do mapa em
+  `src/data/world.ts` (ou `enemyContactTeamBonus`, o geral). Sozinho, nada muda. O Brejo reage
+  muito mais que a Beira ao mesmo aumento: suba em passos de 0,05 lá.
 - Para testar jogando: botão "Ajustes" no cabeçalho, com todos esses números e o nível de quem
   sai em expedição.
 - Para medir sem jogar: `npm run robo` (robô de `tools/robo/`, ver
