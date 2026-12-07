@@ -2,6 +2,49 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 07/12/2026: economia da Promessa 0 calibrada (Fatia 4 do roteiro)
+
+Fatia 4 de `claude/roteiro-ate-versao-para-terceiros.md`, Etapas 1 e 2 de
+`claude/design-promessas.md`, com reação 0,3 como referência. Registro completo (tabelas,
+modelo e o que ficou para decisão) em `claude/calibragem-v7.md`, no Projeto. Sem mudar o
+salvamento (`saveVersion` 7), as telas nem o robô.
+
+- **Saque dos mapas mais baixo.** Patacas e XP da Beira da Mata de 3 para 1, do Brejo Escuro de
+  5,2 para 1,35 (`src/data/expeditionLoot.ts`). O Brejo segue rendendo de 1,1 a 1,4 vez a Beira.
+- **Fator do time de 0,75 para 1,5** (`expeditionTeamLootBonus`; o trio rende 4 vezes, era 2,5).
+  A clareira do trio rende de 4 a 6 vezes a do solo; com 0,75, a bolsa do solo rendia mais que o
+  dobro da do trio, contada contra a clareira.
+- **Regra pequena: nível do saque** (`expeditionWaveLootLevelShare` 0,5, em
+  `src/data/balance.ts`; `getExpeditionLootLevel` em `src/domain/expeditionLoot.ts`). Nas Patacas
+  e no XP, só metade da subida das ondas conta, a partir da visagem de nível mais baixo da bolsa.
+  O amuleto usa o nível de verdade. Corta perto de 15% da vantagem do agressivo.
+- **Dificuldade sem mudança.** `enemyContactGrowth` (1,20 e 1,24) e `waveLevelUpSeconds` (27 e 24)
+  foram medidos: antes de a Beira do trio descer de 90%, o Brejo sai da meta e o solo com reação
+  0,5 cai abaixo de 15%. Fica para decisão (encostada pelo tamanho do time, ou aceitar a Beira
+  fácil para o trio).
+- **Favo no toco sem mudança** (`bagMultiplier` 1,3): medido de novo, +20% a +33% em 5 de 6
+  grupos.
+
+Medição (`npm run robo -- --minutos 5,20,60 --comitiva trio --reacao 0.3`, Promessa 0, nenhuma
+falha de IA), bolsa ÷ clareira (mediana):
+
+| Perfil | Meta | Antes | Agora |
+|---|---|---|---|
+| Cauteloso | 1,5x a 2,5x | 3,85x a 6,96x | 1,79x a 2,54x |
+| Objetivos | 2x a 3x | 4,28x a 8,47x | 1,96x a 2,97x |
+| Agressivo | 3x a 4,5x | 18,3x a 42,5x | 7,2x a 12,5x |
+| Agressivo ÷ cauteloso | até 2x | 4,3x a 6,2x | 3,7x a 5,1x |
+
+Concluídas, todas juntas: 2,97x. Garantia paga em 0,8% das partidas do trio (5,6% no solo). As
+concluídas e as quedas são as mesmas de antes: a economia não mexe no combate. A meta do
+agressivo pede uma regra de volume (cada visagem a mais rende um pouco menos), que fica para
+decisão; no modelo, ela leva a razão para 2,0x a 2,3x.
+
+Arquivos alterados: `src/data/expeditionLoot.ts`, `src/data/balance.ts`,
+`src/domain/expeditionLoot.ts`, `src/store/tuning.ts` (campo novo no painel "Ajustes"),
+`tests/expedition.test.ts` (nível do saque e amuleto com o nível de verdade),
+`docs/GUIA_DE_MANUTENCAO.md`.
+
 ## 07/12/2026: preparos e mapas com papel (Fatia 3 do roteiro)
 
 Fatia 3 de `claude/roteiro-ate-versao-para-terceiros.md`, com as decisões 2 e 3 (opção A). Cada

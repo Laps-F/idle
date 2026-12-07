@@ -32,6 +32,14 @@
  * reaparece perto, e na Beira da Mata morrem perto de 50% a mais de visagens.
  * A Beira desceu de 4 para 3. Medido: mediana perto de 2,5 vezes no geral.
  *
+ * Recalibrado na Fatia 4 (07/12/2026, Etapa 1 de claude/design-promessas.md),
+ * com o robô e reação 0,3: a bolsa rendia de 3,7 a 7 vezes a clareira no
+ * cauteloso. Junto com o fator do time (0,75 -> 1,5) e a regra do nível do
+ * saque (expeditionWaveLootLevelShare 0,5, em src/data/balance.ts), os
+ * multiplicadores desceram: Beira 3 -> 1, Brejo 5,2 -> 1,35. O Brejo segue
+ * pagando cerca de 1,2 vez a Beira por partida (mapa do saque). Tabela em
+ * docs/HISTORICO.md.
+ *
  * Todo mapa de src/data/world.ts precisa de uma entrada aqui (tests/data.test.ts).
  */
 
@@ -44,8 +52,8 @@ import type { ExpeditionLootDef } from '../domain/types';
 export const EXPEDITION_LOOT: ExpeditionLootDef[] = [
   {
     mapId: 'beira-da-mata',
-    goldMultiplier: 3,
-    xpMultiplier: 3,
+    goldMultiplier: 1,
+    xpMultiplier: 1,
     amuletChance: 0.06,
     drops: [
       { itemId: 'mel-silvestre', chance: 0.2, min: 1, max: 2 },
@@ -54,8 +62,8 @@ export const EXPEDITION_LOOT: ExpeditionLootDef[] = [
   },
   {
     mapId: 'brejo-escuro',
-    goldMultiplier: 5.2,
-    xpMultiplier: 5.2,
+    goldMultiplier: 1.35,
+    xpMultiplier: 1.35,
     amuletChance: 0.08,
     drops: [
       { itemId: 'cipo-trancado', chance: 0.2, min: 1, max: 2 },

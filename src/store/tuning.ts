@@ -146,6 +146,11 @@ const BALANCE_FIELDS = {
     label: 'Saque a mais por encantado a mais que saiu (0,5 = +50%)',
     step: 0.05,
   },
+  expeditionWaveLootLevelShare: {
+    group: GROUP.expedition,
+    label: 'Parte dos níveis das ondas que conta no saque (1 = todos)',
+    step: 0.05,
+  },
   expeditionHitsPerEnemy: {
     group: GROUP.expedition,
     label: 'Golpes que uma visagem aguenta no nível de partida',

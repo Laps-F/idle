@@ -14,7 +14,7 @@ import { BALANCE } from '../src/data';
 import { chooseStarter } from '../src/domain/actions';
 import { getEnemy, getExpeditionLoot, getExpeditionMap, getSpecial } from '../src/domain/catalog';
 import { getClearingReference } from '../src/domain/expeditionGuarantee';
-import { rewardExpeditionBag } from '../src/domain/expeditionLoot';
+import { getExpeditionLootLevel, rewardExpeditionBag } from '../src/domain/expeditionLoot';
 import {
   canAffordPreparation,
   getPreparationBagMultiplier,
@@ -695,6 +695,49 @@ describe('saque próprio da expedição', () => {
 
     expect(result.summary.amuletsFound).toBe(1);
     expect(amulet?.foundAtStage).toBe(12);
+  });
+
+  it('só parte da subida das ondas conta no saque, a partir da visagem mais baixa da bolsa', () => {
+    const game = createGame();
+    const modifiers = getModifiers(game, 'dia');
+    const enemy = getEnemy(kill.enemyId);
+    const loot = getExpeditionLoot(FIRST_MAP);
+    const share = BALANCE.expeditionWaveLootLevelShare;
+    const high = { ...kill, stage: 16 };
+    const options = { startTimestamp: 0, random: neverLucky };
+    const result = rewardExpeditionBag(game, onFirstMap([kill, high]), options);
+    const highLevel = 12 + 4 * share;
+    const gold =
+      (getGoldReward(12, enemy, false, modifiers.gold) +
+        getGoldReward(highLevel, enemy, false, modifiers.gold)) *
+      loot.goldMultiplier;
+    const xp =
+      (getXpReward(12, enemy, false) + getXpReward(highLevel, enemy, false)) * loot.xpMultiplier;
+
+    expect(getExpeditionLootLevel(16, 12)).toBe(highLevel);
+    expect(getExpeditionLootLevel(12, 12)).toBe(12);
+    expect(share).toBeGreaterThan(0);
+    expect(share).toBeLessThan(1);
+    expect(result.summary.gold).toBeCloseTo(gold, 6);
+    expect(result.summary.xp).toBeCloseTo(xp, 6);
+    // Sozinha na bolsa, a visagem alta é a mais baixa: rende o nível inteiro
+    const alone = rewardExpeditionBag(game, onFirstMap([high]), options);
+    expect(alone.summary.gold).toBeCloseTo(
+      getGoldReward(16, enemy, false, modifiers.gold) * loot.goldMultiplier,
+      6,
+    );
+  });
+
+  it('o amuleto da visagem alta continua com o nível de verdade', () => {
+    const game = createGame();
+    const mapChance = getExpeditionLoot(FIRST_MAP).amuletChance;
+    const between = (BALANCE.amuletCommonDropChance + mapChance) / 2;
+    const random = (): number => between;
+    const bag = onFirstMap([kill, { ...kill, stage: 16 }]);
+    const result = rewardExpeditionBag(game, bag, { startTimestamp: 0, random });
+    const stages = Object.values(result.state.amulets).map((amulet) => amulet.foundAtStage);
+
+    expect(stages.sort((a, b) => a - b)).toEqual([12, 16]);
   });
 
   it('bolsa vazia não muda nada e o estado recebido não é alterado', () => {
