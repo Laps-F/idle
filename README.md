@@ -44,7 +44,6 @@ npm install
 npm run dev        # abre o jogo em http://localhost:5173 (painel de debug em /?debug)
 npm test           # roda os testes dos dados, do domínio, da store, do painel e da arquitetura
 npm run robo       # robô que joga a expedição com 3 perfis e mede o equilíbrio (uns 2 min)
-npm run calibrate  # robô antigo, só para comparar com as tabelas antigas (uns 15 s)
 npm run typecheck  # confere as tipagens
 npm run build      # gera a versão final em dist/
 npm run preview    # abre a versão final em http://localhost:4173/idle/, igual ao site
@@ -357,8 +356,8 @@ Os botões de teste usam as ações `debugHitEnemy`, `debugGrantGold`, `debugSki
    preparos com Oferendas.
 2. Jogar a expedição e decidir se o combate é divertido. Balancear as ondas e os preparos.
 3. Caminho 2 (a comitiva em campo): pronto. Escolher quem entra primeiro, clareira parada com
-   garantia, golpe especial de cada encantado, revezamento, dons e calibragem (`npm run calibrate`
-   mede de novo).
+   garantia, golpe especial de cada encantado, revezamento, dons e calibragem (medida com o
+   robô da época, substituído pelo `npm run robo`).
 4. Bênçãos da expedição: prontas (01/12/2026), com recalibragem das ondas e do saque.
 5. Laços: prontos (01/12/2026). Depois dos pactos, as pegadas da expedição apertam o laço de
    quem está em campo, com bônus de dano, títulos, quadras e bônus de origem.

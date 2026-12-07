@@ -464,7 +464,7 @@ describe('relatório da volta', () => {
 
     const options = { startTimestamp: NOW, random };
     const blessings = { 'mao-benta': 2 };
-    const { report } = finishExpedition(state, 'voltou', 30, options, [], blessings);
+    const { report } = finishExpedition(state, 'voltou', 30, { ...options, blessings });
 
     expect(report?.blessings).toEqual({ 'mao-benta': 2 });
     expect(finishExpedition(state, 'voltou', 30, options).report?.blessings).toEqual({});

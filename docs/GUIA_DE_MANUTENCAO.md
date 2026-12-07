@@ -99,6 +99,13 @@ cinco, uma camada importar o que não pode, `src/data` tiver função, `src/doma
 sorteio, navegador ou console, `src` importar o robô de testes (`tools/`), ou aparecer `any`. Roda
 junto com `npm test`.
 
+`tests/invariants.test.ts` reúne as regras de economia e de Promessas que nunca podem quebrar: a
+bolsa nunca se perde, a garantia da clareira, o bônus de conclusão só em `concluida`, o bônus da
+Promessa só com o Corpo-Seco vencido, o teto de Rastros pelo pacto, as Raízes (nunca na Promessa
+0, só na primeira vez acima do recorde), o recorde e `expeditionRoots` na Rebrota, a clareira
+parada durante a expedição (andando, pausada ou numa ausência) e o caminho único da volta. Toda
+mudança na volta, no saque, nas Promessas ou na Rebrota tem que passar por ele.
+
 ## 2. O caminho de um tick
 
 O jogo tem duas partes, e o tick anda com uma de cada vez:
@@ -142,13 +149,21 @@ essas ações às outras e chama o passo dentro do `tick`.
    - calcula os números de quem saiu (`getExpeditionFighters`, em `src/domain/expedition.ts`) e
      avança a cena (`advanceScene`), que devolve a cena nova, as visagens derrotadas, os eventos e, se for
      o caso, como a expedição terminou;
-   - guarda as derrotas na bolsa (`addKillsToLoot`). A bolsa é salva, a cena não.
+   - guarda na bolsa as derrotas e os Rastros das pegadas pegas (`applySceneStep`, em
+     `src/domain/expeditionClose.ts`). A bolsa é salva, a cena não.
 4. A expedição termina no fim do tempo (`concluida`), quando todos de quem saiu caem (`caiu`), na passagem
    de volta ou no botão (`voltou`), ou numa recarga no meio dela (`interrompida`).
-   `endExpedition` chama `finishExpedition`, que entrega a bolsa pelo saque próprio do mapa
+   `endExpedition` chama `closeExpedition` (`src/domain/expeditionClose.ts`), que tira da cena o
+   tempo andado, quem caiu, as bênçãos e o chefe, chama `finishExpedition` e grava a linha do
+   Diário. `finishExpedition` entrega a bolsa pelo saque próprio do mapa
    (`rewardExpeditionBag`, em `src/domain/expeditionLoot.ts`, com a tabela de
-   `src/data/expeditionLoot.ts` e bônus só em `concluida`), e guarda o relatório em
+   `src/data/expeditionLoot.ts` e bônus só em `concluida`). A store guarda o relatório em
    `expeditionReport`.
+
+   **Caminho único.** O robô de testes (`tools/robo/runExpedition.ts`) usa as mesmas duas
+   funções, `applySceneStep` e `closeExpedition`. Regra nova no passo da bolsa ou na volta entra
+   no domínio (`expedition.ts`, `expeditionClose.ts`), nunca só na store ou só no robô: assim o
+   robô mede o mesmo jogo da pessoa.
 5. `src/components/expedition/ExpeditionCanvas.tsx` desenha a cena a cada quadro do navegador,
    lendo `readSceneFrame` e `selectExpeditionMapView` (`src/store/expeditionSelectors.ts`). Os eventos de `sceneEvents` viram
    números que sobem.
@@ -363,6 +378,8 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Quem sai em expedição e com que números | `src/domain/expedition.ts`, `getExpeditionFighters` (o primeiro em `getExpeditionFighter`) |
 | Quando dá para partir | `src/domain/expedition.ts`, `canStartExpedition` e `startExpedition` |
 | Como a bolsa junta as visagens | `src/domain/expedition.ts`, `addKillsToLoot` |
+| O passo da cena na bolsa e o fechamento da expedição (o que sai da cena, entrega e linha do Diário), usados pela store e pelo robô | `src/domain/expeditionClose.ts`, `applySceneStep` e `closeExpedition` |
+| O que a volta recebe além do desfecho e do tempo (instante, sorteio, quem caiu, bênçãos, chefe) | `src/domain/expedition.ts`, `FinishOptions` |
 | O bônus de quem aguenta até o fim | `src/domain/expedition.ts`, `finishExpedition` |
 | O que cada visagem da bolsa rende (ordem das peças de recompensa) | `src/domain/expeditionLoot.ts`, `rewardExpeditionBag` |
 | Diário de Expedições: o que cada linha guarda, quantas linhas ficam, colunas do CSV e formato do JSON | `src/domain/expeditionLog.ts` (tipo `ExpeditionLogEntry` em `src/domain/types.ts`; limite `expeditionLogMaxEntries` em `src/data/balance.ts`) |
@@ -375,7 +392,7 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | O que o `tick` faz e quando conta como ausência | `src/store/useGameStore.ts`, bloco "Ações de simulação" |
 | Partir, voltar, direção e golpe especial | `src/store/expeditionSession.ts`, bloco "Ações de expedição" |
 | O passo da expedição dentro do tick e a entrega da bolsa | `src/store/expeditionSession.ts`, `runExpeditionTick` e `endExpedition` |
-| Gravar a linha do Diário de Expedições na volta (em qualquer desfecho) | `src/store/expeditionSession.ts`, `endExpedition` (chama `logFinishedExpedition`) |
+| Gravar a linha do Diário de Expedições na volta (em qualquer desfecho) | `src/store/expeditionSession.ts`, `endExpedition` (chama `closeExpedition`, que chama `logFinishedExpedition`) |
 | Diário de Expedições pronto para a tela e texto para baixar (CSV, JSON) | `src/store/expeditionLogSelectors.ts` |
 | Conferência do Diário de Expedições de um salvamento ou de um arquivo exportado | `src/store/saveManager.ts`, `sanitizeExpeditionLog` |
 | Pausar e continuar a expedição | `src/store/expeditionSession.ts`, `pauseExpedition` e `resumeExpedition` |
@@ -634,7 +651,7 @@ atributo em `src/domain/modifiers.ts`, usá-lo na conta certa do domínio e dar 
    em `startBehaviorIfReady` e o andamento em `updateBehaviorPhase`
    (`src/domain/expeditionEnemies.ts`), e o desenho em `drawEnemies` (`mapRenderer.ts`), se ele
    precisar de aviso próprio.
-3. Rode `npm test` e `npm run calibrate`: jeitos novos mudam muito o equilíbrio.
+3. Rode `npm test` e `npm run robo`: jeitos novos mudam muito o equilíbrio.
 
 ### Acrescentar uma bênção
 
@@ -643,7 +660,7 @@ atributo em `src/domain/modifiers.ts`, usá-lo na conta certa do domínio e dar 
    dono.
 2. Se o efeito ainda não existe, crie um campo em `RunModifiers` (receita abaixo).
 3. O sorteio, a tela e o painel "Ajustes" mostram a bênção sozinhos. Rode `npm test` (o teste das
-   bênçãos confere ids, donos e campos) e `npm run calibrate` para ver o efeito no equilíbrio.
+   bênçãos confere ids, donos e campos) e `npm run robo` para ver o efeito no equilíbrio.
 
 ### Acrescentar algo que muda uma partida (efeito de bênção, esquiva)
 
@@ -714,9 +731,9 @@ O passo a passo está em [SPRITES.md](SPRITES.md). Em resumo: arquivos em `publi
   [ROBO_DE_TESTES.md](ROBO_DE_TESTES.md)) joga com três perfis (cauteloso, agressivo e
   objetivos): ele desvia, reveza e busca pegadas, e mostra desfecho, chegada ao Corpo-Seco,
   quedas, garantia e bolsa perto da clareira, separando falha do robô de derrota em combate.
-  Compare com a tabela do histórico (robô de testes, 02/12/2026) depois de mexer nos números. O
-  robô antigo continua em `npm run calibrate` (`tests/calibration.test.ts`, uns 15 segundos), mas
-  ele trava nas pegadas e não desvia: use só para comparar com as tabelas antigas.
+  Compare com a linha de base de `claude/calibragem-v7.md` (no Projeto), rodada com a mesma seed,
+  depois de mexer nos números. O robô antigo (`npm run calibrate`, `tests/calibration.test.ts`)
+  foi removido em 07/12/2026.
 - Para medir com partidas de gente: aba Expedições, Diário, "Baixar JSON", e depois
   `npm run robo -- --diario arquivo.json`.
 - Promessas fáceis ou difíceis demais: âncoras, passo e força dos agravos em

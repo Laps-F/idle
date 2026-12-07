@@ -126,7 +126,8 @@ A cada 0,1 segundo (ou a cada `--reacao`), na ordem:
 
 ### Navegação sem travar
 
-O robô antigo (`tests/calibration.test.ts`) andava em linha reta até a pegada. Medido em 20
+O robô antigo (`tests/calibration.test.ts`, removido em 07/12/2026) andava em linha reta até a
+pegada. Medido em 20
 partidas com o trio, em 02/12/2026:
 
 - havia pegada no chão em 91% a 96% do tempo, mas ele só ia atrás em 8% a 13% (só buscava sem
@@ -162,7 +163,7 @@ Quem caça o chefe, e a partir de qual Promessa, fica em `bossChase`, no perfil 
 | Quando conta travamento, quando é "preso" | `tools/robo/stuckDetector.ts` |
 | O que o robô lê da cena | `tools/robo/sceneReader.ts` |
 | Jogo de partida (minutos de clareira, comitiva, Oferendas do preparo) | `tools/robo/setup.ts` |
-| Uma partida inteira e o veredito | `tools/robo/runExpedition.ts` |
+| Uma partida inteira e o veredito | `tools/robo/runExpedition.ts` (a bolsa e a volta passam por `applySceneStep` e `closeExpedition`, de `src/domain/expeditionClose.ts`, o mesmo caminho da store) |
 | Colunas e tabelas do resumo | `tools/robo/report.ts` |
 | Opções da linha de comando e arquivos gravados | `tools/robo/cli.ts` |
 | Formato da linha do diário, CSV e JSON | `src/domain/expeditionLog.ts` (vale para o jogo e para o robô) |

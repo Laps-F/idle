@@ -6,8 +6,9 @@
  * e voltar, o passo
  * do mapa dentro do tick, o que fazer com a expedição numa ausência e a
  * entrega da bolsa na volta (com a linha nova do Diário de Expedições). As regras
- * ficam em src/domain/expedition.ts e src/domain/expeditionScene.ts. Aqui só se
- * liga a entrada à regra e se grava.
+ * ficam em src/domain/expedition.ts e src/domain/expeditionScene.ts; o passo na
+ * bolsa e o fechamento passam por src/domain/expeditionClose.ts, o mesmo caminho
+ * do robô de testes. Aqui só se liga a entrada à regra e se grava.
  *
  * Quem usa: src/store/useGameStore.ts, que junta estas ações às outras e chama
  * runExpeditionTick e holdExpeditionDuringAbsence dentro do tick.
@@ -25,19 +26,10 @@
  */
 
 import { BALANCE } from '../data/balance';
-import {
-  addKillsToLoot,
-  addBondsToLoot,
-  addTrailsToLoot,
-  finishExpedition,
-  getExpeditionFighters,
-  getSceneSetup,
-  startExpedition,
-} from '../domain/expedition';
+import { getExpeditionFighters, getSceneSetup, startExpedition } from '../domain/expedition';
 import { chooseBlessing } from '../domain/expeditionBlessings';
-import { logFinishedExpedition } from '../domain/expeditionLog';
+import { applySceneStep, closeExpedition } from '../domain/expeditionClose';
 import { advanceScene, createExpeditionScene } from '../domain/expeditionScene';
-import { getFallenIds } from '../domain/expeditionTeam';
 import { pickGameState } from '../domain/state';
 import type { ExpeditionOutcome, ExpeditionScene, GameState } from '../domain/types';
 import { applyInput, commitState, NO_INPUT, NO_SCENE_EVENTS } from './storeTools';
@@ -275,8 +267,7 @@ export function runExpeditionTick(
   const isTabActive = elapsedSeconds <= BALANCE.maxSecondsWithEvents;
   const hasEvents = isTabActive && step.events.length > 0;
 
-  const withTrails = addTrailsToLoot(addKillsToLoot(current, step.kills), step.trails);
-  const withLoot = addBondsToLoot(withTrails, step.bonds);
+  const withLoot = applySceneStep(current, step);
   const next = withActiveSeconds(withLoot, step.scene.elapsedSeconds, now);
 
   commitState(set, current, next, {
@@ -313,31 +304,16 @@ export function endExpedition(
     return false;
   }
 
-  // Sem cena (recarga no meio), vale o tempo salvo na própria expedição
-  const scene = get().expeditionScene;
-  const seconds = scene?.elapsedSeconds ?? current.expedition.activeSeconds;
-  const fallen = scene === null ? [] : getFallenIds(scene);
-  const blessings = scene?.blessings ?? {};
-  const options = { startTimestamp: timestamp, random: Math.random };
-  const bossDefeated = scene?.bossState === 'defeated';
-  const result = finishExpedition(
-    current,
-    outcome,
-    seconds,
-    options,
-    fallen,
-    blessings,
-    bossDefeated,
-  );
-  // Diário de Expedições: uma linha por volta, em qualquer desfecho
-  const logged = logFinishedExpedition(current, result, {
+  // Entrega a bolsa e grava a linha do Diário, em qualquer desfecho. Sem cena (recarga no
+  // meio), closeExpedition usa o tempo salvo na própria expedição.
+  const result = closeExpedition(current, get().expeditionScene, outcome, {
     endedAt: timestamp,
+    random: Math.random,
     source: 'jogo',
     label: null,
-    bossReached: scene !== null && scene.bossState !== 'waiting',
   });
 
-  commitState(set, current, logged, {
+  commitState(set, current, result.state, {
     expeditionScene: null,
     moveInput: NO_INPUT,
     isSpecialPending: false,

@@ -43,7 +43,16 @@ golpes, ondas, fim do tempo, bolsa e bônus), as ações, os pactos, os amuletos
 juazeiro, o progresso offline, o
 salvamento (incluindo a abertura de salvamentos da versão anterior), a tela do jogo, o painel
 de debug e as regras de arquitetura (pastas, importações, pureza do domínio e proibição de
-`any`).
+`any`). `tests/invariants.test.ts` junta num lugar só as regras de economia e de Promessas que
+nunca podem quebrar (bolsa nunca perdida, garantia, bônus, Raízes, recorde, Rebrota e clareira
+parada durante a expedição). Se um teste dele falhar, alguma mudança quebrou uma regra do jogo.
+
+Para conferir que uma arrumação não mudou o jogo, rode o robô com a mesma seed antes e depois e
+compare o resumo, que tem que sair idêntico:
+
+```bash
+npm run robo -- --minutos 20 --partidas 10 --sem-arquivos
+```
 
 Dois comandos extras, que também devem terminar sem erro:
 

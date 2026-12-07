@@ -295,7 +295,7 @@ describe('quem cai', () => {
     }
 
     const options = { startTimestamp: 0, random: createSeededRandom(2) };
-    const result = finishExpedition(started, 'voltou', 30, options, ['iara']);
+    const result = finishExpedition(started, 'voltou', 30, { ...options, fallen: ['iara'] });
 
     expect(result.report?.team).toEqual(['saci', 'iara', 'curupira']);
     expect(result.report?.fallen).toEqual(['iara']);
