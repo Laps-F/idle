@@ -394,6 +394,10 @@ export interface ExpeditionMapDef {
   start: { x: number; y: number }; // ladrilho onde a personagem começa
   exit: { x: number; y: number }; // ladrilho da passagem de volta para a clareira
   enemyIds: string[]; // visagens que aparecem neste mapa
+  trait: string; // o traço do mapa numa frase, para a aba Expedições (por que escolher este)
+  // O que o mapa muda em toda partida nele (a identidade do mapa, Fatia 3, 07/12/2026). Entra
+  // nos modificadores da partida junto com o preparo e os agravos. Ausente: nada muda.
+  modifiers?: Partial<RunModifiers>;
 }
 
 // Saque próprio de um mapa de expedição (src/data/expeditionLoot.ts)
@@ -519,6 +523,10 @@ export interface ExpeditionPreparationDef {
   description: string;
   cost: Record<string, number>; // Oferendas gastas ao partir
   modifiers: Partial<RunModifiers>; // só o que muda; o resto vale 1
+  // Vezes as Patacas e o XP de cada visagem da bolsa na volta (Favo no toco, Fatia 3,
+  // 07/12/2026). Junta-se ao bônus da Promessa; a garantia e o bônus de conclusão continuam
+  // valendo. Ausente: 1.
+  bagMultiplier?: number;
 }
 
 // Um encantado cujas pegadas podem aparecer no mapa, e quantas ainda faltam para o pacto

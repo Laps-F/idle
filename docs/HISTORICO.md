@@ -2,6 +2,45 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 07/12/2026: preparos e mapas com papel (Fatia 3 do roteiro)
+
+Fatia 3 de `claude/roteiro-ate-versao-para-terceiros.md`, com as decisões 2 e 3 (opção A). Cada
+preparo e cada mapa ganham um motivo claro de escolha. Sem Oferenda, preparo ou mapa novos, sem
+mexer na Trilha de cipó nem na Brasa no bornal, e sem mudar o salvamento (`saveVersion` 7).
+
+- **Favo no toco vira o preparo do saque.** Campo novo `bagMultiplier` no preparo
+  (`ExpeditionPreparationDef`): o Favo multiplica as Patacas e o XP de cada visagem da bolsa por
+  1,3, em qualquer desfecho, por cima do bônus da Promessa (os dois se multiplicam em
+  `finishExpedition`). A garantia da clareira continua sendo o piso e o bônus de conclusão
+  continua repetindo as visagens. O perigo continua, menor: visagens 1,1 vez mais rápidas e teto
+  1,1 vez maior (era 1,5 e 1,5). Texto novo na aba.
+- **Traço de cada mapa.** `ExpeditionMapDef` ganhou `trait` (a frase da aba) e `modifiers` (o que
+  o mapa muda em toda partida, com os nomes de `RunModifiers`). A Beira da Mata é o mapa das
+  pegadas (`footprintRate` 1,5). O Brejo Escuro segue como o mapa do saque e da brasa, sem
+  modificador próprio. `getRunModifiers(preparationId, mapId)` junta mapa e preparo, e
+  `getSceneSetup` passa o mapa; os agravos da Promessa e as bênçãos entram por cima, como antes.
+- **Tela:** uma linha com o traço em cada mapa da aba Expedições. O painel "Ajustes" mostra o
+  `bagMultiplier` do Favo e os modificadores dos mapas.
+
+Medição (`npm run robo -- --preparos todos --minutos 20 --comitiva trio --reacao 0.3`, sem
+falha de IA):
+
+- Pegadas por minuto na Beira de 1,30x a 1,57x as do Brejo, em todos os perfis e preparos.
+- Favo contra sem preparo, no mesmo mapa (bolsa ÷ clareira e concluídas): Beira cauteloso +27%
+  (sem perda), objetivos +36% (+5 pontos), agressivo +19% (−5 pontos; ganho médio +26%); Brejo
+  cauteloso +27% (−15 pontos), objetivos +23% (sem perda), agressivo −16% (−30 pontos).
+- Com o perigo antigo (1,5), o Favo derrubava de 35 a 55 pontos de concluídas no Brejo. Com 40
+  partidas por grupo, o perigo 1,1 passa em 5 dos 6 grupos (+22% a +33%, até 12 pontos a menos).
+  A exceção é o agressivo no Brejo (de +2% a −16% de bolsa, de 17 a 30 pontos a menos): fica
+  para a Fatia 4, que calibra a economia e a dificuldade.
+
+Arquivos alterados: `src/domain/types.ts`, `src/data/expeditionPreparations.ts`,
+`src/data/world.ts`, `src/domain/expeditionModifiers.ts`, `src/domain/expedition.ts`,
+`src/domain/expeditionLoot.ts` (comentários), `src/store/expeditionSelectors.ts`,
+`src/store/tuning.ts`, `ExpeditionsPanel.tsx`, `tests/expedition.test.ts` (Favo, garantia,
+Promessa e traço dos mapas), `tests/promises.test.ts` e `tests/store.test.ts` (a Beira agora
+começa com pegadas 1,5 vez mais rápidas), `docs/GUIA_DE_MANUTENCAO.md`.
+
 ## 07/12/2026: arrumação mínima antes de crescer (Fatia 2 do roteiro)
 
 Fatia 2 de `claude/roteiro-ate-versao-para-terceiros.md` (no Projeto). Nenhuma regra, número,

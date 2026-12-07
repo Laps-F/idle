@@ -511,19 +511,34 @@ function createObjectField<Target extends object>(
   };
 }
 
-// Bônus de nível de cada mapa de expedição, somado ao nível de partida de quem sai
+// Bônus de nível de cada mapa de expedição, somado ao nível de partida de quem sai, e o que
+// o traço do mapa muda na partida (só os modificadores que o mapa já tem)
 function createMapFields(): TuningField[] {
-  return EXPEDITION_MAPS.map((map) =>
-    createObjectField(map, 'levelBonus', {
+  return EXPEDITION_MAPS.flatMap((map) => {
+    const source = `src/data/world.ts, ${map.id}`;
+    const level = createObjectField(map, 'levelBonus', {
       id: `map.${map.id}.levelBonus`,
-      source: `src/data/world.ts, ${map.id}, levelBonus`,
+      source: `${source}, levelBonus`,
       group: GROUP.maps,
       label: `${map.name}: níveis acima do poder de quem sai`,
       step: 1,
       min: 0,
       isInteger: true,
-    }),
-  );
+    });
+    const modifiers = map.modifiers ?? {};
+    const effectKeys = Object.keys(modifiers) as (keyof RunModifiers)[];
+    const effects = effectKeys.map((key) =>
+      createObjectField(modifiers, key, {
+        id: `map.${map.id}.modifiers.${key}`,
+        source: `${source}, modifiers.${key}`,
+        group: GROUP.maps,
+        label: `${map.name}: ${key} (vezes o normal)`,
+        step: 0.1,
+        min: 0.1,
+      }),
+    );
+    return [level, ...effects];
+  });
 }
 
 // Multiplicadores de cada tipo de visagem e chance de cada queda
@@ -610,7 +625,20 @@ function createPreparationFields(): TuningField[] {
         min: 0.1,
       }),
     );
-    return [...costs, ...effects];
+    const bag =
+      preparation.bagMultiplier === undefined
+        ? []
+        : [
+            createObjectField(preparation, 'bagMultiplier', {
+              id: `preparation.${preparation.id}.bagMultiplier`,
+              source: `${source}, bagMultiplier`,
+              group: GROUP.preparations,
+              label: `${preparation.name}: Patacas e XP da bolsa (vezes o normal)`,
+              step: 0.05,
+              min: 1,
+            }),
+          ];
+    return [...costs, ...effects, ...bag];
   });
 }
 

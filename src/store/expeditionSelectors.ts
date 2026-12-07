@@ -93,6 +93,7 @@ export interface ExpeditionOptionView {
   name: string;
   level: number; // nível das visagens no começo na Promessa 0, pelo poder de quem sairia agora
   enemyNames: string[];
+  trait: string; // o traço do mapa numa frase (src/data/world.ts)
   footprints: NamedAmount[]; // de quem as pegadas podem ser agora, e quantas faltam
   baseLevel: number; // nível de partida de quem sairia agora ("seu nível")
   record: number; // maior Promessa cumprida no mapa; -1: nenhuma
@@ -495,6 +496,7 @@ function buildExpeditionList(snapshot: GameSnapshot): ExpeditionListView {
       name: map.name,
       level: getMapStartLevel(baseLevel, map),
       enemyNames: map.enemyIds.map((enemyId) => getEnemy(enemyId).name),
+      trait: map.trait,
       footprints: getTrailTargets(snapshot, map.id, snapshot.lastSaveTimestamp).map(
         ({ encantadoId, remaining }) => ({
           id: encantadoId,

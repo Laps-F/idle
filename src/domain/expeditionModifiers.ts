@@ -12,10 +12,15 @@
  * ADDITIVE_RUN_MODIFIERS (projéteis a mais, cura por visagem) são somas (0 é
  * normal) e se juntam somando.
  *
+ * O mapa também muda a partida (Fatia 3, 07/12/2026): os modificadores do mapa
+ * (ExpeditionMapDef.modifiers) entram em getRunModifiers junto com os do preparo.
+ *
  * Regras dos preparos (decididas em 26/11/2026, Caminho 1):
  *   - Uma expedição usa no máximo um preparo, escolhido antes de partir.
  *   - O custo em Oferendas é pago ao partir e não volta.
  *   - Sem Oferendas bastantes, o preparo não pode ser escolhido.
+ *   - Um preparo pode multiplicar a bolsa na volta (bagMultiplier, só o Favo no
+ *     toco hoje), por cima do bônus da Promessa (getPreparationBagMultiplier).
  *
  * Funções puras, sem estado.
  *
@@ -24,7 +29,12 @@
  *   2. Preparos: custo e pagamento
  */
 
-import { getExpeditionPreparation, hasExpeditionPreparation } from './catalog';
+import {
+  getExpeditionMap,
+  getExpeditionPreparation,
+  hasExpeditionMap,
+  hasExpeditionPreparation,
+} from './catalog';
 import type { GameState, RunModifiers } from './types';
 
 // =============================================================================
@@ -56,19 +66,41 @@ export const ADDITIVE_RUN_MODIFIERS: ReadonlySet<keyof RunModifiers> = new Set([
 ]);
 
 /**
- * Modificadores de uma partida que começa com o preparo escolhido.
+ * Modificadores de uma partida que começa no mapa e com o preparo escolhidos.
+ *
+ * O mapa entra primeiro e o preparo por cima (como são multiplicadores, a ordem
+ * não muda o resultado). Os agravos da Promessa e as bênçãos entram depois, em
+ * applyPromiseAggravations e getBlessedModifiers.
  *
  * @param preparationId Preparo pago ao partir (src/data/expeditionPreparations.ts), ou null.
- * @returns Modificadores novos. Sem preparo, ou com um que não existe, tudo normal.
+ * @param mapId Mapa da partida (src/data/world.ts). Ausente ou que não existe: nada do mapa.
+ * @returns Modificadores novos. Sem mapa e sem preparo (ou com ids que não existem), tudo
+ *          normal.
  */
-export function getRunModifiers(preparationId: string | null): RunModifiers {
-  const modifiers: RunModifiers = { ...NEUTRAL_RUN_MODIFIERS };
+export function getRunModifiers(preparationId: string | null, mapId?: string): RunModifiers {
+  let modifiers: RunModifiers = { ...NEUTRAL_RUN_MODIFIERS };
 
+  if (mapId !== undefined && hasExpeditionMap(mapId)) {
+    modifiers = applyModifierChanges(modifiers, getExpeditionMap(mapId).modifiers ?? {}, 1);
+  }
   if (preparationId === null || !hasExpeditionPreparation(preparationId)) {
     return modifiers;
   }
 
   return applyModifierChanges(modifiers, getExpeditionPreparation(preparationId).modifiers, 1);
+}
+
+/**
+ * Quanto o preparo multiplica as Patacas e o XP de cada visagem da bolsa na volta.
+ *
+ * @param preparationId Preparo da expedição, ou null.
+ * @returns O bagMultiplier do preparo. Sem preparo, com um que não existe ou sem o campo: 1.
+ */
+export function getPreparationBagMultiplier(preparationId: string | null): number {
+  if (preparationId === null || !hasExpeditionPreparation(preparationId)) {
+    return 1;
+  }
+  return getExpeditionPreparation(preparationId).bagMultiplier ?? 1;
 }
 
 /**

@@ -17,6 +17,7 @@ import { getClearingReference } from '../src/domain/expeditionGuarantee';
 import { rewardExpeditionBag } from '../src/domain/expeditionLoot';
 import {
   canAffordPreparation,
+  getPreparationBagMultiplier,
   getRunModifiers,
   NEUTRAL_RUN_MODIFIERS,
 } from '../src/domain/expeditionModifiers';
@@ -27,6 +28,7 @@ import {
   countTrails,
   finishExpedition,
   getExpeditionFighter,
+  getSceneSetup,
   getTrailTargets,
   startExpedition,
 } from '../src/domain/expedition';
@@ -194,6 +196,12 @@ function createGame(): GameState {
 
   return deepFreeze(started);
 }
+
+// Bolsa de visagens de nível alto: rende bem mais que a garantia da clareira
+const RICH_LOOT = [
+  { enemyId: 'visagem-da-neblina', level: 14, count: 6 },
+  { enemyId: 'vulto-da-capoeira', level: 15, count: 3 },
+];
 
 // Jogo com o Saci em expedição e uma bolsa pronta
 function createGameOnExpedition(): GameState {
@@ -857,8 +865,8 @@ describe('preparos com Oferendas', () => {
     });
     expect(getRunModifiers('favo-no-toco')).toEqual({
       ...NEUTRAL_RUN_MODIFIERS,
-      spawnRate: 1.5,
-      maxEnemies: 1.5,
+      spawnRate: 1.1,
+      maxEnemies: 1.1,
     });
   });
 
@@ -915,7 +923,7 @@ describe('preparos com Oferendas', () => {
     // Com o favo, o teto passa do normal: a visagem nova entra mesmo com o mapa "cheio"
     expect(spawned.scene.enemies).toHaveLength(BALANCE.waveMaxEnemiesStart + 1);
     // O intervalo do começo encurta um pouco com o tempo do passo, por isso a precisão menor
-    expect(spawned.scene.spawnTimer).toBeCloseTo(BALANCE.waveSpawnSecondsStart / 1.5, 2);
+    expect(spawned.scene.spawnTimer).toBeCloseTo(BALANCE.waveSpawnSecondsStart / 1.1, 2);
   });
 
   it('a brasa dobra o dano do especial e encurta a recarga', () => {
@@ -930,6 +938,114 @@ describe('preparos com Oferendas', () => {
     const shortCooldown = (getSpecial('boitata').cooldownSeconds * 2) / 3;
     expect(result.scene.specialCooldown).toBeLessThanOrEqual(shortCooldown);
     expect(result.scene.specialCooldown).toBeGreaterThan(shortCooldown - 0.5);
+  });
+
+  it('o Favo no toco multiplica a bolsa; os outros preparos, não', () => {
+    expect(getPreparationBagMultiplier('favo-no-toco')).toBe(1.3);
+    expect(getPreparationBagMultiplier('trilha-de-cipo')).toBe(1);
+    expect(getPreparationBagMultiplier('brasa-no-bornal')).toBe(1);
+    expect(getPreparationBagMultiplier(null)).toBe(1);
+    expect(getPreparationBagMultiplier('nada')).toBe(1);
+  });
+
+  // Jogo em expedição na Beira com o preparo pedido, a Promessa pedida e uma bolsa rica
+  function onExpeditionWith(preparationId: string | null, promise = 0, loot = RICH_LOOT) {
+    const game = createGame();
+    return deepFreeze({
+      ...game,
+      promiseRecords: {
+        ...game.promiseRecords,
+        [FIRST_MAP]: { best: 1, bestAt: 1, bestEdition: 1 },
+      },
+      expedition: {
+        mapId: FIRST_MAP,
+        encantadoId: 'saci',
+        team: ['saci'],
+        loot,
+        trails: {},
+        bonds: {},
+        preparationId,
+        activeSeconds: 0,
+        promise,
+      },
+    });
+  }
+
+  // Volta com o mesmo sorteio
+  function returnWith(game: GameState, outcome: 'voltou' | 'concluida', bossDefeated = false) {
+    const result = finishExpedition(game, outcome, 0, {
+      startTimestamp: 0,
+      random: createSeededRandom(4),
+      bossDefeated,
+    });
+    if (result.report === null) {
+      throw new Error('A volta deveria ter relatório.');
+    }
+    return result.report;
+  }
+
+  it('o Favo no toco rende 30% a mais de Patacas e XP, também na concluída', () => {
+    for (const outcome of ['voltou', 'concluida'] as const) {
+      const plain = returnWith(onExpeditionWith(null), outcome);
+      const favo = returnWith(onExpeditionWith('favo-no-toco'), outcome);
+
+      // Cada visagem arredonda as Patacas: a razão fica perto de 1,3
+      expect(favo.summary.gold / plain.summary.gold).toBeCloseTo(1.3, 1);
+      expect(favo.summary.xp / plain.summary.xp).toBeCloseTo(1.3, 1);
+      // O bônus de conclusão continua repetindo as visagens
+      expect(favo.bonusKills).toBe(plain.bonusKills);
+    }
+    expect(returnWith(onExpeditionWith('favo-no-toco'), 'concluida').bonusKills).toBeGreaterThan(0);
+  });
+
+  it('o Favo no toco soma por cima do bônus da Promessa', () => {
+    const plain = returnWith(onExpeditionWith(null, 2), 'voltou', true);
+    const favo = returnWith(onExpeditionWith('favo-no-toco', 2), 'voltou', true);
+
+    expect(plain.promiseFulfilled && favo.promiseFulfilled).toBe(true);
+    expect(favo.summary.gold / plain.summary.gold).toBeCloseTo(1.3, 1);
+  });
+
+  it('com o Favo no toco, a garantia da clareira continua sendo o piso', () => {
+    const empty = onExpeditionWith('favo-no-toco', 0, []);
+    const result = finishExpedition(empty, 'caiu', 60, {
+      startTimestamp: 0,
+      random: createSeededRandom(4),
+    });
+
+    expect(result.report?.guaranteeGold).toBeGreaterThan(0);
+    expect(result.report?.summary.gold).toBeGreaterThanOrEqual(result.report?.clearingGold ?? 0);
+  });
+
+  it('o mapa entra nos modificadores: pegadas 1,5 vez mais rápido na Beira, nada no Brejo', () => {
+    expect(getRunModifiers(null, 'beira-da-mata')).toEqual({
+      ...NEUTRAL_RUN_MODIFIERS,
+      footprintRate: 1.5,
+    });
+    expect(getRunModifiers(null, 'brejo-escuro')).toEqual(NEUTRAL_RUN_MODIFIERS);
+    expect(getRunModifiers(null, 'mapa-que-nao-existe')).toEqual(NEUTRAL_RUN_MODIFIERS);
+    // Com a Trilha de cipó, o mapa e o preparo se multiplicam
+    expect(getRunModifiers('trilha-de-cipo', 'beira-da-mata').footprintRate).toBe(3);
+    // A Brasa no bornal e o Favo no toco continuam como eram no Brejo
+    const favoInBrejo = getRunModifiers('favo-no-toco', 'brejo-escuro');
+    expect(favoInBrejo).toEqual(getRunModifiers('favo-no-toco'));
+  });
+
+  it('a cena da Beira começa com as pegadas 1,5 vez mais rápido que a do Brejo', () => {
+    const game = createGame();
+    const setupIn = (mapId: string) => {
+      const started = startExpedition(game, mapId);
+      const setup = started === null ? null : getSceneSetup(started, 0);
+      if (setup === null) {
+        throw new Error(`Deveria partir para ${mapId}.`);
+      }
+      return setup;
+    };
+    const beira = createExpeditionScene(setupIn('beira-da-mata'), createSeededRandom(1));
+    const brejo = createExpeditionScene(setupIn('brejo-escuro'), createSeededRandom(1));
+
+    expect(setupIn('beira-da-mata').modifiers.footprintRate).toBe(1.5);
+    expect(brejo.footprintIntervalSeconds / beira.footprintIntervalSeconds).toBeCloseTo(1.5, 9);
   });
 
   it('a trilha de cipó faz as pegadas surgirem duas vezes mais rápido', () => {

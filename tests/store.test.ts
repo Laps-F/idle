@@ -812,7 +812,8 @@ describe('expedições e salvamento das versões 5 e 6', () => {
     const state = useGameStore.getState();
     expect(state.inventory['cipo-trancado']).toBe(1);
     expect(state.expedition?.preparationId).toBe('trilha-de-cipo');
-    expect(state.expeditionScene?.modifiers.footprintRate).toBe(2);
+    // Trilha de cipó (2x) vezes o traço da Beira da Mata (1,5x)
+    expect(state.expeditionScene?.modifiers.footprintRate).toBe(3);
   });
 
   it('anda na expedição, a clareira fica parada e o tempo andado fica salvo', async () => {

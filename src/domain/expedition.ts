@@ -45,7 +45,11 @@ import { getAttackDamage, getAttackInterval, getExpeditionMaxHp } from './formul
 import { getModifiers } from './modifiers';
 import { getClearingReference } from './expeditionGuarantee';
 import { rewardExpeditionBag } from './expeditionLoot';
-import { getRunModifiers, payPreparation } from './expeditionModifiers';
+import {
+  getPreparationBagMultiplier,
+  getRunModifiers,
+  payPreparation,
+} from './expeditionModifiers';
 import {
   applyPromiseAggravations,
   canChoosePromise,
@@ -215,7 +219,7 @@ export function getSceneSetup(state: GameState, timestamp: number): SceneSetup |
     bondFootprints: fighters.length > 0,
     trailChance: getModifiers(state, getDayPhase(timestamp)).trailChance,
     modifiers: applyPromiseAggravations(
-      getRunModifiers(expedition.preparationId),
+      getRunModifiers(expedition.preparationId, expedition.mapId),
       expedition.promise,
     ),
     startLevel: getPromiseLevel(expedition.mapId, expedition.promise),
@@ -387,6 +391,10 @@ export interface FinishOptions extends SimulationOptions {
  * recorde do mapa é atualizado (settlePromise: Raízes da primeira vitória acima
  * do recorde vão para expeditionRoots). Sem o Corpo-Seco, a bolsa vem sem o bônus.
  *
+ * Preparo: o bagMultiplier do preparo (Favo no toco) multiplica as Patacas e o XP de
+ * toda a bolsa, em qualquer desfecho, por cima do bônus da Promessa. A garantia
+ * continua sendo o piso, e o bônus de conclusão continua repetindo as visagens.
+ *
  * Função pura: não altera "state".
  *
  * @param state Estado com a expedição em andamento. Não é alterado.
@@ -428,7 +436,9 @@ export function finishExpedition(
     trails: expedition.trails,
     floor: reference,
     teamSize: expedition.team.length,
-    lootMultiplier: fulfilled ? getPromiseLootMultiplier(expedition.promise) : 1,
+    lootMultiplier:
+      getPreparationBagMultiplier(expedition.preparationId) *
+      (fulfilled ? getPromiseLootMultiplier(expedition.promise) : 1),
   };
   const result = rewardExpeditionBag(state, bag, simulation);
   const bonds = grantBondTrails(result.state, expedition.bonds);

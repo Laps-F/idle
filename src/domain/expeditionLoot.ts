@@ -14,8 +14,9 @@
  *   - Fator do time: 1 + expeditionTeamLootBonus × (quem saiu − 1). Na clareira
  *     os três batem juntos e rendem cerca de três vezes; no mapa, um por vez.
  *     Sem o fator, sair com a comitiva inteira valeria menos que sair sozinho.
- *   - Bônus da Promessa cumprida (lootMultiplier da bolsa): multiplica as Patacas
- *     e o XP de cada visagem. Não mexe nas quedas nem na garantia.
+ *   - Bônus da Promessa cumprida e do preparo (lootMultiplier da bolsa, o produto
+ *     dos dois, montado em finishExpedition): multiplica as Patacas e o XP de cada
+ *     visagem. Não mexe nas quedas nem na garantia.
  *   - Oferendas: a tabela "drops" do mapa, para qualquer visagem.
  *   - Amuleto: a chance "amuletChance" do mapa, com a força do nível da visagem.
  *   - Rastros: não vêm das visagens. Vêm das pegadas pegas no chão
@@ -63,7 +64,8 @@ export interface ExpeditionBag {
   trails: Readonly<Record<string, number>>;
   floor?: { gold: number; xp: number }; // garantia da clareira. Ausente: nenhum piso.
   teamSize?: number; // quantos saíram (fator do time). Ausente: 1.
-  // Bônus da Promessa cumprida, nas Patacas e no XP de cada visagem. Ausente: 1.
+  // Bônus da Promessa cumprida vezes o do preparo (Favo no toco), nas Patacas e no XP de cada
+  // visagem. Ausente: 1.
   lootMultiplier?: number;
 }
 
@@ -133,7 +135,7 @@ export function getTeamLootFactor(teamSize: number): number {
   return 1 + BALANCE.expeditionTeamLootBonus * Math.max(0, Math.floor(teamSize) - 1);
 }
 
-// Bônus da Promessa da bolsa: número positivo, ou 1 (ausente ou inválido)
+// Bônus da bolsa (Promessa e preparo): número positivo, ou 1 (ausente ou inválido)
 function getBagLootMultiplier(bag: ExpeditionBag): number {
   const multiplier = bag.lootMultiplier ?? 1;
   return Number.isFinite(multiplier) && multiplier > 0 ? multiplier : 1;
