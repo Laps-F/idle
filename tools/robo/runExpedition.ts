@@ -162,7 +162,7 @@ export function runExpedition(options: RunOptions): RunResult {
 
   while (outcome === null) {
     if (scene.blessingOffer !== null) {
-      scene = chooseBlessing(scene, pickBlessing(scene.blessingOffer, profile), random);
+      scene = chooseBlessing(scene, pickBlessing(scene.blessingOffer, profile, promise), random);
       continue;
     }
 

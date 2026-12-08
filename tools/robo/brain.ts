@@ -139,7 +139,7 @@ export function decide(
     profile.steering,
     memory.previousDirection,
   );
-  const special = decideSpecial(reading, profile, choice);
+  const special = decideSpecial(reading, getSpecialProfile(reading, memory, profile), choice);
   const swapTo = decideSwap(reading, memory, profile, choice);
   const moveX = special.aim?.x ?? choice.moveX;
   const moveY = special.aim?.y ?? choice.moveY;
@@ -226,6 +226,18 @@ function isChasingBoss(reading: SceneReading, memory: BrainMemory, profile: BotP
   );
 }
 
+// Com o chefe no mapa, o perfil que gasta os golpes nele joga os golpes como o agressivo
+function getSpecialProfile(
+  reading: SceneReading,
+  memory: BrainMemory,
+  profile: BotProfile,
+): BotProfile {
+  const spendOnBoss = profile.bossChase?.spendSpecials === true;
+  return spendOnBoss && !profile.spendSpecialsFreely && isChasingBoss(reading, memory, profile)
+    ? { ...profile, spendSpecialsFreely: true }
+    : profile;
+}
+
 // Pegada a buscar: a de agora, se ainda vale; senão a mais perto pelo caminho
 function pickFootprint(
   reading: SceneReading,
@@ -298,7 +310,9 @@ function getHuntGoal(
     return { field, weight: IDLE_WEIGHT, allowExit: false };
   }
 
-  const pull = Math.max(0, Math.min(1, (target.distance - profile.huntDistance) / 1.5));
+  const distance =
+    boss !== undefined ? (profile.bossChase?.huntDistance ?? profile.huntDistance) : profile.huntDistance;
+  const pull = Math.max(0, Math.min(1, (target.distance - distance) / 1.5));
   return {
     field: getDistanceField(grid, toTile(target.x, target.y)),
     weight: profile.huntWeight * pull,
@@ -588,12 +602,19 @@ function maxBy<T>(items: readonly T[], score: (item: T) => number): T | null {
  *
  * @param offer Ids sorteados (scene.blessingOffer).
  * @param profile Perfil de jogo.
+ * @param promise Promessa da partida. Nas Promessas em que o perfil caça o chefe, vale a lista
+ *                de bênçãos do bossChase, se houver.
  * @returns Posição em "offer". Bênção fora da lista do perfil fica no fim.
  */
-export function pickBlessing(offer: readonly string[], profile: BotProfile): number {
+export function pickBlessing(offer: readonly string[], profile: BotProfile, promise = 0): number {
+  const chase = profile.bossChase;
+  const preference =
+    chase !== null && chase.blessingPreference !== null && promise >= chase.fromPromise
+      ? chase.blessingPreference
+      : profile.blessingPreference;
   const rank = (id: string) => {
-    const index = profile.blessingPreference.indexOf(id);
-    return index < 0 ? profile.blessingPreference.length : index;
+    const index = preference.indexOf(id);
+    return index < 0 ? preference.length : index;
   };
   let best = 0;
 

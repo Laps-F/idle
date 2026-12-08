@@ -1088,6 +1088,6 @@ describe('Promessas e salvamento da versão 7', () => {
     expect(state.startExpedition('beira-da-mata', null, 1)).toBe(false);
     expect(reopened.getState().startExpedition('brejo-escuro', null, 1)).toBe(true);
     expect(reopened.getState().expedition?.promise).toBe(1);
-    expect(reopened.getState().expeditionScene?.fixedStartLevel).toBe(16);
+    expect(reopened.getState().expeditionScene?.fixedStartLevel).toBe(17);
   });
 });

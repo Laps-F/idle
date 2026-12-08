@@ -147,7 +147,7 @@ chega perto em 4 s, em vez de insistir.
 |---|---|
 | `cauteloso` | Fica longe (3,4 ladrilhos), troca abaixo de 50% de vida, só busca pegada com o caminho limpo, sai pela passagem quando sobra um de pé com menos de 25% |
 | `agressivo` | Fica perto (2,3 ladrilhos), solta golpe que tira vida sempre que há alvo, vai atrás do chefe em qualquer Promessa, troca abaixo de 30%, nunca sai |
-| `objetivos` | Prioriza pegadas, aceita até 3 visagens perto delas, troca para quem tem menos laço antes da pegada de laço. Da Promessa 1 em diante, com o Corpo-Seco no mapa, larga as pegadas e vai atrás dele |
+| `objetivos` | Prioriza pegadas, aceita até 3 visagens perto delas, troca para quem tem menos laço antes da pegada de laço. Da Promessa 1 em diante, com o Corpo-Seco no mapa, larga as pegadas, vai atrás dele (a 2,3 ladrilhos) e gasta nele os golpes que tiram vida; nessas Promessas prefere bênçãos de dano (`bossChase` em `profiles.ts`) |
 
 Quem caça o chefe, e a partir de qual Promessa, fica em `bossChase`, no perfil (`profiles.ts`).
 

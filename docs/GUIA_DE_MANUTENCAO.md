@@ -727,7 +727,18 @@ O passo a passo está em [SPRITES.md](SPRITES.md). Em resumo: arquivos em `publi
 - Acertar de longe demais ou de perto demais: `attackRange` e `projectileMaxDistance`.
 - Favo no toco fraco ou forte: `bagMultiplier` (bônus da bolsa) e o perigo (`spawnRate` e
   `maxEnemies`) em `src/data/expeditionPreparations.ts`. Medido na Fatia 3: com perigo 1,5 o
-  Favo derrubava o Brejo; com 1,1, rende de +20% a +35% na maioria dos grupos.
+  Favo derrubava o Brejo; com 1,1, rende de +20% a +35% na maioria dos grupos. No fecho da
+  Fatia 4, o bônus subiu para 1,4 (a regra de volume come parte das visagens a mais que o Favo
+  traz) e o perigo ficou em 1,1, de propósito.
+- Escada das Promessas fácil ou difícil demais (chance de cumprir contra "nível visagens − seu" no
+  resumo do robô): em `src/data/promises.ts`, as âncoras (`mapAnchors`) só mudam em que diferença
+  cada Promessa cai; quem muda a chance numa mesma diferença é a hora do Corpo-Seco
+  (`bossEarlierSeconds`: chegar antes dá mais tempo para vencê-lo) e a força dos agravos. Medido
+  na Fatia 5: o Jeito apressado mais forte (1,5) quase não mexeu na chance, e o Cerco tira de 2 a
+  16 pontos. A mesma diferença pesa menos com mais tempo de clareira (1 hora acha mais duro que
+  4): meça sempre com `--minutos 20,60,120,240`.
+- Raízes da expedição demais ou de menos: `rootsBase` e `rootsEvery` em `src/data/promises.ts`.
+  Estimativa da Fatia 5 (2 horas): 7 Raízes, perto de 47% das de uma edição.
 - Bolsa rende pouco ou muito: `goldMultiplier`, `xpMultiplier`, `amuletChance` e `drops` do mapa,
   em `src/data/expeditionLoot.ts`, `expeditionCompletionBonus` ou `expeditionTeamLootBonus` (só
   quando sai mais de um). O `levelBonus` também muda o

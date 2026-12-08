@@ -145,7 +145,7 @@ describe('dados das Promessas', () => {
     const mapIds = EXPEDITION_MAPS.map((map) => map.id).sort();
     expect(Object.keys(PROMISES.mapAnchors).sort()).toEqual(mapIds);
     expect(PROMISES.mapAnchors[BEIRA]).toBe(12);
-    expect(PROMISES.mapAnchors[BREJO]).toBe(14);
+    expect(PROMISES.mapAnchors[BREJO]).toBe(15);
     expect(PROMISES.levelStep).toBe(2);
   });
 
@@ -189,8 +189,8 @@ describe('escala das Promessas', () => {
     expect(getPromiseLevel(BEIRA, 0)).toBeNull();
     expect(getPromiseLevel(BEIRA, 1)).toBe(14);
     expect(getPromiseLevel(BEIRA, 3)).toBe(18);
-    expect(getPromiseLevel(BREJO, 1)).toBe(16);
-    expect(getPromiseLevel(BREJO, 5)).toBe(24);
+    expect(getPromiseLevel(BREJO, 1)).toBe(17);
+    expect(getPromiseLevel(BREJO, 5)).toBe(25);
     expect(() => getPromiseLevel('nada', 1)).toThrow();
   });
 
@@ -226,12 +226,12 @@ describe('escala das Promessas', () => {
     expect(six.maxEnemies).toBeCloseTo(1.2 * 1.2, 9);
   });
 
-  it('o Corpo-Seco chega de 4:00 até 3:20, conforme a Promessa', () => {
+  it('o Corpo-Seco chega de 4:00 até 2:40, conforme a Promessa', () => {
     const arrivals = [0, 1, 2, 3, 4, 5, 6, 12].map(getBossArrivalSeconds);
     const normal = BALANCE.expeditionBossSeconds;
 
     expect(normal).toBe(240);
-    expect(arrivals).toEqual([240, 240, 230, 220, 210, 200, 200, 200]);
+    expect(arrivals).toEqual([240, 240, 230, 220, 190, 160, 160, 160]);
   });
 });
 
@@ -247,9 +247,9 @@ describe('recompensas e recorde', () => {
     expect(getPromiseLootMultiplier(5)).toBeCloseTo(1.75, 9);
   });
 
-  it('as Raízes seguem 1 + piso((N − 1) ÷ 3), e a Promessa 0 não rende', () => {
-    expect([0, 1, 2, 3, 4, 5, 6, 7, 10].map(getPromiseRootsReward)).toEqual([
-      0, 1, 1, 1, 2, 2, 2, 3, 4,
+  it('as Raízes seguem 1 + piso((N − 1) ÷ 4), e a Promessa 0 não rende', () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 8, 9, 13].map(getPromiseRootsReward)).toEqual([
+      0, 1, 1, 1, 1, 2, 2, 2, 3, 4,
     ]);
   });
 
@@ -315,8 +315,8 @@ describe('recompensas e recorde', () => {
   });
 
   it('as Raízes se somam às que já estavam guardadas', () => {
-    const game = createGame({ promiseRecords: withRecord(BEIRA, 3), expeditionRoots: 2 });
-    const result = settlePromise(game, BEIRA, 4, true, 1);
+    const game = createGame({ promiseRecords: withRecord(BEIRA, 4), expeditionRoots: 2 });
+    const result = settlePromise(game, BEIRA, 5, true, 1);
 
     expect(result.rootsEarned).toBe(2);
     expect(result.state.expeditionRoots).toBe(4);

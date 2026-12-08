@@ -1054,7 +1054,7 @@ describe('preparos com Oferendas', () => {
   });
 
   it('o Favo no toco multiplica a bolsa; os outros preparos, não', () => {
-    expect(getPreparationBagMultiplier('favo-no-toco')).toBe(1.3);
+    expect(getPreparationBagMultiplier('favo-no-toco')).toBe(1.4);
     expect(getPreparationBagMultiplier('trilha-de-cipo')).toBe(1);
     expect(getPreparationBagMultiplier('brasa-no-bornal')).toBe(1);
     expect(getPreparationBagMultiplier(null)).toBe(1);
@@ -1103,8 +1103,8 @@ describe('preparos com Oferendas', () => {
       const favo = returnWith(onExpeditionWith('favo-no-toco'), outcome);
 
       // Cada visagem arredonda as Patacas: a razão fica perto de 1,3
-      expect(favo.summary.gold / plain.summary.gold).toBeCloseTo(1.3, 1);
-      expect(favo.summary.xp / plain.summary.xp).toBeCloseTo(1.3, 1);
+      expect(favo.summary.gold / plain.summary.gold).toBeCloseTo(1.4, 1);
+      expect(favo.summary.xp / plain.summary.xp).toBeCloseTo(1.4, 1);
       // O bônus de conclusão continua repetindo as visagens
       expect(favo.bonusKills).toBe(plain.bonusKills);
     }
@@ -1116,7 +1116,7 @@ describe('preparos com Oferendas', () => {
     const favo = returnWith(onExpeditionWith('favo-no-toco', 2), 'voltou', true);
 
     expect(plain.promiseFulfilled && favo.promiseFulfilled).toBe(true);
-    expect(favo.summary.gold / plain.summary.gold).toBeCloseTo(1.3, 1);
+    expect(favo.summary.gold / plain.summary.gold).toBeCloseTo(1.4, 1);
   });
 
   it('com o Favo no toco, a garantia da clareira continua sendo o piso', () => {

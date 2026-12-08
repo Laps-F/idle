@@ -385,7 +385,7 @@ describe('Promessas na tela', () => {
     // Traço de cada mapa e o texto do Favo no toco (Fatia 3)
     expect(host.textContent).toContain('Mapa das pegadas');
     expect(host.textContent).toContain('Mapa do saque e da brasa');
-    expect(host.textContent).toContain('a bolsa rende 30% a mais de Patacas e XP');
+    expect(host.textContent).toContain('a bolsa rende 40% a mais de Patacas e XP');
 
     await click('Partir para Beira da Mata');
     expect(useGameStore.getState().expedition?.promise).toBe(0);
