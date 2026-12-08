@@ -42,13 +42,15 @@ export const EXPEDITION_PREPARATIONS: ExpeditionPreparationDef[] = [
     id: 'favo-no-toco',
     name: 'Favo no toco',
     description:
-      'O cheiro do mel atrai mais visagens e mais saque: a bolsa rende 30% a mais de Patacas ' +
+      'O cheiro do mel atrai mais visagens e mais saque: a bolsa rende 40% a mais de Patacas ' +
       'e XP, e o perigo também cresce.',
     cost: { 'mel-silvestre': 3 },
     // Perigo menor que antes (era 1,5 e 1,5): com ele, o Favo derrubava de 35 a 55 pontos de
-    // concluídas no Brejo (robô, Fatia 3, 07/12/2026). Os dois números ficam para a Fatia 4.
+    // concluídas no Brejo (robô, Fatia 3, 07/12/2026). O perigo 1,1 fica: é o risco do Favo.
     modifiers: { spawnRate: 1.1, maxEnemies: 1.1 },
-    bagMultiplier: 1.3, // valor de partida (Fatia 3); a calibrar na Etapa 1 (Fatia 4)
+    // 1,3 -> 1,4 no fecho da Fatia 4: com a regra de volume, as visagens a mais que o Favo traz
+    // rendem menos, e o bônus maior compensa.
+    bagMultiplier: 1.4,
   },
   {
     id: 'trilha-de-cipo',

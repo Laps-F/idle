@@ -318,6 +318,10 @@ describe('partida inteira do robô', () => {
     const offer = ['pe-ligeiro', 'chamado-do-rastro', 'dois-caminhos'];
     expect(pickBlessing(offer, BOT_PROFILES.agressivo)).toBe(2);
     expect(pickBlessing(offer, BOT_PROFILES.objetivos)).toBe(1);
+    expect(pickBlessing(offer, BOT_PROFILES.objetivos, 0)).toBe(1);
+    // Da Promessa 1 em diante, o objetivos caça o chefe e prefere dano
+    expect(pickBlessing(offer, BOT_PROFILES.objetivos, 1)).toBe(2);
+    expect(pickBlessing(offer, BOT_PROFILES.agressivo, 3)).toBe(2);
   });
 });
 
@@ -547,8 +551,35 @@ describe('Promessas no robô', () => {
     }
   });
 
+  it('objetivos gasta no Corpo-Seco o golpe que tira vida só da Promessa 1 em diante', () => {
+    const useSpecialAt = (promise: number) => {
+      const arena = bossAndFootprintArena();
+      const boss = arena.scene.enemies[0];
+      if (boss === undefined) {
+        throw new Error('O chefe deveria estar na arena.');
+      }
+      // Chefe a 2 ladrilhos (dentro do Redemoinho do Saci), sem encostar, golpe pronto
+      arena.scene.enemies = [{ ...boss, x: 10.5, hitCooldown: 99 }];
+      arena.scene.footprints = [];
+      arena.scene.specialCooldown = 0;
+      const brain = createBrain(getExpeditionMap(BEIRA), {}, promise);
+      return decide(arena.scene, brain, BOT_PROFILES.objetivos, 0.1).useSpecial;
+    };
+
+    expect(BOT_PROFILES.objetivos.bossChase?.spendSpecials).toBe(true);
+    expect(useSpecialAt(0)).toBe(false);
+    expect(useSpecialAt(1)).toBe(true);
+    expect(useSpecialAt(3)).toBe(true);
+  });
+
   it('agressivo caça o chefe desde a Promessa 0 e cauteloso nunca larga a pegada por ele', () => {
-    expect(BOT_PROFILES.agressivo.bossChase).toEqual({ fromPromise: 0, overFootprints: false });
+    expect(BOT_PROFILES.agressivo.bossChase).toEqual({
+      fromPromise: 0,
+      overFootprints: false,
+      spendSpecials: true,
+      huntDistance: null,
+      blessingPreference: null,
+    });
     expect(BOT_PROFILES.cauteloso.bossChase).toBeNull();
 
     const arena = bossAndFootprintArena();

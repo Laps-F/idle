@@ -12,7 +12,10 @@
  *     elas e troca para quem tem menos laço antes de pegar pegada de laço. Da
  *     Promessa 1 em diante, larga as pegadas e vai atrás do Corpo-Seco quando ele
  *     chega, porque vencer o chefe é o que cumpre a Promessa (decidido em
- *     04/12/2026, claude/design-promessas.md, Etapa 3).
+ *     04/12/2026, claude/design-promessas.md, Etapa 3). Desde a Fatia 5
+ *     (07/12/2026), nessas Promessas também gasta no chefe os golpes que tiram
+ *     vida, chega mais perto dele e prefere bênçãos de dano (mantendo as de
+ *     defesa e o Chamado do rastro logo depois), porque sem dano não o derruba.
  *
  * Só dados: as regras ficam em tools/robo/brain.ts.
  *
@@ -33,6 +36,13 @@ export type ProfileId = 'cauteloso' | 'agressivo' | 'objetivos';
 export interface BossChase {
   fromPromise: number; // a partir de qual Promessa o perfil caça o chefe
   overFootprints: boolean; // com o chefe no mapa, deixa as pegadas para depois
+  // Com o chefe no mapa, solta os golpes que tiram vida sempre que prontos e com alvo, como
+  // spendSpecialsFreely (Fatia 5, para o objetivos vencer o chefe sem ser o agressivo)
+  spendSpecials: boolean;
+  huntDistance: number | null; // distância que quer do chefe; null: a huntDistance do perfil
+  // Bênçãos preferidas nas Promessas em que caça o chefe (null: as de sempre). O chefe pede
+  // dano: sem isso, o objetivos chega ao fim de pé e não derruba o Corpo-Seco (Fatia 5).
+  blessingPreference: string[] | null;
 }
 
 export interface BotProfile {
@@ -108,7 +118,13 @@ export const BOT_PROFILES: Record<ProfileId, BotProfile> = {
     healBelow: 0.6,
     leaveHp: null,
     bondSwap: false,
-    bossChase: { fromPromise: 0, overFootprints: false },
+    bossChase: {
+      fromPromise: 0,
+      overFootprints: false,
+      spendSpecials: true,
+      huntDistance: null,
+      blessingPreference: null,
+    },
     blessingPreference: [
       'dois-caminhos',
       'mao-benta',
@@ -141,7 +157,28 @@ export const BOT_PROFILES: Record<ProfileId, BotProfile> = {
     healBelow: 0.65,
     leaveHp: null,
     bondSwap: true,
-    bossChase: { fromPromise: 1, overFootprints: true },
+    bossChase: {
+      fromPromise: 1,
+      overFootprints: true,
+      spendSpecials: true,
+      huntDistance: 2.3,
+      blessingPreference: [
+        'mao-benta',
+        'dois-caminhos',
+        'vento-a-favor',
+        'corpo-fechado',
+        'agua-benta',
+        'chamado-do-rastro',
+        'gorro-encantado',
+        'olho-comprido',
+        'paciencia-de-santo',
+        'pe-ligeiro',
+        'montada-no-caititu',
+        'pes-bem-virados',
+        'voz-do-rio',
+        'olhos-de-brasa',
+      ],
+    },
     blessingPreference: [
       'chamado-do-rastro',
       'pe-ligeiro',

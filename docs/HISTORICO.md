@@ -2,6 +2,46 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 07/12/2026: escada das Promessas calibrada (Fatia 5 do roteiro) e fecho da Fatia 4
+
+Fatia 5 de `claude/roteiro-ate-versao-para-terceiros.md` (Etapa 3 de
+`claude/design-promessas.md`) e as decisões que fecharam a Fatia 4. Registro completo em
+`claude/calibragem-v7.md`, no Projeto. Sem regra nova em `src/domain/`, sem agravo novo, sem
+mudar telas nem o salvamento (`saveVersion` 7).
+
+- **Robô, perfil objetivos** (`tools/robo/profiles.ts` e `brain.ts`): `bossChase` ganhou
+  `spendSpecials`, `huntDistance` e `blessingPreference`. Da Promessa 1 em diante, com o
+  Corpo-Seco no mapa, o objetivos gasta nele os golpes que tiram vida, fica a 2,3 ladrilhos dele e
+  escolhe bênçãos de dano. Antes ele vencia o chefe em 0% a 5% das partidas, mesmo com folga; na
+  diferença −2 com 60 minutos, agora vence em 70% (Beira) e 85% (Brejo). Só soltar os golpes não
+  bastava: no trio, só o Redemoinho do Saci tira vida, e faltava dano das bênçãos.
+- **Escada** (`src/data/promises.ts`): âncora do Brejo 14 -> 15; Corpo-Seco das Promessas 4 e 5
+  mais cedo (50 e 80 segundos antes, era 30 e 40); Raízes a cada 4 Promessas (era 3). Força dos
+  agravos e bônus de saque sem mudança.
+- **Fecho da Fatia 4:** Favo no toco com bônus de 1,4 (era 1,3), perigo 1,1 mantido; texto da aba
+  atualizado. Meta da garantia trocada por "paga nas quedas antes de 2 minutos e nunca falha como
+  piso".
+
+Medição (`npm run robo -- --promessa 0,1,2,3,4,5 --minutos 20,60,120,240 --comitiva trio
+--reacao 0.3`, 2.880 partidas, 1 falha de IA), chance de cumprir (objetivos e agressivo):
+
+| Nível das visagens − seu | Meta | Antes | Agora |
+|---|---|---|---|
+| −2 ou menos | 70% ou mais | 96% | 97% |
+| 0 | 30% a 50% | 57% | 46% |
+| +2 | 10% a 20% | 2% | 15% |
+| +4 ou mais | menos de 5% | 0% | 0,4% |
+
+O Cerco foi medido desligado e ligado: tira de 2 a 16 pontos de chance em 6 de 7 grupos (o
+achado antigo de que ele ajudava o agressivo não se confirmou). Raízes da expedição em 2 horas:
+perto de 7 (47% das de uma edição).
+
+Arquivos alterados: `src/data/promises.ts`, `src/data/expeditionPreparations.ts`,
+`tools/robo/profiles.ts`, `tools/robo/brain.ts`, `tools/robo/runExpedition.ts`,
+`tests/promises.test.ts`, `tests/store.test.ts`, `tests/robo.test.ts`,
+`tests/expedition.test.ts`, `tests/ExpeditionScreen.test.tsx`, `docs/ROBO_DE_TESTES.md`,
+`docs/GUIA_DE_MANUTENCAO.md`.
+
 ## 07/12/2026: regras novas da Fatia 4 (volume da bolsa e encostada do time)
 
 Segunda parte da Fatia 4 de `claude/roteiro-ate-versao-para-terceiros.md`: as regras que a
