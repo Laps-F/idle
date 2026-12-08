@@ -2,6 +2,38 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 08/12/2026: leitura mínima das ameaças (Fatia 7 do roteiro)
+
+Fatia 7 de `claude/roteiro-ate-versao-para-terceiros.md`: dar para ver a investida, o sumiço e o
+Corpo-Seco a tempo, sem imagens, antes da sessão real (Fatia 8). Só leitura e desenho: o motor, o
+sorteio e os números não mudaram, e o resumo do robô sai idêntico ao de antes com a mesma seed
+(`npm run robo -- --minutos 20 --partidas 10 --sem-arquivos`, comparado com `diff`).
+
+- **Leitura** (`src/store/threatSelectors.ts`, novo, `readThreats`; entra em `readSceneFrame` como
+  `frame.threats`):
+  - investida do Vulto e do Corpo-Seco: da visagem até onde ela vai parar. Avisando, mira a
+    personagem agora, na distância da investida do jeito, e para antes de árvore e água (a mesma
+    conta de colisão do motor, `isWalkablePosition`); correndo, é o que falta da corrida;
+  - Neblina sumindo: o anel em volta da personagem onde ela pode reaparecer (`minDistance` e
+    `maxDistance` do jeito), com o quanto o sumiço já andou;
+  - Corpo-Seco: segundos até chegar (aviso nos últimos 10, `BOSS_ARRIVAL_WARNING_SECONDS`) e, no
+    mapa, a direção e a distância a partir da personagem.
+- **Desenho** (`src/components/expedition/mapRenderer.ts`, bloco "Avisos de perigo"): linha
+  vermelha tracejada durante o aviso (fica mais forte até a corrida) e cheia durante a corrida,
+  mais grossa no Corpo-Seco; anel claro tracejado da Neblina; faixa "Corpo-Seco chega em N s" no
+  alto do mapa; seta na borda da tela, com "Corpo-Seco" e a distância, quando ele está fora dela
+  (`getEdgeArrow`).
+- **Testes:** `tests/threats.test.ts` (novo): linha avisando, correndo e parando antes da beira;
+  sem linha sem jeito em curso; anel com o sumiço mais adiantado; segundos até o chefe e o aviso;
+  direção do chefe; a leitura não muda a cena; a seta só fora da tela; o quadro desenhado com os
+  avisos (contexto de canvas de mentira).
+- **Capturas:** uma de cada aviso, feitas com o próprio `drawExpedition` num navegador sem tela,
+  ficam registradas na conversa da fatia (fora do repositório).
+
+Arquivos alterados: `src/store/threatSelectors.ts` (novo), `src/store/expeditionSelectors.ts`,
+`src/components/expedition/mapRenderer.ts`, `tests/threats.test.ts` (novo),
+`docs/COMO_TESTAR.md`, `docs/GUIA_DE_MANUTENCAO.md`.
+
 ## 08/12/2026: Diário para gente e "Ajustes" fora da vista (Fatia 6 do roteiro)
 
 Fatia 6 de `claude/roteiro-ate-versao-para-terceiros.md`. Objetivo: a sessão real gravar os

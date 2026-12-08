@@ -11,17 +11,26 @@
  * Cada coisa é desenhada pela vaga de imagem dela (sprites.ts). Sem imagem,
  * vira um bloco colorido com o nome do arquivo escrito por cima.
  *
+ * Avisos de perigo (Fatia 7, 08/12/2026), só desenho, a partir de
+ * frame.threats (src/store/threatSelectors.ts): a linha da investida do Vulto
+ * (e do Corpo-Seco) durante o aviso e a corrida; o anel em volta da personagem
+ * onde a Neblina que some pode reaparecer; a faixa "Corpo-Seco chega em N s"
+ * nos últimos segundos antes da chegada; e a seta na borda da tela quando o
+ * Corpo-Seco está fora dela.
+ *
  * Mapa:
  *   1. Medidas, cores e tipos
  *   2. Quadro completo
  *   3. Câmera
  *   4. Camadas do mapa: chão, passagem, pegadas, visagens, projéteis e personagem
- *   5. Números que sobem
- *   6. Painel por cima do mapa
- *   7. Peças de desenho e vagas de imagem
+ *   5. Avisos de perigo
+ *   6. Números que sobem
+ *   7. Painel por cima do mapa
+ *   8. Peças de desenho e vagas de imagem
  */
 
 import type { MapView, SceneEnemyFrame, SceneFrame } from '../../store/expeditionSelectors';
+import type { SceneChargeFrame, SceneReappearFrame } from '../../store/threatSelectors';
 import { formatDuration, formatNumber } from '../../utils/format';
 import {
   EXIT_SPRITE,
@@ -78,10 +87,19 @@ const BURN_TINT = 'rgba(255, 120, 40, 0.5)';
 const RING_COLOR = 'rgba(143, 211, 255, 0.9)';
 const RANGE_COLOR = 'rgba(241, 234, 216, 0.35)';
 const HUD_BACKGROUND = 'rgba(27, 22, 18, 0.75)';
+const CHARGE_COLOR = 'rgba(255, 90, 60, 0.95)'; // linha da investida (a cor do perigo)
+const REAPPEAR_FILL = 'rgba(214, 228, 255, 0.16)'; // anel da Neblina: faixa de neblina
+const REAPPEAR_LINE = 'rgba(214, 228, 255, 0.85)';
+const BOSS_BAND_COLOR = 'rgba(179, 48, 26, 0.88)'; // faixa e seta do Corpo-Seco
 const LABEL_FONT = '9px sans-serif';
 const NAME_FONT = 'bold 11px sans-serif';
 const HUD_FONT = 'bold 14px sans-serif';
 const TEAM_STRIP_HEIGHT = 44; // faixa de baixo com quem saiu
+const HUD_HEIGHT = 44; // faixa de cima (vida, golpe, tempo, bolsa)
+
+// Seta do Corpo-Seco fora da tela: distância das bordas e das faixas, em pixels
+const EDGE_ARROW_MARGIN = 28;
+const EDGE_ARROW_SIZE = 16;
 
 // Um número que nasce num ponto do mapa, sobe e some aos poucos
 export interface MapEffect {
@@ -130,7 +148,9 @@ export function drawExpedition(
   if (isSameMap) {
     drawMudPools(context, frame, camera);
     drawAttackRange(context, frame, camera);
+    drawReappearRing(context, frame, camera);
     drawFootprints(context, frame, camera);
+    drawChargeLines(context, frame, camera);
     drawEnemies(context, frame, camera);
     drawProjectiles(context, frame, camera);
     drawPlayer(context, frame, camera);
@@ -140,6 +160,8 @@ export function drawExpedition(
 
   if (isSameMap) {
     drawHud(context, frame);
+    drawBossArrival(context, frame);
+    drawBossEdgeArrow(context, frame, camera);
   }
 }
 
@@ -328,6 +350,177 @@ function drawPlayer(context: CanvasRenderingContext2D, frame: SceneFrame, camera
 
 // =============================================================================
 // =============================================================================
+// A V I S O S   D E   P E R I G O
+
+// Anel em volta da personagem onde a Neblina que some pode reaparecer. Fica mais forte
+// conforme o sumiço chega ao fim.
+function drawReappearRing(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
+  const ring: SceneReappearFrame | null = frame.threats.reappear;
+
+  if (ring === null) {
+    return;
+  }
+
+  const x = toScreen(frame.playerX, camera.left);
+  const y = toScreen(frame.playerY, camera.top);
+  const inner = ring.innerRadius * TILE_PX;
+  const outer = ring.outerRadius * TILE_PX;
+
+  context.globalAlpha = 0.5 + 0.5 * ring.progress;
+  context.fillStyle = REAPPEAR_FILL;
+  context.beginPath();
+  context.arc(x, y, outer, 0, 2 * Math.PI);
+  context.arc(x, y, inner, 0, 2 * Math.PI, true);
+  context.fill('evenodd');
+  context.strokeStyle = REAPPEAR_LINE;
+  context.lineWidth = 2;
+  context.setLineDash([6, 6]);
+  for (const radius of [inner, outer]) {
+    context.beginPath();
+    context.arc(x, y, radius, 0, 2 * Math.PI);
+    context.stroke();
+  }
+  context.setLineDash([]);
+  context.globalAlpha = 1;
+}
+
+// Linha da investida, da visagem até onde ela para. Avisando: tracejada, ficando forte
+// conforme o aviso acaba. Correndo: cheia. O Corpo-Seco tem linha mais grossa.
+function drawChargeLines(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
+  for (const charge of frame.threats.charges) {
+    drawChargeLine(context, charge, camera);
+  }
+}
+
+function drawChargeLine(
+  context: CanvasRenderingContext2D,
+  charge: SceneChargeFrame,
+  camera: Camera,
+): void {
+  const fromX = toScreen(charge.fromX, camera.left);
+  const fromY = toScreen(charge.fromY, camera.top);
+  const toX = toScreen(charge.toX, camera.left);
+  const toY = toScreen(charge.toY, camera.top);
+  const width = charge.isBoss ? 6 : 4;
+
+  context.globalAlpha = charge.isDashing ? 0.9 : 0.35 + 0.65 * charge.progress;
+  context.strokeStyle = CHARGE_COLOR;
+  context.fillStyle = CHARGE_COLOR;
+  context.lineWidth = width;
+  context.setLineDash(charge.isDashing ? [] : [10, 6]);
+  context.beginPath();
+  context.moveTo(fromX, fromY);
+  context.lineTo(toX, toY);
+  context.stroke();
+  context.setLineDash([]);
+  drawArrowHead(context, toX, toY, Math.atan2(toY - fromY, toX - fromX), width * 3);
+  context.globalAlpha = 1;
+}
+
+// Faixa no alto do mapa nos últimos segundos antes de o Corpo-Seco chegar
+function drawBossArrival(context: CanvasRenderingContext2D, frame: SceneFrame): void {
+  const seconds = frame.threats.bossArrivalSeconds;
+
+  if (seconds === null || !frame.threats.isBossArrivalSoon) {
+    return;
+  }
+
+  const top = HUD_HEIGHT + 6;
+  context.fillStyle = BOSS_BAND_COLOR;
+  context.fillRect(VIEW_WIDTH_PX / 2 - 170, top, 340, 30);
+  const text = `Corpo-Seco chega em ${Math.ceil(seconds)} s`;
+  drawCenteredText(context, text, VIEW_WIDTH_PX / 2, top + 20, HUD_FONT, PAPER_COLOR);
+}
+
+// Seta na borda da tela apontando para o Corpo-Seco quando ele está fora dela
+function drawBossEdgeArrow(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
+  const boss = frame.threats.boss;
+
+  if (boss === null) {
+    return;
+  }
+
+  const origin = {
+    x: toScreen(frame.playerX, camera.left),
+    y: toScreen(frame.playerY, camera.top),
+  };
+  const target = { x: toScreen(boss.x, camera.left), y: toScreen(boss.y, camera.top) };
+  const arrow = getEdgeArrow(origin, target);
+
+  if (arrow === null) {
+    return;
+  }
+
+  context.fillStyle = BOSS_BAND_COLOR;
+  drawArrowHead(context, arrow.x, arrow.y, arrow.angle, EDGE_ARROW_SIZE * 1.6);
+  const labelY = arrow.y + (arrow.y < VIEW_HEIGHT_PX / 2 ? 26 : -18);
+  const labelX = Math.max(60, Math.min(VIEW_WIDTH_PX - 60, arrow.x));
+  drawCenteredText(context, `Corpo-Seco ${Math.round(boss.distance)}`, labelX, labelY, NAME_FONT);
+}
+
+/**
+ * Onde pôr a seta de uma coisa fora da tela: no ponto da borda (com folga das faixas de
+ * cima e de baixo) em que a linha da personagem até a coisa sai da tela.
+ *
+ * @param origin Personagem, em pixels do canvas.
+ * @param target A coisa, em pixels do canvas.
+ * @returns Ponto e ângulo da seta (radianos, 0 apontando para a direita), ou null se a
+ *          coisa aparece na tela.
+ */
+export function getEdgeArrow(
+  origin: { x: number; y: number },
+  target: { x: number; y: number },
+): { x: number; y: number; angle: number } | null {
+  const isVisible =
+    target.x >= 0 &&
+    target.x <= VIEW_WIDTH_PX &&
+    target.y >= HUD_HEIGHT &&
+    target.y <= VIEW_HEIGHT_PX;
+
+  if (isVisible) {
+    return null;
+  }
+
+  const box = {
+    left: EDGE_ARROW_MARGIN,
+    right: VIEW_WIDTH_PX - EDGE_ARROW_MARGIN,
+    top: HUD_HEIGHT + EDGE_ARROW_MARGIN,
+    bottom: VIEW_HEIGHT_PX - TEAM_STRIP_HEIGHT - EDGE_ARROW_MARGIN,
+  };
+  const start = {
+    x: Math.max(box.left, Math.min(box.right, origin.x)),
+    y: Math.max(box.top, Math.min(box.bottom, origin.y)),
+  };
+  const dx = target.x - start.x;
+  const dy = target.y - start.y;
+  const steps = [
+    dx > 0 ? (box.right - start.x) / dx : dx < 0 ? (box.left - start.x) / dx : Infinity,
+    dy > 0 ? (box.bottom - start.y) / dy : dy < 0 ? (box.top - start.y) / dy : Infinity,
+  ];
+  const step = Math.max(0, Math.min(1, ...steps));
+
+  return { x: start.x + dx * step, y: start.y + dy * step, angle: Math.atan2(dy, dx) };
+}
+
+// Ponta de seta cheia em (x, y), apontando no ângulo pedido
+function drawArrowHead(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angle: number,
+  size: number,
+): void {
+  context.beginPath();
+  context.moveTo(x, y);
+  context.lineTo(x - size * Math.cos(angle - 0.45), y - size * Math.sin(angle - 0.45));
+  context.lineTo(x - size * Math.cos(angle + 0.45), y - size * Math.sin(angle + 0.45));
+  context.closePath();
+  context.fill();
+}
+
+
+// =============================================================================
+// =============================================================================
 // N Ú M E R O S   Q U E   S O B E M
 
 // Cada número sobe e some aos poucos. O anel de golpe especial abre até o raio e some.
@@ -398,7 +591,7 @@ function drawHud(context: CanvasRenderingContext2D, frame: SceneFrame): void {
   const isSpecialReady = frame.specialReadiness >= 1;
 
   context.fillStyle = HUD_BACKGROUND;
-  context.fillRect(0, 0, VIEW_WIDTH_PX, 44);
+  context.fillRect(0, 0, VIEW_WIDTH_PX, HUD_HEIGHT);
 
   drawHudText(context, `Vida ${formatNumber(frame.hp)} / ${formatNumber(frame.maxHp)}`, 12, 18);
   drawBar(context, 12, 26, barWidth, frame.hpFraction, HP_COLOR, 8);
