@@ -208,6 +208,7 @@ export function createExpeditionScene(setup: SceneSetup, random: RandomSource): 
       activeIndex: 0,
       swapCooldown: 0,
       contactBaseHp: getTeamContactHp(fighters, getMapContactTeamBonus(map)),
+      stats: { hitsTaken: 0, swaps: 0, specials: 0 },
     },
     [],
     random,

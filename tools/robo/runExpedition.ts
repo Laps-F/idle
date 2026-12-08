@@ -7,7 +7,9 @@
  * partida no Diário de Expedições (src/domain/expeditionLog.ts) com source
  * "robo" e devolve também o diagnóstico do robô. O passo na bolsa e a volta
  * passam por src/domain/expeditionClose.ts (applySceneStep e closeExpedition),
- * o mesmo caminho da store: regra nova na volta vale aqui sem mudança.
+ * o mesmo caminho da store: regra nova na volta vale aqui sem mudança. Os golpes
+ * levados vêm dos contadores da própria cena (scene.stats, Fatia 6), os mesmos
+ * que a linha do Diário da pessoa guarda.
  *
  * O veredito separa falha do jogo de falha do robô:
  *   concluida        aguentou até o fim
@@ -48,6 +50,7 @@ import type { BotProfile } from './profiles';
 import { readBondLevels } from './setup';
 import { isFrozen, trackMovement } from './stuckDetector';
 import type { StallEvent } from './stuckDetector';
+import { readGameVersion } from './version';
 
 // =============================================================================
 // =============================================================================
@@ -154,7 +157,6 @@ export function runExpedition(options: RunOptions): RunResult {
   );
   let outcome: ExpeditionOutcome | null = null;
   let frozenAt: RunDiagnostics['frozenAt'] = null;
-  let hitsTaken = 0;
   let footprintsPicked = 0;
   const reactionSeconds = Math.max(STEP_SECONDS, options.reactionSeconds ?? STEP_SECONDS);
   let nextDecisionAt = 0;
@@ -184,7 +186,6 @@ export function runExpedition(options: RunOptions): RunResult {
     const expected = speed * STEP_SECONDS;
     trackMovement(brain.stuck, wanted, expected, moved, STEP_SECONDS, scene.elapsedSeconds, after);
 
-    hitsTaken += step.events.filter((event) => event.type === 'hurt').length;
     footprintsPicked += step.trails.length + step.bonds.length;
     state = applySceneStep(state, step);
     outcome = step.outcome;
@@ -202,6 +203,9 @@ export function runExpedition(options: RunOptions): RunResult {
     random,
     source: 'robo',
     label: profile.id,
+    pauses: 0, // o robô não pausa
+    tuned: false, // o robô roda com os números do código
+    gameVersion: readGameVersion(),
   });
   const entry = closed.state.expeditionLog[0];
 
@@ -232,7 +236,7 @@ export function runExpedition(options: RunOptions): RunResult {
       isAiFailure: AI_FAILURE_VERDICTS.includes(verdict),
       outcome,
       seconds: scene.elapsedSeconds,
-      hitsTaken,
+      hitsTaken: scene.stats.hitsTaken,
       footprintsPicked,
       stallEvents: brain.stuck.stallEvents,
       wallPushSeconds: brain.stuck.wallPushSeconds,

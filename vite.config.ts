@@ -12,7 +12,15 @@
  *
  * Mudou o nome do repositório ou passou a usar um domínio próprio? Troque
  * PAGES_BASE (domínio próprio usa '/').
+ *
+ * Versão do jogo (Fatia 6, 07/12/2026): __GAME_VERSION__ entra no código com a
+ * versão do package.json mais o commit ("0.0.0+5f7c9ff"; sem Git, "+sem-git").
+ * Vai para cada linha do Diário de Expedições (src/utils/version.ts). O robô
+ * monta o mesmo texto em tools/robo/version.ts.
  */
+
+import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -23,4 +31,24 @@ const PAGES_BASE = '/idle/';
 export default defineConfig(({ command, isPreview }) => ({
   base: command === 'build' || isPreview === true ? PAGES_BASE : '/',
   plugins: [react(), tailwindcss()],
+  define: { __GAME_VERSION__: JSON.stringify(readGameVersion()) },
 }));
+
+// Versão do package.json mais o commit atual
+function readGameVersion(): string {
+  const text = readFileSync(new URL('./package.json', import.meta.url), 'utf8');
+  const parsed = JSON.parse(text) as { version?: unknown };
+  const version = typeof parsed.version === 'string' ? parsed.version : '0.0.0';
+  return `${version}+${readCommit()}`;
+}
+
+// Commit curto do Git, ou "sem-git" fora de um repositório
+function readCommit(): string {
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
+  } catch {
+    return 'sem-git';
+  }
+}

@@ -11,7 +11,7 @@
  *   ExpeditionScreen
  *   ├─ cabeçalho
  *   │  ├─ ResourceBar            Patacas, Raízes, Cavacos e Oferendas
- *   │  ├─ TuningButton           painel "Ajustes" (números de teste)
+ *   │  ├─ TuningButton           painel "Ajustes" (números de teste), só com ?ajustes
  *   │  └─ SaveMenu               Exportar, Importar e Apagar tudo
  *   ├─ ExpeditionCanvas          mapa, efeitos e painel de vida (mapRenderer.ts)
  *   │  └─ BlessingChoice         escolha de bênção por cima do mapa
@@ -23,6 +23,7 @@
  */
 
 import { TuningButton } from '../debug/TuningPanel';
+import { isTuningEnabled } from '../../store/tuning';
 import { useExpeditionKeyboard } from '../hooks/useExpeditionKeyboard';
 import { ResourceBar } from '../header/ResourceBar';
 import { SaveMenu } from '../header/SaveMenu';
@@ -60,7 +61,7 @@ export default function ExpeditionScreen() {
         <div className={ROW_CLASS}>
           <ResourceBar />
           <div className="flex flex-wrap gap-2">
-            <TuningButton />
+            {isTuningEnabled() && <TuningButton />}
             <SaveMenu />
           </div>
         </div>

@@ -137,6 +137,7 @@ export function swapTo(context: TeamContext, index: number): boolean {
 
   bringIn(context, index);
   context.draft.swapCooldown = BALANCE.swapCooldownSeconds;
+  context.draft.stats.swaps += 1;
   return true;
 }
 

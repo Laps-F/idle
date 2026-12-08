@@ -7,6 +7,9 @@
  *     Com uma expedição em andamento, a tela da expedição fica no lugar dela.
  *   - "?debug" (por exemplo, http://localhost:5173/?debug): o painel de debug,
  *     que mostra os números crus da clareira.
+ *   - "?ajustes": o jogo normal com o botão "Ajustes" no cabeçalho e as mudanças
+ *     de teste guardadas valendo (src/store/tuning.ts, isTuningEnabled). Sem ele,
+ *     o jogo roda com os números do código. Dá para juntar: "?debug&ajustes".
  *
  * O laço é o mesmo nas duas: a clareira rende sempre, e a expedição anda por
  * cima quando existe (src/store/useGameStore.ts, ação "tick").

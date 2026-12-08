@@ -20,12 +20,20 @@
  * Para um ajuste virar permanente, copie a lista do painel ("Copiar
  * mudanças") e troque o valor no arquivo de src/data indicado.
  *
+ * Fora da vista (Fatia 6, 07/12/2026): o painel só aparece com "?ajustes" no
+ * endereço (isTuningEnabled), e só então as mudanças guardadas valem. Sem
+ * "?ajustes", o jogo roda com os números do código, mesmo com mudanças guardadas
+ * no localStorage (elas voltam na próxima visita com "?ajustes"). Cada partida
+ * guarda no Diário se havia ajuste ativo (startTuningWatch e wasTuned), para a
+ * linha não entrar na comparação com o robô.
+ *
  * Mapa:
  *   1. Tipos e constantes
  *   2. Campos de src/data/balance.ts
  *   3. Campos dos outros dados (encantados, visagens, mapas, melhorias, zonas)
  *   4. Consultar e mudar
  *   5. Guardar no localStorage
+ *   6. "?ajustes" e ajuste ativo numa partida
  */
 
 import {
@@ -894,6 +902,7 @@ export function setTuningValue(id: string, value: number): boolean {
 
   field.write(field.isInteger === true ? Math.round(value) : value);
   saveChanges();
+  noteTuningEdit();
   return true;
 }
 
@@ -906,6 +915,7 @@ export function resetTuning(id: string | null): void {
   }
 
   saveChanges();
+  noteTuningEdit();
 }
 
 // Quantos campos estão diferentes do código
@@ -978,4 +988,76 @@ function saveChanges(): void {
   } catch {
     // Sem localStorage, os ajustes valem só até fechar a página
   }
+}
+
+
+// =============================================================================
+// =============================================================================
+// " ? A J U S T E S "   E   A J U S T E   A T I V O   N U M A   P A R T I D A
+
+// Parâmetro do endereço que mostra o painel "Ajustes" (http://localhost:5173/?ajustes)
+export const TUNING_PARAMETER = 'ajustes';
+
+// O que se sabe do ajuste no começo de uma partida (startTuningWatch)
+export interface TuningWatch {
+  wasActive: boolean; // havia campo diferente do código na partida
+  edits: number; // quantas mudanças já tinham sido feitas (tuningEdits)
+}
+
+// Quantas vezes um ajuste ou um atalho de teste foi usado desde que a página abriu
+let tuningEdits = 0;
+
+/**
+ * O painel "Ajustes" está liberado: o endereço tem "?ajustes".
+ *
+ * @param search Parte "?..." do endereço. Padrão: a da página (vazia fora do navegador).
+ * @returns true com o parâmetro.
+ */
+export function isTuningEnabled(search: string = getPageSearch()): boolean {
+  return new URLSearchParams(search).has(TUNING_PARAMETER);
+}
+
+// Há algum campo diferente do código agora
+export function hasActiveTuning(): boolean {
+  return countTuningChanges() > 0;
+}
+
+/**
+ * Conta um uso de ajuste ou de atalho de teste (Patacas, nível, Raízes...). Chamada por
+ * setTuningValue, resetTuning e pelos atalhos de teste da store.
+ */
+export function noteTuningEdit(): void {
+  tuningEdits += 1;
+}
+
+/**
+ * Começa a vigiar os ajustes de uma partida. Chame ao partir.
+ *
+ * @returns O retrato do começo, para wasTuned na volta.
+ */
+export function startTuningWatch(): TuningWatch {
+  return { wasActive: hasActiveTuning(), edits: tuningEdits };
+}
+
+/**
+ * Houve ajuste ativo na partida: algum campo diferente do código no começo ou na volta,
+ * ou algum ajuste (ou atalho de teste) usado no meio.
+ *
+ * @param watch Retrato do começo (startTuningWatch), ou null se não se sabe (a página foi
+ *              recarregada no meio da partida).
+ * @returns true com ajuste; null sem retrato e sem ajuste ativo agora (não se sabe).
+ */
+export function wasTuned(watch: TuningWatch | null): boolean | null {
+  if (hasActiveTuning()) {
+    return true;
+  }
+  if (watch === null) {
+    return null;
+  }
+  return watch.wasActive || tuningEdits !== watch.edits;
+}
+
+// A parte "?..." do endereço da página; vazia fora do navegador (testes do robô, Node)
+function getPageSearch(): string {
+  return typeof window === 'undefined' ? '' : window.location.search;
 }

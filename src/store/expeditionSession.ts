@@ -14,7 +14,9 @@
  * runExpeditionTick e holdExpeditionDuringAbsence dentro do tick.
  *
  * Pausa: com isExpeditionPaused, a cena não anda (tempo, ondas, recargas e
- * visagens param). É só estado de sessão: não vai para o salvamento.
+ * visagens param). É só estado de sessão: não vai para o salvamento. Cada pausa
+ * conta em expeditionPauses, que vai para a linha do Diário na volta (Fatia 6),
+ * junto com o ajuste de teste ativo (src/store/tuning.ts) e a versão do jogo.
  *
  * Escolha de bênção: com a escolha aberta (scene.blessingOffer), a própria cena
  * não anda (src/domain/expeditionScene.ts) até chooseBlessing. A pausa cobre a
@@ -32,7 +34,9 @@ import { applySceneStep, closeExpedition } from '../domain/expeditionClose';
 import { advanceScene, createExpeditionScene } from '../domain/expeditionScene';
 import { pickGameState } from '../domain/state';
 import type { ExpeditionOutcome, ExpeditionScene, GameState } from '../domain/types';
+import { GAME_VERSION } from '../utils/version';
 import { applyInput, commitState, NO_INPUT, NO_SCENE_EVENTS } from './storeTools';
+import { startTuningWatch, wasTuned } from './tuning';
 import type { GetStore, SetStore } from './storeTools';
 import type { GameActions, SessionState } from './types';
 
@@ -87,6 +91,8 @@ export function createExpeditionActions(set: SetStore, get: GetStore): Expeditio
           isSpecialPending: false,
           swapPending: null,
           isExpeditionPaused: false,
+          expeditionPauses: 0,
+          expeditionTuning: startTuningWatch(),
           sceneEvents: NO_SCENE_EVENTS,
           expeditionReport: null,
         }),
@@ -186,7 +192,7 @@ export function createExpeditionActions(set: SetStore, get: GetStore): Expeditio
 
       // O tick pode ter acabado com a expedição (fim do tempo bem nesse passo)
       if (canPause(get)) {
-        set(PAUSED_SESSION);
+        set({ ...PAUSED_SESSION, expeditionPauses: get().expeditionPauses + 1 });
       }
     },
 
@@ -311,6 +317,9 @@ export function endExpedition(
     random: Math.random,
     source: 'jogo',
     label: null,
+    pauses: get().expeditionPauses,
+    tuned: wasTuned(get().expeditionTuning),
+    gameVersion: GAME_VERSION,
   });
 
   commitState(set, current, result.state, {
@@ -319,6 +328,8 @@ export function endExpedition(
     isSpecialPending: false,
     swapPending: null,
     isExpeditionPaused: false,
+    expeditionPauses: 0,
+    expeditionTuning: null,
     sceneEvents: NO_SCENE_EVENTS,
     expeditionReport: result.report,
   });
@@ -349,8 +360,15 @@ export function holdExpeditionDuringAbsence(set: SetStore, get: GetStore, now: n
   if (get().expeditionScene === null) {
     endExpedition(set, get, 'interrompida', get().lastSaveTimestamp);
   } else {
-    // A comitiva está fora: a ausência não rende na clareira, só passa
-    set({ ...PAUSED_SESSION, lastSaveTimestamp: now, tickCount: get().tickCount + 1 });
+    // A comitiva está fora: a ausência não rende na clareira, só passa. Conta como pausa
+    // se a expedição ainda andava.
+    const pauses = get().expeditionPauses + (get().isExpeditionPaused ? 0 : 1);
+    set({
+      ...PAUSED_SESSION,
+      expeditionPauses: pauses,
+      lastSaveTimestamp: now,
+      tickCount: get().tickCount + 1,
+    });
   }
 }
 

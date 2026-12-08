@@ -20,6 +20,7 @@ import type {
   Rarity,
   SceneEvent,
 } from '../domain/types';
+import type { TuningWatch } from './tuning';
 
 // =============================================================================
 // =============================================================================
@@ -52,6 +53,10 @@ export interface SessionState {
   isSpecialPending: boolean; // golpe especial pedido, que sai no próximo tick
   swapPending: number | null; // troca pedida (posição em quem saiu), que vale no próximo tick
   isExpeditionPaused: boolean; // a cena do mapa parou (aba escondida, outra janela ou tecla P)
+  expeditionPauses: number; // vezes que a expedição em andamento pausou (vai para o Diário)
+  // Retrato dos ajustes de teste no começo da expedição (src/store/tuning.ts). Null: sem
+  // expedição, ou a página foi recarregada no meio dela.
+  expeditionTuning: TuningWatch | null;
   sceneEvents: readonly SceneEvent[]; // golpes e derrotas do último tick, para o mapa animar
   expeditionReport: ExpeditionReport | null; // saque da última volta, até a pessoa fechar
   offlineReport: OfflineReport | null; // preenchido quando a pessoa volta de uma ausência

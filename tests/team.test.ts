@@ -216,6 +216,18 @@ describe('troca de quem está em campo', () => {
     expect(back.scene.activeIndex).toBe(0);
   });
 
+  it('a cena conta as trocas feitas; troca recusada não conta', () => {
+    const swapped = advanceScene(createTeamScene(), TRIO, swap(1), 0.05, createSeededRandom(1));
+    const refused = advanceScene(swapped.scene, TRIO, swap(0), 0.05, createSeededRandom(1));
+    const waited = advanceScene(refused.scene, TRIO, STOPPED, 3, createSeededRandom(1));
+    const back = advanceScene(waited.scene, TRIO, swap(0), 0.05, createSeededRandom(1));
+
+    expect(createTeamScene().stats).toEqual({ hitsTaken: 0, swaps: 0, specials: 0 });
+    expect(swapped.scene.stats.swaps).toBe(1);
+    expect(refused.scene.stats.swaps).toBe(1);
+    expect(back.scene.stats.swaps).toBe(2);
+  });
+
   it('quem entra bate com os próprios números', () => {
     const quickIara = { ...fighterFor('iara', 120, 77), attackInterval: 0.1 };
     const fighters = [fighterFor('saci', 100), quickIara];
@@ -235,6 +247,10 @@ describe('troca de quem está em campo', () => {
 
     expect(away.scene.team[0]?.specialCooldown).toBeGreaterThan(0);
     expect(waited.scene.team[0]?.specialCooldown).toBe(0);
+    // A cena conta o golpe solto; o pedido na recarga não conta
+    const refused = advanceScene(used.scene, TRIO, special, 0.05, createSeededRandom(1));
+    expect(used.scene.stats.specials).toBe(1);
+    expect(refused.scene.stats.specials).toBe(1);
   });
 });
 
@@ -269,6 +285,16 @@ describe('quem cai', () => {
       createSeededRandom(1),
     );
     expect(tryBack.scene.activeIndex).not.toBe(0);
+  });
+
+  it('quem entra quando alguém cai não conta como troca; cada encostada conta', () => {
+    const scene = createTeamScene({ enemies: [createBiter(1000)] });
+    const result = advanceScene(scene, TRIO, STOPPED, 10, createSeededRandom(1));
+    const hurts = result.events.filter((event) => event.type === 'hurt').length;
+
+    expect(result.scene.stats.swaps).toBe(0);
+    expect(result.scene.stats.hitsTaken).toBe(hurts);
+    expect(hurts).toBeGreaterThanOrEqual(3);
   });
 
   it('a expedição só termina em "caiu" quando todos caem', () => {

@@ -28,7 +28,8 @@ import type {
 } from '../src/domain/types';
 import { createSeededRandom } from '../src/utils/random';
 import { createBrain, decide, pickBlessing } from '../tools/robo/brain';
-import { parseOptions } from '../tools/robo/cli';
+import { parseOptions, readDiaryRuns } from '../tools/robo/cli';
+import { exportLogAsJson } from '../src/domain/expeditionLog';
 import {
   createNavGrid,
   getDistanceField,
@@ -39,6 +40,7 @@ import { BOT_PROFILES } from '../tools/robo/profiles';
 import { defaultGroupKey, formatReport, summarizeRuns } from '../tools/robo/report';
 import type { ReportRun } from '../tools/robo/report';
 import { getVerdict, runExpedition } from '../tools/robo/runExpedition';
+import { readGameVersion } from '../tools/robo/version';
 import type { RunDiagnostics } from '../tools/robo/runExpedition';
 import { readScene } from '../tools/robo/sceneReader';
 import { growGame, NAMED_PARTIES, withParty, withPromiseRecord } from '../tools/robo/setup';
@@ -312,6 +314,23 @@ describe('partida inteira do robô', () => {
     expect(first.entry.team).toEqual(['saci', 'iara', 'curupira']);
     expect(first.entry.clearingGold).toBeGreaterThan(0);
     expect(first.diagnostics.isAiFailure).toBe(false);
+
+    // Os campos da versão 3 do Diário, os mesmos que a linha da pessoa grava
+    expect(first.entry).toMatchObject({
+      startLevel: first.diagnostics.baseLevel,
+      enemyLevel: first.diagnostics.enemyStartLevel,
+      hitsTaken: first.diagnostics.hitsTaken,
+      pauses: 0,
+      tuned: false,
+      gameVersion: readGameVersion(),
+    });
+    expect(first.entry.swaps).toBeGreaterThanOrEqual(0);
+    expect(first.entry.specials).toBeGreaterThan(0);
+    expect(first.entry.playSeconds).toBe(base.stats.playTimeSeconds);
+    const v3 = ['startLevel', 'enemyLevel', 'hitsTaken', 'swaps', 'specials', 'pauses'] as const;
+    for (const field of [...v3, 'playSeconds', 'tuned', 'gameVersion'] as const) {
+      expect(first.entry[field], field).not.toBeNull(); // o robô preenche todos os campos novos
+    }
   }, 20_000);
 
   it('a bênção escolhida segue a preferência do perfil', () => {
@@ -322,6 +341,113 @@ describe('partida inteira do robô', () => {
     // Da Promessa 1 em diante, o objetivos caça o chefe e prefere dano
     expect(pickBlessing(offer, BOT_PROFILES.objetivos, 1)).toBe(2);
     expect(pickBlessing(offer, BOT_PROFILES.agressivo, 3)).toBe(2);
+  });
+});
+
+describe('--diario', () => {
+  // Uma linha de gente, da versão 3, com os níveis e os contadores
+  function personEntry(id: number, changes: Partial<ExpeditionLogEntry> = {}): ExpeditionLogEntry {
+    const base = {
+      id,
+      endedAt: 0,
+      source: 'jogo' as const,
+      label: null,
+      edition: 1,
+      mapId: BEIRA,
+      team: ['saci'],
+      preparationId: null,
+      seconds: 120,
+      outcome: 'caiu' as const,
+      kills: 10,
+      bonusKills: 0,
+      killsByEnemy: {},
+      blessings: {},
+      bossReached: false,
+      bossDefeated: false,
+      promise: 1,
+      promiseFulfilled: false,
+      rootsEarned: 0,
+      promiseRecord: 0,
+      bossGold: 0,
+      fallen: ['saci'],
+      gold: 100,
+      xp: 10,
+      trails: {},
+      bonds: {},
+      items: {},
+      amuletsFound: 0,
+      clearingGold: 80,
+      clearingXp: 8,
+      guaranteeGold: 0,
+      guaranteeXp: 0,
+      startLevel: 12,
+      enemyLevel: 14,
+      hitsTaken: 6,
+      swaps: 4,
+      specials: 2,
+      pauses: 1,
+      playSeconds: 600,
+      tuned: false,
+      gameVersion: '0.0.0+abc',
+    };
+    return { ...base, ...changes };
+  }
+
+  it('aceita vários arquivos, separados por vírgula', () => {
+    expect(parseOptions(['--diario', 'a.json,b.json'])?.diaryFiles).toEqual(['a.json', 'b.json']);
+    expect(parseOptions(['--diario', 'a.json'])?.diaryFiles).toEqual(['a.json']);
+    expect(parseOptions(['--sem-arquivos'])?.diaryFiles).toBeNull();
+  });
+
+  it('com vários arquivos, um grupo por arquivo, com a coluna de nível preenchida', () => {
+    const julia = exportLogAsJson([personEntry(1), personEntry(2, { enemyLevel: 16 })]);
+    const ana = exportLogAsJson([personEntry(1, { startLevel: 15, enemyLevel: 14 })]);
+    const runs = readDiaryRuns([
+      { name: '/tmp/diarios/julia.json', text: julia },
+      { name: 'ana.json', text: ana },
+    ]);
+    const groups = summarizeRuns(runs, defaultGroupKey);
+    const report = formatReport(groups, 'Diário: julia.json, ana.json');
+
+    expect(groups.map((group) => group.key)).toEqual([
+      'julia.json · edição 1 · beira-da-mata · Promessa 1 · nenhum · jogo',
+      'ana.json · edição 1 · beira-da-mata · Promessa 1 · nenhum · jogo',
+    ]);
+    expect(groups.map((group) => group.medianLevelGap)).toEqual([3, -1]);
+    const juliaKey = 'julia.json · edição 1 · beira-da-mata · Promessa 1 · nenhum · jogo';
+    expect(report).toContain(`| ${juliaKey} | +3 |`);
+    expect(groups[0]?.hitsPerMinute).toBeCloseTo(3, 9); // 12 golpes em 4 minutos
+    expect(groups[0]?.measures).toMatchObject({
+      medianStartLevel: 12,
+      swapsPerMinute: 2,
+      specialsPerMinute: 1,
+      pausesPerRun: 1,
+      tunedRuns: 0,
+      versions: ['0.0.0+abc'],
+    });
+  });
+
+  it('um arquivo só sai sem o nome dele no grupo; linha com ajuste sai num grupo à parte', () => {
+    const text = exportLogAsJson([personEntry(1), personEntry(2, { tuned: true })]);
+    const runs = readDiaryRuns([{ name: 'julia.json', text }]);
+    const keys = summarizeRuns(runs, defaultGroupKey).map((group) => group.key);
+
+    expect(keys).toEqual([
+      'edição 1 · beira-da-mata · Promessa 1 · nenhum · jogo',
+      'edição 1 · beira-da-mata · Promessa 1 · nenhum · jogo · com ajuste',
+    ]);
+  });
+
+  it('diário da versão 2 entra, com o nível e as medidas como "-"', () => {
+    const v2: Record<string, unknown> = { ...personEntry(1) };
+    for (const field of ['startLevel', 'enemyLevel', 'hitsTaken', 'swaps', 'specials']) {
+      delete v2[field];
+    }
+    const text = JSON.stringify({ name: 'diario', version: 2, entries: [v2] });
+    const [group] = summarizeRuns(readDiaryRuns([{ name: 'velho.json', text }]), defaultGroupKey);
+
+    expect(group).toMatchObject({ medianLevelGap: null, hitsPerMinute: null });
+    expect(() => readDiaryRuns([{ name: 'ruim.json', text: '{}' }])).toThrow('ruim.json');
   });
 });
 
@@ -367,6 +493,15 @@ describe('resumo de calibragem', () => {
         clearingXp: 10,
         guaranteeGold: 0,
         guaranteeXp: 0,
+        startLevel: 12,
+        enemyLevel: 12,
+        hitsTaken: 5,
+        swaps: 2,
+        specials: 3,
+        pauses: 0,
+        playSeconds: 1200,
+        tuned: false,
+        gameVersion: '0.0.0+teste',
         ...entry,
       },
       diagnostics: {
@@ -439,14 +574,27 @@ describe('resumo de calibragem', () => {
   });
 
   it('diário antigo, sem recorde e sem Patacas do chefe, mostra "-"', () => {
-    const old = { promiseRecord: null, bossGold: null };
+    const old = {
+      promiseRecord: null,
+      bossGold: null,
+      startLevel: null,
+      enemyLevel: null,
+      hitsTaken: null,
+      swaps: null,
+      specials: null,
+      pauses: null,
+      playSeconds: null,
+      tuned: null,
+      gameVersion: null,
+    };
     const run = { ...fakeRun('concluida', 'concluida', old), diagnostics: null };
     const [group] = summarizeRuns([run], () => 'grupo');
 
     expect(group).toMatchObject({ bestRecord: null, bossGoldShare: null, medianLevelGap: null });
-    expect(formatReport([group].flatMap((item) => (item ? [item] : [])), 't')).toContain(
-      '| grupo | - | 0% | 0.00 | - | - |',
-    );
+    const report = formatReport([group].flatMap((item) => (item ? [item] : [])), 't');
+    expect(report).toContain('| grupo | - | 0% | 0.00 | - | - |');
+    // Medidas da versão 3: tudo "-" numa linha antiga
+    expect(report).toContain('| grupo | - | - | - | - | - | - |');
   });
 });
 

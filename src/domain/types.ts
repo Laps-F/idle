@@ -680,6 +680,14 @@ export interface SpecialDef {
 }
 
 // Tudo que está acontecendo no mapa agora. Só existe com o jogo aberto, não é salvo.
+// Contadores da partida, contados pelo próprio motor (Fatia 6). Jogo e robô gravam os mesmos
+// números no Diário, sem o robô contar por fora.
+export interface SceneStats {
+  hitsTaken: number; // encostadas levadas (a mesma conta dos eventos "hurt")
+  swaps: number; // trocas pedidas e feitas (quem entra quando alguém cai não conta)
+  specials: number; // golpes especiais soltos (o pedido na recarga não conta)
+}
+
 export interface ExpeditionScene {
   mapId: string;
   baseLevel: number; // nível de partida de quem saiu, fixo na expedição (expeditionScaling.ts)
@@ -728,6 +736,7 @@ export interface ExpeditionScene {
   activeIndex: number; // quem está em campo agora
   swapCooldown: number; // segundos até poder trocar de novo
   contactBaseHp: number; // vida usada no dano da encostada: média da vida de quem saiu × fator do time
+  stats: SceneStats; // o que a partida contou até agora (vai para a linha do Diário na volta)
 }
 
 // Um encantado que saiu na expedição, em campo ou esperando a vez
@@ -879,4 +888,17 @@ export interface ExpeditionLogEntry {
   clearingXp: number;
   guaranteeGold: number; // Patacas pagas pela garantia (maior que zero: a garantia pagou)
   guaranteeXp: number;
+  // Campos da versão 3 do Diário (Fatia 6, 07/12/2026). Null nas linhas gravadas antes deles e
+  // quando não se sabe (expedição fechada sem cena, depois de recarregar a página no meio).
+  startLevel: number | null; // nível de partida de quem saiu (pelo dano)
+  enemyLevel: number | null; // nível das visagens no começo do mapa (fixo a partir da Promessa 1)
+  hitsTaken: number | null; // encostadas levadas
+  swaps: number | null; // trocas pedidas e feitas
+  specials: number | null; // golpes especiais soltos
+  pauses: number | null; // vezes que a expedição pausou (aba escondida, outra janela, tecla P)
+  // Tempo de jogo na volta (stats.playTimeSeconds): o da clareira, com a ausência. O tempo de
+  // cada expedição fica em "seconds".
+  playSeconds: number | null;
+  tuned: boolean | null; // havia ajuste de teste ativo (painel "Ajustes") durante a partida
+  gameVersion: string | null; // versão do jogo que gravou a linha
 }

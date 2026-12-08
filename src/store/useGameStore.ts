@@ -91,7 +91,13 @@ import {
   getSavedGameSize,
   SAVE_STORAGE_KEY,
 } from './saveManager';
-import { loadSavedTuning, resetTuning as resetTuningValues, setTuningValue } from './tuning';
+import {
+  isTuningEnabled,
+  loadSavedTuning,
+  noteTuningEdit,
+  resetTuning as resetTuningValues,
+  setTuningValue,
+} from './tuning';
 import {
   applyInput,
   commitState,
@@ -112,6 +118,8 @@ const SESSION_DEFAULTS: SessionState = {
   isSpecialPending: false,
   swapPending: null,
   isExpeditionPaused: false,
+  expeditionPauses: 0,
+  expeditionTuning: null,
   sceneEvents: NO_SCENE_EVENTS,
   expeditionReport: null,
   offlineReport: null,
@@ -131,8 +139,11 @@ const saveStorage = createThrottledStorage(BALANCE.saveIntervalMs);
 // =============================================================================
 // S T O R E
 
-// Os ajustes de teste guardados entram antes de a store montar o estado inicial
-loadSavedTuning();
+// Os ajustes de teste guardados entram antes de a store montar o estado inicial, e só com
+// "?ajustes" no endereço: sem ele, o jogo roda com os números do código (Fatia 6)
+if (isTuningEnabled()) {
+  loadSavedTuning();
+}
 
 export const useGameStore = create<GameStore>()(
   persist(
@@ -461,6 +472,8 @@ function replaceGame(set: SetStore, state: GameState): void {
     rebrotaCeremony: null,
     expeditionScene: null,
     isExpeditionPaused: false,
+    expeditionPauses: 0,
+    expeditionTuning: null,
     sceneEvents: NO_SCENE_EVENTS,
     expeditionReport: null,
   });
@@ -495,6 +508,7 @@ function createDebugActions(set: SetStore, get: GetStore): DebugActions {
 
     // Soma Patacas direto no saldo
     debugGrantGold: (amount) => {
+      noteTuningEdit();
       applyInput(set, get, (state) => grantGold(state, amount));
     },
 
@@ -504,6 +518,7 @@ function createDebugActions(set: SetStore, get: GetStore): DebugActions {
       const canSkip = seconds > 0 && !get().isOpenInAnotherTab;
 
       if (canSkip) {
+        noteTuningEdit();
         get().tick(Date.now());
         set({ lastSaveTimestamp: get().lastSaveTimestamp - seconds * MS_PER_SECOND });
         get().tick(Date.now());
@@ -512,17 +527,21 @@ function createDebugActions(set: SetStore, get: GetStore): DebugActions {
 
     // Faz cair um amuleto do estágio atual, com raridade e bônus sorteados como em uma queda
     debugGrantAmulet: () => {
+      noteTuningEdit();
       applyInput(set, get, (state) => grantAmulet(state));
     },
 
     // Finca Raízes direto, sem rebrotar, para testar o juazeiro
     debugGrantRoots: (amount) => {
+      noteTuningEdit();
       applyInput(set, get, (state) => grantRoots(state, amount));
     },
 
     // Põe o primeiro da comitiva no nível pedido, com o XP zerado
-    debugSetLeaderLevel: (level) =>
-      applyInput(set, get, (state) => setLeaderLevel(state, level)),
+    debugSetLeaderLevel: (level) => {
+      noteTuningEdit();
+      return applyInput(set, get, (state) => setLeaderLevel(state, level));
+    },
 
     /**
      * Troca um número de balanceamento na hora (ajustes de teste).

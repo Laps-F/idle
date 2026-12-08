@@ -51,7 +51,7 @@ import {
   finishExpedition,
   getSceneSetup,
 } from '../src/domain/expedition';
-import { applySceneStep, closeExpedition } from '../src/domain/expeditionClose';
+import { applySceneStep, closeExpedition, readSceneMeasures } from '../src/domain/expeditionClose';
 import { logFinishedExpedition } from '../src/domain/expeditionLog';
 import { createPromiseRecords, getPromiseRootsReward } from '../src/domain/expeditionPromises';
 import { getVolumeLootFactor, rewardExpeditionBag } from '../src/domain/expeditionLoot';
@@ -494,6 +494,9 @@ describe('caminho único da volta (expeditionClose.ts)', () => {
       random: createSeededRandom(9),
       source: 'robo',
       label: 'teste',
+      pauses: 2,
+      tuned: false,
+      gameVersion: 'teste',
     });
     const finished = finishExpedition(game, 'caiu', 120, {
       startTimestamp: START,
@@ -507,6 +510,10 @@ describe('caminho único da volta (expeditionClose.ts)', () => {
       source: 'robo',
       label: 'teste',
       bossReached: true,
+      ...readSceneMeasures(scene),
+      pauses: 2,
+      tuned: false,
+      gameVersion: 'teste',
     });
 
     expect(closed.report).toEqual(finished.report);
@@ -528,6 +535,9 @@ describe('caminho único da volta (expeditionClose.ts)', () => {
       random: createSeededRandom(9),
       source: 'jogo',
       label: null,
+      pauses: 1,
+      tuned: null,
+      gameVersion: 'teste',
     });
 
     expect(closed.report?.seconds).toBe(SECONDS);
@@ -547,6 +557,9 @@ describe('caminho único da volta (expeditionClose.ts)', () => {
       random: createSeededRandom(9),
       source: 'jogo',
       label: null,
+      pauses: 1,
+      tuned: null,
+      gameVersion: 'teste',
     });
 
     expect(closed.state).toBe(game);

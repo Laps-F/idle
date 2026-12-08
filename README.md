@@ -119,6 +119,7 @@ src/
     selectorTools.ts   seletor estável e listas com nome, usados pelos seletores
     eventViews.ts      eventos de combate traduzidos em golpes e linhas de registro
     saveManager.ts     gravação, exportação, importação e conferência do salvamento
+    saveExpedition.ts  conferência da expedição salva, do Diário e dos recordes de Promessa
     gameLoop.ts        liga o tick (mais rápido na expedição) e grava ao esconder ou fechar a aba
     tabGuard.ts        garante que só uma aba cuida do jogo
     tuning.ts          ajustes de teste: troca números de balanceamento com o jogo aberto
@@ -325,7 +326,10 @@ Como a tela se mantém leve:
 
 ## Ajustes de teste
 
-O botão "Ajustes", no cabeçalho da clareira e da expedição, abre um painel com todos os números
+Com `?ajustes` no endereço (por exemplo, `http://localhost:5173/?ajustes`), o botão "Ajustes"
+aparece no cabeçalho da clareira e da expedição. Sem ele, o botão some e o jogo roda com os
+números do código (as mudanças guardadas voltam na próxima visita com `?ajustes`). Cada partida
+com ajuste sai marcada no Diário de Expedições (`tuned`). O painel mostra todos os números
 de balanceamento: vida, dano e recompensas das visagens, vida e dano da personagem, ondas,
 projéteis, nível dos mapas, chances de queda, melhorias, amuletos, Rebrota e mais. Cada número
 muda na hora, fica guardado no navegador (chave `encantados-ajustes`, separada do salvamento) e
