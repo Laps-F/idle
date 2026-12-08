@@ -449,6 +449,9 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | A disposição da tela da expedição | `src/components/expedition/ExpeditionScreen.tsx` |
 | O canvas da expedição e os números que sobem | `src/components/expedition/ExpeditionCanvas.tsx` |
 | Como o mapa é pintado: câmera, camadas (projéteis inclusos), painel de vida e tempo, tamanho do ladrilho | `src/components/expedition/mapRenderer.ts` |
+| Leitura das ameaças para o mapa: linha da investida, anel onde a Neblina reaparece, segundos até o Corpo-Seco, direção dele | `src/store/threatSelectors.ts`, `readThreats` (vai no quadro como `frame.threats`) |
+| Desenho dos avisos: linha da investida, anel da Neblina, faixa "Corpo-Seco chega em N s", seta na borda | `src/components/expedition/mapRenderer.ts`, bloco "Avisos de perigo" (`getEdgeArrow` diz onde pôr a seta) |
+| A partir de quantos segundos a faixa do Corpo-Seco aparece | `src/store/threatSelectors.ts`, `BOSS_ARRIVAL_WARNING_SECONDS` |
 | Arquivo de imagem e cor provisória de cada ladrilho, da personagem e das visagens | `src/components/expedition/sprites.ts` |
 | Ligar as imagens de verdade ou tirar os nomes escritos nos blocos | `src/components/expedition/sprites.ts`, `LOAD_SPRITE_IMAGES` e `SHOW_SPRITE_LABELS` |
 | Painel ao lado do mapa: bolsa, bênçãos, voltar agora, como jogar, legenda | `src/components/expedition/ExpeditionSidePanel.tsx` |
@@ -662,7 +665,10 @@ atributo em `src/domain/modifiers.ts`, usá-lo na conta certa do domínio e dar 
 2. Para um jeito novo: acrescente o tipo em `EnemyBehaviorDef` (`src/domain/types.ts`), o começo
    em `startBehaviorIfReady` e o andamento em `updateBehaviorPhase`
    (`src/domain/expeditionEnemies.ts`), e o desenho em `drawEnemies` (`mapRenderer.ts`), se ele
-   precisar de aviso próprio.
+   precisar de aviso próprio. Visagem nova com `charge` ou `blink` já ganha a linha da investida
+   ou o anel de reaparecer (`src/store/threatSelectors.ts`); jeito novo que precise de aviso no
+   mapa entra em `readThreats` e no bloco "Avisos de perigo" de `mapRenderer.ts`, só como
+   leitura (o aviso nunca muda a cena).
 3. Rode `npm test` e `npm run robo`: jeitos novos mudam muito o equilíbrio.
 
 ### Acrescentar uma bênção

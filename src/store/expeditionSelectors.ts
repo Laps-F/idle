@@ -9,7 +9,9 @@
  * Uso: const list = useGameStore(selectExpeditionList);
  *
  * O que muda a cada quadro (posição, vida, projéteis) não passa por seletor de
- * React. O canvas lê readSceneFrame com useGameStore.getState().
+ * React. O canvas lê readSceneFrame com useGameStore.getState(). As ameaças do
+ * quadro (investida, sumiço da Neblina, Corpo-Seco) são lidas em
+ * src/store/threatSelectors.ts.
  *
  * Mapa:
  *   1. Tipos das visões
@@ -71,6 +73,8 @@ import { buildBondGains } from './bondSelectors';
 import type { BondGainView } from './bondSelectors';
 import { createStableSelector, toNamedAmounts } from './selectorTools';
 import type { NamedAmount } from './selectorTools';
+import { readThreats } from './threatSelectors';
+import type { SceneThreatsFrame } from './threatSelectors';
 import type { GameSnapshot } from './types';
 
 // =============================================================================
@@ -277,6 +281,8 @@ export interface SceneFrame {
   projectiles: SceneProjectileFrame[];
   footprints: SceneFootprintFrame[];
   mudPools: SceneMudFrame[];
+  // Investida, sumiço da Neblina e Corpo-Seco, para ver a tempo (src/store/threatSelectors.ts)
+  threats: SceneThreatsFrame;
 }
 
 // Janela da volta: como terminou e o que a bolsa rendeu
@@ -460,6 +466,7 @@ export function readSceneFrame(snapshot: GameSnapshot): SceneFrame | null {
       isBurning: enemy.burnSeconds > 0,
     })),
     mudPools: scene.mudPools.map(({ uid, x, y, radius }) => ({ uid, x, y, radius })),
+    threats: readThreats(scene),
   };
 }
 
