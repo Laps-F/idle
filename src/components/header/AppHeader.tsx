@@ -4,9 +4,13 @@
  * O que faz: o cabeçalho da tela. Junta o nome do jogo (com a edição do
  * folheto, depois da primeira Rebrota), os recursos, o lugar onde a comitiva
  * está, o botão dos ajustes de teste e os controles de salvamento.
+ *
+ * O botão "Ajustes" só aparece com "?ajustes" no endereço (Fatia 6): sem ele,
+ * quem joga não muda número sem querer nem suja o Diário de Expedições.
  */
 
 import { TuningButton } from '../debug/TuningPanel';
+import { isTuningEnabled } from '../../store/tuning';
 import { useGameStore } from '../../store/useGameStore';
 import { ResourceBar } from './ResourceBar';
 import { SaveMenu } from './SaveMenu';
@@ -21,7 +25,9 @@ const ROW_CLASS = 'flex flex-wrap items-center justify-between gap-x-5 gap-y-2';
 
 // Faixa do topo, em duas linhas: em cima o nome do jogo e onde a comitiva está,
 // embaixo os recursos e os controles de salvamento. Cada parte lê da store só o que mostra.
-export function AppHeader() {
+//
+// showTuning: mostra o botão "Ajustes". Padrão: só com "?ajustes" no endereço.
+export function AppHeader({ showTuning = isTuningEnabled() }: { showTuning?: boolean }) {
   const edition = useGameStore((store) => store.edition);
 
   return (
@@ -39,7 +45,7 @@ export function AppHeader() {
         <ResourceBar />
         <div className="flex flex-wrap gap-2">
           <SoundControl />
-          <TuningButton />
+          {showTuning && <TuningButton />}
           <SaveMenu />
         </div>
       </div>

@@ -2,6 +2,54 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 08/12/2026: Diário para gente e "Ajustes" fora da vista (Fatia 6 do roteiro)
+
+Fatia 6 de `claude/roteiro-ate-versao-para-terceiros.md`. Objetivo: a sessão real gravar os
+mesmos números que o robô, sem ruído de ajuste. Sem mudança de regra nem de número: o resumo do
+robô sai idêntico ao de antes com a mesma seed (`npm run robo -- --minutos 20 --partidas 10
+--sem-arquivos`, comparado com `diff`), só com a seção nova "Medidas da partida" no fim.
+
+- **Contadores na cena** (`ExpeditionScene.stats`, tipo `SceneStats`): golpes levados
+  (`touchPlayer`, em `expeditionEnemies.ts`), trocas feitas (`swapTo`, em `expeditionTeam.ts`; quem
+  entra quando alguém cai não conta) e golpes especiais soltos (`castSpecial`, em
+  `expeditionSpecials.ts`). O robô passou a ler os golpes levados daí, em vez de contar os eventos
+  por fora.
+- **Diário versão 3** (`src/domain/expeditionLog.ts`, CSV e JSON): campos novos no fim da linha:
+  `startLevel`, `enemyLevel`, `hitsTaken`, `swaps`, `specials`, `pauses`, `playSeconds` (tempo de
+  jogo na volta: o da clareira, com a ausência), `tuned` e `gameVersion`. `closeExpedition` lê da
+  cena os níveis e os contadores (`readSceneMeasures`) e recebe da store e do robô as pausas, o
+  ajuste e a versão (`CloseDetails`), então jogo e robô gravam os mesmos campos. Linhas das
+  versões 1 e 2 continuam sendo lidas, com os campos novos como `null`; expedição fechada sem
+  cena (recarga no meio) também grava `null` onde não se sabe.
+- **Conferência separada:** a conferência da expedição salva, do Diário e dos recordes de Promessa
+  saiu de `saveManager.ts` (de 1.029 para 721 linhas) para `src/store/saveExpedition.ts`, e as
+  ferramentas pequenas de conferência para `src/store/sanitizeTools.ts`, sem mudar comportamento.
+- **Pausas:** `expeditionPauses` na sessão (`src/store/expeditionSession.ts`), contando a tecla
+  P, a aba escondida, a outra janela e a ausência longa com a cena na memória.
+- **"Ajustes" fora da vista:** o botão só aparece com `?ajustes` no endereço
+  (`isTuningEnabled`, em `src/store/tuning.ts`), na clareira e na expedição. Sem `?ajustes`, as
+  mudanças guardadas no navegador não valem (voltam na próxima visita com `?ajustes`). A partida
+  sai com `tuned: true` se havia campo mudado no começo ou na volta, ou se algum ajuste ou atalho
+  de teste foi usado no meio (`startTuningWatch` e `wasTuned`).
+- **Versão do jogo:** `vite.config.ts` põe `__GAME_VERSION__` no build ("versão do
+  package.json+commit", como `0.0.0+5f7c9ff`), lida em `src/utils/version.ts`. O robô monta o
+  mesmo texto em `tools/robo/version.ts`.
+- **Robô:** `--diario a.json,b.json` aceita vários arquivos, um grupo por arquivo (o nome do
+  arquivo abre o nome do grupo). A coluna "nível visagens − seu" sai preenchida nas partidas de
+  gente da versão 3. Linha com `tuned` sai num grupo à parte ("com ajuste"). Seção nova no fim do
+  resumo: "Medidas da partida" (nível de partida, trocas e especiais por minuto, pausas por
+  partida, partidas com ajuste e versão).
+
+Arquivos alterados: `src/domain/types.ts`, `expeditionScene.ts`, `expeditionEnemies.ts`,
+`expeditionTeam.ts`, `expeditionSpecials.ts`, `expeditionLog.ts`, `expeditionClose.ts`;
+`src/store/saveManager.ts`, `saveExpedition.ts` (novo), `sanitizeTools.ts` (novo),
+`expeditionSession.ts`, `tuning.ts`, `types.ts`, `useGameStore.ts`; `src/utils/version.ts` (novo);
+`src/App.tsx` (comentário), `src/components/header/AppHeader.tsx`,
+`src/components/expedition/ExpeditionScreen.tsx`, `src/components/GameScreen.tsx` (comentário);
+`vite.config.ts`; `tools/robo/runExpedition.ts`, `cli.ts`, `report.ts`, `version.ts` (novo);
+testes (`expeditionLog`, `team`, `robo`, `invariants`, `TuningPanel` e as cenas montadas à mão);
+`README.md`, `docs/GUIA_DE_MANUTENCAO.md`, `docs/ROBO_DE_TESTES.md`, `docs/COMO_TESTAR.md`.
+
 ## 07/12/2026: escada das Promessas calibrada (Fatia 5 do roteiro) e fecho da Fatia 4
 
 Fatia 5 de `claude/roteiro-ate-versao-para-terceiros.md` (Etapa 3 de

@@ -90,6 +90,7 @@ export function castSpecial(context: SpecialContext, fighter: ExpeditionFighter)
     draft.modifiers.specialCooldown * getSpecialCooldownFactor(draft, fighter.encantadoId);
 
   draft.specialCooldown = getSpecialCooldown(fighter.encantadoId, cooldownMultiplier);
+  draft.stats.specials += 1;
   context.events.push({
     type: 'special',
     x: draft.playerX,

@@ -19,8 +19,11 @@
  *   2. Fechar a expedição
  */
 
+import { getExpeditionMap } from './catalog';
 import { addBondsToLoot, addKillsToLoot, addTrailsToLoot, finishExpedition } from './expedition';
 import { logFinishedExpedition } from './expeditionLog';
+import type { LogDetails } from './expeditionLog';
+import { getMapStartLevel } from './expeditionScaling';
 import { getFallenIds } from './expeditionTeam';
 import type { RandomSource } from '../utils/random';
 import type {
@@ -64,6 +67,10 @@ export interface CloseDetails {
   random: RandomSource; // sorteio da entrega (Oferendas, Rastros, amuletos)
   source: ExpeditionLogSource; // quem jogou: a pessoa ("jogo") ou o robô ("robo")
   label: string | null; // rótulo livre da linha (perfil do robô); null nas partidas da pessoa
+  // O que a cena não sabe (Fatia 6). Null: não se sabe.
+  pauses: number | null; // pausas da partida (a store conta; o robô não pausa: 0)
+  tuned: boolean | null; // havia ajuste de teste ativo (src/store/tuning.ts)
+  gameVersion: string | null; // versão do jogo que grava a linha
 }
 
 /**
@@ -72,11 +79,13 @@ export interface CloseDetails {
  * O que sai da cena:
  *   - tempo andado: scene.elapsedSeconds (sem as pausas);
  *   - quem caiu, as bênçãos levadas e se o Corpo-Seco foi vencido (Promessa);
- *   - se o Corpo-Seco chegou ao mapa (só para o Diário).
+ *   - se o Corpo-Seco chegou ao mapa, o nível de partida, o nível das visagens e os
+ *     contadores da partida (scene.stats): só para o Diário.
  *
  * Sem cena (a página foi recarregada no meio da expedição), vale o tempo salvo na
  * própria expedição (activeSeconds), ninguém caiu, nenhuma bênção, e o chefe não
- * chegou nem foi vencido.
+ * chegou nem foi vencido. Os níveis, os contadores e as pausas ficam null na linha
+ * (não se sabe).
  *
  * @param state Estado com a expedição em andamento. Não é alterado.
  * @param scene Cena do mapa, ou null se ela não existe mais.
@@ -108,6 +117,34 @@ export function closeExpedition(
     source: details.source,
     label: details.label,
     bossReached: scene !== null && scene.bossState !== 'waiting',
+    ...readSceneMeasures(scene),
+    pauses: scene === null ? null : details.pauses,
+    tuned: details.tuned,
+    gameVersion: details.gameVersion,
   });
   return { state: logged, report: finished.report };
+}
+
+/**
+ * O que a linha do Diário tira da cena: nível de partida de quem saiu, nível das
+ * visagens no começo do mapa e os contadores da partida (scene.stats).
+ *
+ * @param scene Cena do mapa, ou null se ela não existe mais.
+ * @returns As medidas; todas null sem cena.
+ */
+export function readSceneMeasures(
+  scene: ExpeditionScene | null,
+): Pick<LogDetails, 'startLevel' | 'enemyLevel' | 'hitsTaken' | 'swaps' | 'specials'> {
+  if (scene === null) {
+    return { startLevel: null, enemyLevel: null, hitsTaken: null, swaps: null, specials: null };
+  }
+
+  const map = getExpeditionMap(scene.mapId);
+  return {
+    startLevel: scene.baseLevel,
+    enemyLevel: getMapStartLevel(scene.baseLevel, map, scene.fixedStartLevel),
+    hitsTaken: scene.stats.hitsTaken,
+    swaps: scene.stats.swaps,
+    specials: scene.stats.specials,
+  };
 }

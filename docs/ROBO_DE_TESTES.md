@@ -41,7 +41,13 @@ as partidas reais:
 
 ```bash
 npm run robo -- --diario caminho/do/diario-de-expedicoes-2026-12-02.json
+npm run robo -- --diario julia.json,ana.json
 ```
+
+Com vários arquivos (separados por vírgula), cada arquivo vira um grupo à parte: o nome do
+arquivo, sem a pasta, abre o nome do grupo. Linhas das versões 1 e 2 do Diário entram com os
+campos novos como `-`. Linha de partida com ajuste de teste ativo (`tuned`) sai num grupo à parte,
+terminado em "com ajuste", e não entra na comparação com o robô.
 
 ## 2. O que sai
 
@@ -58,7 +64,9 @@ para o Git), ou na pasta de `--saida`:
 ## 3. Como ler o resumo
 
 Os grupos são `cenário · mapa · Promessa · preparo · perfil`. O cenário diz quantos minutos de
-clareira o jogo teve antes de sair e quem saiu (`20 min trio`).
+clareira o jogo teve antes de sair e quem saiu (`20 min trio`). No `--diario`, o cenário é a
+edição do folheto (`edição 1`) e o perfil é `jogo`; com vários arquivos, o nome do arquivo vem na
+frente.
 
 **Desfecho.** Quantas partidas aguentaram até o fim (concluída), caíram em combate ou saíram pela
 passagem, quantas viram o Corpo-Seco chegar e quantas o venceram, e o tempo médio.
@@ -75,8 +83,9 @@ durante a expedição:
 **Promessa e chefe.**
 
 - `nível visagens − seu`: mediana da diferença entre o nível das visagens no começo do mapa e o
-  nível de partida de quem saiu. É o eixo da tabela "chance de cumprir" da Etapa 3. Só nas
-  partidas do robô.
+  nível de partida de quem saiu. É o eixo da tabela "chance de cumprir" da Etapa 3. No robô, sai
+  do diagnóstico; nas partidas de gente, da linha da versão 3 do Diário (`startLevel` e
+  `enemyLevel`).
 - `Promessa cumprida`: partidas com o Corpo-Seco vencido.
 - `Raízes por partida`: Raízes guardadas, em média (só na primeira vez acima do recorde).
 - `recorde do mapa`: o maior recorde gravado nas linhas do grupo.
@@ -91,6 +100,21 @@ Diário exportado antes destes campos mostra `-` onde falta o dado.
   navegação) ou `perigo` (recuou das visagens, o que é escolha, não defeito).
 - `tempo empurrando parede`: parte do tempo em que quis andar e quase não saiu do lugar.
 - `falhas de IA`: partidas que ficam **fora** das contas de desfecho e de bolsa.
+- `encostadas/min`: golpes levados por minuto. Vem dos contadores da própria cena
+  (`scene.stats.hitsTaken`, Fatia 6), a mesma conta que a linha do Diário de gente guarda.
+
+**Medidas da partida (Diário, versão 3).** O que a linha do Diário mede, igual no jogo e no robô
+(Fatia 6):
+
+- `nível de partida`: mediana do nível de quem saiu.
+- `trocas/min` e `especiais/min`: trocas feitas e golpes especiais soltos, contados pela cena (o
+  pedido recusado não conta; quem entra quando alguém cai não conta como troca).
+- `pausas por partida`: o robô não pausa (0). Na pessoa, aba escondida, outra janela ou tecla P.
+- `com ajuste`: partidas com ajuste de teste ativo. No robô, sempre 0.
+- `versão`: versões do jogo das linhas (`versão do package.json+commit`).
+
+A linha do Diário (CSV e JSON, versão 3) também guarda o tempo de jogo na volta (`playSeconds`:
+o tempo da clareira, com a ausência; o tempo de cada expedição fica em `seconds`).
 
 ### Vereditos
 

@@ -159,7 +159,8 @@ entrar no lugar (lista em [SPRITES.md](SPRITES.md)).
 | D2 | Partir, jogar um pouco e voltar pelo botão | Aparece "#1" com o mapa, a hora, "Voltou pela passagem em ...", quem saiu, visagens, bênçãos, se o chefe chegou, a bolsa, "A clareira teria rendido N", se a garantia pagou, os Rastros e quem caiu. |
 | D3 | Fazer mais expedições (cair, aguentar até o fim, recarregar no meio) | Cada uma vira uma linha nova, a mais nova em cima, com "Todos caíram", "Aguentou até o fim" ou "Interrompida". Aparecem as 10 mais recentes. |
 | D4 | Clicar em "Baixar CSV" e abrir numa planilha | Uma linha por expedição, com as colunas `mapId`, `team`, `outcome`, `gold`, `clearingGold`, `guaranteeGold` e as outras. |
-| D5 | Clicar em "Baixar JSON" e rodar `npm run robo -- --diario caminho/do/arquivo.json` | O terminal mostra o resumo das suas expedições, nas mesmas tabelas do robô. |
+| D5 | Clicar em "Baixar JSON" e rodar `npm run robo -- --diario caminho/do/arquivo.json` | O terminal mostra o resumo das suas expedições, nas mesmas tabelas do robô, com "nível visagens − seu" preenchido e a seção "Medidas da partida" (nível de partida, trocas e especiais por minuto, pausas, ajuste e versão). Com dois arquivos (`--diario a.json,b.json`), cada arquivo vira um grupo. |
+| D5b | Jogar uma expedição com `?ajustes` e um número mudado, baixar o JSON | A linha dessa expedição tem `"tuned": true`, e no `--diario` ela sai num grupo "com ajuste". |
 | D6 | Exportar o jogo, apagar tudo e importar de novo | O diário volta junto. |
 
 ### Robô de testes (terminal)
@@ -193,10 +194,11 @@ depois do primeiro clique ou tecla na página.
 
 | # | O que fazer | O que deve acontecer |
 |---|---|---|
-| 13 | Clicar em "Ajustes", no cabeçalho | Abre "Ajustes de teste", com os atalhos em cima, a busca e os grupos de números. |
+| 12z | Abrir o jogo sem nada no endereço | O cabeçalho não tem o botão "Ajustes". |
+| 13 | Abrir com `?ajustes` no endereço e clicar em "Ajustes", no cabeçalho | Abre "Ajustes de teste", com os atalhos em cima, a busca e os grupos de números. |
 | 14 | Buscar "vida", mudar "Vida base no nível 1" para 300 e apertar Enter | O nome fica em negrito, aparece "código: 100" e o botão "Voltar". O botão do cabeçalho vira "Ajustes (1)" e a aba "Expedições" passa a dizer "com 300 de vida". Embaixo aparece "src/data/balance.ts, playerBaseHp: 100 -> 300". |
 | 15 | Mudar "Nível do primeiro da comitiva" para 10 | O encantado passa ao nível 10 na hora (veja na aba "Comitiva"). |
-| 16 | Recarregar a página | O botão continua "Ajustes (1)": a mudança ficou guardada no navegador. |
+| 16 | Recarregar a página (ainda com `?ajustes`) | O botão continua "Ajustes (1)": a mudança ficou guardada no navegador. Sem `?ajustes`, o botão some e a vida volta ao valor do código. |
 | 17 | Abrir "Ajustes" durante uma expedição e mudar "Encostada no nível de partida" das visagens | As visagens que nascem dali em diante batem com o dano novo. As setas e o W, A, S e D não movem a personagem enquanto você escreve no campo. |
 | 18 | Clicar em "Desfazer tudo" | Todos os números voltam ao código e o botão volta a "Ajustes". |
 | 19 | Clicar em "Fechar" (ou apertar Esc) | A janela fecha. |
@@ -394,7 +396,7 @@ não tem botão para fechar pacto.
 | A página abre em branco | Abra as ferramentas do navegador (F12), aba Console, e veja o erro em vermelho. |
 | O jogo abriu com números estranhos de um teste antigo | Use "Apagar tudo" (três cliques). |
 | A personagem não anda no mapa | Clique uma vez na página, fora de caixas de texto, para ela receber as teclas. |
-| O jogo está fácil ou difícil demais de um jeito estranho | Veja se o botão do cabeçalho mostra "Ajustes (N)". Se mostrar, há números de teste ligados: use "Desfazer tudo". |
+| O jogo está fácil ou difícil demais de um jeito estranho | Abra com `?ajustes` e veja se o botão do cabeçalho mostra "Ajustes (N)". Se mostrar, há números de teste guardados (só valem com `?ajustes`): use "Desfazer tudo". |
 | O espaço não solta o golpe especial | Confira a barra azul em cima do mapa: o golpe só sai quando ela está cheia. Cada encantado tem a própria recarga (de 6 a 10 segundos). |
 | A personagem continua andando sozinha | Aperte e solte a tecla da direção. Trocar de janela também solta todas as teclas. |
 | Aviso de jogo aberto em outra aba | Feche as outras abas do jogo e recarregue esta. O jogo e o painel de debug abertos ao mesmo tempo também contam como duas abas. |

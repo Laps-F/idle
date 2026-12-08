@@ -4,17 +4,19 @@
  * Arquivo: tests/TuningPanel.test.tsx
  * O que faz: testa o painel "Ajustes" num navegador simulado: abrir pelo
  * botão do cabeçalho, buscar, mudar um número, ver a contagem no botão, o
- * atalho de nível, o "Desfazer tudo" e o botão de fechar.
+ * atalho de nível, o "Desfazer tudo" e o botão de fechar. Também testa que o
+ * painel só aparece com "?ajustes" no endereço (Fatia 6).
  */
 
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TuningButton } from '../src/components/debug/TuningPanel';
+import { AppHeader } from '../src/components/header/AppHeader';
 import { BALANCE } from '../src/data';
-import { resetTuning } from '../src/store/tuning';
+import { isTuningEnabled, resetTuning, TUNING_STORAGE_KEY } from '../src/store/tuning';
 import { useGameStore } from '../src/store/useGameStore';
 
 let host: HTMLDivElement;
@@ -127,5 +129,56 @@ describe('painel Ajustes', () => {
     await click('Ajustes');
     await typeAndLeave('Nível do primeiro da comitiva', '15');
     expect(useGameStore.getState().roster.saci?.level).toBe(15);
+  });
+});
+
+
+// =============================================================================
+// =============================================================================
+// " ? A J U S T E S "
+
+describe('"Ajustes" fora da vista', () => {
+  // Cabeçalho com o endereço pedido; devolve se o botão "Ajustes" aparece
+  async function headerHasTuning(search: string): Promise<boolean> {
+    window.history.replaceState(null, '', `/${search}`);
+    await act(async () => root.render(<AppHeader />));
+    const buttons = [...document.querySelectorAll('button')];
+    return buttons.some((button) => button.textContent?.trim().startsWith('Ajustes'));
+  }
+
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('o botão só aparece com "?ajustes" no endereço', async () => {
+    expect(await headerHasTuning('')).toBe(false);
+    expect(await headerHasTuning('?debug')).toBe(false);
+    expect(await headerHasTuning('?ajustes')).toBe(true);
+    expect(await headerHasTuning('?debug&ajustes')).toBe(true);
+  });
+
+  it('isTuningEnabled lê o parâmetro do endereço', () => {
+    expect(isTuningEnabled('')).toBe(false);
+    expect(isTuningEnabled('?ajustes')).toBe(true);
+    expect(isTuningEnabled('?x=1&ajustes=')).toBe(true);
+    expect(isTuningEnabled('?ajuste')).toBe(false);
+  });
+
+  it('sem "?ajustes", as mudanças guardadas não valem; com ele, valem', async () => {
+    const original = BALANCE.enemyBaseHp;
+    localStorage.setItem(TUNING_STORAGE_KEY, JSON.stringify({ 'balance.enemyBaseHp': 99 }));
+
+    window.history.replaceState(null, '', '/');
+    vi.resetModules();
+    const plain = await import('../src/data');
+    await import('../src/store/useGameStore');
+    expect(plain.BALANCE.enemyBaseHp).toBe(original);
+
+    window.history.replaceState(null, '', '/?ajustes');
+    vi.resetModules();
+    const tuned = await import('../src/data');
+    await import('../src/store/useGameStore');
+    expect(tuned.BALANCE.enemyBaseHp).toBe(99);
+    expect(original).not.toBe(99);
   });
 });

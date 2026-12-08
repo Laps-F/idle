@@ -263,6 +263,7 @@ function touchPlayer(context: EnemyContext, enemy: SceneEnemy): void {
   draft.playerHp = Math.max(0, draft.playerHp - damage);
   draft.hurtSeconds = BALANCE.hurtFlashSeconds;
   enemy.hitCooldown = BALANCE.enemyHitCooldownSeconds;
+  draft.stats.hitsTaken += 1;
   context.events.push({ type: 'hurt', x: draft.playerX, y: draft.playerY, damage });
 }
 

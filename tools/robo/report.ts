@@ -36,6 +36,7 @@ import type { RunDiagnostics } from './runExpedition';
 export interface ReportRun {
   entry: ExpeditionLogEntry;
   diagnostics: RunDiagnostics | null;
+  file?: string; // arquivo de onde a linha veio (--diario com vários arquivos)
 }
 
 export interface GroupSummary {
@@ -61,12 +62,25 @@ export interface GroupSummary {
   promiseFulfilledRate: number; // partidas com a Promessa cumprida (o Corpo-Seco caiu)
   rootsPerRun: number; // Raízes guardadas, em média por partida
   bestRecord: number | null; // maior recorde do mapa gravado nas linhas (null: linhas antigas)
-  medianLevelGap: number | null; // nível das visagens − nível de quem saiu (só robô)
+  // Nível das visagens − nível de quem saiu: do robô, ou das linhas da versão 3 do Diário
+  medianLevelGap: number | null;
   bossGoldShare: number | null; // Patacas do chefe ÷ Patacas da bolsa sem a garantia
-  hitsPerMinute: number | null; // encostadas levadas por minuto (só robô)
+  hitsPerMinute: number | null; // encostadas levadas por minuto (robô, ou linhas da versão 3)
   stallsPerRun: number | null; // travamentos por partida (só robô)
   wallStallShare: number | null; // parte dos travamentos causada por parede
   wallPushShare: number | null; // parte do tempo empurrando parede
+  // Medidas da linha do Diário, versão 3 (Fatia 6). Null: nenhuma linha do grupo tem o dado.
+  measures: RunMeasures;
+}
+
+// O que a linha da versão 3 do Diário mede, por grupo (seção "Medidas da partida")
+export interface RunMeasures {
+  medianStartLevel: number | null; // nível de partida de quem saiu (mediana)
+  swapsPerMinute: number | null; // trocas feitas por minuto
+  specialsPerMinute: number | null; // golpes especiais por minuto
+  pausesPerRun: number | null; // pausas por partida
+  tunedRuns: number | null; // partidas com ajuste de teste ativo
+  versions: string[]; // versões do jogo das linhas, sem repetir
 }
 
 
@@ -95,16 +109,20 @@ export function summarizeRuns(
   return [...groups.entries()].map(([key, group]) => summarizeGroup(key, group));
 }
 
-// Nome de grupo padrão: cenário (do robô), mapa, Promessa, preparo e perfil (ou "jogo")
+// Nome de grupo padrão: arquivo (--diario com vários), cenário (do robô), mapa, Promessa,
+// preparo e perfil (ou "jogo"). Partida com ajuste de teste ativo sai num grupo à parte
+// ("com ajuste"): ela nunca entra na comparação com o robô.
 export function defaultGroupKey(run: ReportRun): string {
   const scenario = run.diagnostics?.scenario ?? `edição ${run.entry.edition}`;
   const profile = run.entry.label ?? run.entry.source;
   return [
+    ...(run.file === undefined ? [] : [run.file]),
     scenario,
     run.entry.mapId,
     `Promessa ${run.entry.promise}`,
     run.entry.preparationId ?? 'nenhum',
     profile,
+    ...(run.entry.tuned === true ? ['com ajuste'] : []),
   ].join(' · ');
 }
 
@@ -145,11 +163,7 @@ function summarizeGroup(key: string, group: readonly ReportRun[]): GroupSummary 
     bestRecord: getBestRecord(entries),
     medianLevelGap: getMedianLevelGap(valid),
     bossGoldShare: getBossGoldShare(entries),
-    hitsPerMinute:
-      robotRuns.length === 0
-        ? null
-        : sum(robotRuns.map((run) => run.hitsTaken)) /
-          Math.max(1e-9, sum(robotRuns.map((run) => run.seconds)) / 60),
+    hitsPerMinute: getHitsPerMinute(group),
     stallsPerRun: robotRuns.length === 0 ? null : stalls.length / robotRuns.length,
     wallStallShare:
       robotRuns.length === 0 ? null : rate(stalls, (stall) => stall.cause === 'parede'),
@@ -158,6 +172,53 @@ function summarizeGroup(key: string, group: readonly ReportRun[]): GroupSummary 
         ? null
         : sum(robotRuns.map((run) => run.wallPushSeconds)) /
           Math.max(1e-9, sum(robotRuns.map((run) => run.seconds))),
+    measures: getRunMeasures(entries),
+  };
+}
+
+// Encostadas por minuto: do diagnóstico do robô (a conta de sempre) ou, nas partidas de gente,
+// da linha da versão 3. Null se nenhuma partida do grupo tiver o dado.
+function getHitsPerMinute(group: readonly ReportRun[]): number | null {
+  const counted = group.flatMap((run) => {
+    if (run.diagnostics !== null) {
+      return [{ hits: run.diagnostics.hitsTaken, seconds: run.diagnostics.seconds }];
+    }
+    const hits = run.entry.hitsTaken;
+    return hits === null ? [] : [{ hits, seconds: run.entry.seconds }];
+  });
+
+  if (counted.length === 0) {
+    return null;
+  }
+  return (
+    sum(counted.map((item) => item.hits)) /
+    Math.max(1e-9, sum(counted.map((item) => item.seconds)) / 60)
+  );
+}
+
+// Medidas da versão 3 do Diário, só com as linhas que têm cada dado
+function getRunMeasures(entries: readonly ExpeditionLogEntry[]): RunMeasures {
+  const perMinute = (read: (entry: ExpeditionLogEntry) => number | null): number | null => {
+    const known = entries.flatMap((entry) => {
+      const value = read(entry);
+      return value === null ? [] : [{ value, seconds: entry.seconds }];
+    });
+    return known.length === 0
+      ? null
+      : sum(known.map((item) => item.value)) /
+          Math.max(1e-9, sum(known.map((item) => item.seconds)) / 60);
+  };
+  const levels = entries.flatMap((entry) => (entry.startLevel === null ? [] : [entry.startLevel]));
+  const pauses = entries.flatMap((entry) => (entry.pauses === null ? [] : [entry.pauses]));
+  const tuned = entries.flatMap((entry) => (entry.tuned === null ? [] : [entry.tuned]));
+
+  return {
+    medianStartLevel: levels.length === 0 ? null : median(levels),
+    swapsPerMinute: perMinute((entry) => entry.swaps),
+    specialsPerMinute: perMinute((entry) => entry.specials),
+    pausesPerRun: pauses.length === 0 ? null : average(pauses),
+    tunedRuns: tuned.length === 0 ? null : tuned.filter(Boolean).length,
+    versions: [...new Set(entries.flatMap((entry) => entry.gameVersion ?? []))],
   };
 }
 
@@ -199,11 +260,16 @@ function getBestRecord(entries: readonly ExpeditionLogEntry[]): number | null {
   return records.length === 0 ? null : Math.max(...records);
 }
 
-// Mediana de (nível das visagens no começo − nível de partida de quem saiu). Só robô.
+// Mediana de (nível das visagens no começo − nível de partida de quem saiu): do diagnóstico
+// do robô ou, nas partidas de gente, da linha da versão 3 do Diário
 function getMedianLevelGap(runs: readonly ReportRun[]): number | null {
-  const gaps = runs.flatMap((run) =>
-    run.diagnostics === null ? [] : [run.diagnostics.enemyStartLevel - run.diagnostics.baseLevel],
-  );
+  const gaps = runs.flatMap((run) => {
+    if (run.diagnostics !== null) {
+      return [run.diagnostics.enemyStartLevel - run.diagnostics.baseLevel];
+    }
+    const { enemyLevel, startLevel } = run.entry;
+    return enemyLevel === null || startLevel === null ? [] : [enemyLevel - startLevel];
+  });
   return gaps.length === 0 ? null : median(gaps);
 }
 
@@ -375,6 +441,26 @@ export function formatReport(
       formatCounts(group.aiFailureKinds),
     ]),
   );
+  const measures = table(
+    [
+      'grupo',
+      'nível de partida',
+      'trocas/min',
+      'especiais/min',
+      'pausas por partida',
+      'com ajuste',
+      'versão',
+    ],
+    summaries.map(({ key, measures: item }) => [
+      key,
+      fixed(item.medianStartLevel, 0),
+      fixed(item.swapsPerMinute),
+      fixed(item.specialsPerMinute),
+      fixed(item.pausesPerRun),
+      item.tunedRuns === null ? '-' : String(item.tunedRuns),
+      item.versions.length === 0 ? '-' : item.versions.join(', '),
+    ]),
+  );
 
   return [
     `# ${title}`,
@@ -404,6 +490,14 @@ export function formatReport(
     '## Robô (para separar defeito do robô de dificuldade do jogo)',
     '',
     robot,
+    '',
+    '## Medidas da partida (Diário, versão 3)',
+    '',
+    'Contadas pela própria cena, iguais no jogo e no robô. "com ajuste": partidas com o',
+    'painel "Ajustes" mudando algum número; elas saem num grupo à parte e nunca entram na',
+    'comparação com o robô. "-": linha de antes da versão 3, sem o dado.',
+    '',
+    measures,
     '',
     ...formatHotspots(hotspots),
   ].join('\n');

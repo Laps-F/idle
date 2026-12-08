@@ -83,6 +83,7 @@ function createScene(changes: Partial<ExpeditionScene> = {}): ExpeditionScene {
     activeIndex: 0,
     swapCooldown: 0,
     contactBaseHp: 100,
+    stats: { hitsTaken: 0, swaps: 0, specials: 0 },
     facingX: 1,
     facingY: 0,
     enemies: [],

@@ -10,8 +10,9 @@
  *   diagnostico.json  o diagnóstico do robô em cada partida (travamentos, modos)
  *   resumo.md         o resumo que aparece no terminal
  *
- * Também resume um diário exportado do jogo (botão "Baixar JSON" da aba
- * Expedições), com --diario.
+ * Também resume diários exportados do jogo (botão "Baixar JSON" da aba
+ * Expedições), com --diario. Com vários arquivos separados por vírgula, cada
+ * arquivo vira um grupo à parte (o nome do arquivo abre o nome do grupo).
  *
  * Uso (na pasta do projeto):
  *   npm run robo
@@ -19,6 +20,7 @@
  *   npm run robo -- --minutos 5,20,60 --comitiva solo,trio --preparos todos
  *   npm run robo -- --promessa 0,1,2,3 --minutos 20,60 --reacao 0.3
  *   npm run robo -- --diario ~/Downloads/diario-de-expedicoes-2026-12-02.json
+ *   npm run robo -- --diario julia.json,ana.json
  *   npm run robo -- --ajuda
  *
  * Roda pelo tsx (fora do Vite e do navegador), então não trava a tela do jogo.
@@ -30,14 +32,14 @@
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { EXPEDITION_MAPS } from '../../src/data/world';
 import { EXPEDITION_PREPARATIONS } from '../../src/data/expeditionPreparations';
 import { hasExpeditionMap, hasExpeditionPreparation } from '../../src/domain/catalog';
 import { exportLogAsCsv, exportLogAsJson } from '../../src/domain/expeditionLog';
-import { sanitizeExpeditionLog } from '../../src/store/saveManager';
+import { sanitizeExpeditionLog } from '../../src/store/saveExpedition';
 import { isRecord } from '../../src/utils/object';
 import { findProfile, PROFILE_IDS } from './profiles';
 import type { BotProfile } from './profiles';
@@ -67,7 +69,7 @@ export interface CliOptions {
   reactionSeconds: number;
   promises: number[];
   outputDir: string | null;
-  diaryFile: string | null;
+  diaryFiles: string[] | null; // --diario: arquivos exportados do jogo, na ordem
 }
 
 const HELP = `
@@ -89,7 +91,8 @@ Robô de testes da expedição (Encantados)
                       ficar liberada e render as Raízes da primeira vez
   --saida pasta       onde gravar os arquivos (padrão: tools/robo/saida/<data-hora>)
   --sem-arquivos      só mostra o resumo
-  --diario arquivo    resume um diário exportado do jogo, sem jogar
+  --diario a,b        resume diários exportados do jogo, sem jogar. Com vários
+                      arquivos, um grupo por arquivo
   --ajuda             mostra esta ajuda
 `;
 
@@ -155,7 +158,7 @@ export function parseOptions(args: readonly string[]): CliOptions | null {
       toPositiveInteger(text, 0, 'promessa', true),
     ),
     outputDir: flags.has('sem-arquivos') ? null : (values.get('saida') ?? defaultOutputDir()),
-    diaryFile: values.get('diario') ?? null,
+    diaryFiles: list('diario') ?? null,
   };
 }
 
@@ -223,8 +226,8 @@ function main(): void {
     return;
   }
 
-  if (options.diaryFile !== null) {
-    summarizeDiary(options.diaryFile);
+  if (options.diaryFiles !== null) {
+    summarizeDiaries(options.diaryFiles);
     return;
   }
 
@@ -296,19 +299,41 @@ function playAll(options: CliOptions): ReportRun[] {
   return runs;
 }
 
-// Resume um diário exportado do jogo (formato de exportLogAsJson)
-function summarizeDiary(file: string): void {
-  const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+// Resume diários exportados do jogo (formato de exportLogAsJson), um grupo por arquivo
+function summarizeDiaries(files: readonly string[]): void {
+  const diaries = files.map((file) => ({ name: file, text: readFileSync(file, 'utf8') }));
+  const runs = readDiaryRuns(diaries);
+  console.log(formatReport(summarizeRuns(runs, defaultGroupKey), `Diário: ${files.join(', ')}`));
+}
 
-  if (!isRecord(parsed) || !Array.isArray(parsed.entries)) {
-    throw new Error(`${file} não parece um diário exportado (falta "entries").`);
-  }
+/**
+ * Lê diários exportados do jogo e devolve as partidas para o resumo.
+ *
+ * Cada linha passa pela mesma conferência do salvamento (src/store/saveExpedition.ts):
+ * linha estragada é descartada, e linha das versões 1 e 2 entra com os campos novos como
+ * null. Com mais de um arquivo, cada partida leva o nome do arquivo dela (sem a pasta),
+ * que abre o nome do grupo no resumo.
+ *
+ * @param diaries Nome e texto de cada arquivo, na ordem.
+ * @returns As partidas, na ordem dos arquivos.
+ * @throws Error se um arquivo não for JSON ou não tiver "entries".
+ */
+export function readDiaryRuns(diaries: readonly { name: string; text: string }[]): ReportRun[] {
+  const hasManyFiles = diaries.length > 1;
 
-  // A mesma conferência do salvamento: linha estragada é descartada
-  const entries = sanitizeExpeditionLog(parsed.entries, Infinity);
+  return diaries.flatMap(({ name, text }) => {
+    const parsed: unknown = JSON.parse(text);
 
-  const runs = entries.map((entry) => ({ entry, diagnostics: null }));
-  console.log(formatReport(summarizeRuns(runs, defaultGroupKey), `Diário: ${file}`));
+    if (!isRecord(parsed) || !Array.isArray(parsed.entries)) {
+      throw new Error(`${name} não parece um diário exportado (falta "entries").`);
+    }
+
+    const entries = sanitizeExpeditionLog(parsed.entries, Infinity);
+    const file = hasManyFiles ? basename(name) : undefined;
+    return entries.map((entry) =>
+      file === undefined ? { entry, diagnostics: null } : { entry, diagnostics: null, file },
+    );
+  });
 }
 
 

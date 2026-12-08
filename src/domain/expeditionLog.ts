@@ -43,13 +43,25 @@ export interface LogDetails {
   source: ExpeditionLogSource;
   label: string | null; // rótulo livre (perfil do robô); null nas partidas da pessoa
   bossReached: boolean; // o chefe do fim chegou ao mapa
+  // Medidas da versão 3 (Fatia 6). Ausente ou null: não se sabe. closeExpedition
+  // (src/domain/expeditionClose.ts) preenche todas, para jogo e robô gravarem as mesmas.
+  startLevel?: number | null; // nível de partida de quem saiu
+  enemyLevel?: number | null; // nível das visagens no começo do mapa
+  hitsTaken?: number | null; // encostadas levadas (scene.stats)
+  swaps?: number | null; // trocas feitas (scene.stats)
+  specials?: number | null; // golpes especiais soltos (scene.stats)
+  pauses?: number | null; // pausas da partida (contadas pela store; o robô não pausa: 0)
+  tuned?: boolean | null; // havia ajuste de teste ativo (src/store/tuning.ts)
+  gameVersion?: string | null; // versão do jogo (src/utils/version.ts no jogo)
 }
 
 // Identificação do arquivo exportado em JSON
 export const EXPEDITION_LOG_EXPORT_NAME = 'encantados-diario-de-expedicoes';
-// Versão 2 (04/12/2026): entraram promiseRecord e bossGold. A versão 1 continua sendo lida
-// (src/store/saveManager.ts, sanitizeExpeditionLog): os campos que faltam viram null.
-export const EXPEDITION_LOG_EXPORT_VERSION = 2;
+// Versão 2 (04/12/2026): entraram promiseRecord e bossGold. Versão 3 (Fatia 6, 07/12/2026):
+// nível de partida, nível das visagens, golpes levados, trocas, especiais, pausas, tempo de
+// jogo, tuned e versão do jogo. As versões 1 e 2 continuam sendo lidas
+// (src/store/saveExpedition.ts, sanitizeExpeditionLog): os campos que faltam viram null.
+export const EXPEDITION_LOG_EXPORT_VERSION = 3;
 
 // Colunas do CSV, na ordem. Contadores viram "id:quantidade" separados por "|".
 const CSV_COLUMNS: readonly (keyof ExpeditionLogEntry)[] = [
@@ -85,6 +97,15 @@ const CSV_COLUMNS: readonly (keyof ExpeditionLogEntry)[] = [
   'clearingXp',
   'guaranteeGold',
   'guaranteeXp',
+  'startLevel',
+  'enemyLevel',
+  'hitsTaken',
+  'swaps',
+  'specials',
+  'pauses',
+  'playSeconds',
+  'tuned',
+  'gameVersion',
 ];
 
 
@@ -97,9 +118,10 @@ const CSV_COLUMNS: readonly (keyof ExpeditionLogEntry)[] = [
  *
  * @param expedition A expedição como estava antes da entrega (a bolsa diz as visagens por tipo).
  * @param report Relatório da volta (src/domain/expedition.ts, finishExpedition).
- * @param details Instante da volta, quem jogou, rótulo e se o chefe chegou.
+ * @param details Instante da volta, quem jogou, rótulo, se o chefe chegou e as medidas.
  * @param id Número da linha (getNextLogId).
  * @param edition Edição do folheto na volta.
+ * @param playSeconds Tempo de jogo total na volta (stats.playTimeSeconds), ou null.
  * @returns A linha pronta. Não altera nada do que recebe.
  */
 export function createLogEntry(
@@ -108,6 +130,7 @@ export function createLogEntry(
   details: LogDetails,
   id: number,
   edition: number,
+  playSeconds: number | null = null,
 ): ExpeditionLogEntry {
   const { summary } = report;
 
@@ -144,6 +167,15 @@ export function createLogEntry(
     clearingXp: report.clearingXp,
     guaranteeGold: report.guaranteeGold,
     guaranteeXp: report.guaranteeXp,
+    startLevel: details.startLevel ?? null,
+    enemyLevel: details.enemyLevel ?? null,
+    hitsTaken: details.hitsTaken ?? null,
+    swaps: details.swaps ?? null,
+    specials: details.specials ?? null,
+    pauses: details.pauses ?? null,
+    playSeconds: playSeconds === null ? null : Math.round(playSeconds * 100) / 100,
+    tuned: details.tuned ?? null,
+    gameVersion: details.gameVersion ?? null,
   };
 }
 
@@ -168,7 +200,8 @@ export function logFinishedExpedition(
   }
 
   const id = getNextLogId(state.expeditionLog);
-  const entry = createLogEntry(before.expedition, report, details, id, state.edition);
+  const playSeconds = state.stats.playTimeSeconds;
+  const entry = createLogEntry(before.expedition, report, details, id, state.edition, playSeconds);
   return { ...state, expeditionLog: appendLogEntry(state.expeditionLog, entry) };
 }
 
@@ -205,7 +238,9 @@ function countKillsByEnemy(expedition: ExpeditionState): Record<string, number> 
  *
  * Formato: separador vírgula e cabeçalho com os nomes dos campos de
  * ExpeditionLogEntry. Listas viram "a|b|c" e contadores viram "a:2|b:1".
- * Textos com vírgula, aspas ou quebra de linha vão entre aspas.
+ * Textos com vírgula, aspas ou quebra de linha vão entre aspas. Campo null (não se
+ * sabe) vira célula vazia. As colunas novas da versão 3 ficam no fim, para quem lia o
+ * CSV da versão 2 pelas posições não perder nada.
  *
  * @param entries Linhas do diário (do jogo, do robô ou das duas juntas).
  * @returns O texto do CSV, com o cabeçalho mesmo sem linhas.

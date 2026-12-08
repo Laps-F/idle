@@ -22,7 +22,8 @@ import {
 } from '../src/domain/expeditionLog';
 import { createInitialState } from '../src/domain/state';
 import type { ExpeditionLogEntry, GameState } from '../src/domain/types';
-import { sanitizeExpeditionLog, sanitizeGameState } from '../src/store/saveManager';
+import { sanitizeExpeditionLog } from '../src/store/saveExpedition';
+import { sanitizeGameState } from '../src/store/saveManager';
 import { createSeededRandom } from '../src/utils/random';
 
 const START = 1_800_000_000_000;
@@ -65,6 +66,19 @@ function finishAndLog(before: GameState, endedAt = START + 60_000): GameState {
   });
 }
 
+// Os campos da versão 3 do Diário, todos "não se sabe" (linha antiga)
+const V3_UNKNOWN = {
+  startLevel: null,
+  enemyLevel: null,
+  hitsTaken: null,
+  swaps: null,
+  specials: null,
+  pauses: null,
+  playSeconds: null,
+  tuned: null,
+  gameVersion: null,
+} as const satisfies Partial<ExpeditionLogEntry>;
+
 // Uma linha qualquer, para os testes de limite e exportação
 function sampleEntry(id: number, overrides: Partial<ExpeditionLogEntry> = {}): ExpeditionLogEntry {
   return {
@@ -100,6 +114,15 @@ function sampleEntry(id: number, overrides: Partial<ExpeditionLogEntry> = {}): E
     clearingXp: 150,
     guaranteeGold: 0,
     guaranteeXp: 0,
+    startLevel: 12,
+    enemyLevel: 12,
+    hitsTaken: 5,
+    swaps: 2,
+    specials: 3,
+    pauses: 0,
+    playSeconds: 1200,
+    tuned: false,
+    gameVersion: '0.0.0+teste',
     ...overrides,
   };
 }
@@ -232,10 +255,13 @@ describe('exportar o diário', () => {
   });
 
   it('o arquivo da versão 1, sem recorde e sem Patacas do chefe, continua sendo lido', () => {
-    const v1 = sampleEntry(1) as Partial<ExpeditionLogEntry>;
+    const v1 : Record<string, unknown> = { ...sampleEntry(1) };
     delete v1.promiseRecord;
     delete v1.bossGold;
-    const v6 = { ...v1, id: 2 } as Partial<ExpeditionLogEntry>;
+    for (const field of Object.keys(V3_UNKNOWN)) {
+      delete v1[field];
+    }
+    const v6: Record<string, unknown> = { ...v1, id: 2 };
     delete v6.promise;
     delete v6.promiseFulfilled;
     delete v6.rootsEarned;
@@ -244,16 +270,71 @@ describe('exportar o diário', () => {
 
     expect(first).toMatchObject({ promiseRecord: null, bossGold: null, promise: 0 });
     expect(second).toMatchObject({ promise: 0, promiseFulfilled: false, rootsEarned: 0 });
+    // Nenhuma das duas tinha os campos da versão 3: todos null
+    for (const entry of [first, second]) {
+      expect(entry).toMatchObject(V3_UNKNOWN);
+    }
     expect(sanitizeExpeditionLog([sampleEntry(3, { promiseRecord: 2, bossGold: 50 })])).toEqual([
       sampleEntry(3, { promiseRecord: 2, bossGold: 50 }),
     ]);
+  });
+
+  it('linha da versão 2 continua sendo lida, com os campos da versão 3 como null', () => {
+    const v2 : Record<string, unknown> = { ...sampleEntry(4) };
+    for (const field of Object.keys(V3_UNKNOWN)) {
+      delete v2[field];
+    }
+
+    const [read] = sanitizeExpeditionLog([v2]);
+
+    expect(read).toEqual(sampleEntry(4, V3_UNKNOWN));
+  });
+
+  it('campos da versão 3 estragados viram null, sem perder a linha', () => {
+    const broken = {
+      ...sampleEntry(5),
+      startLevel: 'doze',
+      enemyLevel: Number.NaN,
+      hitsTaken: -3,
+      swaps: null,
+      specials: '2',
+      pauses: undefined,
+      playSeconds: 'muito',
+      tuned: 'sim',
+      gameVersion: 7,
+    };
+
+    const [read] = sanitizeExpeditionLog([broken]);
+
+    // Negativo vai ao mínimo (0); o resto, que não é do tipo certo, vira null
+    expect(read).toMatchObject({ ...V3_UNKNOWN, hitsTaken: 0 });
+    expect(read?.id).toBe(5);
+  });
+
+  it('o CSV termina com as colunas da versão 3; null vira célula vazia', () => {
+    const csv = exportLogAsCsv([
+      sampleEntry(1, { tuned: true, gameVersion: '0.0.0+abc' }),
+      sampleEntry(2, V3_UNKNOWN),
+    ]);
+    const [header, known, unknown] = csv.split('\n').map((line) => line.split(','));
+    const cell = (row: string[] | undefined, column: string) =>
+      row?.[header?.indexOf(column) ?? -1];
+
+    expect(header?.slice(-9)).toEqual(Object.keys(V3_UNKNOWN));
+    expect(cell(known, 'startLevel')).toBe('12');
+    expect(cell(known, 'hitsTaken')).toBe('5');
+    expect(cell(known, 'tuned')).toBe('true');
+    expect(cell(known, 'gameVersion')).toBe('0.0.0+abc');
+    for (const column of Object.keys(V3_UNKNOWN)) {
+      expect(cell(unknown, column), column).toBe('');
+    }
   });
 
   it('JSON com nome, versão e as linhas, que volta igual', () => {
     const entries = [sampleEntry(1), sampleEntry(2)];
     const parsed: unknown = JSON.parse(exportLogAsJson(entries));
 
-    expect(parsed).toMatchObject({ name: 'encantados-diario-de-expedicoes', version: 2 });
+    expect(parsed).toMatchObject({ name: 'encantados-diario-de-expedicoes', version: 3 });
     expect((parsed as { entries: unknown }).entries).toEqual(entries);
   });
 });
@@ -336,5 +417,90 @@ describe('diário pela store', () => {
     expect(useGameStore.getState().expeditionLog).toEqual([]);
     expect(useGameStore.getState().importSave(code)).toEqual({ ok: true });
     expect(useGameStore.getState().expeditionLog).toHaveLength(1);
+  });
+
+  it('a linha do jogo guarda níveis, contadores, pausas, tempo de jogo e versão', async () => {
+    vi.resetModules();
+    const { useGameStore } = await import('../src/store/useGameStore');
+    const { GAME_VERSION } = await import('../src/utils/version');
+    useGameStore.getState().chooseStarter('saci');
+    expect(useGameStore.getState().startExpedition('beira-da-mata')).toBe(true);
+    const scene = useGameStore.getState().expeditionScene;
+
+    for (let pause = 0; pause < 2; pause += 1) {
+      vi.advanceTimersByTime(100);
+      useGameStore.getState().tick(Date.now());
+      useGameStore.getState().pauseExpedition();
+      useGameStore.getState().pauseExpedition(); // já pausada: não conta de novo
+      useGameStore.getState().resumeExpedition();
+    }
+    useGameStore.getState().triggerSpecial();
+    vi.advanceTimersByTime(100);
+    useGameStore.getState().tick(Date.now());
+    const stats = useGameStore.getState().expeditionScene?.stats;
+    expect(useGameStore.getState().leaveExpedition()).toBe(true);
+
+    const [entry] = useGameStore.getState().expeditionLog;
+    expect(entry).toMatchObject({
+      startLevel: scene?.baseLevel,
+      enemyLevel: scene?.baseLevel, // Beira, Promessa 0: o mapa soma +0
+      hitsTaken: stats?.hitsTaken,
+      swaps: 0,
+      specials: 1,
+      pauses: 2,
+      tuned: false,
+      gameVersion: GAME_VERSION,
+    });
+    expect(entry?.playSeconds).toBe(useGameStore.getState().stats.playTimeSeconds);
+    expect(GAME_VERSION).not.toBe('dev'); // nos testes, o Vite também põe a versão
+  });
+
+  it('ajuste de teste mexido no meio da partida marca a linha (tuned)', async () => {
+    vi.resetModules();
+    const { useGameStore } = await import('../src/store/useGameStore');
+    const { BALANCE: balance } = await import('../src/data');
+    useGameStore.getState().chooseStarter('saci');
+
+    // Partida limpa
+    expect(useGameStore.getState().startExpedition('beira-da-mata')).toBe(true);
+    useGameStore.getState().leaveExpedition();
+    // Partida com um número mudado e desfeito no meio: continua marcada
+    expect(useGameStore.getState().startExpedition('beira-da-mata')).toBe(true);
+    useGameStore.getState().setTuning('balance.playerSpeed', balance.playerSpeed * 2);
+    useGameStore.getState().resetTuning(null);
+    useGameStore.getState().leaveExpedition();
+    // Partida com atalho de teste no meio (Patacas): também
+    expect(useGameStore.getState().startExpedition('beira-da-mata')).toBe(true);
+    useGameStore.getState().debugGrantGold(100);
+    useGameStore.getState().leaveExpedition();
+
+    expect(useGameStore.getState().expeditionLog.map((entry) => entry.tuned)).toEqual([
+      false,
+      true,
+      true,
+    ]);
+  });
+
+  it('expedição fechada sem cena (recarga no meio) grava os campos novos como null', async () => {
+    vi.resetModules();
+    const { useGameStore } = await import('../src/store/useGameStore');
+    useGameStore.getState().chooseStarter('saci');
+    expect(useGameStore.getState().startExpedition('beira-da-mata')).toBe(true);
+    useGameStore.setState({ expeditionScene: null, expeditionTuning: null });
+    vi.advanceTimersByTime(100);
+    useGameStore.getState().tick(Date.now());
+
+    const [entry] = useGameStore.getState().expeditionLog;
+    expect(entry).toMatchObject({
+      outcome: 'interrompida',
+      startLevel: null,
+      enemyLevel: null,
+      hitsTaken: null,
+      swaps: null,
+      specials: null,
+      pauses: null,
+      tuned: null,
+    });
+    expect(entry?.gameVersion).not.toBeNull();
   });
 });

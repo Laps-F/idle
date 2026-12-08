@@ -399,14 +399,20 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | O passo da expedição dentro do tick e a entrega da bolsa | `src/store/expeditionSession.ts`, `runExpeditionTick` e `endExpedition` |
 | Gravar a linha do Diário de Expedições na volta (em qualquer desfecho) | `src/store/expeditionSession.ts`, `endExpedition` (chama `closeExpedition`, que chama `logFinishedExpedition`) |
 | Diário de Expedições pronto para a tela e texto para baixar (CSV, JSON) | `src/store/expeditionLogSelectors.ts` |
-| Conferência do Diário de Expedições de um salvamento ou de um arquivo exportado | `src/store/saveManager.ts`, `sanitizeExpeditionLog` |
+| Conferência do Diário de Expedições de um salvamento ou de um arquivo exportado (versões 1, 2 e 3) | `src/store/saveExpedition.ts`, `sanitizeExpeditionLog` |
+| Contar golpes levados, trocas e especiais na cena | `src/domain/types.ts`, `SceneStats`; `src/domain/expeditionEnemies.ts` (`touchPlayer`), `expeditionTeam.ts` (`swapTo`), `expeditionSpecials.ts` (`castSpecial`) |
+| O que a linha do Diário tira da cena (níveis e contadores) | `src/domain/expeditionClose.ts`, `readSceneMeasures` |
+| Contar as pausas da expedição | `src/store/expeditionSession.ts`, `pauseExpedition` e `holdExpeditionDuringAbsence` (`expeditionPauses`) |
+| Havia ajuste de teste ativo na partida (`tuned`) | `src/store/tuning.ts`, `startTuningWatch` e `wasTuned` |
+| Versão do jogo gravada no Diário | `vite.config.ts` (`__GAME_VERSION__`), `src/utils/version.ts`; no robô, `tools/robo/version.ts` |
 | Pausar e continuar a expedição | `src/store/expeditionSession.ts`, `pauseExpedition` e `resumeExpedition` |
 | O que acontece com a expedição numa ausência (pausa ou "interrompida") | `src/store/expeditionSession.ts`, `holdExpeditionDuringAbsence` |
 | Gravar o estado novo, aplicar uma entrada da pessoa, listas vazias únicas | `src/store/storeTools.ts` |
 | Campos de sessão da expedição (cena, direção, golpe pedido, pausa, eventos, relatório) | `src/store/types.ts`, `SessionState` |
 | Aba de expedições, painel, janela da volta e leitura de cada quadro | `src/store/expeditionSelectors.ts` |
 | Seletor que reaproveita o resultado, listas com nome | `src/store/selectorTools.ts` |
-| Conferência da expedição salva (mapa, quem saiu, bolsa) | `src/store/saveManager.ts`, `sanitizeExpedition` e `sanitizeTeam` |
+| Conferência da expedição salva (mapa, quem saiu, bolsa) e dos recordes de Promessa | `src/store/saveExpedition.ts`, `sanitizeExpedition`, `sanitizeTeam` e `sanitizePromiseRecords` |
+| Ferramentas pequenas da conferência (número, inteiro, contador) | `src/store/sanitizeTools.ts` |
 | Ligação entre uma ação e a regra do domínio | `src/store/useGameStore.ts`, bloco "Ações de jogo" |
 | Exportar, importar, apagar tudo, gravar agora | `src/store/useGameStore.ts`, bloco "Ações de salvamento" |
 | Ligação entre uma ação de amuleto e a regra do domínio | `src/store/useGameStore.ts`, bloco "Ações de amuletos" |
@@ -422,6 +428,7 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Comportamento com duas abas abertas | `src/store/tabGuard.ts` |
 | Quais números aparecem no painel "Ajustes", o nome, o grupo, o passo e o mínimo de cada um | `src/store/tuning.ts` |
 | Mudar, desfazer e o atalho de nível do painel "Ajustes" | `src/store/useGameStore.ts`, `setTuning`, `resetTuning` e `debugSetLeaderLevel` |
+| Mostrar o painel "Ajustes" só com `?ajustes` (e só então valer as mudanças guardadas) | `src/store/tuning.ts`, `isTuningEnabled`; `src/components/header/AppHeader.tsx` e `ExpeditionScreen.tsx` |
 
 ### Publicação
 
@@ -753,8 +760,9 @@ O passo a passo está em [SPRITES.md](SPRITES.md). Em resumo: arquivos em `publi
 - Trio sobrando ou sofrendo num mapa (e o solo bem): `contactTeamBonus` do mapa em
   `src/data/world.ts` (ou `enemyContactTeamBonus`, o geral). Sozinho, nada muda. O Brejo reage
   muito mais que a Beira ao mesmo aumento: suba em passos de 0,05 lá.
-- Para testar jogando: botão "Ajustes" no cabeçalho, com todos esses números e o nível de quem
-  sai em expedição.
+- Para testar jogando: abra o jogo com `?ajustes` no endereço (por exemplo,
+  `http://localhost:5173/?ajustes`) e use o botão "Ajustes" do cabeçalho, com todos esses números e
+  o nível de quem sai em expedição. As partidas com ajuste saem marcadas no Diário (`tuned`).
 - Para medir sem jogar: `npm run robo` (robô de `tools/robo/`, ver
   [ROBO_DE_TESTES.md](ROBO_DE_TESTES.md)) joga com três perfis (cauteloso, agressivo e
   objetivos): ele desvia, reveza e busca pegadas, e mostra desfecho, chegada ao Corpo-Seco,
@@ -763,7 +771,11 @@ O passo a passo está em [SPRITES.md](SPRITES.md). Em resumo: arquivos em `publi
   depois de mexer nos números. O robô antigo (`npm run calibrate`, `tests/calibration.test.ts`)
   foi removido em 07/12/2026.
 - Para medir com partidas de gente: aba Expedições, Diário, "Baixar JSON", e depois
-  `npm run robo -- --diario arquivo.json`.
+  `npm run robo -- --diario arquivo.json` (vários arquivos: `--diario a.json,b.json`, um grupo por
+  arquivo). Desde a versão 3 do Diário (Fatia 6), a linha de gente tem o nível de partida, o nível
+  das visagens, golpes levados, trocas, especiais, pausas, tempo de jogo, `tuned` e a versão do
+  jogo, e a tabela "nível visagens − seu" sai preenchida. Linha com `tuned` sai num grupo à parte
+  ("com ajuste") e não entra na comparação com o robô.
 - Promessas fáceis ou difíceis demais: âncoras, passo e força dos agravos em
   `src/data/promises.ts`. A Promessa 0 continua seguindo os números de cima.
 - Bênçãos fortes ou fracas demais: o efeito de cada uma em `src/data/blessings.ts`, ou o ritmo
@@ -811,12 +823,15 @@ Siga esta ordem. Cada passo só depende dos anteriores.
 ### Acrescentar um dado ao Diário de Expedições
 
 1. Campo novo em `ExpeditionLogEntry` (`src/domain/types.ts`).
-2. Preencha em `createLogEntry` (`src/domain/expeditionLog.ts`). Se o dado vem da cena e não do
-   relatório da volta, passe por `LogDetails`, a partir de `endExpedition`
-   (`src/store/expeditionSession.ts`) e de `runExpedition` (`tools/robo/runExpedition.ts`).
-3. Coluna nova em `CSV_COLUMNS`, no mesmo arquivo.
-4. Conferência em `sanitizeLogEntry` (`src/store/saveManager.ts`), com valor padrão para linhas
-   antigas (não precisa de versão nova do salvamento: linha sem o campo recebe o padrão).
+2. Preencha em `createLogEntry` (`src/domain/expeditionLog.ts`). Se o dado vem da cena, leia em
+   `readSceneMeasures` (`src/domain/expeditionClose.ts`), e jogo e robô ganham o campo juntos. Se
+   só a store ou o robô sabem (pausas, ajuste, versão), passe por `CloseDetails`, a partir de
+   `endExpedition` (`src/store/expeditionSession.ts`) e de `runExpedition`
+   (`tools/robo/runExpedition.ts`); o TypeScript acusa quem esquecer.
+3. Coluna nova em `CSV_COLUMNS`, no mesmo arquivo, sempre no fim (quem lê o CSV pelas posições não
+   perde nada). Suba `EXPEDITION_LOG_EXPORT_VERSION`.
+4. Conferência em `sanitizeLogEntry` (`src/store/saveExpedition.ts`), com `null` para linhas
+   antigas ("não se sabe"; não precisa de versão nova do salvamento).
 5. Se é para aparecer na tela: `src/store/expeditionLogSelectors.ts` e
    `src/components/expedition/ExpeditionLogPanel.tsx`. Se é para o resumo de calibragem:
    `tools/robo/report.ts`.
@@ -830,8 +845,10 @@ Siga esta ordem. Cada passo só depende dos anteriores.
 - Número dentro de outro dado (encantado, visagem, mapa, zona, melhoria): use `createObjectField`
   no bloco "Campos dos outros dados". Item novo de uma lista já coberta (uma visagem nova, um
   mapa novo) entra sozinho.
-- Para testar: abra "Ajustes", mude o número e confira o efeito. As mudanças valem para o que
-  for calculado depois (visagens que nascem, próximo golpe, próxima expedição).
+- Para testar: abra o jogo com `?ajustes`, abra "Ajustes", mude o número e confira o efeito. As
+  mudanças valem para o que for calculado depois (visagens que nascem, próximo golpe, próxima
+  expedição). Sem `?ajustes`, o botão não aparece e as mudanças guardadas não valem (voltam na
+  próxima visita com `?ajustes`).
 - Ajuste bom vira permanente trocando o valor no arquivo que aparece em "Mudanças ligadas".
 
 ### Acrescentar algo ao painel de debug
