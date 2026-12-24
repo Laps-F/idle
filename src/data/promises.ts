@@ -22,6 +22,11 @@
  *     bolsa, só se o Corpo-Seco cair.
  *   - Raízes: na primeira vez que a Promessa N >= 1 é cumprida acima do recorde
  *     do mapa, rootsBase + piso((N − 1) ÷ rootsEvery): 1, 1, 1, 1, 2, 2, 2, 2, 3...
+ *   - Liberada (24/12/2026): recorde + 1 ou, se for maior, a maior Promessa cujo
+ *     nível está até unlockLevelsBelow abaixo do nível de partida de quem sai.
+ *     Nível 32 sem recorde: Beira até a 9 (nível 30), Brejo até a 7 (nível 29).
+ *   - Raízes de Promessa fácil (24/12/2026): Promessa mais de easyRootsLevelsBelow
+ *     níveis abaixo do nível de partida rende só easyRootsShare das Raízes.
  *
  * Calibrado na Etapa 3 (Fatia 5, 07/12/2026), com
  * npm run robo -- --promessa 0,1,2,3,4,5 --minutos 20,60,120,240 --comitiva trio --reacao 0.3:
@@ -90,4 +95,15 @@ export const PROMISES: PromiseConfig = {
 
   rootsBase: 1,
   rootsEvery: 4, // era 3 (Fatia 5): com 2 horas, a expedição rende perto de 7 Raízes
+
+  // Promessa liberada pelo nível (decisão do CEO de 08/12/2026)
+  unlockLevelsBelow: 2,
+  // O seletor abre na maior liberada, mas nunca mais que isto acima de quem sai (depois de uma
+  // Rebrota, o recorde continua alto e a comitiva volta fraca)
+  openLevelsAbove: 2,
+
+  // Raízes de Promessa fácil: "não deixa de render, mas rende praticamente zero" (decisão do
+  // CEO de 24/12/2026). Exatamente 4 níveis abaixo ainda rende tudo.
+  easyRootsLevelsBelow: 4,
+  easyRootsShare: 0.1,
 };

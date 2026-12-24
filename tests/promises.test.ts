@@ -11,29 +11,42 @@
  *   2. Dados
  *   3. Escala, agravos e Corpo-Seco
  *   4. Recompensas, recorde e Promessa liberada
- *   5. Cena
- *   6. Volta com a Promessa
- *   7. Rebrota
- *   8. Salvamento v7
+ *   5. Promessa liberada pelo nível e Raízes de Promessa fácil (24/12/2026)
+ *   6. Cena
+ *   7. Volta com a Promessa
+ *   8. Rebrota
+ *   9. Salvamento v7
  */
 
 import { describe, expect, it } from 'vitest';
 
 import { BALANCE, ENEMY_BEHAVIORS, EXPEDITION_MAPS, PROMISES } from '../src/data';
 import { chooseStarter } from '../src/domain/actions';
-import { finishExpedition, getSceneSetup, startExpedition } from '../src/domain/expedition';
+import {
+  finishExpedition,
+  getSceneSetup,
+  getStartLevel,
+  startExpedition,
+} from '../src/domain/expedition';
+import { closeExpedition } from '../src/domain/expeditionClose';
 import { createSceneEnemy } from '../src/domain/expeditionEnemies';
-import { logFinishedExpedition } from '../src/domain/expeditionLog';
+import {
+  exportLogAsCsv,
+  exportLogAsJson,
+  logFinishedExpedition,
+} from '../src/domain/expeditionLog';
 import { NEUTRAL_RUN_MODIFIERS } from '../src/domain/expeditionModifiers';
 import {
   applyPromiseAggravations,
   canChoosePromise,
   createPromiseRecords,
   getBossArrivalSeconds,
+  getOpeningPromise,
   getPromiseAggravations,
   getPromiseLevel,
   getPromiseLootMultiplier,
   getPromiseRecord,
+  getPromiseRootsGain,
   getPromiseRootsReward,
   getUnlockedPromise,
   settlePromise,
@@ -54,7 +67,10 @@ import type {
   RunModifiers,
   SceneSetup,
 } from '../src/domain/types';
+import { selectExpeditionList } from '../src/store/expeditionSelectors';
+import { sanitizeExpeditionLog } from '../src/store/saveExpedition';
 import { migrateSave, sanitizeGameState } from '../src/store/saveManager';
+import type { GameSnapshot } from '../src/store/types';
 import { createSeededRandom } from '../src/utils/random';
 
 // =============================================================================
@@ -64,6 +80,7 @@ import { createSeededRandom } from '../src/utils/random';
 const BEIRA = 'beira-da-mata';
 const BREJO = 'brejo-escuro';
 const START = 1_800_000_000_000;
+const WEAK_LEVEL = 1; // nível de partida de comitiva fraca: não libera nada pelo nível
 const STOPPED = { moveX: 0, moveY: 0, useSpecial: false };
 
 // Congela o objeto inteiro. Alterar um objeto congelado lança erro nos testes.
@@ -111,6 +128,20 @@ function createGameOnPromise(promise: number, best: number): GameState {
       promise,
     },
   });
+}
+
+// Jogo com o Saci forte o bastante para o nível de partida pedido
+function createGameAtLevel(startLevel: number, changes: Partial<GameState> = {}): GameState {
+  let level = 1;
+  let game = createGame(changes);
+
+  while (getStartLevel(game, 0) < startLevel) {
+    level = Math.ceil(level * 1.05); // menos que um nível de partida por vez
+    game = createGame({ ...changes, roster: { saci: { id: 'saci', level, xp: 0, bond: 0 } } });
+  }
+
+  expect(getStartLevel(game, 0)).toBe(startLevel);
+  return game;
 }
 
 // Quem sai, fraco (nível de partida 1)
@@ -258,29 +289,29 @@ describe('recompensas e recorde', () => {
 
     for (const map of EXPEDITION_MAPS) {
       expect(game.promiseRecords[map.id]).toEqual({ best: -1, bestAt: null, bestEdition: null });
-      expect(getUnlockedPromise(game, map.id)).toBe(0);
+      expect(getUnlockedPromise(game, map.id, WEAK_LEVEL)).toBe(0);
     }
     expect(game.expeditionRoots).toBe(0);
-    expect(canChoosePromise(game, BEIRA, 0)).toBe(true);
-    expect(canChoosePromise(game, BEIRA, 1)).toBe(false);
-    expect(canChoosePromise(game, BEIRA, -1)).toBe(false);
-    expect(canChoosePromise(game, BEIRA, 0.5)).toBe(false);
+    expect(canChoosePromise(game, BEIRA, 0, WEAK_LEVEL)).toBe(true);
+    expect(canChoosePromise(game, BEIRA, 1, WEAK_LEVEL)).toBe(false);
+    expect(canChoosePromise(game, BEIRA, -1, WEAK_LEVEL)).toBe(false);
+    expect(canChoosePromise(game, BEIRA, 0.5, WEAK_LEVEL)).toBe(false);
   });
 
   it('cada mapa tem a própria escada: liberada = recorde + 1', () => {
     const game = createGame({ promiseRecords: withRecord(BEIRA, 2) });
 
-    expect(getUnlockedPromise(game, BEIRA)).toBe(3);
-    expect(canChoosePromise(game, BEIRA, 3)).toBe(true);
-    expect(canChoosePromise(game, BEIRA, 4)).toBe(false);
-    expect(getUnlockedPromise(game, BREJO)).toBe(0);
+    expect(getUnlockedPromise(game, BEIRA, WEAK_LEVEL)).toBe(3);
+    expect(canChoosePromise(game, BEIRA, 3, WEAK_LEVEL)).toBe(true);
+    expect(canChoosePromise(game, BEIRA, 4, WEAK_LEVEL)).toBe(false);
+    expect(getUnlockedPromise(game, BREJO, WEAK_LEVEL)).toBe(0);
     // Mapa sem recorde salvo: nenhum
     expect(getPromiseRecord(createGame({ promiseRecords: {} }), BEIRA).best).toBe(-1);
   });
 
   it('sem o Corpo-Seco vencido, nada muda', () => {
     const game = createGame();
-    const result = settlePromise(game, BEIRA, 0, false, 500);
+    const result = settlePromise(game, BEIRA, 0, false, 500, WEAK_LEVEL);
 
     expect(result.state).toBe(game);
     expect(result).toMatchObject({ fulfilled: false, rootsEarned: 0, isNewRecord: false });
@@ -288,22 +319,22 @@ describe('recompensas e recorde', () => {
 
   it('a Promessa 0 cumprida só registra o recorde 0 e libera a 1, sem Raízes', () => {
     const game = createGame({ edition: 3 });
-    const first = settlePromise(game, BEIRA, 0, true, 500);
-    const again = settlePromise(first.state, BEIRA, 0, true, 900);
+    const first = settlePromise(game, BEIRA, 0, true, 500, WEAK_LEVEL);
+    const again = settlePromise(first.state, BEIRA, 0, true, 900, WEAK_LEVEL);
 
     expect(first.state.promiseRecords[BEIRA]).toEqual({ best: 0, bestAt: 500, bestEdition: 3 });
     expect(first.rootsEarned).toBe(0);
     expect(first.state.expeditionRoots).toBe(0);
-    expect(getUnlockedPromise(first.state, BEIRA)).toBe(1);
+    expect(getUnlockedPromise(first.state, BEIRA, WEAK_LEVEL)).toBe(1);
     expect(again.state).toBe(first.state);
     expect(again.isNewRecord).toBe(false);
   });
 
   it('a primeira vitória acima do recorde rende Raízes uma vez só', () => {
     const game = createGame({ promiseRecords: withRecord(BEIRA, 0), edition: 2 });
-    const first = settlePromise(game, BEIRA, 1, true, 700);
-    const again = settlePromise(first.state, BEIRA, 1, true, 800);
-    const lower = settlePromise(first.state, BEIRA, 0, true, 800);
+    const first = settlePromise(game, BEIRA, 1, true, 700, WEAK_LEVEL);
+    const again = settlePromise(first.state, BEIRA, 1, true, 800, WEAK_LEVEL);
+    const lower = settlePromise(first.state, BEIRA, 0, true, 800, WEAK_LEVEL);
 
     expect(first).toMatchObject({ fulfilled: true, rootsEarned: 1, isNewRecord: true });
     expect(first.state.expeditionRoots).toBe(1);
@@ -316,10 +347,126 @@ describe('recompensas e recorde', () => {
 
   it('as Raízes se somam às que já estavam guardadas', () => {
     const game = createGame({ promiseRecords: withRecord(BEIRA, 4), expeditionRoots: 2 });
-    const result = settlePromise(game, BEIRA, 5, true, 1);
+    const result = settlePromise(game, BEIRA, 5, true, 1, WEAK_LEVEL);
 
     expect(result.rootsEarned).toBe(2);
     expect(result.state.expeditionRoots).toBe(4);
+  });
+});
+
+
+// =============================================================================
+// =============================================================================
+// P R O M E S S A   L I B E R A D A   P E L O   N Í V E L
+
+describe('Promessa liberada pelo nível de quem sai', () => {
+  it('com nível 32 e sem recorde, a Beira libera até a 9 e o Brejo até a 7', () => {
+    const game = createGame();
+
+    expect(getUnlockedPromise(game, BEIRA, 32)).toBe(9);
+    expect(getUnlockedPromise(game, BREJO, 32)).toBe(7);
+    // Todos os degraus de baixo continuam podendo ser escolhidos
+    for (let promise = 0; promise <= 9; promise += 1) {
+      expect(canChoosePromise(game, BEIRA, promise, 32), `Promessa ${promise}`).toBe(true);
+    }
+    expect(canChoosePromise(game, BEIRA, 10, 32)).toBe(false);
+  });
+
+  it('a Promessa libera quando o nível dela fica exatamente 2 abaixo', () => {
+    const game = createGame();
+
+    // Beira 1 tem nível 14
+    expect(getUnlockedPromise(game, BEIRA, 15)).toBe(0);
+    expect(getUnlockedPromise(game, BEIRA, 16)).toBe(1);
+    expect(getUnlockedPromise(game, BEIRA, 17)).toBe(1);
+    expect(getUnlockedPromise(game, BEIRA, 18)).toBe(2);
+  });
+
+  it('vale a maior entre a do recorde e a do nível', () => {
+    const game = createGame({ promiseRecords: withRecord(BEIRA, 11) });
+
+    expect(getUnlockedPromise(game, BEIRA, 32)).toBe(12);
+    expect(getUnlockedPromise(game, BREJO, 32)).toBe(7);
+    expect(getUnlockedPromise(game, BEIRA, Number.NaN)).toBe(12);
+  });
+
+  it('parte numa Promessa liberada só pelo nível, com a comitiva escolhida', () => {
+    const strong = createGameAtLevel(32);
+
+    expect(startExpedition(strong, BEIRA, null, 9)?.expedition?.promise).toBe(9);
+    expect(startExpedition(strong, BEIRA, null, 10)).toBeNull();
+    expect(startExpedition(strong, BREJO, null, 7)?.expedition?.promise).toBe(7);
+    expect(startExpedition(strong, BREJO, null, 8)).toBeNull();
+
+    // Trocar a comitiva por alguém fraco tira a liberação
+    const caipora = { id: 'caipora', level: 1, xp: 0, bond: 0 };
+    const roster = { ...strong.roster, caipora };
+    const weakParty = createGame({ roster, party: ['caipora'] });
+    expect(startExpedition(weakParty, BEIRA, null, 9)).toBeNull();
+  });
+
+  it('o seletor abre na maior liberada, sem passar de 2 níveis acima de quem sai', () => {
+    const fresh = createGame();
+    const afterRebrota = createGame({ promiseRecords: withRecord(BEIRA, 9) });
+
+    expect(getOpeningPromise(fresh, BEIRA, 32)).toBe(9);
+    // Recorde 9 e liberada 10 (nível 32): cabe no nível 30, não no 29
+    expect(getOpeningPromise(afterRebrota, BEIRA, 30)).toBe(10);
+    expect(getOpeningPromise(afterRebrota, BEIRA, 29)).toBe(9);
+    // Voltou fraca: a maior até 2 acima, ou a 0
+    expect(getOpeningPromise(afterRebrota, BEIRA, 14)).toBe(2);
+    expect(getOpeningPromise(afterRebrota, BEIRA, 1)).toBe(0);
+    expect(getUnlockedPromise(afterRebrota, BEIRA, 1)).toBe(10); // continua liberada
+  });
+
+  it('a aba Expedições usa a mesma regra: liberadas, abertura e Raízes de cada uma', () => {
+    const view = selectExpeditionList(createGameAtLevel(32) as unknown as GameSnapshot);
+    const beira = view.options.find((option) => option.id === BEIRA);
+    const brejo = view.options.find((option) => option.id === BREJO);
+
+    expect(beira?.promises.map((item) => item.promise)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(beira?.openingPromise).toBe(9);
+    expect(brejo?.promises).toHaveLength(8);
+    expect(beira?.promises.map((item) => item.rootsReward)).toEqual([
+      0, 0.1, 0.1, 0.1, 0.1, 0.2, 0.2, 0.2, 2, 3,
+    ]);
+  });
+});
+
+describe('Raízes de Promessa fácil', () => {
+  it('mais de 4 níveis abaixo rende 10%; exatamente 4 abaixo rende tudo', () => {
+    // Beira 1: nível 14
+    expect(getPromiseRootsGain(BEIRA, 1, 18)).toBe(1);
+    expect(getPromiseRootsGain(BEIRA, 1, 19)).toBe(0.1);
+    expect(getPromiseRootsGain(BEIRA, 9, 34)).toBe(3); // nível 30
+    expect(getPromiseRootsGain(BEIRA, 9, 35)).toBe(0.3);
+    expect(getPromiseRootsGain(BEIRA, 9, 1)).toBe(3); // acima de quem sai: tudo
+    expect(getPromiseRootsGain(BEIRA, 0, 99)).toBe(0); // a 0 nunca rende
+  });
+
+  it('cumprir salta o recorde e rende só as Raízes daquela Promessa', () => {
+    const game = createGame();
+    const jumped = settlePromise(game, BEIRA, 9, true, 700, 32);
+    const below = settlePromise(jumped.state, BEIRA, 5, true, 800, 32);
+
+    expect(jumped).toMatchObject({ rootsEarned: 3, isNewRecord: true });
+    expect(jumped.state.promiseRecords[BEIRA]?.best).toBe(9);
+    expect(jumped.state.promiseRecords[BREJO]?.best).toBe(-1);
+    expect(below).toMatchObject({ fulfilled: true, rootsEarned: 0 });
+    expect(below.state).toBe(jumped.state);
+  });
+
+  it('dez partes de 0,1 somam 1 exato, sem erro de conta', () => {
+    let state = createGame();
+    const sums: number[] = [];
+
+    // A mesma vitória fácil dez vezes, apagando o recorde entre uma e outra
+    for (let round = 0; round < 10; round += 1) {
+      const before = { ...state, promiseRecords: createPromiseRecords() };
+      state = settlePromise(before, BEIRA, 1, true, 1, 40).state;
+      sums.push(state.expeditionRoots);
+    }
+    expect(sums).toEqual([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]);
   });
 });
 
@@ -463,6 +610,48 @@ describe('volta com a Promessa', () => {
     expect(missed.state.promiseRecords).toEqual(game.promiseRecords);
   });
 
+  it('as Raízes usam o nível de partida, e não o de depois do XP da bolsa', () => {
+    // Promessa 1 da Beira tem nível 14: com nível de partida 18 rende tudo, com 19, 10%
+    const strong = createGameAtLevel(18, { promiseRecords: withRecord(BEIRA, 0) });
+    const started = startExpedition(strong, BEIRA, null, 1);
+    const setup = started === null ? null : getSceneSetup(started, 0);
+
+    if (started?.expedition == null || setup === null) {
+      throw new Error('Deveria partir.');
+    }
+
+    const loot = [{ enemyId: 'visagem-da-neblina', level: 200, count: 60 }];
+    const game = { ...started, expedition: { ...started.expedition, loot } };
+    const scene = { ...createExpeditionScene(setup, createSeededRandom(1)) };
+    scene.bossState = 'defeated';
+    const details = {
+      endedAt: START,
+      random: createSeededRandom(4),
+      source: 'jogo' as const,
+      label: null,
+      pauses: 0,
+      tuned: false,
+      gameVersion: null,
+    };
+    const closed = closeExpedition(game, scene, 'voltou', details);
+
+    expect(scene.baseLevel).toBe(18);
+    expect(getStartLevel(closed.state, START)).toBeGreaterThan(18); // o XP subiu o nível
+    expect(closed.report?.rootsEarned).toBe(1);
+
+    // Vale o nível da cena, o da hora de partir, mesmo que o estado diga outro
+    const easy = closeExpedition(game, { ...scene, baseLevel: 19 }, 'voltou', details);
+    expect(easy.report?.rootsEarned).toBe(0.1);
+    expect(easy.state.expeditionRoots).toBe(0.1);
+    expect(easy.state.expeditionLog.at(-1)?.rootsEarned).toBe(0.1);
+    // O Diário exportado leva a parte, sem virar 0
+    const columns = exportLogAsCsv(easy.state.expeditionLog).split('\n');
+    const position = columns[0]?.split(',').indexOf('rootsEarned') ?? -1;
+    expect(columns.at(-1)?.split(',')[position]).toBe('0.1');
+    expect(exportLogAsJson(easy.state.expeditionLog)).toContain('"rootsEarned": 0.1');
+    expect(sanitizeExpeditionLog(easy.state.expeditionLog).at(-1)?.rootsEarned).toBe(0.1);
+  });
+
   it('repetir uma Promessa já cumprida dá o bônus, mas não Raízes', () => {
     const game = createGameOnPromise(1, 3);
     const result = finish(game, true);
@@ -505,6 +694,19 @@ describe('Raízes da expedição na Rebrota', () => {
     expect(after?.roots).toBe(game.roots + getRebrotaGain(game) + 3);
     expect(after?.expeditionRoots).toBe(0);
     expect(after?.promiseRecords).toEqual(records);
+  });
+
+  it('com parte de Raiz guardada, a soma da Rebrota é inteira, arredondada para baixo', () => {
+    const base = { maxStage: 50, stage: 50 };
+    const almost = createGame({ ...base, expeditionRoots: 2.9 });
+    const after = performRebrota(almost, createSeededRandom(2));
+
+    expect(getRebrotaTotalGain(almost)).toBe(getRebrotaGain(almost) + 2);
+    expect(after?.roots).toBe(almost.roots + getRebrotaGain(almost) + 2);
+    expect(after?.expeditionRoots).toBe(0);
+    expect(getRebrotaTotalGain(createGame({ ...base, expeditionRoots: 0.1 }))).toBe(
+      getRebrotaGain(almost),
+    );
   });
 
   it('as Raízes da expedição não liberam a Rebrota sozinhas', () => {
@@ -647,8 +849,32 @@ describe('salvamento v7', () => {
     expect(state.promiseRecords[BREJO]).toEqual({ best: -1, bestAt: null, bestEdition: null });
     expect(state.expeditionRoots).toBe(0);
     expect(state.expedition?.promise).toBe(3); // acima da liberada: a liberada
-    expect(sanitizeGameState({ ...raw, expeditionRoots: 2.9 }, START, Math.random).expeditionRoots)
-      .toBe(2);
+  });
+
+  it('as Raízes da expedição entram com decimais, e o inteiro antigo continua igual', () => {
+    const read = (expeditionRoots: unknown) =>
+      sanitizeGameState({ ...createGame(), expeditionRoots }, START, Math.random).expeditionRoots;
+
+    // Mudou em 24/12/2026: antes, 2,9 virava 2
+    expect([2.9, 0.1, 1.25, 3, 0].map(read)).toEqual([2.9, 0.1, 1.25, 3, 0]);
+    expect(read(0.1 + 0.2)).toBe(0.3); // conta de fora com sobra
+    expect([-4, Number.NaN, Infinity, 'muitas', null].map(read)).toEqual([0, 0, 0, 0, 0]);
+    expect(createGame().version).toBe(7); // o formato não mudou
+  });
+
+  it('recarregar no meio mantém a Promessa liberada pelo nível, e corta a que não está', () => {
+    const started = startExpedition(createGameAtLevel(32), BEIRA, null, 9);
+    const read = (promise: number) =>
+      sanitizeGameState(
+        { ...started, expedition: { ...started?.expedition, promise } },
+        START,
+        createSeededRandom(1),
+      ).expedition?.promise;
+
+    expect(read(9)).toBe(9); // antes virava 0: o recorde do mapa é -1
+    expect(read(4)).toBe(4);
+    expect(read(50)).toBe(9); // acima da liberada: a liberada
+    expect(read(-3)).toBe(0);
   });
 
   it('salvamento sem recordes recebe -1 em todos os mapas', () => {

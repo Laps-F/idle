@@ -15,9 +15,11 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { BALANCE } from '../src/data/balance';
 import { EXPEDITION_MAPS } from '../src/data/world';
 import { getExpeditionMap, getZone } from '../src/domain/catalog';
 import { getExpeditionFighters, getSceneSetup, startExpedition } from '../src/domain/expedition';
+import { getAggroRange } from '../src/domain/expeditionEnemies';
 import { advanceScene, createExpeditionScene } from '../src/domain/expeditionScene';
 import type {
   ExpeditionInput,
@@ -43,7 +45,13 @@ import { getVerdict, runExpedition } from '../tools/robo/runExpedition';
 import { readGameVersion } from '../tools/robo/version';
 import type { RunDiagnostics } from '../tools/robo/runExpedition';
 import { readScene } from '../tools/robo/sceneReader';
-import { growGame, NAMED_PARTIES, withParty, withPromiseRecord } from '../tools/robo/setup';
+import {
+  checkParty,
+  growGame,
+  NAMED_PARTIES,
+  withParty,
+  withPromiseRecord,
+} from '../tools/robo/setup';
 import {
   createStuckTracker,
   isFrozen,
@@ -230,6 +238,53 @@ describe('esquiva do robô', () => {
     }
   });
 
+  it('a leitura usa a mesma pista do motor, que cresce com o tempo de partida', () => {
+    const phaseAt = (distance: number, elapsedSeconds: number) => {
+      const arena = quietArena(BEIRA, 8.5, 11.5);
+      const enemy = { ...arena.template, x: 8.5 + distance, y: 11.5 };
+      const scene = { ...arena.scene, elapsedSeconds, enemies: [enemy] };
+      return readScene(scene).threats[0]?.phase;
+    };
+
+    for (const elapsed of [0, 90, 240]) {
+      const range = getAggroRange(elapsed);
+      expect(phaseAt(range - 0.01, elapsed), `${elapsed} s, dentro`).toBe('chasing');
+      expect(phaseAt(range + 0.01, elapsed), `${elapsed} s, fora`).toBe('wandering');
+    }
+  });
+
+  it('a leitura conta o Corpo-Seco na hora da Promessa, e não sempre aos 4 minutos', () => {
+    const readBoss = (promise: number, elapsedSeconds: number) => {
+      const { state, now } = newGame(['saci']);
+      const base = withPromiseRecord(state, [BEIRA], promise, now);
+      const started = startExpedition(base, BEIRA, null, promise);
+      const setup = started === null ? null : getSceneSetup(started, now);
+
+      if (setup === null) {
+        throw new Error('Deveria partir.');
+      }
+      const scene = createExpeditionScene(setup, createSeededRandom(1));
+      return readScene({ ...scene, elapsedSeconds }).bossArrivesIn;
+    };
+
+    expect(readBoss(0, 60)).toBe(180); // 4:00
+    expect(readBoss(1, 60)).toBe(180);
+    expect(readBoss(2, 60)).toBe(170); // 3:50
+    expect(readBoss(5, 60)).toBe(100); // 2:40
+    expect(readBoss(5, 200)).toBe(0); // já chegou
+  });
+
+  it('a leitura mostra onde a Neblina que some vai reaparecer', () => {
+    const arena = quietArena(BEIRA, 8.5, 11.5);
+    const reappearAt = { x: 10.5, y: 11.5 };
+    const mist = { ...arena.template, enemyId: 'visagem-da-neblina', x: 14.5, y: 11.5 };
+    const fading = { ...mist, behaviorPhase: 'windup' as const, phaseSeconds: 0.5, reappearAt };
+    const read = (enemy: SceneEnemy) => readScene({ ...arena.scene, enemies: [enemy] }).threats[0];
+
+    expect(read(fading)).toMatchObject({ phase: 'fading', reappearAt });
+    expect(read(mist)?.reappearAt).toBeNull();
+  });
+
   it('a leitura da cena mostra a investida com direção e distância', () => {
     const [threat] = readScene(chargingArena().scene).threats;
     expect(threat).toMatchObject({ phase: 'dashing', dashX: -1, dashY: 0, dashLeft: 5 });
@@ -311,7 +366,7 @@ describe('partida inteira do robô', () => {
 
     expect(second).toEqual(first);
     expect(first.entry).toMatchObject({ source: 'robo', label: 'agressivo', mapId: BEIRA });
-    expect(first.entry.team).toEqual(['saci', 'iara', 'curupira']);
+    expect(first.entry.team).toEqual(['saci', 'caipora', 'boitata']);
     expect(first.entry.clearingGold).toBeGreaterThan(0);
     expect(first.diagnostics.isAiFailure).toBe(false);
 
@@ -595,6 +650,55 @@ describe('resumo de calibragem', () => {
     expect(report).toContain('| grupo | - | 0% | 0.00 | - | - |');
     // Medidas da versão 3: tudo "-" numa linha antiga
     expect(report).toContain('| grupo | - | - | - | - | - | - |');
+  });
+});
+
+
+// =============================================================================
+// =============================================================================
+// C O M I T I V A S   Q U E   E X I S T E M   N O   J O G O
+
+describe('comitivas do robô', () => {
+  it('as de nome curto têm um inicial só, e o padrão continua sendo o trio', () => {
+    expect(NAMED_PARTIES).toEqual({
+      solo: ['saci'],
+      dupla: ['saci', 'caipora'],
+      trio: ['saci', 'caipora', 'boitata'],
+    });
+    for (const party of Object.values(NAMED_PARTIES)) {
+      expect(() => checkParty(party)).not.toThrow();
+    }
+    expect(parseOptions(['--sem-arquivos'])?.parties).toEqual([
+      { name: 'trio', ids: NAMED_PARTIES.trio },
+    ]);
+  });
+
+  it('recusa comitiva com dois iniciais, na linha de comando e ao montar o jogo', () => {
+    const { state } = growGame(0);
+    const parse = (party: string) => () => parseOptions(['--comitiva', party, '--sem-arquivos']);
+
+    expect(parse('saci+iara+curupira')).toThrow('Saci e Iara e Curupira são iniciais');
+    expect(parse('solo,caipora+saci+iara')).toThrow('não existe no jogo');
+    expect(() => withParty(state, ['saci', 'curupira'])).toThrow('escolhe um só');
+    // Com um inicial só, qualquer um serve
+    expect(parse('iara+caipora')()?.parties[0]?.ids).toEqual(['iara', 'caipora']);
+  });
+
+  it('recusa encantado repetido e mais gente do que cabe na comitiva', () => {
+    const parse = (party: string) => () => parseOptions(['--comitiva', party, '--sem-arquivos']);
+    const crowd = ['saci', 'caipora', 'boitata', 'iara'];
+
+    expect(parse('caipora+caipora')).toThrow('repete Caipora');
+    expect(parse('saci+caipora+saci')).toThrow('repete Saci');
+    expect(crowd.length).toBeGreaterThan(BALANCE.maxPartySize);
+    expect(parse(crowd.join('+'))).toThrow(`cabem até ${BALANCE.maxPartySize}`);
+    expect(() => checkParty(crowd)).toThrow('tem 4 encantados');
+    expect(() => checkParty(crowd.slice(0, BALANCE.maxPartySize))).not.toThrow();
+  });
+
+  it('recusa encantado que não existe e comitiva vazia', () => {
+    expect(() => parseOptions(['--comitiva', 'saci+mula', '--sem-arquivos'])).toThrow('mula');
+    expect(() => checkParty([])).toThrow('pelo menos um');
   });
 });
 

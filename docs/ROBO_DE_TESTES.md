@@ -8,6 +8,11 @@ Cada partida do robô vira uma linha do **Diário de Expedições**, o mesmo for
 quando a pessoa volta de uma expedição. Assim dá para comparar partidas do robô com partidas de
 gente usando a mesma planilha.
 
+> **Atenção aos números antigos.** Tudo o que foi medido antes de 24/12/2026 com o `trio` usou Saci,
+> Iara e Curupira, três encantados iniciais. O jogo só deixa escolher um inicial, então ninguém
+> consegue montar essa comitiva. Não compare esses números (calibragens até a v7, a tabela da
+> navegação abaixo) com medidas do `trio` de hoje.
+
 ## 1. Como rodar
 
 Na pasta do projeto:
@@ -16,16 +21,29 @@ Na pasta do projeto:
 npm run robo                       # 20 partidas por combinação: 20 min de clareira, trio, 2 mapas, 3 perfis
 npm run robo -- --ajuda            # todas as opções
 npm run robo -- --partidas 50 --mapas brejo-escuro --perfis agressivo
-npm run robo -- --minutos 5,20,60 --comitiva solo,trio
+npm run robo -- --minutos 5,20,60 --comitiva solo,dupla,trio
 npm run robo -- --preparos todos   # sem preparo e com cada um dos preparos
 npm run robo -- --reacao 0.3       # decide a cada 0,3 s, perto do tempo de reação de uma pessoa
 npm run robo -- --comitiva saci+caipora+boitata
 npm run robo -- --promessa 0,1,2,3 # cada mapa em cada Promessa (padrão: só a 0)
 ```
 
+Comitivas de nome curto (`setup.ts`, `NAMED_PARTIES`):
+
+| Nome | Quem sai |
+|---|---|
+| `solo` | Saci |
+| `dupla` | Saci e Caipora |
+| `trio` (padrão) | Saci, Caipora e Boitatá |
+
+Qualquer outra vai por ids com `+` (`iara+caipora`). Comitiva com dois iniciais (Saci, Iara,
+Curupira), com encantado repetido ou com mais gente que o máximo do jogo (`maxPartySize`, 3) é
+recusada antes de começar, porque não existe no jogo (`checkParty`).
+
 Com `--promessa`, da Promessa 1 em diante o robô força o recorde do mapa para a Promessa de baixo
 (`setup.ts`, `withPromiseRecord`). Assim a Promessa pedida fica liberada e, se for cumprida, rende
-as Raízes da primeira vez, como para quem acabou de subir a escada. O modo `--carreira` (sair,
+as Raízes da primeira vez, como para quem acabou de subir a escada: inteiras, ou 10% quando a Promessa
+está mais de 4 níveis abaixo de quem sai. O modo `--carreira` (sair,
 gastar a bolsa e repetir) ainda não existe: fica para depois das Etapas 0 a 3 da calibragem.
 
 Cada partida leva perto de 1 segundo. A combinação padrão (6 grupos × 20 partidas) leva uns 2
@@ -133,8 +151,9 @@ A cada 0,1 segundo (ou a cada `--reacao`), na ordem:
 
 1. **Lê a partida** (`sceneReader.ts`): vida, recargas e golpe especial de quem está em campo e de
    quem espera, visagens com distância e o que cada uma está fazendo (perseguindo, avisando que vai
-   investir, investindo, sumindo), pegadas, poças de lama, chefe e passagem de volta. Lê a cena
-   tipada do motor, sem depender da tela.
+   investir, investindo, sumindo e onde vai reaparecer), pegadas, poças de lama, chefe e passagem de volta. Lê a cena
+   tipada do motor, sem depender da tela. A distância em que as visagens perseguem sai da mesma
+   conta do motor (`getAggroRange`), que cresce com o tempo de partida.
 2. **Escolhe o modo e o alvo** (`brain.ts`): sair (só o cauteloso, quando sobra um de pé quase
    caindo), buscar pegada (se a vida e o caminho permitem), caçar visagens ou só se proteger.
 3. **Escolhe a direção** (`steering.ts`): testa 16 direções e ficar parado. Para cada uma prevê os
@@ -152,7 +171,7 @@ A cada 0,1 segundo (ou a cada `--reacao`), na ordem:
 
 O robô antigo (`tests/calibration.test.ts`, removido em 07/12/2026) andava em linha reta até a
 pegada. Medido em 20
-partidas com o trio, em 02/12/2026:
+partidas com o trio antigo, em 02/12/2026:
 
 - havia pegada no chão em 91% a 96% do tempo, mas ele só ia atrás em 8% a 13% (só buscava sem
   visagem a menos de 3,5 ladrilhos);
@@ -201,6 +220,7 @@ mesma seed) ficam em `tests/robo.test.ts` e rodam no `npm test`.
   esquiva. Use `--reacao 0.25` ou `0.3` para chegar mais perto de uma pessoa, e compare com o
   diário de partidas reais (`--diario`).
 - A previsão das visagens ignora paredes e dura 0,5 s. Visagem que some (Visagem da Neblina)
-  reaparece em lugar sorteado: o robô não tenta adivinhar onde.
+  reaparece num ponto marcado no começo do sumiço. O robô já lê esse ponto (`reappearAt`, em
+  `sceneReader.ts`), mas ainda não desvia dele: uma pessoa que vê a marca pode se sair melhor.
 - Sinergias entram nos números de quem sai (o motor já conta), mas o robô não escolhe a comitiva
   por elas: a comitiva é a do cenário.

@@ -7,16 +7,24 @@ CEO disse na conversa. Este arquivo é público, como o repositório.
 
 - **Próxima entrega:** versão para terceiros, no computador com teclado.
 - **Prazo:** nenhum informado.
-- **Situação:** tarefa 1, som na expedição, pronta em 24/12/2026. A equipe parou e espera a avaliação do
-  CEO antes de seguir.
-
-## Esperando decisão
-
-| Pergunta | Recomendação | Trava |
-|---|---|---|
-| Promessa mais de 4 níveis abaixo de quem sai deixa de render Raiz? | Sim. Ela ainda sobe o recorde | Tarefa 3 |
+- **Situação:** as três regras de 08/12, a limpeza da tela e o robô com comitivas reais estão prontos,
+  esperando o CEO juntar ao `main`.
+- **Esperando decisão:** como fazer as visagens caírem mais rápido, opção 1 ou 2 (`docs/sonda-24-12.md`).
 
 ## Decisões
+
+### 24/12/2026, depois do debate e da sonda
+
+- **Ordem nova aceita:** a sessão que responde se a luta diverte vem antes da calibragem completa.
+- **Comitivas do robô:** passam a ser as que existem no jogo: Saci sozinho, Saci com Caipora e um trio real.
+- **Agente novo:** `testador-gameplay`, exclusivo para testes de gameplay, porque o robô não pega todos os
+  cenários.
+- **Gente de fora:** por enquanto não. Seguem só os agentes e o CEO.
+- **Raízes:** a Promessa mais de 4 níveis abaixo de quem sai continua rendendo, mas praticamente zero. O
+  número, 10%, é leitura do líder.
+- **Sonda do CEO:** 3 partidas na Beira, Promessa 0, sem nenhuma melhoria comprada. As três terminaram em
+  queda por falta de paciência, e não por dificuldade: daria para terminar todas, mas as visagens demoravam a
+  morrer. O desafio de verdade seria talvez só o chefe, e dá para chegar nele com certeza.
 
 ### 24/12/2026
 

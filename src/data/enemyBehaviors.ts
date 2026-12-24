@@ -7,8 +7,11 @@
  * 01/12/2026). Quem aplica é src/domain/expeditionEnemies.ts.
  *
  * Como ler (tempos em segundos, distâncias em ladrilhos):
- *   - blink (Visagem da Neblina): perto da personagem, some por windupSeconds e
- *     reaparece num ladrilho livre entre minDistance e maxDistance dela.
+ *   - blink (Visagem da Neblina): perseguindo, com a personagem até triggerRange,
+ *     some por windupSeconds e reaparece num ladrilho livre entre minDistance e
+ *     maxDistance de onde a personagem estava quando ela começou a sumir. O ponto
+ *     não muda se a personagem andar. triggerRange não cresce com o tempo de
+ *     partida, como a perseguição: ela não vem do outro lado do mapa.
  *   - charge (Vulto da Capoeira e o Corpo-Seco): com a personagem até
  *     triggerRange, para e avisa por windupSeconds ("!" em cima) e investe em
  *     linha reta, a "speed" ladrilhos por segundo, por até maxDistance. A direção
@@ -36,6 +39,7 @@ export const ENEMY_BEHAVIORS: Record<string, EnemyBehaviorDef> = {
     kind: 'blink',
     cooldownSeconds: 5,
     windupSeconds: 0.6,
+    triggerRange: 9,
     minDistance: 1.8,
     maxDistance: 3,
   },

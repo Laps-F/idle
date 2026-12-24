@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  formatAmount,
   formatCount,
   formatDuration,
   formatNumber,
@@ -49,5 +50,14 @@ describe('formatSignedPercent e formatCount', () => {
     expect(formatCount(1, 'Cavaco', 'Cavacos')).toBe('1 Cavaco');
     expect(formatCount(0, 'Cavaco', 'Cavacos')).toBe('0 Cavacos');
     expect(formatCount(1500, 'Cavaco', 'Cavacos')).toBe('1,50K Cavacos');
+  });
+
+  it('mostra a parte de uma Raiz, em vez de 0', () => {
+    expect(formatCount(0.1, 'Raiz', 'Raízes')).toBe('0,1 Raiz');
+    expect(formatCount(1.1, 'Raiz', 'Raízes')).toBe('1,1 Raiz');
+    expect(formatCount(2.25, 'Raiz', 'Raízes')).toBe('2,25 Raízes');
+    expect(formatAmount(0.1 + 0.2)).toBe('0,3');
+    expect(formatAmount(3)).toBe('3');
+    expect(formatAmount(1500.5)).toBe('1,50K');
   });
 });

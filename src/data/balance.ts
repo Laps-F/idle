@@ -151,7 +151,10 @@ export const BALANCE = {
   // Expedições: visagens
   enemyWanderSpeed: 0.8,
   enemyChaseSpeed: 2.2, // mais devagar que a personagem: dá para fugir
-  enemyAggroRange: 9, // a visagem persegue quem chega mais perto que isto
+  enemyAggroRange: 9, // no começo da partida, a visagem persegue quem está mais perto que isto
+  // A pista se espalha (decisão do CEO de 08/12/2026): a distância acima cresce isto a cada minuto
+  // de partida, sem degraus. 9 ladrilhos no começo, 25 aos 4 minutos. O chefe persegue sempre.
+  enemyAggroRangePerMinute: 4,
   enemyContactRange: 0.6, // distância entre os centros para a visagem encostar
   enemyHitCooldownSeconds: 1, // cada visagem bate no máximo uma vez por segundo
   enemyContactHpFraction: 0.03, // uma encostada no nível de partida tira 3% da vida máxima...

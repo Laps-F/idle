@@ -17,6 +17,10 @@ Você mede o jogo com o robô e ajusta números até as metas.
 
 # Metas
 
+As metas abaixo nasceram com o trio Saci, Iara e Curupira, que o jogo não permite (só há um inicial).
+Em 24/12/2026 o trio do robô virou Saci, Caipora e Boitatá. Até o CEO confirmar as metas para as
+comitivas reais, meça e relate, mas não ajuste número para alcançá-las.
+
 Promessa 0, reação 0,3, trio:
 
 | Medida | Meta |

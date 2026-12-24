@@ -71,8 +71,10 @@ Só mudam com decisão do CEO.
 
 **Promessas**
 
-5. A Promessa 0 acompanha a força de quem sai. Da 1 em diante, o nível é fixo.
-6. A Promessa 0 nunca rende Raízes. As outras rendem uma vez, ao passar do recorde do mapa.
+5. A Promessa 0 acompanha a força de quem sai. Da 1 em diante, o nível é fixo. Fica liberada a maior
+   entre o recorde + 1 e a que está até 2 níveis abaixo de quem sai.
+6. A Promessa 0 nunca rende Raízes. As outras rendem uma vez, ao passar do recorde do mapa. Mais de 4
+   níveis abaixo de quem sai, a Promessa rende quase nada: 10% das Raízes dela.
 7. O recorde nunca desce e atravessa a Rebrota. A Rebrota zera as Raízes guardadas da expedição, que não
    liberam a Rebrota sozinhas.
 
@@ -99,6 +101,7 @@ A pessoa dona do projeto é o CEO. Ela dá a direção. O líder organiza e pres
 | `interface-jogo` | `src/components`, mapa, teclado, som |
 | `calibragem-robo` | Ajustar números até as metas |
 | `testador-jogo` | Algo mudou para quem vê, ouve ou joga |
+| `testador-gameplay` | Mudou o jeito de jogar: ritmo, pressão, escolhas. Diário para analisar |
 | `revisor` | Sempre, antes de dar uma tarefa por pronta |
 
 - Só o líder chama outros agentes.

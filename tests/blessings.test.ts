@@ -123,6 +123,7 @@ function createEnemy(uid: number, x: number, y: number, hp = 1000): SceneEnemy {
     dashX: 0,
     dashY: 0,
     dashLeft: 0,
+    reappearAt: null,
   };
 }
 

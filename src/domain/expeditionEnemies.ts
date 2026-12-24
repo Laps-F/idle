@@ -7,15 +7,18 @@
  * com os jeitos (análise de 27/11/2026, opção A).
  *
  * Regras:
- *   - Perto da personagem (enemyAggroRange) e com a pista, a visagem persegue e
- *     bate ao encostar. Longe, ou sem a pista (Pés virados), passeia.
+ *   - Perto da personagem e com a pista, a visagem persegue e bate ao encostar.
+ *     Longe, ou sem a pista (Pés virados), passeia. A pista se espalha: o "perto"
+ *     cresce com o tempo de partida (getAggroRange, a mesma conta que o robô lê).
  *   - Perseguindo, usa o jeito dela quando a recarga acaba:
- *       blink: some (aviso) e reaparece perto da personagem;
+ *       blink: some (aviso) e reaparece no ponto marcado (reappearAt), sorteado no
+ *         começo do aviso perto de onde a personagem estava. O ponto não anda com
+ *         ela. Quem fica em cima dele leva a encostada, como em qualquer encostada;
  *       charge: para (aviso "!"), e investe em linha reta para onde a personagem
  *         estava no fim do aviso. Encostar na investida bate, como sempre;
  *       mud: deixa uma poça de lama onde está.
  *   - Lenta (Assobio) faz tudo mais devagar, também o aviso e a investida. Sem a
- *     pista, o aviso e a investida param.
+ *     pista, o aviso e a investida param, e o ponto de reaparecer some junto.
  *   - Ritmo dos jeitos: a recarga de cada jeito é dividida por enemyBehaviorRate
  *     (RunModifiers). O agravo "Jeito apressado" das Promessas aumenta esse ritmo,
  *     também para o Corpo-Seco.
@@ -64,6 +67,8 @@ export type EnemyContext = SpecialContext;
 
 // Quantas vezes a visagem tenta achar um ponto livre para passear antes de ficar parada
 const WANDER_ATTEMPTS = 6;
+
+const SECONDS_PER_MINUTE = 60;
 
 // Em quantos pedaços o passo da investida é conferido contra árvore e água
 const DASH_STEPS = 4;
@@ -126,6 +131,7 @@ export function createSceneEnemy(
     dashX: 0,
     dashY: 0,
     dashLeft: 0,
+    reappearAt: null,
   };
 
   draft.nextEnemyUid += 1;
@@ -174,6 +180,21 @@ export function countRegularEnemies(draft: ExpeditionScene): number {
 // P A S S O   D E   U M A   V I S A G E M
 
 /**
+ * A que distância da personagem uma visagem comum começa a perseguir (a pista se espalha).
+ *
+ * Fórmula: enemyAggroRange + enemyAggroRangePerMinute × minutos de partida, sem degraus.
+ * O motor e o robô (tools/robo/sceneReader.ts) usam esta mesma conta. O chefe não depende
+ * dela: persegue sempre.
+ *
+ * @param elapsedSeconds Tempo de partida, sem as pausas (scene.elapsedSeconds).
+ * @returns Distância em ladrilhos: 9 no começo, 25 aos 4 minutos.
+ */
+export function getAggroRange(elapsedSeconds: number): number {
+  const minutes = Math.max(0, elapsedSeconds) / SECONDS_PER_MINUTE;
+  return BALANCE.enemyAggroRange + BALANCE.enemyAggroRangePerMinute * minutes;
+}
+
+/**
  * Um passo de uma visagem: estados dos golpes, jeito, perseguição ou passeio.
  *
  * @param context Contexto do passo.
@@ -192,10 +213,12 @@ export function updateEnemy(context: EnemyContext, enemy: SceneEnemy, seconds: n
 
   const movingSeconds = seconds * getSpeedMultiplier(enemy);
   const hasTrail = !isConfused(enemy);
-  const isChasing = hasTrail && (enemy.isBoss || distance <= BALANCE.enemyAggroRange);
+  const aggroRange = getAggroRange(context.draft.elapsedSeconds);
+  const isChasing = hasTrail && (enemy.isBoss || distance <= aggroRange);
 
   if (!hasTrail && enemy.behaviorPhase !== 'none') {
     enemy.behaviorPhase = 'none'; // sem a pista, o aviso e a investida param
+    enemy.reappearAt = null;
   }
   enemy.behaviorCooldown = Math.max(0, enemy.behaviorCooldown - movingSeconds);
 
@@ -294,7 +317,8 @@ function startBehaviorIfReady(context: EnemyContext, enemy: SceneEnemy, distance
 
   switch (behavior.kind) {
     case 'blink':
-      if (distance > behavior.maxDistance + 1) {
+      if (distance <= behavior.triggerRange && distance > behavior.maxDistance + 1) {
+        enemy.reappearAt = pickReappearPoint(context, behavior);
         beginWindup(context, enemy, behavior.windupSeconds);
       }
       return;
@@ -340,7 +364,7 @@ function updateBehaviorPhase(context: EnemyContext, enemy: SceneEnemy, seconds: 
   enemy.behaviorCooldown = getBehaviorCooldown(context.draft, behavior);
 
   if (behavior.kind === 'blink') {
-    blinkNearPlayer(context, enemy, behavior);
+    reappear(enemy);
     enemy.behaviorPhase = 'none';
   } else if (behavior.kind === 'charge') {
     beginDash(context, enemy, behavior);
@@ -349,23 +373,31 @@ function updateBehaviorPhase(context: EnemyContext, enemy: SceneEnemy, seconds: 
   }
 }
 
-// Reaparece num ladrilho livre a uma distância sorteada da personagem. Sem lugar, fica.
-function blinkNearPlayer(
+// Sorteia onde a visagem vai reaparecer: um ladrilho livre entre minDistance e maxDistance de
+// onde a personagem está agora. Null sem lugar.
+function pickReappearPoint(
   context: EnemyContext,
-  enemy: SceneEnemy,
   behavior: Extract<EnemyBehaviorDef, { kind: 'blink' }>,
-): void {
+): Point | null {
   const player = getPlayerPoint(context.draft);
   const spots = listFreeTileCenters(context.map).filter((spot) => {
     const distance = getDistance(spot, player);
     return distance >= behavior.minDistance && distance <= behavior.maxDistance;
   });
 
-  if (spots.length === 0) {
+  return spots.length === 0 ? null : pickRandom(spots, context.random);
+}
+
+// Reaparece no ponto marcado no começo do aviso, esteja onde estiver a personagem. Sem ponto,
+// fica onde está.
+function reappear(enemy: SceneEnemy): void {
+  const spot = enemy.reappearAt;
+  enemy.reappearAt = null;
+
+  if (spot === null) {
     return;
   }
 
-  const spot = pickRandom(spots, context.random);
   enemy.x = spot.x;
   enemy.y = spot.y;
   enemy.targetX = spot.x;

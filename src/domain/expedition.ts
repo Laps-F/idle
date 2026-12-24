@@ -17,7 +17,8 @@
  *   - getTrailTargets e getSceneSetup dizem de quem as pegadas podem ser e o que
  *     a cena recebe para começar.
  *   - Promessas (04/12/2026, src/domain/expeditionPromises.ts): a expedição parte
- *     numa Promessa já liberada no mapa. Ela decide o nível das visagens, os
+ *     numa Promessa já liberada no mapa, pelo recorde ou pelo nível de partida de
+ *     quem sai (getStartLevel). Ela decide o nível das visagens, os
  *     agravos e a hora do Corpo-Seco. Na volta, com o Corpo-Seco vencido, a bolsa
  *     inteira ganha o bônus da Promessa e o recorde do mapa (com as Raízes da
  *     primeira vitória) é atualizado. Sem o Corpo-Seco, a bolsa vem inteira, sem
@@ -45,6 +46,7 @@ import { getAttackDamage, getAttackInterval, getExpeditionMaxHp } from './formul
 import { getModifiers } from './modifiers';
 import { getClearingReference } from './expeditionGuarantee';
 import { rewardExpeditionBag } from './expeditionLoot';
+import { getTeamBaseLevel } from './expeditionScaling';
 import {
   getPreparationBagMultiplier,
   getRunModifiers,
@@ -129,19 +131,36 @@ export function getExpeditionFighter(
   return getExpeditionFighters(state, timestamp)[0] ?? null;
 }
 
+/**
+ * Nível de partida de quem sai (ou sairia agora, com a comitiva escolhida). É o mesmo que a
+ * cena guarda em baseLevel ao começar.
+ *
+ * @param state Estado do jogo.
+ * @param timestamp Instante em ms. Decide as sinergias de dia ou de noite.
+ * @returns O nível, no mínimo 1.
+ */
+export function getStartLevel(state: GameState, timestamp: number): number {
+  return getTeamBaseLevel(getExpeditionFighters(state, timestamp));
+}
+
 
 // =============================================================================
 // =============================================================================
 // P A R T I R
 
 // Dá para partir: tem comitiva, não há expedição em andamento, o mapa existe e a Promessa
-// está liberada nele (padrão: Promessa 0, sempre liberada)
-export function canStartExpedition(state: GameState, mapId: string, promise = 0): boolean {
+// está liberada nele para esta comitiva (padrão: Promessa 0, sempre liberada)
+export function canStartExpedition(
+  state: GameState,
+  mapId: string,
+  promise = 0,
+  timestamp = state.lastSaveTimestamp,
+): boolean {
   return (
     state.party.length > 0 &&
     state.expedition === null &&
     hasExpeditionMap(mapId) &&
-    canChoosePromise(state, mapId, promise)
+    canChoosePromise(state, mapId, promise, getStartLevel(state, timestamp))
   );
 }
 
@@ -155,6 +174,8 @@ export function canStartExpedition(state: GameState, mapId: string, promise = 0)
  * @param mapId Mapa da expedição.
  * @param preparationId Preparo de src/data/expeditionPreparations.ts, ou null para nenhum.
  * @param promise Promessa da expedição (src/domain/expeditionPromises.ts). Padrão: 0.
+ * @param timestamp Instante da partida, em ms, para o nível de partida, que libera Promessas
+ *                  (getStartLevel). Padrão: o do último tick.
  * @returns Estado com a expedição em andamento, a bolsa vazia e as Oferendas do preparo
  *          descontadas, ou null se não der para partir (sem comitiva, já em expedição, mapa
  *          que não existe, Promessa ainda não liberada no mapa, preparo que não existe ou
@@ -165,10 +186,11 @@ export function startExpedition(
   mapId: string,
   preparationId: string | null = null,
   promise = 0,
+  timestamp = state.lastSaveTimestamp,
 ): GameState | null {
   const encantadoId = state.party[0];
 
-  if (!canStartExpedition(state, mapId, promise) || encantadoId === undefined) {
+  if (!canStartExpedition(state, mapId, promise, timestamp) || encantadoId === undefined) {
     return null;
   }
 
@@ -371,6 +393,9 @@ export interface FinishOptions extends SimulationOptions {
   fallen?: readonly string[]; // quem caiu no caminho. Padrão: ninguém.
   blessings?: Readonly<Record<string, number>>; // bênçãos (id -> vezes). Padrão: nenhuma.
   bossDefeated?: boolean; // o Corpo-Seco foi vencido (cumpre a Promessa). Padrão: não.
+  // Nível de partida de quem saiu (scene.baseLevel), para as Raízes. Padrão: o de quem saiu
+  // agora, antes de receber o XP da bolsa.
+  startLevel?: number;
 }
 
 /**
@@ -402,7 +427,8 @@ export interface FinishOptions extends SimulationOptions {
  * @param seconds Quanto tempo a expedição andou, sem as pausas (relatório e garantia).
  * @param options Instante da entrega e sorteio das quedas (Oferendas, Rastros, amuletos), e o
  *                que veio da cena: quem caiu e as bênçãos (para o relatório) e se o chefe do
- *                fim foi vencido (cumpre a Promessa). Ver FinishOptions.
+ *                fim foi vencido (cumpre a Promessa) e o nível de partida (Raízes da
+ *                Promessa). Ver FinishOptions.
  * @returns Estado sem expedição, com o saque entregue, e o relatório da volta.
  *
  * Casos de borda: sem expedição em andamento, devolve o mesmo estado e relatório null.
@@ -415,7 +441,13 @@ export function finishExpedition(
   options: FinishOptions,
 ): { state: GameState; report: ExpeditionReport | null } {
   const { expedition } = state;
-  const { fallen = [], blessings = {}, bossDefeated = false, ...simulation } = options;
+  const {
+    fallen = [],
+    blessings = {},
+    bossDefeated = false,
+    startLevel = getStartLevel(state, options.startTimestamp), // antes do XP da bolsa
+    ...simulation
+  } = options;
 
   if (expedition === null) {
     return { state, report: null };
@@ -449,6 +481,7 @@ export function finishExpedition(
     expedition.promise,
     bossDefeated,
     options.startTimestamp,
+    startLevel,
   );
 
   return {

@@ -266,9 +266,16 @@ describe('controle de som nas duas telas', () => {
     await click('Partir para Beira da Mata');
     expect(getVolumeSlider().value).toBe('50');
 
+    // Mudo, a barra fica no lugar, apagada, e o botão tem largura fixa ("Som" e "Mudo" têm
+    // tamanhos diferentes): se um dos dois mudasse, o botão andaria e o segundo clique erraria
+    const button = findButton('Som');
+    expect(button.className).toMatch(/(^| )w-\d+( |$)/);
+    const slider = getVolumeSlider();
     await click('Som');
-    expect(findButton('Mudo').getAttribute('aria-pressed')).toBe('false');
-    expect(document.querySelector('[aria-label="Volume do som"]')).toBeNull();
+    expect(findButton('Mudo')).toBe(button);
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(getVolumeSlider()).toBe(slider);
+    expect(slider.disabled).toBe(true);
 
     startedNotes = 0;
     await putFootprintUnderPlayer();
@@ -280,6 +287,7 @@ describe('controle de som nas duas telas', () => {
     expect(startedNotes).toBe(0);
 
     await click('Mudo');
+    expect(getVolumeSlider().disabled).toBe(false);
     await levelUpInClearing();
     expect(startedNotes).toBeGreaterThan(0);
   });

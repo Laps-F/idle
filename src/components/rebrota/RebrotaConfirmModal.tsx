@@ -2,10 +2,11 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/rebrota/RebrotaConfirmModal.tsx
  * O que faz: janela que confirma a Rebrota. Mostra quantas Raízes ela rende,
- * o que fica e o que volta ao começo. Só rebrota no botão de confirmar.
+ * o que fica e o que volta ao começo (com a sobra de Raiz das Promessas, se
+ * houver). Só rebrota no botão de confirmar.
  *
- * Componente burro: recebe o ganho e o número da próxima edição por props e
- * chama a ação "rebrota" da store.
+ * Componente burro: recebe o ganho, a sobra e o número da próxima edição por
+ * props e chama a ação "rebrota" da store.
  */
 
 import { useGameStore } from '../../store/useGameStore';
@@ -27,13 +28,20 @@ const RESETS = ['Estágio, Patacas e melhorias', 'Nível dos encantados', 'Ofere
 
 interface RebrotaConfirmModalProps {
   gain: number; // Raízes que esta Rebrota rende
+  rootsLeftover: number; // parte de Raiz das Promessas que se perde (zero: nada a dizer)
   nextEdition: number;
   onClose: () => void;
 }
 
 // Confirmação da Rebrota, com a lista do que fica e do que recomeça
-export function RebrotaConfirmModal({ gain, nextEdition, onClose }: RebrotaConfirmModalProps) {
+export function RebrotaConfirmModal({
+  gain,
+  rootsLeftover,
+  nextEdition,
+  onClose,
+}: RebrotaConfirmModalProps) {
   const rebrota = useGameStore((store) => store.rebrota);
+  const leftover = `Sobra das Promessas: ${formatCount(rootsLeftover, 'Raiz', 'Raízes')}`;
 
   const confirm = (): void => {
     rebrota();
@@ -48,7 +56,10 @@ export function RebrotaConfirmModal({ gain, nextEdition, onClose }: RebrotaConfi
       </p>
       <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
         <ChangeList title="Fica" items={KEEPS} />
-        <ChangeList title="Volta ao começo" items={RESETS} />
+        <ChangeList
+          title="Volta ao começo"
+          items={rootsLeftover > 0 ? [...RESETS, leftover] : RESETS}
+        />
       </div>
       <div className="mt-4 flex justify-end gap-2">
         <Button onClick={onClose}>Agora não</Button>

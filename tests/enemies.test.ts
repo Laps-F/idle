@@ -3,8 +3,8 @@
  * Arquivo: tests/enemies.test.ts
  * O que faz: confere o jeito de cada visagem na expedição
  * (src/data/enemyBehaviors.ts e src/domain/expeditionEnemies.ts): sumir e
- * reaparecer, investir, deixar lama, e o chefe do fim (chegada, recompensa e
- * relatório).
+ * reaparecer no ponto marcado, investir, deixar lama, a pista que se espalha com
+ * o tempo de partida, e o chefe do fim (chegada, recompensa e relatório).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -14,6 +14,7 @@ import { chooseStarter } from '../src/domain/actions';
 import { finishExpedition, startExpedition } from '../src/domain/expedition';
 import {
   createSceneEnemy,
+  getAggroRange,
   getTerrainSpeedMultiplier,
 } from '../src/domain/expeditionEnemies';
 import { rewardExpeditionBag } from '../src/domain/expeditionLoot';
@@ -107,6 +108,7 @@ function createEnemy(enemyId: string, x: number, y: number): SceneEnemy {
     dashX: 0,
     dashY: 0,
     dashLeft: 0,
+    reappearAt: null,
   };
 }
 
@@ -175,6 +177,126 @@ describe('Visagem da Neblina: some e reaparece perto', () => {
     expect(result.events.some((event) => event.type === 'warn')).toBe(true);
     expect(distance).toBeGreaterThanOrEqual(behavior.minDistance - 0.25);
     expect(distance).toBeLessThanOrEqual(behavior.maxDistance + 1e-9);
+  });
+});
+
+describe('Visagem da Neblina: o ponto marcado', () => {
+  const MIST = 'visagem-da-neblina';
+  const LEFT = { moveX: -1, moveY: 0, useSpecial: false };
+
+  // A Neblina a 7 ladrilhos, um passo depois de começar a sumir
+  function startFading(changes: Partial<SceneEnemy> = {}) {
+    const enemy = { ...createEnemy(MIST, 17.5, 11.5), ...changes };
+    const { scene } = run(createScene({ enemies: [enemy] }), 0.05);
+    const mist = scene.enemies[0];
+
+    if (mist === undefined || mist.reappearAt === null) {
+      throw new Error('A Neblina deveria estar sumindo, com o ponto marcado.');
+    }
+    return { scene, mist, spot: mist.reappearAt };
+  }
+
+  it('o ponto é sorteado no começo do aviso, nas distâncias do jeito', () => {
+    const { mist, spot } = startFading();
+    const behavior = ENEMY_BEHAVIORS[MIST];
+    const distance = Math.hypot(spot.x - 10.5, spot.y - 11.5);
+
+    if (behavior?.kind !== 'blink') {
+      throw new Error('A Neblina deveria sumir e reaparecer.');
+    }
+    expect(mist.behaviorPhase).toBe('windup');
+    expect(distance).toBeGreaterThanOrEqual(behavior.minDistance);
+    expect(distance).toBeLessThanOrEqual(behavior.maxDistance);
+    expect(createSceneEnemy(createScene(), MIST, spot, Math.random).reappearAt).toBeNull();
+  });
+
+  it('não muda se a personagem andar, e a Neblina reaparece nele', () => {
+    const { scene, spot } = startFading();
+    let current = scene;
+    let steps = 0;
+
+    while (current.enemies[0]?.behaviorPhase === 'windup' && steps < 40) {
+      expect(current.enemies[0].reappearAt).toEqual(spot);
+      current = advanceScene(current, [], LEFT, 0.05, createSeededRandom(steps)).scene;
+      steps += 1;
+    }
+
+    expect(current.playerX).toBeLessThan(9); // andou mais de 1,5 ladrilho para longe
+    expect(current.enemies[0]).toMatchObject({ x: spot.x, y: spot.y, reappearAt: null });
+  });
+
+  it('sem a pista no meio do aviso, o ponto some junto, e ela não reaparece nele', () => {
+    const { scene, mist } = startFading();
+    const confused = { ...scene, enemies: [{ ...mist, confusedSeconds: 1 }] };
+    const lost = run(confused, 0.05).scene.enemies[0];
+    const later = run(confused, 0.8).scene.enemies[0];
+
+    expect(lost).toMatchObject({ behaviorPhase: 'none', reappearAt: null });
+    expect(later).toMatchObject({ x: mist.x, y: mist.y });
+  });
+
+  it('parada em cima do ponto, leva uma encostada quando ela reaparece, e nenhuma antes', () => {
+    const { scene, mist, spot } = startFading();
+    const onSpot = { ...scene, playerX: spot.x, playerY: spot.y };
+    const during = run(onSpot, 0.4);
+    const after = run(onSpot, 0.8);
+
+    expect(during.events.some((event) => event.type === 'hurt')).toBe(false);
+    expect(after.events.filter((event) => event.type === 'hurt')).toHaveLength(1);
+    expect(after.scene.playerHp).toBe(1000 - mist.damage);
+    expect(after.scene.enemies[0]).toMatchObject({ x: spot.x, y: spot.y });
+
+    // Sem levar golpe (Redemoinho), nem essa
+    const safe = run({ ...onSpot, invulnerableSeconds: 5 }, 0.8);
+    expect(safe.scene.playerHp).toBe(1000);
+  });
+
+  it('só some a até 9 ladrilhos, mesmo perseguindo de mais longe no fim da partida', () => {
+    const late = { elapsedSeconds: 240, bossState: 'present' as const };
+    const far = createScene({ ...late, enemies: [createEnemy(MIST, 21.5, 11.5)] });
+    const near = createScene({ ...late, enemies: [createEnemy(MIST, 19.5, 11.5)] });
+    const chased = run(far, 0.5);
+
+    expect(chased.scene.enemies[0]?.x).toBeLessThan(21); // a 11, persegue
+    expect(chased.events.some((event) => event.type === 'warn')).toBe(false);
+    expect(run(near, 0.1).events.some((event) => event.type === 'warn')).toBe(true);
+  });
+});
+
+describe('a pista se espalha', () => {
+  // Quanto uma visagem a esta distância anda em 0,5 s, neste instante da partida
+  function getChase(distance: number, elapsedSeconds: number, isBoss = false): number {
+    const base = createEnemy('assombro-do-brejo', 10.5 + distance, 11.5);
+    const enemy = { ...base, isBoss, behaviorCooldown: 99 };
+    const scene = createScene({ elapsedSeconds, enemies: [enemy] });
+    const step = advanceScene(scene, [], STOPPED, 0.5, createSeededRandom(5));
+    return enemy.x - (step.scene.enemies[0]?.x ?? 0);
+  }
+
+  it('o raio é 9 no começo e cresce 4 por minuto, sem degraus', () => {
+    expect(getAggroRange(0)).toBe(9);
+    expect(getAggroRange(60)).toBe(13);
+    expect(getAggroRange(75)).toBe(14);
+    expect(getAggroRange(240)).toBe(25);
+    expect(getAggroRange(0.75)).toBeCloseTo(9.05, 9);
+    expect(getAggroRange(-5)).toBe(9);
+  });
+
+  it('a mesma visagem, à mesma distância, passeia no começo e persegue depois', () => {
+    const step = BALANCE.enemyChaseSpeed * 0.5;
+
+    expect(getChase(8, 0)).toBeCloseTo(step, 6);
+    expect(getChase(12, 0)).toBe(0); // parada no passeio
+    expect(getChase(12, 40)).toBe(0); // raio 11,7 (11,67 a 11,70 durante o meio segundo)
+    expect(getChase(12, 46)).toBeCloseTo(step, 6); // raio 12,07
+    expect(getChase(18, 240)).toBeCloseTo(step, 6);
+  });
+
+  it('o chefe não muda: persegue de qualquer distância desde o começo', () => {
+    const step = BALANCE.enemyChaseSpeed * BALANCE.expeditionBossSpeedMultiplier * 0.5;
+
+    expect(getChase(18, 0, true)).toBeCloseTo(step, 6);
+    expect(getChase(18, 240, true)).toBeCloseTo(step, 6);
   });
 });
 

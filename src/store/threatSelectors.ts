@@ -5,8 +5,8 @@
  * quadro do canvas (readSceneFrame, em src/store/expeditionSelectors.ts):
  *   - a investida: do Vulto (ou do Corpo-Seco) até onde ele vai parar, durante
  *     o aviso e durante a corrida;
- *   - o sumiço da Neblina: o anel em volta da personagem onde ela pode
- *     reaparecer, enquanto some;
+ *   - o sumiço da Neblina: o ponto exato onde ela vai reaparecer (o motor
+ *     sorteia no começo do sumiço) e o quanto falta, uma marca por visagem;
  *   - o Corpo-Seco: quantos segundos faltam para ele chegar e, no mapa, a
  *     direção dele a partir da personagem (para a seta na borda da tela).
  *
@@ -53,11 +53,15 @@ export interface SceneChargeFrame {
   progress: number; // aviso: de 0 (começou) a 1 (vai sair agora). Correndo: 1.
 }
 
-// O anel em volta da personagem onde a Neblina que some pode reaparecer
-export interface SceneReappearFrame {
-  innerRadius: number; // em ladrilhos (minDistance do jeito)
-  outerRadius: number; // em ladrilhos (maxDistance do jeito)
-  progress: number; // de 0 (começou a sumir) a 1 (reaparece agora); o mais adiantado
+// A marca no chão onde uma Neblina que some vai reaparecer. Não anda com a personagem.
+export interface SceneReappearMark {
+  uid: number; // visagem que some
+  enemyId: string;
+  fromX: number; // onde ela está sumindo, em ladrilhos
+  fromY: number;
+  x: number; // onde ela vai reaparecer
+  y: number;
+  progress: number; // de 0 (começou a sumir) a 1 (reaparece agora)
 }
 
 // O Corpo-Seco no mapa, visto da personagem
@@ -73,7 +77,7 @@ export interface SceneBossPointer {
 // Tudo o que avisa de perigo no quadro atual
 export interface SceneThreatsFrame {
   charges: SceneChargeFrame[];
-  reappear: SceneReappearFrame | null; // null: nenhuma visagem sumindo
+  reappearMarks: SceneReappearMark[]; // uma por visagem sumindo
   // Segundos até o Corpo-Seco chegar. Null: ele já chegou ou já foi vencido.
   bossArrivalSeconds: number | null;
   isBossArrivalSoon: boolean; // faltam BOSS_ARRIVAL_WARNING_SECONDS ou menos
@@ -92,13 +96,13 @@ type BlinkBehavior = Extract<EnemyBehaviorDef, { kind: 'blink' }>;
  * As ameaças do quadro atual, para o mapa desenhar a tempo.
  *
  * @param scene Cena do mapa. Não é alterada.
- * @returns Investidas, anel de reaparecer, chegada e posição do Corpo-Seco.
+ * @returns Investidas, marcas de reaparecer, chegada e posição do Corpo-Seco.
  *
  * Casos de borda:
  * - Investida avisada mira onde a personagem está agora (o motor mira onde ela estiver
  *   no fim do aviso): a linha acompanha a personagem até a visagem sair correndo.
  * - Visagem em cima da personagem: sem linha (o motor também não investe).
- * - Mais de uma Neblina sumindo: um anel só, com o aviso mais adiantado.
+ * - Neblina sumindo sem ponto livre para reaparecer: sem marca (ela volta onde está).
  */
 export function readThreats(scene: ExpeditionScene): SceneThreatsFrame {
   const map = getExpeditionMap(scene.mapId);
@@ -107,7 +111,7 @@ export function readThreats(scene: ExpeditionScene): SceneThreatsFrame {
 
   return {
     charges: scene.enemies.flatMap((enemy) => readCharge(scene, map, enemy)),
-    reappear: readReappear(scene),
+    reappearMarks: scene.enemies.flatMap(readReappearMark),
     bossArrivalSeconds,
     isBossArrivalSoon:
       bossArrivalSeconds !== null && bossArrivalSeconds <= BOSS_ARRIVAL_WARNING_SECONDS,
@@ -196,28 +200,25 @@ function traceCharge(
   return isWalkablePosition(map, end.x, end.y) ? end : reached;
 }
 
-// Anel de reaparecer: só enquanto alguma Neblina some, com o aviso mais adiantado
-function readReappear(scene: ExpeditionScene): SceneReappearFrame | null {
-  let ring: SceneReappearFrame | null = null;
+// Marca de reaparecer: só enquanto a Neblina some, no ponto que o motor já sorteou
+function readReappearMark(enemy: SceneEnemy): SceneReappearMark[] {
+  const behavior = getBlinkBehavior(enemy.enemyId);
 
-  for (const enemy of scene.enemies) {
-    const behavior = getBlinkBehavior(enemy.enemyId);
-
-    if (behavior === null || enemy.behaviorPhase !== 'windup') {
-      continue;
-    }
-
-    const progress = getWindupProgress(enemy.phaseSeconds, behavior.windupSeconds);
-    if (ring === null || progress > ring.progress) {
-      ring = {
-        innerRadius: behavior.minDistance,
-        outerRadius: behavior.maxDistance,
-        progress,
-      };
-    }
+  if (behavior === null || enemy.behaviorPhase !== 'windup' || enemy.reappearAt === null) {
+    return [];
   }
 
-  return ring;
+  return [
+    {
+      uid: enemy.uid,
+      enemyId: enemy.enemyId,
+      fromX: enemy.x,
+      fromY: enemy.y,
+      x: enemy.reappearAt.x,
+      y: enemy.reappearAt.y,
+      progress: getWindupProgress(enemy.phaseSeconds, behavior.windupSeconds),
+    },
+  ];
 }
 
 // O Corpo-Seco no mapa, com a direção a partir da personagem

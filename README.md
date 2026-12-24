@@ -19,8 +19,8 @@ Estado atual: o jogo tem duas partes.
   especial, um para cada encantado: o Redemoinho do Saci, os Pés virados do Curupira, o Canto da
   Iara, o Assobio da Caipora e o Rastro de fogo do Boitatá. A cada tantas visagens derrotadas,
   a partida para e a pessoa escolhe uma bênção, que vale até o fim da expedição. A bolsa volta
-  inteira, e quem aguenta os 5 minutos ganha um bônus. Dois mapas, sem imagens ainda (cada coisa é um bloco colorido com o nome do arquivo
-  que vai entrar).
+  inteira, e quem aguenta os 5 minutos ganha um bônus. Dois mapas, sem imagens
+  ainda (cada coisa é um bloco colorido).
 
 O visual segue o folheto de cordel: página de papel pardo, painéis de papel jornal e a arena
 como capa do folheto, em papel colorido (uma cor por bioma) com as figuras em xilogravura.
@@ -168,7 +168,8 @@ src/
     version.ts         versão do jogo, para o Diário
   App.tsx              liga o laço e escolhe a tela: clareira, expedição ou debug
 public/sprites/        onde entram as imagens do mapa (lista em docs/SPRITES.md)
-tests/                 testes automáticos, incluindo o que vigia a arquitetura
+tests/                 testes automáticos, incluindo o que vigia a arquitetura (fakeCanvas.ts: canvas
+                       de mentira para testar o desenho do mapa)
 tools/robo/            robô de testes da expedição (fora do jogo; src nunca importa daqui)
 docs/                  guia de manutenção, roteiro de teste e histórico
 .github/workflows/     publicação automática no GitHub Pages
@@ -219,9 +220,14 @@ rendido no tempo andado.
 - Cada encantado tem um golpe especial próprio na expedição (`src/data/specials.ts`, aplicado por
   `src/domain/expeditionSpecials.ts`). O golpe de quem sai aparece na aba "Expedições".
 - Visagens com jeito próprio (`src/data/enemyBehaviors.ts`, regras em
-  `src/domain/expeditionEnemies.ts`): a Visagem da Neblina some e reaparece perto, o Vulto da
+  `src/domain/expeditionEnemies.ts`): a Visagem da Neblina some e reaparece num ponto
+  marcado perto de onde você estava, o Vulto da
   Capoeira avisa e investe em linha reta, o Assombro do Brejo deixa poças de lama. Aos 4
   minutos chega o Corpo-Seco, o chefe do fim; vencer rende como chefe e deixa um amuleto.
+- As visagens começam perseguindo a 9 ladrilhos, e essa distância cresce 4 por minuto de partida.
+- Promessas (`src/data/promises.ts`, regras em `src/domain/expeditionPromises.ts`): cada mapa libera
+  a seguinte à do recorde ou, para quem está forte, a maior até 2 níveis abaixo de quem sai.
+  Promessa mais de 4 níveis abaixo rende só 10% das Raízes.
 - Laços (`src/data/bonds.ts`, regras em `src/domain/bonds.ts`): sem pegada de pacto a surgir,
   surgem pegadas de laço. Cada uma aperta o laço de quem está em campo ao pegar. O laço dá +5% de
   dano por nível ao próprio encantado e, nos marcos, título, quadra e bônus de origem para toda a
@@ -302,7 +308,7 @@ App                          liga o laço do jogo e os sons e escolhe a tela
 │  ├─ ResourceBar, SoundControl, SaveMenu  recursos, som e salvamento, como na clareira
 │  ├─ ExpeditionCanvas       mapa, efeitos, vida e tempo no canvas (mapRenderer.ts)
 │  │  └─ BlessingChoice     escolha de bênção por cima do mapa
-│  ├─ ExpeditionSidePanel    bolsa, bênçãos, voltar agora, como jogar e legenda das imagens
+│  ├─ ExpeditionSidePanel    bolsa, bênçãos, voltar agora e como jogar
 │  └─ OtherTabNotice
 ├─ GameScreen                a clareira
 │  ├─ AppHeader

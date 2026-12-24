@@ -7,9 +7,10 @@
  * mapa, o teclado (direção, golpe especial e pausa), a pausa ao trocar de
  * aba ou de janela, a escolha de bênção, o botão de voltar e a janela da volta.
  * Promessas: o seletor por mapa na aba, a linha no painel do mapa, na janela da
- * volta e no painel do juazeiro. O navegador
- * simulado não tem canvas, então o desenho do mapa não é testado aqui (as
- * regras do mapa estão em tests/expedition.test.ts).
+ * volta e no painel do juazeiro. Nomes de arquivo de imagem só com "?ajustes".
+ * O navegador simulado não tem canvas, então o desenho do mapa é testado com um
+ * canvas de mentira (tests/fakeCanvas.ts), aqui e em tests/threats.test.ts. As
+ * regras do mapa estão em tests/expedition.test.ts.
  */
 
 import { act } from 'react';
@@ -19,10 +20,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import App from '../src/App';
 import { JuazeiroPanel } from '../src/components/rebrota/JuazeiroPanel';
+import { getStartLevel } from '../src/domain/expedition';
 import { getRebrotaGain } from '../src/domain/rebrota';
 import { selectJuazeiroPanel } from '../src/store/selectors';
 import { createOwnedEncantado } from '../src/domain/state';
 import { useGameStore } from '../src/store/useGameStore';
+import { createFakeCanvas } from './fakeCanvas';
 
 let host: HTMLDivElement;
 let root: Root;
@@ -72,6 +75,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   vi.restoreAllMocks();
+  window.history.replaceState(null, '', '/');
 });
 
 describe('aba Expedições da clareira', () => {
@@ -145,11 +149,31 @@ describe('preparo antes de partir', () => {
 });
 
 describe('tela da expedição', () => {
-  it('marca na legenda o arquivo de cada imagem que ainda falta', async () => {
+  // Abre a expedição com um canvas de mentira, espera um quadro e devolve os textos do mapa
+  async function readMapTexts(): Promise<string[]> {
+    const { context, record } = createFakeCanvas();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
     useGameStore.getState().startExpedition('beira-da-mata');
     await mount();
+    await vi.waitFor(() => expect(record.texts).toContain('← Clareira'));
+    return record.texts;
+  }
+
+  it('para quem joga, nenhum nome de arquivo, no mapa nem no painel', async () => {
+    const texts = await readMapTexts();
+
+    expect(texts).toContain('Saci');
+    expect(texts.filter((text) => text.endsWith('.png'))).toEqual([]);
+    expect(host.querySelector('[aria-label="Imagens que faltam"]')).toBeNull();
+    expect(host.textContent).not.toContain('.png');
+  });
+
+  it('com ?ajustes, os nomes voltam ao mapa e à legenda das imagens que faltam', async () => {
+    window.history.replaceState(null, '', '/?ajustes');
+    const texts = await readMapTexts();
     const legend = host.querySelector('[aria-label="Imagens que faltam"]')?.textContent ?? '';
 
+    expect(texts).toContain('tree.png');
     for (const file of ['tree.png', 'water.png', 'grass.png', 'portal.png', 'projectile.png']) {
       expect(legend).toContain(file);
     }
@@ -334,6 +358,28 @@ describe('tela da expedição', () => {
     expect(document.querySelector('[role=dialog]')).toBeNull();
   });
 
+  it('a janela da volta compara com a clareira sem cortar a casa decimal', async () => {
+    useGameStore.getState().startExpedition('beira-da-mata');
+    await mount();
+    await click('Voltar para a clareira agora');
+    const report = useGameStore.getState().expeditionReport;
+
+    if (report === null) {
+      throw new Error('Deveria haver relatório.');
+    }
+
+    // Patacas da bolsa, com a clareira rendendo 100
+    const compare = async (gold: number): Promise<string> => {
+      const summary = { ...report.summary, gold };
+      const expeditionReport = { ...report, clearingGold: 100, guaranteeGold: 0, summary };
+      await act(async () => useGameStore.setState({ expeditionReport }));
+      return document.querySelector('[role=dialog]')?.textContent ?? '';
+    };
+    expect(await compare(180)).toContain('A expedição rendeu 1,8 vez isso.');
+    expect(await compare(250)).toContain('A expedição rendeu 2,5 vezes isso.');
+    expect(await compare(300)).toContain('A expedição rendeu 3 vezes isso.');
+  });
+
   it('a volta entra no Diário de Expedições da aba, com os botões de baixar', async () => {
     await mount();
     expect(host.textContent).toContain('Cada expedição que terminar aparece aqui.');
@@ -380,7 +426,9 @@ describe('Promessas na tela', () => {
     await mount();
     expect(document.querySelector('[aria-label="Promessa em Beira da Mata"]')).toBeNull();
     expect(host.textContent).toContain('a Promessa 0 acompanha a força de quem sai');
-    expect(host.textContent).toContain('A Promessa 0 não rende Raízes.');
+    expect(host.textContent).toContain(
+      'cumpre a Promessa e libera a Promessa 1. A Promessa 0 não rende Raízes.',
+    );
     expect(host.textContent).toContain('Recorde: nenhuma Promessa cumprida ainda.');
     // Traço de cada mapa e o texto do Favo no toco (Fatia 3)
     expect(host.textContent).toContain('Mapa das pegadas');
@@ -392,8 +440,28 @@ describe('Promessas na tela', () => {
     expect(host.textContent).toContain('Promessa 0 (recorde: nenhum).');
   });
 
+  // Texto do cartão de um mapa na aba
+  function getMapCard(mapName: string): string {
+    const cards = [...host.querySelectorAll('li')];
+    return cards.find((card) => card.querySelector('h3')?.textContent === mapName)
+      ?.textContent ?? '';
+  }
+
+  // Põe o Saci no nível de partida pedido
+  function setStartLevel(startLevel: number): void {
+    const readLevel = () => getStartLevel(useGameStore.getState(), Date.now());
+    let level = 1;
+    while (readLevel() < startLevel) {
+      level = Math.ceil(level * 1.05); // menos que um nível de partida por vez
+      const saci = { ...createOwnedEncantado('saci'), level };
+      useGameStore.setState({ roster: { ...useGameStore.getState().roster, saci } });
+    }
+    expect(readLevel()).toBe(startLevel);
+  }
+
   it('com recorde, escolhe entre as liberadas e parte na escolhida', async () => {
     setBeiraRecord(1);
+    setStartLevel(14); // a Promessa 2 (nível 16) fica 2 acima, e o nível só libera a 0
     await mount();
 
     // Liberadas: 0, 1 e 2. Sem escolha, fica a maior.
@@ -404,8 +472,10 @@ describe('Promessas na tela', () => {
     expect(host.textContent).toContain('+30% de Patacas e XP na bolsa e 1 Raiz guardada');
     expect(host.textContent).toContain('Recorde: Promessa 1, edição 1.');
 
+    // Do recorde para baixo não rende, tenham as Raízes vindo (a 1) ou não (degrau pulado)
     await act(async () => promiseButton('Beira da Mata', 1).click());
-    expect(host.textContent).toContain('As Raízes desta Promessa já vieram');
+    expect(host.textContent).toContain('na bolsa. Só rende Raízes acima do seu recorde.');
+    expect(host.textContent).not.toContain('já vieram');
     await act(async () => promiseButton('Beira da Mata', 2).click());
 
     await click('Partir para Beira da Mata');
@@ -417,6 +487,40 @@ describe('Promessas na tela', () => {
     expect(host.textContent).toContain('não cumprida. Recorde: Promessa 1');
   });
 
+  it('comitiva fraca com recorde alto (depois da Rebrota): abre na 0, e a 2 ainda dá', async () => {
+    setBeiraRecord(1);
+    await mount();
+
+    expect(promiseButton('Beira da Mata', 0).getAttribute('aria-pressed')).toBe('true');
+    expect(promiseButton('Beira da Mata', 2).getAttribute('aria-pressed')).toBe('false');
+    await act(async () => promiseButton('Beira da Mata', 2).click());
+    await click('Partir para Beira da Mata');
+    expect(useGameStore.getState().expedition?.promise).toBe(2);
+  });
+
+  it('comitiva forte sem recorde: abre na liberada pelo nível, e a fácil rende 0,1', async () => {
+    setStartLevel(20);
+    useGameStore.setState({ expeditionRoots: 0.2 });
+    await mount();
+
+    // Nível 20: libera até a 3 (nível 18). A 1 (nível 14) está mais de 4 abaixo, e diz por que
+    // rende pouco. A 2 (nível 16) está exatamente 4 abaixo e rende tudo.
+    expect(promiseButton('Beira da Mata', 3).getAttribute('aria-pressed')).toBe('true');
+    expect(() => promiseButton('Beira da Mata', 4)).toThrow();
+    await act(async () => promiseButton('Beira da Mata', 0).click());
+    expect(getMapCard('Beira da Mata')).toContain('cumpre a Promessa. A Promessa 0 não rende');
+    expect(getMapCard('Beira da Mata')).not.toContain('libera a Promessa 1');
+    await act(async () => promiseButton('Beira da Mata', 2).click());
+    expect(getMapCard('Beira da Mata')).toContain('e 1 Raiz guardada para a próxima Rebrota.');
+    await act(async () => promiseButton('Beira da Mata', 1).click());
+    expect(getMapCard('Beira da Mata')).toContain(
+      '+15% de Patacas e XP na bolsa e só 0,1 Raiz, por estar muito abaixo da sua força.',
+    );
+
+    await click('Partir para Beira da Mata');
+    expect(host.textContent).toContain('Cumprir guarda 0,1 Raiz. Raízes guardadas: 0,2.');
+  });
+
   it('o juazeiro mostra as Raízes guardadas pelas Promessas e soma no ganho', async () => {
     useGameStore.setState({ expeditionRoots: 3 });
     const panel = selectJuazeiroPanel(useGameStore.getState());
@@ -426,6 +530,19 @@ describe('Promessas na tela', () => {
     expect(host.textContent).toContain(
       'Guardadas pelas Promessas: 3 Raízes, que entram na próxima Rebrota.',
     );
+
+    await act(async () => useGameStore.setState({ expeditionRoots: 1 }));
+    expect(host.textContent).toContain(
+      'Guardada pelas Promessas: 1 Raiz, que entra na próxima Rebrota.',
+    );
+
+    // Com sobra, a frase diz que só a parte inteira entra
+    await act(async () => useGameStore.setState({ expeditionRoots: 0.1 }));
+    expect(host.textContent).toContain(
+      'Guardada pelas Promessas: 0,1 Raiz. Só Raiz inteira entra na Rebrota, e a sobra se perde.',
+    );
+    await act(async () => useGameStore.setState({ expeditionRoots: 2.1 }));
+    expect(host.textContent).toContain('Guardadas pelas Promessas: 2,1 Raízes. Só Raiz inteira');
 
     await act(async () => useGameStore.setState({ expeditionRoots: 0 }));
     expect(host.textContent).toContain('Cumprir uma Promessa nova na expedição guarda Raízes');

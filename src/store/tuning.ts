@@ -45,6 +45,7 @@ import {
   EXPEDITION_LOOT,
   EXPEDITION_MAPS,
   EXPEDITION_PREPARATIONS,
+  PROMISES,
   UPGRADES,
   ZONES,
 } from '../data';
@@ -114,6 +115,7 @@ const GROUP = {
   footprints: 'Expedição: pegadas de Rastro',
   preparations: 'Expedição: preparos com Oferendas',
   blessings: 'Expedição: bênçãos',
+  promises: 'Expedição: Promessas',
   behaviors: 'Expedição: jeito das visagens',
   boss: 'Expedição: chefe do fim',
   enemies: 'Visagens: vida e recompensas (clareira e expedição)',
@@ -286,7 +288,12 @@ const BALANCE_FIELDS = {
   enemyWanderSpeed: { group: GROUP.sceneEnemies, label: 'Velocidade passeando', step: 0.1 },
   enemyAggroRange: {
     group: GROUP.sceneEnemies,
-    label: 'Distância em que começam a perseguir',
+    label: 'Distância em que começam a perseguir, no começo da partida',
+    step: 0.5,
+  },
+  enemyAggroRangePerMinute: {
+    group: GROUP.sceneEnemies,
+    label: 'Quanto essa distância cresce por minuto de partida',
     step: 0.5,
   },
   enemyContactRange: {
@@ -677,6 +684,28 @@ function createPreparationFields(): TuningField[] {
   });
 }
 
+// Promessa liberada pelo nível e Raízes de Promessa fácil (src/data/promises.ts)
+function createPromiseFields(): TuningField[] {
+  const field = (
+    key: 'unlockLevelsBelow' | 'openLevelsAbove' | 'easyRootsLevelsBelow' | 'easyRootsShare',
+    label: string,
+    step: number,
+  ): TuningField =>
+    createObjectField(PROMISES, key, {
+      id: `promises.${key}`,
+      source: `src/data/promises.ts, ${key}`,
+      group: GROUP.promises,
+      label,
+      step,
+    });
+  return [
+    field('unlockLevelsBelow', 'Libera a Promessa até quantos níveis abaixo de quem sai', 1),
+    field('openLevelsAbove', 'O seletor abre até quantos níveis acima de quem sai', 1),
+    field('easyRootsLevelsBelow', 'Raízes inteiras até quantos níveis abaixo de quem sai', 1),
+    field('easyRootsShare', 'Parte das Raízes de uma Promessa mais fácil que isso (0 a 1)', 0.05),
+  ];
+}
+
 // Números do jeito de cada visagem (src/data/enemyBehaviors.ts), menos o tipo
 function createBehaviorFields(): TuningField[] {
   return Object.entries(ENEMY_BEHAVIORS).flatMap(([enemyId, behavior]) => {
@@ -702,7 +731,7 @@ const BEHAVIOR_LABELS: Record<string, string> = {
   windupSeconds: 'aviso antes de agir (s)',
   minDistance: 'reaparece a partir de (ladrilhos)',
   maxDistance: 'distância máxima (ladrilhos)',
-  triggerRange: 'investe com a personagem até (ladrilhos)',
+  triggerRange: 'age com a personagem até (ladrilhos)',
   speed: 'velocidade da investida',
   radius: 'raio da poça (ladrilhos)',
   durationSeconds: 'duração da poça (s)',
@@ -847,6 +876,7 @@ const FIELDS: TuningField[] = [
   ...createExpeditionLootFields(),
   ...createPreparationFields(),
   ...createBlessingFields(),
+  ...createPromiseFields(),
   ...createBehaviorFields(),
   ...createEnemyFields(),
   ...createEncantadoFields(),

@@ -46,6 +46,7 @@ import {
   countLoot,
   countTrails,
   getExpeditionFighters,
+  getStartLevel,
   getTrailTargets,
 } from '../domain/expedition';
 import { getBlessingKillsNeeded } from '../domain/expeditionBlessings';
@@ -54,7 +55,9 @@ import {
   getPromiseAggravations,
   getPromiseLevel,
   getPromiseLootMultiplier,
+  getOpeningPromise,
   getPromiseRecord,
+  getPromiseRootsGain,
   getPromiseRootsReward,
   getUnlockedPromise,
 } from '../domain/expeditionPromises';
@@ -102,7 +105,8 @@ export interface ExpeditionOptionView {
   baseLevel: number; // nível de partida de quem sairia agora ("seu nível")
   record: number; // maior Promessa cumprida no mapa; -1: nenhuma
   recordEdition: number | null; // edição do folheto em que o recorde foi feito
-  promises: PromiseOptionView[]; // da Promessa 0 até a liberada (recorde + 1)
+  promises: PromiseOptionView[]; // da Promessa 0 até a liberada (pelo recorde ou pelo nível)
+  openingPromise: number; // em qual delas o seletor abre, sem escolha da pessoa
 }
 
 // Um agravo da Promessa, com quantas vezes ele vale (o ciclo recomeça da Promessa 6)
@@ -121,7 +125,10 @@ export interface PromiseOptionView {
   aggravations: PromiseAggravationView[];
   bossArrivalSeconds: number; // quando o Corpo-Seco chega
   lootBonus: number; // bônus de Patacas e XP com ela cumprida: 0.3 = +30%
-  rootsReward: number; // Raízes se for cumprida agora (só a primeira vez acima do recorde)
+  // Raízes se for cumprida agora (só a primeira vez acima do recorde). Pode ter decimais: a
+  // Promessa muito abaixo de quem sai rende só uma parte.
+  rootsReward: number;
+  isRootsReduced: boolean; // rende só uma parte, por ser fácil demais para quem sai
 }
 
 // Aba "Expedições": quem sairia, com quanta vida, e os mapas (com as pegadas que podem surgir)
@@ -515,6 +522,7 @@ function buildExpeditionList(snapshot: GameSnapshot): ExpeditionListView {
       record: getPromiseRecord(snapshot, map.id).best,
       recordEdition: getPromiseRecord(snapshot, map.id).bestEdition,
       promises: buildPromiseOptions(snapshot, map, baseLevel),
+      openingPromise: getOpeningPromise(snapshot, map.id, baseLevel),
     })),
     preparations: buildPreparations(snapshot),
     partyMembers: snapshot.party.map((id, index) => ({
@@ -528,11 +536,13 @@ function buildExpeditionList(snapshot: GameSnapshot): ExpeditionListView {
 }
 
 /**
- * As Promessas que dá para escolher num mapa, da 0 até a liberada (recorde + 1).
+ * As Promessas que dá para escolher num mapa, da 0 até a liberada (pelo recorde ou pelo
+ * nível de quem sai).
  *
  * @param state Estado (só os recordes são lidos).
  * @param map Mapa.
- * @param baseLevel Nível de partida de quem sairia agora (Promessa 0 acompanha ele).
+ * @param baseLevel Nível de partida de quem sairia agora (a Promessa 0 acompanha ele, e ele
+ *                  libera Promessas).
  * @returns Uma visão por Promessa, em ordem.
  */
 function buildPromiseOptions(
@@ -541,10 +551,11 @@ function buildPromiseOptions(
   baseLevel: number,
 ): PromiseOptionView[] {
   const record = getPromiseRecord(state, map.id).best;
-  const unlocked = getUnlockedPromise(state, map.id);
+  const unlocked = getUnlockedPromise(state, map.id, baseLevel);
 
   return Array.from({ length: unlocked + 1 }, (_, promise) => {
     const fixedLevel = getPromiseLevel(map.id, promise);
+    const rootsReward = promise > record ? getPromiseRootsGain(map.id, promise, baseLevel) : 0;
     return {
       promise,
       level: getMapStartLevel(baseLevel, map, fixedLevel),
@@ -552,7 +563,8 @@ function buildPromiseOptions(
       aggravations: countAggravations(promise),
       bossArrivalSeconds: getBossArrivalSeconds(promise),
       lootBonus: getPromiseLootMultiplier(promise) - 1,
-      rootsReward: promise > record ? getPromiseRootsReward(promise) : 0,
+      rootsReward,
+      isRootsReduced: rootsReward > 0 && rootsReward < getPromiseRootsReward(promise),
     };
   });
 }
@@ -598,7 +610,11 @@ function buildExpeditionHud(snapshot: GameSnapshot): ExpeditionHudView | null {
     promiseRecord: getPromiseRecord(snapshot, expedition.mapId).best,
     rootsIfFulfilled:
       expedition.promise > getPromiseRecord(snapshot, expedition.mapId).best
-        ? getPromiseRootsReward(expedition.promise)
+        ? getPromiseRootsGain(
+            expedition.mapId,
+            expedition.promise,
+            scene?.baseLevel ?? getStartLevel(snapshot, snapshot.lastSaveTimestamp),
+          )
         : 0,
     expeditionRoots: snapshot.expeditionRoots,
     blessings: buildBlessingList(scene),

@@ -3,7 +3,8 @@
  * Arquivo: tests/bonds.test.ts
  * O que faz: confere os laços (src/data/bonds.ts e src/domain/bonds.ts): nível,
  * marcos, quadras, bônus pessoal e de origem, as pegadas de laço no mapa (que
- * vão para quem está em campo) e a entrega na volta.
+ * vão para quem está em campo), a entrega na volta e o laço enorme de um
+ * salvamento estragado, que não pode travar o jogo.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -34,6 +35,8 @@ import { getAttackDamage } from '../src/domain/formulas';
 import { getModifiers } from '../src/domain/modifiers';
 import { createInitialState, createOwnedEncantado } from '../src/domain/state';
 import type { ExpeditionScene, GameState, SceneTeamMember } from '../src/domain/types';
+import { MAX_SAVED_BOND } from '../src/store/sanitizeTools';
+import { sanitizeGameState } from '../src/store/saveManager';
 import { createSeededRandom } from '../src/utils/random';
 
 // =============================================================================
@@ -326,5 +329,51 @@ describe('entrega dos Rastros de laço', () => {
 
     expect(result.state).toBe(game);
     expect(result.granted).toEqual({});
+  });
+});
+
+
+// =============================================================================
+// =============================================================================
+// S A L V A M E N T O   E S T R A G A D O
+
+describe('laço enorme no salvamento', () => {
+  // Lê um jogo salvo com este laço no elenco e estes Rastros de laço na bolsa, se houver
+  function readSave(bond: unknown, bagBond?: unknown): GameState {
+    const game = createGame();
+    const started = bagBond === undefined ? game : startExpedition(game, FIRST_MAP);
+    const raw = {
+      ...started,
+      roster: { saci: { id: 'saci', level: 1, xp: 0, bond } },
+      expedition:
+        bagBond === undefined ? null : { ...started?.expedition, bonds: { saci: bagBond } },
+    };
+    return sanitizeGameState(raw, 0, createSeededRandom(1));
+  }
+
+  it('o que dá para ter jogando entra igual, e o resto para no teto', () => {
+    // Sem expedição, a leitura não calcula o nível: aqui o valor é conferido antes da conta
+    for (const bond of [0, 1, 74, 5_000, 1e9, 1e15]) {
+      expect(readSave(bond).roster.saci?.bond).toBe(bond);
+    }
+    for (const bond of [1e16, 1e40, 1e300, Number.MAX_VALUE]) {
+      expect(readSave(bond).roster.saci?.bond).toBe(MAX_SAVED_BOND);
+    }
+  });
+
+  it('não trava ao abrir, ao fazer as contas do laço nem ao voltar com a bolsa', () => {
+    // Confere o valor antes de chegar às contas: sem o teto, elas não terminariam
+    expect(readSave(1e300).roster.saci?.bond).toBe(MAX_SAVED_BOND);
+
+    const state = readSave(1e300, 1e300);
+    expect(state.expedition?.bonds.saci).toBe(MAX_SAVED_BOND);
+
+    const options = { startTimestamp: 0, random: createSeededRandom(1) };
+    const after = finishExpedition(state, 'interrompida', 0, options).state;
+    const bond = after.roster.saci?.bond ?? 0;
+
+    expect(bond).toBe(2 * MAX_SAVED_BOND);
+    expect(getBondLevel(bond)).toBeGreaterThan(1_000_000);
+    expect(getBondProgress(bond).needed).toBeGreaterThan(0);
   });
 });

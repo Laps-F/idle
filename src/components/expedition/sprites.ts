@@ -2,14 +2,14 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/expedition/sprites.ts
  * O que faz: diz qual imagem vai em cada coisa do mapa. As imagens ainda não
- * existem: enquanto isso, cada coisa é desenhada como um bloco colorido com o
- * nome do arquivo escrito por cima, para ficar marcado onde cada imagem entra.
+ * existem: enquanto isso, cada coisa é desenhada como um bloco colorido. Com
+ * "?ajustes" no endereço, o mapa escreve o nome do arquivo em cada bloco, para
+ * ficar marcado onde cada imagem entra.
  *
  * Quando as imagens existirem:
  *   1. Coloque os arquivos em public/sprites/ com os nomes desta lista
  *      (a lista completa também está em docs/SPRITES.md).
  *   2. Troque LOAD_SPRITE_IMAGES para true.
- *   3. Se quiser tirar os nomes escritos por cima, troque SHOW_SPRITE_LABELS para false.
  * Imagem que faltar continua aparecendo como bloco colorido.
  *
  * Mapa:
@@ -24,9 +24,6 @@
 
 // Ligue quando as imagens estiverem em public/sprites/. Desligado, nenhuma imagem é pedida.
 export const LOAD_SPRITE_IMAGES = false;
-
-// Escreve o nome do arquivo em cima de cada bloco colorido
-export const SHOW_SPRITE_LABELS = true;
 
 // Pasta das imagens, dentro de public/
 export const SPRITE_FOLDER = 'sprites/';

@@ -4,15 +4,16 @@
  * O que faz: o painel ao lado do mapa durante a expedição. Mostra quem saiu,
  * a Promessa (com o recorde e as Raízes guardadas), quanto já está na bolsa,
  * as bênçãos da partida e quanto falta para a próxima,
- * o botão de voltar agora, os controles e a legenda das imagens que ainda vão
- * entrar. Só formata o que recebe.
+ * o botão de voltar agora e os controles. Com "?ajustes" no endereço, também a
+ * legenda das imagens que ainda vão entrar. Só formata o que recebe.
  * Vida, tempo e golpe especial ficam no próprio mapa (mapRenderer.ts).
  */
 
 import { selectExpeditionHud } from '../../store/expeditionSelectors';
 import type { ExpeditionHudView } from '../../store/expeditionSelectors';
+import { isTuningEnabled } from '../../store/tuning';
 import { useGameStore } from '../../store/useGameStore';
-import { formatCount, formatDuration, formatNumber } from '../../utils/format';
+import { formatAmount, formatCount, formatDuration, formatNumber } from '../../utils/format';
 import { Button } from '../ui/Button';
 import {
   EXIT_SPRITE,
@@ -31,14 +32,15 @@ import type { SpriteSlot } from './sprites';
 const SECTION_CLASS = 'space-y-2 border-2 border-tinta bg-jornal p-3';
 const TITLE_CLASS = 'font-display text-lg leading-none';
 
-// Coluna ao lado do mapa, de cima para baixo: expedição, como jogar e legenda
+// Coluna ao lado do mapa, de cima para baixo: expedição, bênçãos, como jogar e, só com
+// "?ajustes", a legenda das imagens
 export function ExpeditionSidePanel() {
   return (
     <aside className="space-y-3">
       <ExpeditionSection />
       <BlessingsSection />
       <HowToPlaySection />
-      <LegendSection />
+      {isTuningEnabled() && <LegendSection />}
     </aside>
   );
 }
@@ -94,7 +96,7 @@ function describePromise(hud: ExpeditionHudView): string {
       ? ` Cumprir guarda ${formatCount(hud.rootsIfFulfilled, 'Raiz', 'Raízes')}.`
       : '';
   const saved =
-    hud.expeditionRoots > 0 ? ` Raízes guardadas: ${formatNumber(hud.expeditionRoots)}.` : '';
+    hud.expeditionRoots > 0 ? ` Raízes guardadas: ${formatAmount(hud.expeditionRoots)}.` : '';
   return `Promessa ${hud.promise} (recorde: ${record}).${roots}${saved}`;
 }
 
@@ -161,9 +163,9 @@ function HowToPlaySection() {
         </li>
         <li>As visagens perseguem e batem ao encostar. Fuja, elas são mais lentas.</li>
         <li>
-          Cada visagem tem um jeito: a da Neblina some e reaparece perto; o Vulto da Capoeira para
-          (com um "!" em cima) e investe em linha reta, então saia da frente; o Assombro do Brejo
-          deixa poças de lama que deixam você lenta.
+          Cada visagem tem um jeito: a da Neblina some e reaparece na marca do chão; o Vulto da
+          Capoeira para (com um "!" em cima) e investe em linha reta, então saia da frente; o
+          Assombro do Brejo deixa poças de lama que deixam você lenta.
         </li>
         <li>
           Aos 4 minutos chega o Corpo-Seco, o chefe: maior, mais forte e também investe. Vencer

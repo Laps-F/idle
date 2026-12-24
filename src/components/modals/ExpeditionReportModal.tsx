@@ -122,8 +122,7 @@ function describePromise(report: ExpeditionReportView): string {
 
 // "1,8 vez" ou "3 vezes"
 function formatMultiplier(times: number): string {
-  const rounded = Math.round(times * 10) / 10;
-  return `${formatNumber(rounded)} ${rounded < 2 ? 'vez' : 'vezes'}`;
+  return formatCount(Math.round(times * 10) / 10, 'vez', 'vezes');
 }
 
 // Uma linha por tipo de ganho. Linhas zeradas ficam de fora.

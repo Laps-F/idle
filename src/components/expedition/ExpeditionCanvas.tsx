@@ -31,9 +31,11 @@ import {
   selectIsExpeditionPaused,
 } from '../../store/expeditionSelectors';
 import type { SceneEventView } from '../../store/expeditionSelectors';
+import { isTuningEnabled } from '../../store/tuning';
 import { useGameStore } from '../../store/useGameStore';
 import { formatNumber } from '../../utils/format';
 import { BlessingChoice } from './BlessingChoice';
+import { createNameMemory } from './enemyNames';
 import {
   drawExpedition,
   EFFECT_COLORS,
@@ -62,6 +64,8 @@ export function ExpeditionCanvas() {
     }
 
     const effects: MapEffect[] = [];
+    const hasFileNames = isTuningEnabled(); // nomes das imagens, só para quem desenvolve
+    const names = createNameMemory(); // some com o mapa, no fim da partida
     let lastTime = performance.now();
     let frameId = 0;
 
@@ -74,7 +78,7 @@ export function ExpeditionCanvas() {
       const map = selectExpeditionMapView(snapshot);
 
       if (map !== null) {
-        drawExpedition(context, map, readSceneFrame(snapshot), effects);
+        drawExpedition(context, map, readSceneFrame(snapshot), effects, hasFileNames, names);
       }
       frameId = requestAnimationFrame(drawFrame);
     };

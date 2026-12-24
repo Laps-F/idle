@@ -12,23 +12,31 @@ coluna de versão muda com o commit e fica fora da comparação.
 
 ## Situação
 
-| # | Tarefa | Responsável | Depende de | Status |
-|---|---|---|---|---|
-| 1 | Som na expedição | interface, testador | | pronta em 24/12, no PR, espera avaliação |
-| 2 | Conferência automática em PR | motor | | a fazer |
-| 3 | Promessa liberada pelo nível | designer (regra das Raízes), motor | decisão das Raízes | a fazer |
-| 4 | A pista se espalha | motor | | a fazer |
-| 5 | Marca fixa da Neblina | motor, interface, testador | 4 | a fazer |
-| 6 | Calibrar de novo | calibragem | 3, 4, 5 | a fazer |
-| 7 | Sessão curta com gente | CEO joga, designer prepara e analisa | 1, 6 | a fazer |
-| 8 | Proteger o salvamento | motor, interface, testador | | a fazer |
-| 9 | Tirar da tela o que não vale | interface, testador | | a fazer |
-| 10 | Primeiros minutos | designer (textos e ordem), interface, testador | 3, 7, 9 | a fazer |
-| 11 | Pacote para terceiros | interface, testador | 8, 10 | a fazer |
-| 12 | Teste com terceiros | CEO convida, designer analisa | 11 | a fazer |
+Ordem revista em 24/12/2026, depois do debate entre o líder e o designer: primeiro descobrir se a luta
+diverte, depois calibrar tudo e empacotar. Os números das tarefas são os mesmos de antes.
 
-O `revisor` confere toda tarefa de código, e o `lider-projeto` acompanha todas. Por isso os dois não
-aparecem na tabela.
+| Passo | Tarefa | Responsável | Status |
+|---|---|---|---|
+| feito | 1. Som na expedição | interface, testador | publicada (PR #11) |
+| 1 | 13. Sonda do CEO: 3 partidas na Promessa 0, com som | CEO, gameplay | jogada em 24/12 |
+| 2 | 14. Robô com comitivas que existem | motor | pronta, falta juntar ao `main` |
+| 3 | 4. A pista se espalha | motor | pronta, falta juntar ao `main` |
+| 3 | 5. Marca fixa da Neblina | motor, interface | pronta, falta juntar ao `main` |
+| 3 | 3. Promessa liberada pelo nível | motor | pronta, falta juntar ao `main` |
+| 4 | 9. Tirar da tela o que não vale | interface | pronta, falta juntar ao `main` |
+| **DECISÃO** | **16. Visagens que caem mais rápido: opção 1 ou 2** | **CEO**, depois motor | esperando o CEO |
+| 5 | 15. Conferência curta, com as comitivas da sessão | gameplay, robô | depois da 16 |
+| 6 | 7. Sessão do CEO | CEO, designer prepara e analisa | a fazer |
+| **PARADA** | **O CEO decide se segue ou se muda o jogo** | **CEO** | |
+| 7 | 6. Calibrar de novo, completo | calibragem | depois da parada |
+| 7 | 8. Proteger o salvamento | motor, interface | depois da parada |
+| 7 | 10. Primeiros minutos | designer, interface | depois da parada |
+| 7 | 11. Pacote para terceiros | interface | depois da parada |
+| 7 | 12. Teste com terceiros | CEO convida, designer analisa | depois da parada |
+| folga | 2. Conferência automática em PR | motor | a fazer |
+
+O `revisor` confere toda tarefa de código, o `testador-jogo` confere o que muda na tela, e o
+`testador-gameplay`, o que muda no jeito de jogar.
 
 O robô `--carreira` (Fatia 12 do roteiro) fica para depois da tarefa 12, como já estava decidido.
 
@@ -62,7 +70,7 @@ O robô `--carreira` (Fatia 12 do roteiro) fica para depois da tarefa 12, como j
   `tests/promises.test.ts`, `tests/invariants.test.ts`, `tests/store.test.ts`,
   `docs/GUIA_DE_MANUTENCAO.md`.
 - **Aceite:** com nível 32 e sem recorde, a Beira libera até a 9 e o Brejo até a 7. Cumprir a 9 leva
-  o recorde a 9. A regra de Raízes escolhida tem teste. Recarregar no meio mantém a Promessa certa
+  o recorde a 9. Promessa mais de 4 níveis abaixo de quem sai rende 10% das Raízes, com teste. Recarregar no meio mantém a Promessa certa
   no Diário. `saveVersion` continua 7.
 - **Risco:** médio. Mexe em regra e na leitura do salvamento.
 
@@ -101,7 +109,8 @@ O robô `--carreira` (Fatia 12 do roteiro) fica para depois da tarefa 12, como j
 ### 7. Sessão curta com gente
 
 - **Objetivo:** decidir a pergunta que ficou aberta: o que falta para querer jogar mais uma.
-- **Como:** de 3 a 5 expedições perto do próprio nível, com som, e o Diário baixado.
+- **Como:** só o CEO, por decisão de 24/12/2026. De 3 a 5 expedições perto do próprio nível, com som, e o
+  Diário baixado. Perguntar o que aconteceu antes de perguntar se jogaria mais uma.
 - **Aceite:** Diário lido por `npm run robo -- --diario` e três respostas anotadas: jogaria mais uma?
   os especiais valeram? a marca da Neblina ajudou?
 - **Risco:** alto para o plano. Se a resposta for "não" de novo, a tarefa 10 espera uma decisão de
@@ -114,7 +123,8 @@ O robô `--carreira` (Fatia 12 do roteiro) fica para depois da tarefa 12, como j
   aviso em `src/components/modals/`, `src/components/GameScreen.tsx`, `tests/store.test.ts`.
 - **Aceite:** salvamento de versão maior não é regravado, e a tela pede para atualizar a página.
   Gravação recusada mostra um aviso com a opção de exportar. Os testes de migração de hoje
-  continuam passando.
+  continuam passando. Número absurdo em `stage`, `maxStage`, `recordStage`, `expedition.loot`,
+  `expedition.trails` ou `promiseRecords` não trava nem dá erro (hoje trava, achado em 24/12/2026).
 - **Risco:** alto se errar, porque mexe no progresso das pessoas. Pede revisão mais cuidadosa.
 
 ### 9. Tirar da tela o que não vale (P6 e P9)
@@ -154,6 +164,35 @@ O robô `--carreira` (Fatia 12 do roteiro) fica para depois da tarefa 12, como j
 
 - **Aceite:** pelo menos 3 Diários e as respostas de cada pessoa. Depois disso, o plano é revisto.
 
+### 13. Sonda do CEO
+
+- **Resultado (24/12/2026):** 3 partidas na Beira, sem melhorias. O CEO saiu antes do fim por falta de
+  paciência: as visagens demoravam a morrer. Análise em `docs/sonda-24-12.md`.
+
+### 14. Robô com comitivas que existem
+
+- **Objetivo:** medir o jogo que as pessoas jogam. O trio antigo (Saci, Iara e Curupira) é impossível.
+- **Aceite:** solo é Saci, dupla é Saci com Caipora, trio é Saci, Caipora e Boitatá. O robô recusa dois
+  iniciais juntos.
+
+### 15. Conferência curta
+
+- **Objetivo:** a sessão não ficar injusta nem vazia por causa de um número.
+- **Aceite:** cada comitiva da sessão medida antes, sem ficar perto de 0% nem de 100% de chegar ao fim para
+  o robô, ou com o motivo anotado. No máximo um ajuste de número.
+
+### 16. Visagens que caem mais rápido
+
+- **Objetivo:** ninguém perder a paciência esperando uma visagem cair. Hoje, um inicial na frente do trio leva
+  de 26 a 63 s por visagem no primeiro minuto.
+- **Opções e medidas:** `docs/sonda-24-12.md`. É regra nova, então só começa com a escolha do CEO.
+- **Arquivos:** `src/data/balance.ts`, `src/domain/expeditionScaling.ts`, `src/domain/expeditionScene.ts`,
+  `src/store/tuning.ts` e testes. Na opção 2, também `src/domain/expeditionEnemies.ts`.
+- **Aceite:** com qualquer pessoa em campo, Neblina e Vulto do começo caem em até 3 golpes sem crítico na opção 2,
+  e quem está no grupo não bate abaixo da média nas duas. Nível de partida, encostada e vida nas Promessas 1 em
+  diante não mudam. Nos trios com 20 min, até 7 s por visagem no primeiro minuto, com o que não couber anotado.
+- **Risco:** médio. A bolsa sobe, e a tarefa 6 corrige.
+
 ## A equipe
 
 Você é o CEO. O `lider-projeto` recebe a sua direção, transforma em tarefas e responde pelo resultado.
@@ -166,7 +205,8 @@ CEO (você)
    ├─ motor-expedicao     regras, salvamento e testes
    ├─ interface-jogo      telas, mapa e som
    ├─ calibragem-robo     números e equilíbrio
-   ├─ testador-jogo       joga no navegador
+   ├─ testador-jogo       funciona no navegador?
+   ├─ testador-gameplay   como se joga, em cada situação?
    └─ revisor             confere o código
 ```
 
@@ -180,6 +220,7 @@ CEO (você)
 | `interface-jogo` | Seis tarefas são de tela ou som | `src/components`, visões em arquivo novo de `src/store`, testes de tela | Regras, números, salvamento | Read, Grep, Glob, Edit, Write, Bash |
 | `calibragem-robo` | A tarefa 6 pede muitas rodadas e leitura de tabela | Roda o robô, ajusta números de `src/data`, registra as medidas | Regra nova, telas, mudar meta | Read, Grep, Glob, Edit, Write, Bash |
 | `testador-jogo` | O som da expedição ficou mudo desde 02/12 com todos os testes passando | Abre o jogo no navegador, joga o caminho da tarefa, tira capturas, relata defeitos | Consertar o que achar | Read, Grep, Glob, Bash |
+| `testador-gameplay` | O robô joga sempre igual e foi calibrado com um trio impossível | Joga cenários que o robô não cobre, analisa Diários, mede ritmo e momentos mortos | Consertar, dizer se algo diverte | Read, Grep, Glob, Bash |
 | `revisor` | Quem escreveu não aprova o próprio trabalho | Lê a mudança, roda os testes, confere aceite e regras do projeto | Editar código ou documento | Read, Grep, Glob, Bash |
 
 O `testador-jogo` e o `revisor` não têm ferramenta de edição, mas o Bash consegue escrever arquivos. O
@@ -230,7 +271,7 @@ código. Só o `docs/HISTORICO.md` é comum às duas. As tarefas 3, 4 e 5 andam 
 
 O líder roda como agente principal da sessão: `claude --agent lider-projeto`, na pasta do projeto. Assim
 ele conversa com você e chama os outros. Um agente chamado por outro não consegue fazer perguntas.
-Os outros seis não têm a ferramenta Agent, então só o líder distribui trabalho.
+Os outros sete não têm a ferramenta Agent, então só o líder distribui trabalho.
 
 ### Quem não entra agora
 
@@ -246,8 +287,3 @@ Os outros seis não têm a ferramenta Agent, então só o líder distribui traba
 **Feito na Fase 3 (24/12/2026):** os sete agentes em `.claude/agents/`, o `CLAUDE.md` com as regras
 decididas (P10), o `docs/DIRECAO.md`, a lista de arquivos do `README.md` e o comentário errado de
 `src/data/world.ts`.
-
-## Decisões que preciso de você
-
-1. **Raízes nas Promessas fáceis (tarefa 3).** Recomendo não render Raiz quando a Promessa está mais
-   de 4 níveis abaixo de quem sai.

@@ -218,8 +218,16 @@ some e não pode ser feita. As regras ficam em `src/domain/expeditionBlessings.t
 `src/domain/expeditionEnemies.ts`, que também aplica o jeito de cada visagem
 (`src/data/enemyBehaviors.ts`):
 
-- `blink` (Visagem da Neblina): some por um instante (desenhada transparente, sem bater) e
-  reaparece perto da personagem.
+- A pista se espalha: a distância em que uma visagem comum persegue começa em `enemyAggroRange`
+  (9 ladrilhos) e cresce `enemyAggroRangePerMinute` (4) por minuto de partida, sem degraus. A
+  conta é uma só, `getAggroRange(elapsedSeconds)`, usada pelo motor e pelo robô
+  (`tools/robo/sceneReader.ts`). O chefe persegue de qualquer distância.
+- `blink` (Visagem da Neblina): com a personagem até `triggerRange` (9 ladrilhos, que não
+  cresce), sorteia o ponto de reaparecer perto de onde a personagem está naquele instante, guarda
+  em `SceneEnemy.reappearAt` e some por um instante (desenhada transparente, sem bater). O ponto
+  não muda se a personagem andar: a visagem reaparece nele, e quem estiver em cima leva a
+  encostada na hora. Perdeu a pista no meio do aviso: o ponto some junto (`null`). Vai só na cena,
+  nunca no salvamento.
 - `charge` (Vulto da Capoeira e o Corpo-Seco): para com um "!" em cima (`behaviorPhase`
   "windup") e investe em linha reta ("dash") para onde a personagem estava no fim do aviso.
 - `mud` (Assombro do Brejo): deixa poças de lama (`scene.mudPools`); dentro delas a personagem
@@ -300,6 +308,9 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Jeito de cada visagem na expedição (sumir, investir, lama): tempos, distâncias, velocidade, poças | `src/data/enemyBehaviors.ts`, `ENEMY_BEHAVIORS` |
 | Chefe do fim da expedição: quando chega, vida, encostada, velocidade | `src/data/balance.ts`, bloco "Expedições: o chefe do fim" |
 | Promessas: âncora de nível de cada mapa, passo por Promessa, agravos (e a força de cada um), chegada do Corpo-Seco por Promessa, bônus de saque, Raízes da primeira vitória | `src/data/promises.ts`, `PROMISES` |
+| Promessa liberada pelo nível de quem sai (`unlockLevelsBelow`) e em qual o seletor abre (`openLevelsAbove`) | `src/data/promises.ts`; contas em `src/domain/expeditionPromises.ts`, `getUnlockedPromise` e `getOpeningPromise` |
+| Raízes de Promessa fácil: a partir de quantos níveis abaixo (`easyRootsLevelsBelow`) e que parte rende (`easyRootsShare`) | `src/data/promises.ts`; conta em `src/domain/expeditionPromises.ts`, `getPromiseRootsGain` |
+| De que distância as visagens perseguem no começo e quanto isso cresce por minuto | `src/data/balance.ts`, `enemyAggroRange` e `enemyAggroRangePerMinute`; conta em `src/domain/expeditionEnemies.ts`, `getAggroRange` |
 | Bênçãos: nome, texto, dono, peso no sorteio, máximo de vezes e efeito | `src/data/blessings.ts`, `BLESSINGS` |
 | Ritmo das bênçãos (visagens por bênção) e quantas aparecem em cada escolha | `src/data/balance.ts`, bloco "Expedições: bênçãos" |
 | Tipos de ladrilho: símbolo no desenho e se dá para passar | `src/data/world.ts`, `TILES` |
@@ -369,7 +380,8 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Bônus do preparo na bolsa (Favo no toco), junto com o da Promessa | `src/domain/expeditionModifiers.ts`, `getPreparationBagMultiplier`; aplicado em `finishExpedition` (`src/domain/expedition.ts`) |
 | Promessas: nível fixo, agravos acumulados, hora do Corpo-Seco, bônus de saque, Raízes, recorde do mapa e Promessa liberada | `src/domain/expeditionPromises.ts` (dados em `src/data/promises.ts`) |
 | Promessa na partida e na volta (bônus só com o Corpo-Seco vencido, recorde e Raízes guardadas) | `src/domain/expedition.ts`, `startExpedition`, `getSceneSetup` e `finishExpedition` (chama `settlePromise`) |
-| Raízes da expedição somadas na Rebrota | `src/domain/rebrota.ts`, `getRebrotaTotalGain` e `performRebrota` |
+| Nível de partida de quem sai (libera Promessa e decide as Raízes) | `src/domain/expedition.ts`, `getStartLevel`; na volta vale o da cena (`scene.baseLevel`), e não o de depois do XP |
+| Raízes da expedição somadas na Rebrota (a soma arredonda para baixo; `expeditionRoots` aceita 2 casas decimais) | `src/domain/rebrota.ts`, `getRebrotaTotalGain` e `performRebrota` |
 | Barra de bênção, sorteio, escolha e força dos golpes pelas bênçãos de encantado | `src/domain/expeditionBlessings.ts` |
 | Partir com preparo (paga as Oferendas) | `src/domain/expedition.ts`, `startExpedition` |
 | Quem entra em campo primeiro (pôr um encantado em primeiro na comitiva) | `src/domain/actions.ts`, `setPartyLeader`; botões em `ExpeditionsPanel.tsx`, `LeaderPicker` |
@@ -411,8 +423,8 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Campos de sessão da expedição (cena, direção, golpe pedido, pausa, eventos, relatório) | `src/store/types.ts`, `SessionState` |
 | Aba de expedições, painel, janela da volta e leitura de cada quadro | `src/store/expeditionSelectors.ts` |
 | Seletor que reaproveita o resultado, listas com nome | `src/store/selectorTools.ts` |
-| Conferência da expedição salva (mapa, quem saiu, bolsa) e dos recordes de Promessa | `src/store/saveExpedition.ts`, `sanitizeExpedition`, `sanitizeTeam` e `sanitizePromiseRecords` |
-| Ferramentas pequenas da conferência (número, inteiro, contador) | `src/store/sanitizeTools.ts` |
+| Conferência da expedição salva (mapa, quem saiu, bolsa) e dos recordes de Promessa | `src/store/saveExpedition.ts`, `sanitizeExpedition`, `sanitizeTeam`, `limitSavedPromise` (teto da Promessa, com o estado inteiro já conferido) e `sanitizePromiseRecords` |
+| Ferramentas pequenas da conferência (número, inteiro, contador) e o teto do laço lido de fora (`MAX_SAVED_BOND`) | `src/store/sanitizeTools.ts` |
 | Ligação entre uma ação e a regra do domínio | `src/store/useGameStore.ts`, bloco "Ações de jogo" |
 | Exportar, importar, apagar tudo, gravar agora | `src/store/useGameStore.ts`, bloco "Ações de salvamento" |
 | Ligação entre uma ação de amuleto e a regra do domínio | `src/store/useGameStore.ts`, bloco "Ações de amuletos" |
@@ -443,18 +455,21 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 |---|---|
 | Qual tela abre (clareira, expedição ou painel de debug) | `src/App.tsx` |
 | A disposição dos painéis da clareira, as abas de cada lateral, as janelas automáticas | `src/components/GameScreen.tsx` |
+| Como as abas cabem na coluna (uma linha até três, duas linhas com quatro) | `src/components/ui/Tabs.tsx`, `TABS_PER_ROW` |
 | Aba "Expedições" da clareira: texto, mapas e botão de partir | `src/components/expedition/ExpeditionsPanel.tsx` |
 | Diário de Expedições no fim da aba: linhas, textos, quantas aparecem, botões de baixar | `src/components/expedition/ExpeditionLogPanel.tsx` (quantas: `EXPEDITION_LOG_VISIBLE_ENTRIES`, em `src/store/expeditionLogSelectors.ts`) |
 | Janela da volta de uma expedição | `src/components/modals/ExpeditionReportModal.tsx` |
 | A disposição da tela da expedição | `src/components/expedition/ExpeditionScreen.tsx` |
 | O canvas da expedição e os números que sobem | `src/components/expedition/ExpeditionCanvas.tsx` |
 | Como o mapa é pintado: câmera, camadas (projéteis inclusos), painel de vida e tempo, tamanho do ladrilho | `src/components/expedition/mapRenderer.ts` |
-| Leitura das ameaças para o mapa: linha da investida, anel onde a Neblina reaparece, segundos até o Corpo-Seco, direção dele | `src/store/threatSelectors.ts`, `readThreats` (vai no quadro como `frame.threats`) |
-| Desenho dos avisos: linha da investida, anel da Neblina, faixa "Corpo-Seco chega em N s", seta na borda | `src/components/expedition/mapRenderer.ts`, bloco "Avisos de perigo" (`getEdgeArrow` diz onde pôr a seta) |
+| Leitura das ameaças para o mapa: linha da investida, marca de onde cada Neblina reaparece (`reappearMarks`), segundos até o Corpo-Seco, direção dele | `src/store/threatSelectors.ts`, `readThreats` (vai no quadro como `frame.threats`) |
+| Desenho dos avisos: linha da investida, marca da Neblina (`drawReappearMarks`), faixa "Corpo-Seco chega em N s", seta na borda | `src/components/expedition/mapRenderer.ts`, bloco "Avisos de perigo" (`getEdgeArrow` diz onde pôr a seta) |
+| Qual nome de visagem aparece quando dois se cobrem, e os tempos para sumir e voltar sem piscar | `src/components/expedition/enemyNames.ts`, `pickShownNames` (quem desenha: `drawEnemyNames`, em `mapRenderer.ts`) |
 | A partir de quantos segundos a faixa do Corpo-Seco aparece | `src/store/threatSelectors.ts`, `BOSS_ARRIVAL_WARNING_SECONDS` |
 | Arquivo de imagem e cor provisória de cada ladrilho, da personagem e das visagens | `src/components/expedition/sprites.ts` |
-| Ligar as imagens de verdade ou tirar os nomes escritos nos blocos | `src/components/expedition/sprites.ts`, `LOAD_SPRITE_IMAGES` e `SHOW_SPRITE_LABELS` |
-| Painel ao lado do mapa: bolsa, bênçãos, voltar agora, como jogar, legenda | `src/components/expedition/ExpeditionSidePanel.tsx` |
+| Ligar as imagens de verdade | `src/components/expedition/sprites.ts`, `LOAD_SPRITE_IMAGES` |
+| Nome do arquivo escrito em cada bloco, só com `?ajustes` | `src/components/expedition/mapRenderer.ts`, bloco "Nomes dos arquivos" (quem liga: `ExpeditionCanvas.tsx`) |
+| Painel ao lado do mapa: bolsa, bênçãos, voltar agora, como jogar e, só com `?ajustes`, a legenda das imagens | `src/components/expedition/ExpeditionSidePanel.tsx` |
 | Escolha de bênção por cima do mapa (cartões) | `src/components/expedition/BlessingChoice.tsx` |
 | Teclas da expedição (direção, golpe especial, troca, escolha de bênção, pausa, quais teclas continuam e em que campos a pessoa escreve sem mexer no jogo) | `src/components/hooks/useExpeditionKeyboard.ts` |
 | Aviso "Pausado" por cima do mapa | `src/components/expedition/ExpeditionCanvas.tsx`, `PauseNotice` |
@@ -476,7 +491,7 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Barras de ataque da comitiva | `src/components/arena/AttackBars.tsx` |
 | Números que sobem a cada golpe e a cada ganho | `src/components/arena/FloatingTextLayer.tsx` |
 | Registro "O que aconteceu": frases, ícones e quantas linhas guarda | `src/components/arena/EventLog.tsx` |
-| Cartões da comitiva (com o dom) e lista de sinergias | `src/components/party/PartyPanel.tsx` |
+| Cartões da comitiva (com o dom) e lista de sinergias | `src/components/party/PartyPanel.tsx` (quais aparecem: `listPossibleSynergies`, em `src/store/selectors.ts`) |
 | Almanaque: folha de cada pacto e a lista do que falta | `src/components/party/AlmanacPanel.tsx` |
 | Almanaque: seção "Laços", uma folha por encantado conquistado | `src/components/party/BondsSection.tsx` (dados em `src/store/bondSelectors.ts`) |
 | Lista de melhorias e botão de compra | `src/components/progress/UpgradesPanel.tsx` |
@@ -666,7 +681,7 @@ atributo em `src/domain/modifiers.ts`, usá-lo na conta certa do domínio e dar 
    em `startBehaviorIfReady` e o andamento em `updateBehaviorPhase`
    (`src/domain/expeditionEnemies.ts`), e o desenho em `drawEnemies` (`mapRenderer.ts`), se ele
    precisar de aviso próprio. Visagem nova com `charge` ou `blink` já ganha a linha da investida
-   ou o anel de reaparecer (`src/store/threatSelectors.ts`); jeito novo que precise de aviso no
+   ou a marca de reaparecer (`src/store/threatSelectors.ts`); jeito novo que precise de aviso no
    mapa entra em `readThreats` e no bloco "Avisos de perigo" de `mapRenderer.ts`, só como
    leitura (o aviso nunca muda a cena).
 3. Rode `npm test` e `npm run robo`: jeitos novos mudam muito o equilíbrio.
@@ -706,7 +721,8 @@ atributo em `src/domain/modifiers.ts`, usá-lo na conta certa do domínio e dar 
 
 1. `src/data/world.ts`: uma entrada em `TILES`, com um símbolo que nenhum outro usa.
 2. `src/components/expedition/sprites.ts`: a vaga de imagem em `TILE_SPRITES`. Se for chão,
-   inclua o id em `GROUND_TILE_IDS`, para não escrever o nome do arquivo em cada ladrilho.
+   inclua o id em `GROUND_TILE_IDS`, para o mapa com `?ajustes` não escrever o nome do arquivo
+   em cada ladrilho.
 3. `docs/SPRITES.md`: uma linha na lista.
 
 ### Acrescentar um som
@@ -732,6 +748,7 @@ O passo a passo está em [SPRITES.md](SPRITES.md). Em resumo: arquivos em `publi
   `waveMaxEnemiesStart` para baixo, ou `levelBonus` do mapa. A vida (`playerBaseHp`) não ajuda:
   a encostada é uma fração da vida máxima.
 - Visagem aguenta golpes demais ou de menos: `expeditionHitsPerEnemy`.
+- Cerco apertado ou frouxo demais no fim da partida: `enemyAggroRangePerMinute`.
 - Fácil demais: `waveSpawnSpeedupPerMinute` e `waveMaxEnemiesPerMinute` para cima, ou
   `waveLevelUpSeconds` para baixo (visagens sobem de nível mais cedo).
 - Golpe especial fraco ou forte: o golpe de cada encantado em `src/data/specials.ts`
@@ -750,7 +767,8 @@ O passo a passo está em [SPRITES.md](SPRITES.md). Em resumo: arquivos em `publi
   na Fatia 5: o Jeito apressado mais forte (1,5) quase não mexeu na chance, e o Cerco tira de 2 a
   16 pontos. A mesma diferença pesa menos com mais tempo de clareira (1 hora acha mais duro que
   4): meça sempre com `--minutos 20,60,120,240`.
-- Raízes da expedição demais ou de menos: `rootsBase` e `rootsEvery` em `src/data/promises.ts`.
+- Raízes da expedição demais ou de menos: `rootsBase` e `rootsEvery` em `src/data/promises.ts`. Para
+  as Promessas fáceis (mais de 4 níveis abaixo de quem sai), `easyRootsShare`.
   Estimativa da Fatia 5 (2 horas): 7 Raízes, perto de 47% das de uma edição.
 - Bolsa rende pouco ou muito: `goldMultiplier`, `xpMultiplier`, `amuletChance` e `drops` do mapa,
   em `src/data/expeditionLoot.ts`, `expeditionCompletionBonus` ou `expeditionTeamLootBonus` (só

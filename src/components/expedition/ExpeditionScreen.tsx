@@ -16,7 +16,7 @@
  *   │  └─ SaveMenu               Exportar, Importar e Apagar tudo
  *   ├─ ExpeditionCanvas          mapa, efeitos e painel de vida (mapRenderer.ts)
  *   │  └─ BlessingChoice         escolha de bênção por cima do mapa
- *   ├─ ExpeditionSidePanel       bolsa, bênçãos, voltar agora, como jogar e legenda
+ *   ├─ ExpeditionSidePanel       bolsa, bênçãos, voltar agora e como jogar
  *   └─ OtherTabNotice            aviso de jogo aberto em outra aba
  *
  * Mapa:
