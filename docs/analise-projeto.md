@@ -103,7 +103,7 @@ qual versão está publicada no site.
 - **Correção:** ligar os sons em `PlayScreen` (`src/App.tsx`), que vale para as duas telas, pôr
   `SoundControl` na expedição e criar um teste que falhe sem isso.
 
-### P2. Liberar Promessa pelo nível não resolve as Raízes fáceis (alta, é de regra)
+### P2. Liberar Promessa pelo nível não resolve as Raízes fáceis (alta, é de regra). Resolvido em 24/12/2026, tarefa 3
 
 - **Evidência [fato]:** a decisão 1A supõe que os degraus pulados não rendem nada. Mas a pessoa não
   é obrigada a pular. `settlePromise` (`src/domain/expeditionPromises.ts:244`) paga toda Promessa
@@ -132,7 +132,7 @@ qual versão está publicada no site.
   cache. É raro, mas não tem volta.
 - **Correção:** não gravar por cima. Guardar uma cópia e avisar na tela.
 
-### P4. As visagens distantes também vão teleportar (média, ao fazer a Fatia 8b)
+### P4. As visagens distantes também vão teleportar (média, ao fazer a Fatia 8b). Resolvido em 24/12/2026, tarefa 4
 
 - **Evidência [fato]:** a Neblina some sempre que está perseguindo e longe
   (`src/domain/expeditionEnemies.ts:297`), sem limite máximo. Hoje o limite é o raio de perseguição,
@@ -151,7 +151,7 @@ qual versão está publicada no site.
   (`src/components/expedition/ExpeditionsPanel.tsx:231`), mesmo depois de uma Rebrota.
 - **Impacto:** confirma a queixa da sessão real ("confuso, com muito texto").
 
-### P6. Textos de bastidor aparecem para quem joga (média para o teste com terceiros)
+### P6. Textos de bastidor aparecem para quem joga (média para o teste com terceiros). Resolvido em 24/12/2026, tarefa 9
 
 - **Evidência [fato]:** o painel da expedição tem a seção "Imagens que faltam"
   (`src/components/expedition/ExpeditionSidePanel.tsx:209`), e os blocos do mapa mostram nomes como
@@ -170,7 +170,7 @@ qual versão está publicada no site.
   teste quebrado só aparece depois de mesclado. O site fica protegido, porque a publicação para.
 - **Correção:** um workflow que rode lint, testes e build em cada PR.
 
-### P9. Telas que prometem o que não existe (baixa, já decidido na Fatia 9)
+### P9. Telas que prometem o que não existe (baixa, já decidido na Fatia 9). Resolvido em 24/12/2026, tarefa 9
 
 - **[fato]** `src/store/selectors.ts:632` lista as cinco sinergias, e só a Guarda da Mata tem dois
   encantados. A lua aparece em `src/components/header/StageBadge.tsx:33` e nenhum pacto a usa.

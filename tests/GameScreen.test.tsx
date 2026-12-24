@@ -106,6 +106,13 @@ describe('cabeçalho', () => {
     expect(header).toContain('Mata Atlântica, estágio 1');
   });
 
+  it('do relógio, mostra só dia ou noite, sem a lua', async () => {
+    useGameStore.getState().chooseStarter('saci');
+    await mount();
+    expect(host.querySelector('header')?.textContent).toMatch(/estágio 1(Dia|Noite)/);
+    expect(host.querySelector('header')?.textContent).not.toMatch(/lua/i);
+  });
+
   it('exporta, recusa código inválido e importa de volta', async () => {
     useGameStore.getState().chooseStarter('iara');
     useGameStore.getState().debugGrantGold(500);
@@ -329,7 +336,41 @@ describe('comitiva e Almanaque', () => {
 
     await click('Chamar para a comitiva');
     expect(useGameStore.getState().party).toEqual(['caipora', 'saci']);
-    expect(host.textContent).toContain('Guarda da Mata');
+  });
+});
+
+describe('sinergias na aba Comitiva', () => {
+  // Nomes das sinergias que a aba lista para quem começou com este encantado
+  async function readSynergies(starterId: string): Promise<string[]> {
+    useGameStore.getState().hardReset();
+    useGameStore.getState().chooseStarter(starterId);
+    await mount();
+    await click('Comitiva', '[role=tablist]');
+    const names = ['Guarda da Mata', 'Maré Cheia', 'Redemoinho', 'Fogo Corredor', 'Hora Morta'];
+    return names.filter((name) => host.textContent?.includes(`${name} (`));
+  }
+
+  // Fecha o pacto da Caipora, que é da mata
+  async function sealCaipora(): Promise<void> {
+    useGameStore.setState({ trails: { caipora: 3 }, inventory: { 'mel-silvestre': 5 } });
+    await act(async () => void useGameStore.getState().sealPact('caipora'));
+  }
+
+  it('com o Curupira, só a da mata, que a Caipora completa', async () => {
+    expect(await readSynergies('curupira')).toEqual(['Guarda da Mata']);
+    expect(host.textContent).toContain('Guarda da Mata (Mata 1 de 2)');
+
+    await sealCaipora();
+    expect(host.textContent).toMatch(/Guarda da Mata \(Mata 2 de 2\).*Valendo agora/);
+  });
+
+  it('com o Saci ou a Iara, nenhuma acende, nem com a Caipora, e a lista sai', async () => {
+    for (const starterId of ['saci', 'iara']) {
+      expect(await readSynergies(starterId)).toEqual([]);
+      await sealCaipora(); // o segundo da mata seria o Curupira, que não entra mais
+      expect(host.textContent).toContain('Caipora');
+      expect(host.textContent).not.toContain('Sinergias');
+    }
   });
 });
 
@@ -476,8 +517,14 @@ describe('Rebrota e juazeiro', () => {
     await mount();
     expect(host.querySelector('#tab-juazeiro')).toBeNull();
 
+    const tabList = () => host.querySelector('[role=tablist][aria-label="Comitiva"]');
+    expect(tabList()?.className).not.toContain('grid-cols-2');
+
+    // As quatro abas não cabem lado a lado na coluna: viram duas linhas de duas. Antes, a do
+    // juazeiro ficava atrás da arena, e o mouse não a alcançava.
     await act(async () => useGameStore.setState({ maxStage: 35 }));
     expect(host.querySelector('#tab-juazeiro')).not.toBeNull();
+    expect(tabList()?.className).toContain('lg:grid-cols-2');
   });
 
   it('rebrota pela aba, com confirmação e cerimônia', async () => {
@@ -502,6 +549,21 @@ describe('Rebrota e juazeiro', () => {
     expect(document.querySelector('[role=dialog]')).toBeNull();
     expect(host.querySelector('header')?.textContent).toContain('Edição 2');
     expect(host.textContent).toContain('8 Raízes fincadas');
+  });
+
+  it('com sobra de Raiz das Promessas, a confirmação diz que ela se perde', async () => {
+    useGameStore.getState().chooseStarter('saci');
+    await act(async () => useGameStore.setState({ maxStage: 40, expeditionRoots: 2.1 }));
+    await mount();
+    await click('Juazeiro');
+    expect(host.textContent).toContain('Rebrotar agora rende 10 Raízes');
+    await click('Rebrotar', '#painel-juazeiro');
+    const dialog = () => document.querySelector('[role=dialog]')?.textContent;
+    expect(dialog()).toContain('10 Raízes a mais');
+    expect(dialog()).toContain('Sobra das Promessas: 0,1 Raiz');
+
+    await act(async () => useGameStore.setState({ expeditionRoots: 2 }));
+    expect(dialog()).not.toContain('Sobra');
   });
 
   it('compra um nó e mostra a chave da compra automática', async () => {

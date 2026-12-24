@@ -62,9 +62,17 @@ export function formatDecimal(value: number): string {
   return isSmall ? value.toFixed(1).replace('.', ',') : formatNumber(value);
 }
 
-// Quantidade com a palavra no singular ou no plural: "1 Cavaco", "1,50K Cavacos"
+// Quantidade que pode ser uma parte: 0.1 -> "0,1", 1.25 -> "1,25", 3 -> "3". Até 2 casas
+// decimais, sem zero sobrando. Inteiro e a partir de mil, segue formatNumber.
+export function formatAmount(amount: number): string {
+  const isPartial = !Number.isInteger(amount) && Math.abs(amount) < THOUSAND;
+  return isPartial ? String(Number(amount.toFixed(2))).replace('.', ',') : formatNumber(amount);
+}
+
+// Quantidade com a palavra no singular ou no plural: "1 Cavaco", "1,50K Cavacos". Parte de um,
+// como 0,1 ou 1,5, fica no singular: "0,1 Raiz".
 export function formatCount(amount: number, singular: string, plural: string): string {
-  return `${formatNumber(amount)} ${amount === 1 ? singular : plural}`;
+  return `${formatAmount(amount)} ${amount > 0 && amount < 2 ? singular : plural}`;
 }
 
 // Bônus em porcentagem, com sinal: 0.052 -> "+5,2%", 0.12 -> "+12%".

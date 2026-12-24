@@ -5,7 +5,8 @@
  * cena da expedição (ExpeditionScene, de src/domain/types.ts) num retrato com
  * o que importa para decidir: posição e vida de quem está em campo, quem
  * espera a vez, recargas, golpes especiais, visagens com distância e o que
- * cada uma está fazendo (perseguindo, avisando, investindo, sumindo), pegadas,
+ * cada uma está fazendo (perseguindo, avisando, investindo, sumindo) e onde a
+ * que some vai reaparecer, pegadas,
  * poças de lama, chefe do fim e a passagem de volta.
  *
  * Não depende da tela: lê o mesmo estado tipado que o motor usa. Não altera
@@ -20,6 +21,7 @@
 import { BALANCE } from '../../src/data/balance';
 import { ENEMY_BEHAVIORS } from '../../src/data/enemyBehaviors';
 import { getExpeditionMap, getSpecial, hasSpecial } from '../../src/domain/catalog';
+import { getAggroRange } from '../../src/domain/expeditionEnemies';
 import { canSpawnFootprint } from '../../src/domain/expeditionFootprints';
 import type {
   ExpeditionMapDef,
@@ -39,7 +41,7 @@ import type {
  *   wandering: passeia longe (ou sem a pista).
  *   chargeWindup: parada, avisando que vai investir na direção da personagem.
  *   dashing: investindo em linha reta (direção e distância conhecidas).
- *   fading: sumindo; vai reaparecer perto da personagem.
+ *   fading: sumindo; vai reaparecer em reappearAt.
  */
 export type ThreatPhase = 'chasing' | 'wandering' | 'chargeWindup' | 'dashing' | 'fading';
 
@@ -60,6 +62,9 @@ export interface Threat {
   dashY: number;
   dashLeft: number; // ladrilhos que ainda faltam na investida
   dashSpeed: number; // velocidade da investida (do jeito da visagem)
+  // Onde ela vai reaparecer (só em fading). Null: fora do sumiço, ou sem lugar livre perto. A
+  // direção (steering.ts) ainda não usa.
+  reappearAt: { x: number; y: number } | null;
 }
 
 export interface MemberReading {
@@ -88,7 +93,7 @@ export interface SceneReading {
   canSpawnFootprint: boolean; // ainda pode surgir pegada nesta partida
   mudPools: SceneMudPool[];
   bossState: ExpeditionScene['bossState'];
-  bossArrivesIn: number; // segundos até o chefe chegar (0 se já chegou)
+  bossArrivesIn: number; // segundos até o chefe chegar, na hora da Promessa (0 se já chegou)
   exit: { x: number; y: number }; // ladrilho da passagem de volta
   playerSpeed: number; // ladrilhos por segundo, sem a lama
   attackRange: number; // alcance do golpe comum
@@ -146,7 +151,7 @@ export function readScene(scene: ExpeditionScene): SceneReading {
     canSpawnFootprint: canSpawnFootprint(scene),
     mudPools: scene.mudPools,
     bossState: scene.bossState,
-    bossArrivesIn: Math.max(0, BALANCE.expeditionBossSeconds - scene.elapsedSeconds),
+    bossArrivesIn: Math.max(0, scene.bossArrivalSeconds - scene.elapsedSeconds),
     exit: { ...map.exit },
     playerSpeed: BALANCE.playerSpeed * scene.modifiers.playerSpeed,
     attackRange: BALANCE.attackRange * scene.modifiers.attackRange,
@@ -178,17 +183,19 @@ function readThreat(scene: ExpeditionScene, enemy: SceneEnemy): Threat {
     hitFraction: scene.playerMaxHp > 0 ? hitDamage / scene.playerMaxHp : 1,
     hitCooldown: enemy.hitCooldown,
     chaseSpeed: BALANCE.enemyChaseSpeed * slow * bossSpeed,
-    phase: getPhase(enemy, distance, isConfused, behavior?.kind),
+    phase: getPhase(scene, enemy, distance, isConfused, behavior?.kind),
     phaseSeconds: enemy.phaseSeconds / Math.max(0.05, slow),
     dashX: enemy.dashX,
     dashY: enemy.dashY,
     dashLeft: enemy.behaviorPhase === 'dash' ? enemy.dashLeft : 0,
     dashSpeed: behavior?.kind === 'charge' ? behavior.speed * slow : 0,
+    reappearAt: enemy.reappearAt === null ? null : { ...enemy.reappearAt },
   };
 }
 
 // O que a visagem está fazendo agora (as regras do motor estão em expeditionEnemies.ts)
 function getPhase(
+  scene: ExpeditionScene,
   enemy: SceneEnemy,
   distance: number,
   isConfused: boolean,
@@ -203,5 +210,6 @@ function getPhase(
   if (isConfused) {
     return 'wandering';
   }
-  return enemy.isBoss || distance <= BALANCE.enemyAggroRange ? 'chasing' : 'wandering';
+  const aggroRange = getAggroRange(scene.elapsedSeconds);
+  return enemy.isBoss || distance <= aggroRange ? 'chasing' : 'wandering';
 }

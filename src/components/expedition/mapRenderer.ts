@@ -9,14 +9,20 @@
  * cada quadro é ExpeditionCanvas.tsx.
  *
  * Cada coisa é desenhada pela vaga de imagem dela (sprites.ts). Sem imagem,
- * vira um bloco colorido com o nome do arquivo escrito por cima.
+ * vira um bloco colorido. Quem é quem se lê sem imagem: nome da visagem e de
+ * quem está em campo, "Pegada", "Laço" e "Clareira". O nome do arquivo de cada
+ * bloco só é escrito quando pedem (hasFileNames, ligado por "?ajustes").
  *
  * Avisos de perigo (Fatia 7, 08/12/2026), só desenho, a partir de
  * frame.threats (src/store/threatSelectors.ts): a linha da investida do Vulto
- * (e do Corpo-Seco) durante o aviso e a corrida; o anel em volta da personagem
- * onde a Neblina que some pode reaparecer; a faixa "Corpo-Seco chega em N s"
- * nos últimos segundos antes da chegada; e a seta na borda da tela quando o
- * Corpo-Seco está fora dela.
+ * (e do Corpo-Seco) durante o aviso e a corrida; a marca no chão onde a
+ * Neblina que some vai reaparecer (24/12/2026, no lugar do anel em volta da
+ * personagem); a faixa "Corpo-Seco chega em N s" nos últimos segundos antes da
+ * chegada; e a seta na borda da tela quando o Corpo-Seco está fora dela.
+ *
+ * Com muitas visagens juntas: a marca da Neblina fica por cima delas (e por
+ * baixo da personagem), e de nomes que se cobririam aparece um só. Quem escolhe
+ * qual, sem piscar, é enemyNames.ts.
  *
  * Mapa:
  *   1. Medidas, cores e tipos
@@ -27,11 +33,14 @@
  *   6. Números que sobem
  *   7. Painel por cima do mapa
  *   8. Peças de desenho e vagas de imagem
+ *   9. Nomes dos arquivos, só com "?ajustes"
  */
 
 import type { MapView, SceneEnemyFrame, SceneFrame } from '../../store/expeditionSelectors';
-import type { SceneChargeFrame, SceneReappearFrame } from '../../store/threatSelectors';
+import type { SceneChargeFrame, SceneReappearMark } from '../../store/threatSelectors';
 import { formatDuration, formatNumber } from '../../utils/format';
+import { createNameMemory, pickShownNames } from './enemyNames';
+import type { NameMemory, NameTag } from './enemyNames';
 import {
   EXIT_SPRITE,
   BOND_FOOTPRINT_SPRITE,
@@ -42,7 +51,6 @@ import {
   GROUND_TILE_IDS,
   LOAD_SPRITE_IMAGES,
   PROJECTILE_SPRITE,
-  SHOW_SPRITE_LABELS,
   SPECIAL_PROJECTILE_SPRITE,
   SPRITE_FOLDER,
 } from './sprites';
@@ -66,6 +74,10 @@ const BOSS_FIGURE_SIZE = 1.4; // o chefe do fim, maior que as visagens
 // Pegada: menor que as figuras, para parecer coisa no chão
 const FOOTPRINT_SIZE = 0.5;
 
+// Marca da Neblina: um disco onde ela cabe e um aro que se fecha até o disco, em ladrilhos
+const REAPPEAR_MARK_RADIUS = 0.55;
+const REAPPEAR_RING_RADIUS = 1.15;
+
 // Quanto tempo um número fica na tela, e quanto ele sobe (em ladrilhos)
 export const EFFECT_SECONDS = 0.8;
 const FLOATING_TEXT_RISE = 1;
@@ -88,8 +100,7 @@ const RING_COLOR = 'rgba(143, 211, 255, 0.9)';
 const RANGE_COLOR = 'rgba(241, 234, 216, 0.35)';
 const HUD_BACKGROUND = 'rgba(27, 22, 18, 0.75)';
 const CHARGE_COLOR = 'rgba(255, 90, 60, 0.95)'; // linha da investida (a cor do perigo)
-const REAPPEAR_FILL = 'rgba(214, 228, 255, 0.16)'; // anel da Neblina: faixa de neblina
-const REAPPEAR_LINE = 'rgba(214, 228, 255, 0.85)';
+const MIST_COLOR = '#d6e4ff'; // a Neblina sumindo e a marca de onde ela volta
 const BOSS_BAND_COLOR = 'rgba(179, 48, 26, 0.88)'; // faixa e seta do Corpo-Seco
 const LABEL_FONT = '9px sans-serif';
 const NAME_FONT = 'bold 11px sans-serif';
@@ -130,12 +141,17 @@ interface Camera {
  * @param map Desenho do mapa (ladrilhos e passagem de volta).
  * @param frame O que está no mapa agora. Null: só o chão aparece.
  * @param effects Números que sobem.
+ * @param hasFileNames Escreve em cada bloco o arquivo de imagem que falta. Padrão: não.
+ * @param names O que lembrar dos nomes de um quadro para o outro (é alterado). Padrão: nada,
+ *   e cada quadro escolhe do zero.
  */
 export function drawExpedition(
   context: CanvasRenderingContext2D,
   map: MapView,
   frame: SceneFrame | null,
   effects: readonly MapEffect[],
+  hasFileNames = false,
+  names: NameMemory = createNameMemory(),
 ): void {
   const isSameMap = frame !== null && frame.mapId === map.id;
   const camera = getCamera(map, isSameMap ? frame : null);
@@ -144,16 +160,24 @@ export function drawExpedition(
   context.fillRect(0, 0, VIEW_WIDTH_PX, VIEW_HEIGHT_PX);
   drawTiles(context, map, camera);
   drawExit(context, map, camera);
+  if (hasFileNames) {
+    drawTileFileNames(context, map, camera);
+  }
 
   if (isSameMap) {
     drawMudPools(context, frame, camera);
     drawAttackRange(context, frame, camera);
-    drawReappearRing(context, frame, camera);
     drawFootprints(context, frame, camera);
+    drawReappearLines(context, frame, camera);
     drawChargeLines(context, frame, camera);
     drawEnemies(context, frame, camera);
+    drawReappearMarks(context, frame, camera);
+    drawEnemyNames(context, frame, camera, names);
     drawProjectiles(context, frame, camera);
     drawPlayer(context, frame, camera);
+    if (hasFileNames) {
+      drawFigureFileNames(context, frame, camera);
+    }
   }
 
   drawEffects(context, effects, camera);
@@ -202,8 +226,19 @@ function toScreen(value: number, cameraOffset: number): number {
 // =============================================================================
 // C A M A D A S   D O   M A P A
 
-// Só os ladrilhos que aparecem na janela
+// Os ladrilhos que aparecem na janela
 function drawTiles(context: CanvasRenderingContext2D, map: MapView, camera: Camera): void {
+  forEachVisibleTile(map, camera, (tileId, x, y) => {
+    drawSlot(context, getTileSprite(tileId), x, y, TILE_PX);
+  });
+}
+
+// Chama visit com o id e o canto, em pixels, de cada ladrilho que aparece na janela
+function forEachVisibleTile(
+  map: MapView,
+  camera: Camera,
+  visit: (tileId: string, x: number, y: number) => void,
+): void {
   const firstColumn = Math.max(0, Math.floor(camera.left / TILE_PX));
   const firstRow = Math.max(0, Math.floor(camera.top / TILE_PX));
   const lastColumn = Math.min(map.width - 1, Math.ceil((camera.left + VIEW_WIDTH_PX) / TILE_PX));
@@ -212,10 +247,7 @@ function drawTiles(context: CanvasRenderingContext2D, map: MapView, camera: Came
   for (let row = firstRow; row <= lastRow; row += 1) {
     for (let column = firstColumn; column <= lastColumn; column += 1) {
       const tileId = map.tiles[row]?.[column] ?? '';
-      const x = toScreen(column, camera.left);
-      const y = toScreen(row, camera.top);
-      const hasLabel = !GROUND_TILE_IDS.includes(tileId);
-      drawSlot(context, getTileSprite(tileId), x, y, TILE_PX, hasLabel);
+      visit(tileId, toScreen(column, camera.left), toScreen(row, camera.top));
     }
   }
 }
@@ -224,7 +256,7 @@ function drawTiles(context: CanvasRenderingContext2D, map: MapView, camera: Came
 function drawExit(context: CanvasRenderingContext2D, map: MapView, camera: Camera): void {
   const x = toScreen(map.exit.x, camera.left);
   const y = toScreen(map.exit.y, camera.top);
-  drawSlot(context, EXIT_SPRITE, x, y, TILE_PX, true);
+  drawSlot(context, EXIT_SPRITE, x, y, TILE_PX);
   drawCenteredText(context, '← Clareira', x + TILE_PX / 2, y - 4, NAME_FONT);
 }
 
@@ -252,7 +284,7 @@ function drawFootprints(context: CanvasRenderingContext2D, frame: SceneFrame, ca
     const top = toScreen(footprint.y, camera.top) - size / 2;
     const sprite = footprint.isBond ? BOND_FOOTPRINT_SPRITE : FOOTPRINT_SPRITE;
     const label = footprint.isBond ? 'Laço' : `Pegada: ${footprint.name}`;
-    drawSlot(context, sprite, left, top, size, false);
+    drawSlot(context, sprite, left, top, size);
     drawCenteredText(context, label, left + size / 2, top - 4, NAME_FONT);
   }
 }
@@ -274,25 +306,79 @@ function drawMudPools(context: CanvasRenderingContext2D, frame: SceneFrame, came
   }
 }
 
-// Cada visagem: bloco, nome com o nível e barra de vida. O chefe é maior; quem some fica
-// transparente; quem vai investir ganha um "!" em cima.
+// Cada visagem: bloco e barra de vida. O chefe é maior e quem some fica transparente.
 function drawEnemies(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera): void {
   for (const enemy of frame.enemies) {
-    const size = (enemy.isBoss ? BOSS_FIGURE_SIZE : FIGURE_SIZE) * TILE_PX;
+    const size = getEnemySize(enemy);
     const left = toScreen(enemy.x, camera.left) - size / 2;
     const top = toScreen(enemy.y, camera.top) - size / 2;
     const sprite = getEnemySprite(enemy.enemyId);
     context.globalAlpha = enemy.isFading ? FADING_ALPHA : 1;
-    drawSlot(context, sprite, left, top, size, false);
+    drawSlot(context, sprite, left, top, size);
     context.globalAlpha = 1;
-    drawEnemyStatus(context, enemy, left, top, size);
-    if (enemy.isWarning) {
-      drawCenteredText(context, '!', left + size / 2, top - 22, HUD_FONT, HURT_COLOR);
+    if (enemy.isFading) {
+      context.beginPath();
+      context.rect(left, top, size, size);
+      strokeOutlined(context, MIST_COLOR, 2); // a mesma cor da marca de onde ela volta
     }
-    drawFigureLabel(context, sprite, left + size / 2, top + size + 12);
+    drawEnemyStatus(context, enemy, left, top, size);
     drawBar(context, left, top - 7, size, enemy.hpFraction, HP_COLOR);
-    drawCenteredText(context, `${enemy.name} ${enemy.level}`, left + size / 2, top - 10, NAME_FONT);
   }
+}
+
+// Lado do bloco de uma visagem, em pixels
+function getEnemySize(enemy: SceneEnemyFrame): number {
+  return (enemy.isBoss ? BOSS_FIGURE_SIZE : FIGURE_SIZE) * TILE_PX;
+}
+
+// Por cima de todas as visagens: o "!" de quem vai investir e o nome com o nível. De nomes que
+// se cobririam, só um é escrito (enemyNames.ts escolhe).
+function drawEnemyNames(
+  context: CanvasRenderingContext2D,
+  frame: SceneFrame,
+  camera: Camera,
+  names: NameMemory,
+): void {
+  context.font = NAME_FONT; // para medir a largura dos nomes
+  const tags = frame.enemies.map((enemy) => toNameTag(context, frame, enemy));
+  const shown = pickShownNames(names, tags, frame.secondsLeft);
+
+  frame.enemies.forEach((enemy, index) => {
+    const tag = tags[index];
+    if (tag === undefined) {
+      return;
+    }
+
+    const x = tag.x - camera.left;
+    const y = tag.y - camera.top;
+    if (enemy.isWarning) {
+      drawCenteredText(context, '!', x, y - 12, HUD_FONT, HURT_COLOR);
+    }
+    if (shown.has(enemy.uid)) {
+      drawCenteredText(context, getEnemyLabel(enemy), x, y, NAME_FONT);
+    }
+  });
+}
+
+// "Vulto da Capoeira 5"
+function getEnemyLabel(enemy: SceneEnemyFrame): string {
+  return `${enemy.name} ${enemy.level}`;
+}
+
+// Onde o nome de uma visagem fica, em pixels do mapa, e a largura dele
+function toNameTag(
+  context: CanvasRenderingContext2D,
+  frame: SceneFrame,
+  enemy: SceneEnemyFrame,
+): NameTag {
+  return {
+    uid: enemy.uid,
+    x: enemy.x * TILE_PX,
+    y: enemy.y * TILE_PX - getEnemySize(enemy) / 2 - 10,
+    width: context.measureText(getEnemyLabel(enemy)).width,
+    isBoss: enemy.isBoss,
+    distance: Math.hypot(enemy.x - frame.playerX, enemy.y - frame.playerY),
+  };
 }
 
 // Sinais dos golpes especiais por cima da visagem: azul lenta, laranja queimando, "?" sem pista
@@ -324,27 +410,28 @@ function drawProjectiles(context: CanvasRenderingContext2D, frame: SceneFrame, c
     const sprite = projectile.isSpecial ? SPECIAL_PROJECTILE_SPRITE : PROJECTILE_SPRITE;
     const left = toScreen(projectile.x, camera.left) - size / 2;
     const top = toScreen(projectile.y, camera.top) - size / 2;
-    drawSlot(context, sprite, left, top, size, false);
+    drawSlot(context, sprite, left, top, size);
   }
 }
 
-// A personagem (piscando ao levar golpe) e a barra de ataque embaixo dela
+// A personagem (piscando ao levar golpe), a barra de ataque embaixo dela e quem está em campo
 function drawPlayer(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera): void {
   const size = FIGURE_SIZE * TILE_PX;
   const left = toScreen(frame.playerX, camera.left) - size / 2;
   const top = toScreen(frame.playerY, camera.top) - size / 2;
   const sprite = getPlayerSprite(frame.activeId);
+  const name = frame.team.find((member) => member.isActive)?.name ?? '';
 
   // No Redemoinho, a personagem fica meio sumida
   context.globalAlpha = frame.isInvulnerable ? 0.4 : 1;
-  drawSlot(context, sprite, left, top, size, false);
+  drawSlot(context, sprite, left, top, size);
   context.globalAlpha = 1;
   if (frame.isHurt) {
     context.fillStyle = 'rgba(255, 90, 60, 0.6)';
     context.fillRect(left, top, size, size);
   }
   drawBar(context, left, top + size + 3, size, frame.attackProgress, ATTACK_COLOR);
-  drawFigureLabel(context, sprite, left + size / 2, top + size + 18);
+  drawCenteredText(context, name, left + size / 2, top + size + 21, NAME_FONT);
 }
 
 
@@ -352,35 +439,75 @@ function drawPlayer(context: CanvasRenderingContext2D, frame: SceneFrame, camera
 // =============================================================================
 // A V I S O S   D E   P E R I G O
 
-// Anel em volta da personagem onde a Neblina que some pode reaparecer. Fica mais forte
-// conforme o sumiço chega ao fim.
-function drawReappearRing(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
-  const ring: SceneReappearFrame | null = frame.threats.reappear;
-
-  if (ring === null) {
-    return;
+// Linhas de cada Neblina que some até a marca dela, no chão, por baixo das visagens
+function drawReappearLines(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
+  for (const mark of frame.threats.reappearMarks) {
+    drawReappearLine(context, mark, camera);
   }
+}
 
-  const x = toScreen(frame.playerX, camera.left);
-  const y = toScreen(frame.playerY, camera.top);
-  const inner = ring.innerRadius * TILE_PX;
-  const outer = ring.outerRadius * TILE_PX;
+// Onde cada Neblina que some vai reaparecer, por cima das visagens. Primeiro todos os aros,
+// depois todos os discos: com várias ao mesmo tempo, nenhum aro risca o disco de outra.
+function drawReappearMarks(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
+  for (const mark of frame.threats.reappearMarks) {
+    drawReappearRing(context, mark, camera);
+  }
+  for (const mark of frame.threats.reappearMarks) {
+    drawReappearDisc(context, mark, camera);
+  }
+}
 
-  context.globalAlpha = 0.5 + 0.5 * ring.progress;
-  context.fillStyle = REAPPEAR_FILL;
+// Linha fina da Neblina até a beira da marca dela
+function drawReappearLine(
+  context: CanvasRenderingContext2D,
+  mark: SceneReappearMark,
+  camera: Camera,
+): void {
+  const distance = Math.hypot(mark.x - mark.fromX, mark.y - mark.fromY);
+  const part = distance > 0 ? Math.max(0, 1 - REAPPEAR_MARK_RADIUS / distance) : 0;
+  const endX = mark.fromX + (mark.x - mark.fromX) * part;
+  const endY = mark.fromY + (mark.y - mark.fromY) * part;
+
   context.beginPath();
-  context.arc(x, y, outer, 0, 2 * Math.PI);
-  context.arc(x, y, inner, 0, 2 * Math.PI, true);
-  context.fill('evenodd');
-  context.strokeStyle = REAPPEAR_LINE;
-  context.lineWidth = 2;
-  context.setLineDash([6, 6]);
-  for (const radius of [inner, outer]) {
-    context.beginPath();
-    context.arc(x, y, radius, 0, 2 * Math.PI);
-    context.stroke();
-  }
-  context.setLineDash([]);
+  context.moveTo(toScreen(mark.fromX, camera.left), toScreen(mark.fromY, camera.top));
+  context.lineTo(toScreen(endX, camera.left), toScreen(endY, camera.top));
+  strokeOutlined(context, MIST_COLOR, 1.5);
+}
+
+// O aro que se fecha sobre o disco da marca. Quando encosta nele, ela reaparece.
+function drawReappearRing(
+  context: CanvasRenderingContext2D,
+  mark: SceneReappearMark,
+  camera: Camera,
+): void {
+  const closing = (REAPPEAR_RING_RADIUS - REAPPEAR_MARK_RADIUS) * (1 - mark.progress);
+  const radius = (REAPPEAR_MARK_RADIUS + closing) * TILE_PX;
+
+  context.beginPath();
+  context.arc(toScreen(mark.x, camera.left), toScreen(mark.y, camera.top), radius, 0, 2 * Math.PI);
+  strokeOutlined(context, MIST_COLOR, 3);
+}
+
+// O disco de neblina da marca, no ponto exato, onde a visagem vai crescendo
+function drawReappearDisc(
+  context: CanvasRenderingContext2D,
+  mark: SceneReappearMark,
+  camera: Camera,
+): void {
+  const x = toScreen(mark.x, camera.left);
+  const y = toScreen(mark.y, camera.top);
+
+  context.beginPath();
+  context.arc(x, y, REAPPEAR_MARK_RADIUS * TILE_PX, 0, 2 * Math.PI);
+  context.globalAlpha = 0.75;
+  context.fillStyle = MIST_COLOR;
+  context.fill();
+  context.globalAlpha = 1;
+  strokeOutlined(context, MIST_COLOR, 2);
+
+  const size = FIGURE_SIZE * TILE_PX * mark.progress;
+  context.globalAlpha = 0.6;
+  drawSlot(context, getEnemySprite(mark.enemyId), x - size / 2, y - size / 2, size);
   context.globalAlpha = 1;
 }
 
@@ -679,6 +806,16 @@ function drawBar(
   context.fillRect(left, top, filled, height);
 }
 
+// Risca o caminho atual com contorno escuro, para aparecer em qualquer chão
+function strokeOutlined(context: CanvasRenderingContext2D, color: string, width: number): void {
+  context.strokeStyle = INK_COLOR;
+  context.lineWidth = width + 2;
+  context.stroke();
+  context.strokeStyle = color;
+  context.lineWidth = width;
+  context.stroke();
+}
+
 // Texto centrado num ponto, com contorno escuro para aparecer em qualquer fundo
 function drawCenteredText(
   context: CanvasRenderingContext2D,
@@ -691,23 +828,12 @@ function drawCenteredText(
   context.font = font;
   context.textAlign = 'center';
   context.textBaseline = 'bottom';
+  context.lineJoin = 'round'; // sem isto, o contorno de "V" e "w" vira espinho
   context.lineWidth = 3;
   context.strokeStyle = INK_COLOR;
   context.strokeText(text, x, y);
   context.fillStyle = color;
   context.fillText(text, x, y);
-}
-
-// Nome do arquivo embaixo de uma figura, que é pequena demais para o texto caber dentro
-function drawFigureLabel(
-  context: CanvasRenderingContext2D,
-  slot: SpriteSlot,
-  x: number,
-  y: number,
-): void {
-  if (SHOW_SPRITE_LABELS && getSpriteImage(slot.file) === null) {
-    drawCenteredText(context, slot.file, x, y, LABEL_FONT);
-  }
 }
 
 // Imagens já pedidas: a imagem carregada, ou null enquanto carrega ou se não existe
@@ -721,7 +847,6 @@ const spriteImages = new Map<string, HTMLImageElement | null>();
  * @param left Canto esquerdo, em pixels.
  * @param top Canto de cima, em pixels.
  * @param size Lado do quadrado, em pixels.
- * @param hasLabel Se o nome do arquivo deve ser escrito por cima do bloco.
  */
 function drawSlot(
   context: CanvasRenderingContext2D,
@@ -729,7 +854,6 @@ function drawSlot(
   left: number,
   top: number,
   size: number,
-  hasLabel: boolean,
 ): void {
   const image = getSpriteImage(slot.file);
 
@@ -743,14 +867,6 @@ function drawSlot(
   context.strokeStyle = 'rgba(27, 22, 18, 0.35)';
   context.lineWidth = 1;
   context.strokeRect(left + 0.5, top + 0.5, size - 1, size - 1);
-
-  if (SHOW_SPRITE_LABELS && hasLabel) {
-    context.font = LABEL_FONT;
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.fillStyle = PAPER_COLOR;
-    context.fillText(slot.file, left + size / 2, top + size / 2, size - 2);
-  }
 }
 
 // Imagem pronta de um arquivo, ou null. O primeiro pedido começa o carregamento.
@@ -767,4 +883,47 @@ function getSpriteImage(file: string): HTMLImageElement | null {
   image.onload = () => spriteImages.set(file, image);
   image.src = `${import.meta.env.BASE_URL}${SPRITE_FOLDER}${file}`;
   return null;
+}
+
+
+// =============================================================================
+// =============================================================================
+// N O M E S   D O S   A R Q U I V O S
+
+// Nome do arquivo em cada árvore e água e na passagem. O chão fica sem nome.
+function drawTileFileNames(context: CanvasRenderingContext2D, map: MapView, camera: Camera): void {
+  const center = TILE_PX / 2;
+
+  forEachVisibleTile(map, camera, (tileId, x, y) => {
+    if (!GROUND_TILE_IDS.includes(tileId)) {
+      drawFileName(context, getTileSprite(tileId), x + center, y + center + 5);
+    }
+  });
+  const exitX = toScreen(map.exit.x, camera.left) + center;
+  drawFileName(context, EXIT_SPRITE, exitX, toScreen(map.exit.y, camera.top) + center + 5);
+}
+
+// Nome do arquivo de cada visagem e da personagem, embaixo da figura
+function drawFigureFileNames(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
+  for (const enemy of frame.enemies) {
+    const x = toScreen(enemy.x, camera.left);
+    const y = toScreen(enemy.y, camera.top) + getEnemySize(enemy) / 2 + 12;
+    drawFileName(context, getEnemySprite(enemy.enemyId), x, y);
+  }
+
+  const playerX = toScreen(frame.playerX, camera.left);
+  const playerY = toScreen(frame.playerY, camera.top) + (FIGURE_SIZE * TILE_PX) / 2 + 33;
+  drawFileName(context, getPlayerSprite(frame.activeId), playerX, playerY);
+}
+
+// Nome do arquivo de uma vaga, enquanto a imagem dela não existe
+function drawFileName(
+  context: CanvasRenderingContext2D,
+  slot: SpriteSlot,
+  x: number,
+  y: number,
+): void {
+  if (getSpriteImage(slot.file) === null) {
+    drawCenteredText(context, slot.file, x, y, LABEL_FONT);
+  }
 }

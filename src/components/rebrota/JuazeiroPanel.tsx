@@ -111,7 +111,7 @@ function RebrotaBox({ panel }: { panel: JuazeiroPanelView }) {
     <div className={SECTION_CLASS}>
       <h3 className={SECTION_TITLE_CLASS}>Rebrota</h3>
       {panel.canRebrota ? <RebrotaReady panel={panel} /> : <RebrotaLocked panel={panel} />}
-      <p className="text-xs text-tinta/70">{describeExpeditionRoots(panel.expeditionRoots)}</p>
+      <p className="text-xs text-tinta/70">{describeExpeditionRoots(panel)}</p>
       {panel.recordStage > 0 && (
         <p className="text-xs text-tinta/70">
           Recorde das edições passadas: estágio {panel.recordStage}.
@@ -128,6 +128,7 @@ function RebrotaBox({ panel }: { panel: JuazeiroPanelView }) {
       {isConfirming && (
         <RebrotaConfirmModal
           gain={panel.gain}
+          rootsLeftover={panel.rootsLeftover}
           nextEdition={panel.edition + 1}
           onClose={() => setIsConfirming(false)}
         />
@@ -161,12 +162,19 @@ function RebrotaLocked({ panel }: { panel: JuazeiroPanelView }) {
   );
 }
 
-// Raízes guardadas pelas Promessas da expedição, que entram na próxima Rebrota
-function describeExpeditionRoots(amount: number): string {
+// Raízes guardadas pelas Promessas da expedição. Só as inteiras entram na próxima Rebrota.
+function describeExpeditionRoots(panel: JuazeiroPanelView): string {
+  const amount = panel.expeditionRoots;
+
   if (amount <= 0) {
     return 'Cumprir uma Promessa nova na expedição guarda Raízes para a próxima Rebrota.';
   }
-  return `Guardadas pelas Promessas: ${formatRoots(amount)}, que entram na próxima Rebrota.`;
+
+  const isSingular = amount < 2; // como em formatCount: "1 Raiz", "0,1 Raiz"
+  const saved = `${isSingular ? 'Guardada' : 'Guardadas'} pelas Promessas: ${formatRoots(amount)}`;
+  return panel.rootsLeftover > 0
+    ? `${saved}. Só Raiz inteira entra na Rebrota, e a sobra se perde.`
+    : `${saved}, que ${isSingular ? 'entra' : 'entram'} na próxima Rebrota.`;
 }
 
 // Chave da compra automática de melhorias ("Mão ligeira")

@@ -48,7 +48,7 @@ export function ExpeditionsPanel() {
   // Escolha só da tela, até partir. Preparo que deixou de caber no inventário vira "nenhum".
   const [chosenId, setChosenId] = useState<string | null>(null);
   const chosen = list.preparations.find((item) => item.id === chosenId && item.canAfford) ?? null;
-  // Promessa escolhida em cada mapa. Sem escolha: a maior liberada.
+  // Promessa escolhida em cada mapa. Sem escolha: a de abertura (openingPromise).
   const [chosenPromises, setChosenPromises] = useState<Record<string, number>>({});
 
   return (
@@ -226,10 +226,11 @@ function PreparationPicker({ preparations, chosenId, onChoose }: PreparationPick
 // =============================================================================
 // P R O M E S S A S
 
-// A Promessa escolhida, se ainda estiver liberada; senão a maior liberada
+// A Promessa escolhida, se ainda estiver liberada; senão a de abertura (openingPromise)
 function pickPromise(option: ExpeditionOptionView, chosen: number | undefined): PromiseOptionView {
-  const fallback = option.promises[option.promises.length - 1];
-  const picked = option.promises.find((item) => item.promise === chosen) ?? fallback;
+  const find = (promise: number | undefined) =>
+    option.promises.find((item) => item.promise === promise);
+  const picked = find(chosen) ?? find(option.openingPromise);
 
   if (picked === undefined) {
     throw new Error(`Mapa sem Promessa liberada: ${option.id}`); // a Promessa 0 sempre existe
@@ -269,7 +270,7 @@ function PromisePicker({ option, chosen, onChoose }: PromisePickerProps) {
       )}
       <p className="text-xs">{describePromiseLevel(chosen, option.baseLevel)}</p>
       <p className="text-xs">{describeAggravations(chosen)}</p>
-      <p className="text-xs">{describePromiseReward(chosen)}</p>
+      <p className="text-xs">{describePromiseReward(chosen, option)}</p>
       <p className="text-xs">{describeRecord(option)}</p>
     </div>
   );
@@ -297,21 +298,28 @@ function describeAggravations(promise: PromiseOptionView): string {
 }
 
 // O que vencer o Corpo-Seco nesta Promessa rende
-function describePromiseReward(promise: PromiseOptionView): string {
+function describePromiseReward(promise: PromiseOptionView, option: ExpeditionOptionView): string {
   if (promise.promise === 0) {
-    return (
-      'Vencer o Corpo-Seco cumpre a Promessa e libera a Promessa 1. ' +
-      'A Promessa 0 não rende Raízes.'
-    );
+    const isFirstUnlocked = option.promises.some((item) => item.promise === 1);
+    const unlock = isFirstUnlocked ? '' : ' e libera a Promessa 1';
+    return `Vencer o Corpo-Seco cumpre a Promessa${unlock}. A Promessa 0 não rende Raízes.`;
   }
 
   const bonus = `+${formatPercent(promise.lootBonus)} de Patacas e XP na bolsa`;
-  const roots =
-    promise.rootsReward > 0
-      ? ` e ${formatCount(promise.rootsReward, 'Raiz guardada', 'Raízes guardadas')} para a` +
-        ' próxima Rebrota'
-      : '. As Raízes desta Promessa já vieram';
-  return `Vencer o Corpo-Seco cumpre a Promessa: ${bonus}${roots}.`;
+  return `Vencer o Corpo-Seco cumpre a Promessa: ${bonus}${describeRoots(promise)}.`;
+}
+
+// Raízes da Promessa, e por que são poucas ou nenhuma
+function describeRoots(promise: PromiseOptionView): string {
+  const amount = promise.rootsReward;
+
+  if (amount <= 0) {
+    return '. Só rende Raízes acima do seu recorde';
+  }
+  if (promise.isRootsReduced) {
+    return ` e só ${formatCount(amount, 'Raiz', 'Raízes')}, por estar muito abaixo da sua força`;
+  }
+  return ` e ${formatCount(amount, 'Raiz guardada', 'Raízes guardadas')} para a próxima Rebrota`;
 }
 
 // "Recorde: Promessa 3, edição 2." ou "Recorde: nenhuma Promessa cumprida ainda."

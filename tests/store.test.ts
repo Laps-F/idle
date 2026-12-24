@@ -1054,6 +1054,55 @@ describe('expedições e salvamento das versões 5 e 6', () => {
 });
 
 describe('Promessas e salvamento da versão 7', () => {
+  it('o ponto marcado da Neblina fica só na cena, nunca no salvamento', async () => {
+    const useGameStore = await openGame();
+    useGameStore.getState().chooseStarter('saci');
+    useGameStore.getState().startExpedition('beira-da-mata');
+    const scene = useGameStore.getState().expeditionScene;
+
+    if (scene === null) {
+      throw new Error('Deveria haver cena.');
+    }
+
+    const enemies = scene.enemies.map((enemy) => ({
+      ...enemy,
+      behaviorPhase: 'windup' as const,
+      phaseSeconds: 9,
+      reappearAt: { x: 5.5, y: 5.5 },
+    }));
+    useGameStore.setState({ expeditionScene: { ...scene, enemies } });
+    play(useGameStore, 0.2);
+    useGameStore.getState().saveNow();
+
+    expect(useGameStore.getState().expeditionScene?.enemies[0]?.reappearAt).not.toBeNull();
+    const saved = localStorage.getItem(SAVE_STORAGE_KEY) ?? '';
+    expect(saved).toContain('"mapId":"beira-da-mata"'); // a expedição foi gravada
+    expect(saved).not.toContain('reappearAt');
+    expect(saved).not.toContain('expeditionScene');
+  });
+
+  it('recarregar no meio grava no Diário a Promessa liberada só pelo nível', async () => {
+    const useGameStore = await openGame();
+    useGameStore.getState().chooseStarter('saci');
+    const saci = { id: 'saci', level: 2000, xp: 0, bond: 0 };
+    useGameStore.setState({ roster: { saci }, expeditionRoots: 0.3 });
+    expect(useGameStore.getState().startExpedition('beira-da-mata', null, 9)).toBe(true);
+    play(useGameStore, 0.5);
+    useGameStore.getState().saveNow();
+
+    const reopened = await openGame();
+    expect(reopened.getState().promiseRecords['beira-da-mata']?.best).toBe(-1);
+    expect(reopened.getState().expedition?.promise).toBe(9);
+    expect(reopened.getState().expeditionRoots).toBe(0.3);
+    play(reopened, 0.1);
+    expect(reopened.getState().expeditionLog.at(-1)).toMatchObject({
+      outcome: 'interrompida',
+      promise: 9,
+      promiseFulfilled: false,
+      rootsEarned: 0,
+    });
+  });
+
   it('abre um salvamento da v6 com o recorde 0 onde a pessoa venceu o Corpo-Seco', async () => {
     const useGameStore = await openGame();
     useGameStore.getState().chooseStarter('saci');

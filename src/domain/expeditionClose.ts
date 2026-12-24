@@ -78,7 +78,8 @@ export interface CloseDetails {
  *
  * O que sai da cena:
  *   - tempo andado: scene.elapsedSeconds (sem as pausas);
- *   - quem caiu, as bênçãos levadas e se o Corpo-Seco foi vencido (Promessa);
+ *   - quem caiu, as bênçãos levadas, se o Corpo-Seco foi vencido (Promessa) e o nível de
+ *     partida (Raízes da Promessa);
  *   - se o Corpo-Seco chegou ao mapa, o nível de partida, o nível das visagens e os
  *     contadores da partida (scene.stats): só para o Diário.
  *
@@ -111,6 +112,7 @@ export function closeExpedition(
     fallen: scene === null ? [] : getFallenIds(scene),
     blessings: scene?.blessings ?? {},
     bossDefeated: scene?.bossState === 'defeated',
+    ...(scene === null ? {} : { startLevel: scene.baseLevel }),
   });
   const logged = logFinishedExpedition(state, finished, {
     endedAt: details.endedAt,

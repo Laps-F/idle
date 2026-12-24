@@ -63,6 +63,12 @@ describe('lista de ajustes', () => {
       'encantado.saci.baseAttack',
       'upgrade.reza-forte.baseCost',
       'zone.mata-atlantica.killsToBoss',
+      'balance.enemyAggroRangePerMinute',
+      'behavior.visagem-da-neblina.triggerRange',
+      'promises.unlockLevelsBelow',
+      'promises.openLevelsAbove',
+      'promises.easyRootsLevelsBelow',
+      'promises.easyRootsShare',
     ]) {
       expect(ids).toContain(id);
     }

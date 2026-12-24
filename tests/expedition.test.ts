@@ -181,6 +181,7 @@ function createEnemy(x: number, y: number, changes: Partial<SceneEnemy> = {}): S
     dashX: 0,
     dashY: 0,
     dashLeft: 0,
+    reappearAt: null,
     ...changes,
   };
 }

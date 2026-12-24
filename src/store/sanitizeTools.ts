@@ -21,6 +21,12 @@ import { isRecord } from '../utils/object';
 // =============================================================================
 // N Ú M E R O S
 
+// Teto dos Rastros de laço lidos de fora: o maior inteiro exato do JavaScript (perto de 9
+// quatrilhões). O laço não tem teto no jogo, e ninguém chega perto disto jogando. Acima dele, a
+// conta do nível (getBondLevel, em src/domain/bonds.ts) soma 1 e o número não muda: o laço de
+// repetição nunca terminaria, e um salvamento estragado travaria o jogo.
+export const MAX_SAVED_BOND = Number.MAX_SAFE_INTEGER;
+
 // Número finito e não menor que o mínimo. Qualquer outra coisa vira o valor padrão.
 export function toNumber(value: unknown, fallback: number, minimum: number): number {
   const isValid = typeof value === 'number' && Number.isFinite(value);
@@ -48,10 +54,11 @@ export function toNullableInteger(value: unknown, minimum: number): number | nul
 // =============================================================================
 // C O N T A D O R E S   E   L I S T A S
 
-// Contador { id: quantidade }: só ids que existem e quantidades inteiras a partir de 0
+// Contador { id: quantidade }: só ids que existem e quantidades inteiras de 0 até o máximo
 export function sanitizeCounters(
   raw: unknown,
   isKnownId: (id: string) => boolean,
+  maximum = Infinity,
 ): Record<string, number> {
   const counters: Record<string, number> = {};
 
@@ -61,7 +68,7 @@ export function sanitizeCounters(
 
   for (const [id, amount] of Object.entries(raw)) {
     if (isKnownId(id)) {
-      counters[id] = toInteger(amount, 0, 0);
+      counters[id] = Math.min(toInteger(amount, 0, 0), maximum);
     }
   }
 

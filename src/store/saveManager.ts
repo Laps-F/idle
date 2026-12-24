@@ -37,6 +37,7 @@ import {
   hasUpgrade,
   isAmuletRarity,
 } from '../domain/catalog';
+import { roundRoots } from '../domain/expeditionPromises';
 import { getJuazeiroBonuses, getSpentRoots } from '../domain/juazeiro';
 import { isModifierStat } from '../domain/modifiers';
 import { createCommonEnemyCombat, createInitialState } from '../domain/state';
@@ -53,11 +54,12 @@ import { isRecord } from '../utils/object';
 import type { RandomSource } from '../utils/random';
 import {
   getPromiseRecordsFromLog,
+  limitSavedPromise,
   sanitizeExpedition,
   sanitizeExpeditionLog,
   sanitizePromiseRecords,
 } from './saveExpedition';
-import { sanitizeCounters, toInteger, toNumber } from './sanitizeTools';
+import { MAX_SAVED_BOND, sanitizeCounters, toInteger, toNumber } from './sanitizeTools';
 
 // =============================================================================
 // =============================================================================
@@ -441,6 +443,8 @@ export function migrateSave(save: unknown, fromVersion: number): unknown {
  * - Nó do juazeiro que não existe é descartado e nível acima do máximo é limitado.
  *   Se os nós custarem mais Raízes do que as fincadas, o juazeiro é zerado (as
  *   Raízes voltam a ficar livres).
+ * - Laço enorme (salvamento estragado) para em MAX_SAVED_BOND, no elenco e na bolsa da
+ *   expedição: sem isso, a conta do nível do laço nunca terminaria.
  * - Edição abaixo de 1 vira 1. O tempo do chefe aceita o bônus do juazeiro.
  * - Expedição num mapa que não existe ou de um encantado que a pessoa não tem: é
  *   descartada (a comitiva fica na clareira). Linha da bolsa estragada é descartada.
@@ -448,8 +452,9 @@ export function migrateSave(save: unknown, fromVersion: number): unknown {
  *   estragada é descartada. Ids de mapa, encantado e bênção não são conferidos: o
  *   diário é história e guarda o que aconteceu, mesmo que o dado mude depois.
  * - Promessas: recorde de mapa que não existe sai; mapa sem recorde recebe -1. O
- *   recorde é inteiro de -1 para cima. expeditionRoots é inteiro a partir de 0. A
- *   Promessa da expedição em andamento é inteira, de 0 até a liberada no mapa.
+ *   recorde é inteiro de -1 para cima. expeditionRoots é um número a partir de 0, com
+ *   até 2 casas decimais. A Promessa da expedição em andamento é inteira, de 0 até a
+ *   liberada no mapa, pelo recorde ou pelo nível de quem saiu.
  */
 export function sanitizeGameState(raw: unknown, now: number, random: RandomSource): GameState {
   if (!isRecord(raw)) {
@@ -464,7 +469,7 @@ export function sanitizeGameState(raw: unknown, now: number, random: RandomSourc
   const juazeiro = sanitizeJuazeiro(raw.juazeiro, roots);
   const promiseRecords = sanitizePromiseRecords(raw.promiseRecords);
 
-  return {
+  return limitSavedPromise({
     version: BALANCE.saveVersion,
     gold: toNumber(raw.gold, 0, 0),
     stage,
@@ -488,13 +493,13 @@ export function sanitizeGameState(raw: unknown, now: number, random: RandomSourc
     autoSalvage: isAmuletRarity(raw.autoSalvage) ? raw.autoSalvage : null,
     nextAmuletNumber: sanitizeNextAmuletNumber(raw.nextAmuletNumber, amulets),
     combat: sanitizeCombat(raw.combat, { stage, party, juazeiro }, random),
-    expedition: sanitizeExpedition(raw.expedition, roster, promiseRecords),
+    expedition: sanitizeExpedition(raw.expedition, roster),
     expeditionLog: sanitizeExpeditionLog(raw.expeditionLog),
     promiseRecords,
-    expeditionRoots: toInteger(raw.expeditionRoots, 0, 0),
+    expeditionRoots: roundRoots(toNumber(raw.expeditionRoots, 0, 0)),
     lastSaveTimestamp: Math.min(toNumber(raw.lastSaveTimestamp, now, 0), now),
     stats: sanitizeStats(raw.stats),
-  };
+  });
 }
 
 // Elenco: só encantados que existem, com nível a partir de 1
@@ -511,7 +516,7 @@ function sanitizeRoster(raw: unknown): Record<string, OwnedEncantado> {
         id: encantadoId,
         level: toInteger(owned.level, 1, 1),
         xp: toNumber(owned.xp, 0, 0),
-        bond: toInteger(owned.bond, 0, 0),
+        bond: Math.min(toInteger(owned.bond, 0, 0), MAX_SAVED_BOND),
       };
     }
   }

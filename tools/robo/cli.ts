@@ -17,7 +17,7 @@
  * Uso (na pasta do projeto):
  *   npm run robo
  *   npm run robo -- --partidas 50 --mapas brejo-escuro --perfis agressivo
- *   npm run robo -- --minutos 5,20,60 --comitiva solo,trio --preparos todos
+ *   npm run robo -- --minutos 5,20,60 --comitiva solo,dupla,trio --preparos todos
  *   npm run robo -- --promessa 0,1,2,3 --minutos 20,60 --reacao 0.3
  *   npm run robo -- --diario ~/Downloads/diario-de-expedicoes-2026-12-02.json
  *   npm run robo -- --diario julia.json,ana.json
@@ -47,6 +47,7 @@ import { defaultGroupKey, formatReport, listStallHotspots, summarizeRuns } from 
 import type { ReportRun } from './report';
 import { runExpedition, STEP_SECONDS } from './runExpedition';
 import {
+  checkParty,
   growGame,
   NAMED_PARTIES,
   withParty,
@@ -82,7 +83,11 @@ Robô de testes da expedição (Encantados)
   --preparos a,b      preparos: nenhum, todos ou ids (padrão: nenhum).
                       Disponíveis: ${EXPEDITION_PREPARATIONS.map((item) => item.id).join(', ')}
   --minutos a,b       minutos de clareira antes de sair (padrão: 20)
-  --comitiva a,b      solo, trio ou ids com + (ex.: saci+caipora+boitata). Padrão: trio
+  --comitiva a,b      solo, dupla, trio ou ids com + (ex.: iara+caipora). Padrão: trio.
+                      ${Object.entries(NAMED_PARTIES)
+                        .map(([name, ids]) => `${name}: ${ids.join('+')}`)
+                        .join('. ')}.
+                      Só um inicial (saci, iara ou curupira) por comitiva, como no jogo
   --seed N            primeira seed (padrão 100). A partida i usa seed + i.
   --reacao S          segundos entre duas decisões do robô, para imitar o tempo de
                       reação de uma pessoa (padrão 0.1: decide a cada passo)
@@ -148,10 +153,7 @@ export function parseOptions(args: readonly string[]): CliOptions | null {
     minutes: (list('minutos') ?? ['20']).map((text) =>
       toPositiveInteger(text, 20, 'minutos', true),
     ),
-    parties: (list('comitiva') ?? ['trio']).map((name) => ({
-      name,
-      ids: NAMED_PARTIES[name] ?? name.split('+'),
-    })),
+    parties: (list('comitiva') ?? ['trio']).map(parseParty),
     seed: toPositiveInteger(values.get('seed'), 100, 'seed', true),
     reactionSeconds: parseReaction(values.get('reacao')),
     promises: (list('promessa') ?? ['0']).map((text) =>
@@ -160,6 +162,14 @@ export function parseOptions(args: readonly string[]): CliOptions | null {
     outputDir: flags.has('sem-arquivos') ? null : (values.get('saida') ?? defaultOutputDir()),
     diaryFiles: list('diario') ?? null,
   };
+}
+
+// Nome curto (NAMED_PARTIES) ou ids com "+". Recusa já aqui a comitiva que não existe no jogo,
+// antes de crescer a clareira.
+function parseParty(name: string): { name: string; ids: string[] } {
+  const ids = NAMED_PARTIES[name] ?? name.split('+');
+  checkParty(ids);
+  return { name, ids };
 }
 
 function parsePreparations(ids: string[] | null): (string | null)[] {

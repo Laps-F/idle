@@ -60,11 +60,15 @@ export function getRebrotaGain(state: GameState): number {
  * 04/12/2026). As da expedição não liberam a Rebrota sozinhas: canRebrota
  * continua olhando só o estágio.
  *
+ * Raízes fincadas são inteiras: a soma é arredondada para baixo. As da expedição
+ * podem ter decimais (Promessa fácil, src/domain/expeditionPromises.ts), e a sobra
+ * se perde na Rebrota, que zera o guardado.
+ *
  * @param state Estado atual. Só é lido.
  * @returns Raízes que a próxima Rebrota finca.
  */
 export function getRebrotaTotalGain(state: GameState): number {
-  return getRebrotaGain(state) + state.expeditionRoots;
+  return Math.floor(getRebrotaGain(state) + state.expeditionRoots);
 }
 
 /**
@@ -153,7 +157,7 @@ export function isJuazeiroRevealed(state: GameState): boolean {
  * chaves da pessoa (avanço automático, desmanche automático, compra automática).
  *
  * Raízes fincadas: as do estágio mais as da expedição (expeditionRoots), que
- * voltam a zero (getRebrotaTotalGain).
+ * voltam a zero (getRebrotaTotalGain, que arredonda a soma para baixo).
  *
  * Volta ao começo: estágio, Patacas, melhorias, Oferendas e o nível e o XP de
  * cada encantado. O laço (bond) dos encantados fica.

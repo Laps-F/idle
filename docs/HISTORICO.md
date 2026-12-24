@@ -2,6 +2,130 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 24/12/2026: marca da Neblina no mapa e tela só com o que vale
+
+Parte de tela da tarefa 5 e a tarefa 9 de `docs/plano-desenvolvimento.md` (P6 e P9). Nenhuma mudança de
+regra, número ou salvamento. O robô não usa nenhum dos arquivos alterados.
+
+- **Marca da Neblina:** saiu o anel em volta da personagem. No ponto exato (`reappearAt`) fica um disco
+  claro no chão, onde um bloco vermelho cresce, e um aro que se fecha sobre ele: encostou, ela
+  reaparece. Uma linha fina liga a Neblina à marca, e ela ganha um contorno da mesma cor enquanto some.
+  Tudo tem contorno escuro, para ler em grama, trilha, lama e água. Uma marca por Neblina
+  (`frame.threats.reappearMarks`), por cima das visagens e por baixo da personagem, com as linhas por
+  baixo de tudo.
+- **Nomes das visagens:** de nomes que se cobririam, aparece um só, e quem já está escrito continua. O
+  coberto some depois de 0,3 s, e o escondido só volta com folga por 1,5 s
+  (`src/components/expedition/enemyNames.ts`, novo). A memória fica só no desenho e acaba com a partida.
+  O nome do Corpo-Seco aparece sempre. A primeira versão escolhia do zero a cada quadro, e os nomes
+  piscavam: de 10 a 12 mudanças por segundo no navegador. Agora são de 0,5 a 0,8, com até 18 visagens na
+  tela.
+- **Aba "Juazeiro" fora do alcance do mouse (defeito antigo):** a quarta aba passava da coluna e ficava
+  atrás da arena. Agora, em janela larga, quatro abas viram duas linhas de duas, e até três dividem uma
+  linha, sempre dentro da coluna (`src/components/ui/Tabs.tsx`).
+- **Nomes de arquivo no mapa e "Imagens que faltam":** só com `?ajustes`. `SHOW_SPRITE_LABELS` saiu, e
+  os nomes têm um bloco próprio em `mapRenderer.ts`. No lugar de "saci.png", embaixo da personagem fica o
+  nome de quem está em campo: sem ele, a troca não mudava nada na figura.
+- **Sinergias:** a aba "Comitiva" mostra só as que a pessoa consegue acender, contando quem está no
+  elenco e quem entra por pacto. Como os iniciais que ela não escolheu nunca entram, quem começou com o
+  Curupira vê só a "Guarda da Mata", e quem começou com o Saci ou a Iara não vê a lista. Os dados ficam.
+- **Lua:** saiu do cabeçalho. Fica só "Dia" ou "Noite". O código da lua fica.
+- **Botão "Som":** não sai mais do lugar no mudo. A largura é fixa, e a barra fica apagada em vez de
+  sumir.
+- **Promessas do recorde para baixo:** dizia "As Raízes desta Promessa já vieram", o que é falso para os
+  degraus pulados. Agora diz "Só rende Raízes acima do seu recorde."
+- **Raízes de Promessa fácil:** a linha diz por que rende pouco ("só 0,1 Raiz, por estar muito abaixo da
+  sua força"; `isRootsReduced`, em `src/store/expeditionSelectors.ts`).
+- **"Libera a Promessa 1":** só aparece enquanto a 1 não está liberada.
+- **Sobra de Raiz na Rebrota:** o juazeiro dizia que "0,1 Raiz" entrava na próxima Rebrota. Agora diz que
+  só Raiz inteira entra e a sobra se perde, e a janela de confirmação mostra a sobra no que volta ao
+  começo (`rootsLeftover`, em `src/store/selectors.ts`).
+- **Janela da volta:** "1,8 vez isso" aparecia como "1 vez isso".
+- **Como jogar:** a Neblina "reaparece na marca do chão", e não mais "perto".
+- **Testes antigos que mudaram:** o anel (`tests/threats.test.ts`); a legenda das imagens, agora com
+  `?ajustes`, e a frase das Raízes (`tests/ExpeditionScreen.test.tsx`); a barra apagada no mudo, e não
+  ausente (`tests/gameSounds.test.tsx`); "Guarda da Mata" na lista de quem tem Saci e Caipora, que saiu
+  porque ali ela nunca acende (`tests/GameScreen.test.tsx`); "0,1 Raiz, que entram na próxima Rebrota",
+  que era falso, e "0,1 Raiz guardada" na Promessa fácil (`tests/ExpeditionScreen.test.tsx`).
+
+Arquivos alterados: `src/store/threatSelectors.ts`, `selectors.ts`, `expeditionSelectors.ts`;
+`src/components/expedition/mapRenderer.ts`, `enemyNames.ts` (novo), `sprites.ts`, `ExpeditionCanvas.tsx`,
+`ExpeditionSidePanel.tsx`, `ExpeditionsPanel.tsx`, `ExpeditionScreen.tsx` (comentário);
+`src/components/header/SoundControl.tsx`, `StageBadge.tsx`; `src/components/party/PartyPanel.tsx`;
+`src/components/ui/Tabs.tsx`; `src/components/rebrota/JuazeiroPanel.tsx`, `RebrotaConfirmModal.tsx`;
+`src/components/modals/ExpeditionReportModal.tsx`; `tests/fakeCanvas.ts` (novo) e os testes citados; `docs/COMO_TESTAR.md`,
+`docs/GUIA_DE_MANUTENCAO.md`, `docs/SPRITES.md`, `README.md`.
+
+## 24/12/2026: Promessa pelo nível, pista que se espalha, marca da Neblina e robô com comitiva real
+
+Tarefas 3, 4 e 5 de `docs/plano-desenvolvimento.md` (a 5 só no domínio e na leitura do robô) e a troca
+da comitiva de referência do robô. `saveVersion` continua 7. Nenhum número foi calibrado.
+
+- **Robô, comitivas que existem:** o jogo só deixa escolher um inicial, e o `trio` do robô era Saci,
+  Iara e Curupira. Agora `solo` é Saci, `dupla` é Saci e Caipora, e `trio` (padrão) é Saci, Caipora e
+  Boitatá. Comitiva com dois iniciais é recusada com mensagem (`checkParty`). Os números de `trio`
+  medidos antes de hoje não valem para comparação.
+- **Promessa liberada pelo nível:** além de recorde + 1, fica liberada a maior Promessa até 2 níveis
+  abaixo do nível de partida de quem sai (`unlockLevelsBelow`). Com nível 32 e sem recorde: Beira até a
+  9, Brejo até a 7. Cumprir salta o recorde para ela, e as puladas não rendem Raízes depois.
+- **Onde o seletor abre:** na maior liberada, mas nunca mais de 2 níveis acima de quem sai
+  (`openLevelsAbove`), para quem acabou de rebrotar. As outras liberadas continuam na lista.
+- **Raízes de Promessa fácil:** mais de 4 níveis abaixo do nível de partida, rende 10% das Raízes
+  (`easyRootsLevelsBelow`, `easyRootsShare`). Vale o nível da hora de partir. `expeditionRoots` e
+  `rootsEarned` aceitam 2 casas decimais, arredondadas a cada soma. Na Rebrota, a soma com as Raízes
+  do estágio é arredondada para baixo, e a sobra se perde.
+- **Salvamento:** a leitura cortava a Promessa da expedição salva em recorde + 1. Agora o teto é o
+  mesmo da partida, com o nível (`limitSavedPromise`), então recarregar no meio grava a Promessa certa
+  no Diário. Raízes inteiras de salvamentos antigos continuam iguais.
+- **A pista se espalha:** as visagens perseguem a partir de 9 ladrilhos no começo, mais 4 por minuto, sem
+  degraus (`enemyAggroRangePerMinute`; conta única em `getAggroRange`, para o motor e o robô). O chefe
+  não mudou. A Neblina só some com a personagem a até 9 ladrilhos (`triggerRange`).
+- **Marca fixa da Neblina:** o ponto de reaparecer é sorteado no começo do aviso, fica em
+  `SceneEnemy.reappearAt` e não anda com a personagem. Perdeu a pista, o ponto some. Quem estiver em
+  cima dele leva a encostada quando ela reaparece. O desenho da marca está na entrada de cima.
+- **Tela:** "0,1 Raiz" no lugar de "0" (`formatCount` e `formatAmount`, em `src/utils/format.ts`).
+- **Ajustes:** os seis números novos estão no painel.
+- **Acertos da revisão:**
+  - o robô recusa também comitiva com encantado repetido ou com mais gente que `maxPartySize`;
+  - laço enorme num salvamento estragado travava o jogo na conta do nível. Agora para em
+    `MAX_SAVED_BOND` na leitura, no elenco e na bolsa da expedição. Nenhum laço de quem joga muda;
+  - a leitura do robô conta a chegada do Corpo-Seco na hora da Promessa (`bossArrivalSeconds`), e não
+    sempre aos 4 minutos. Nenhuma decisão do robô usa esse número ainda, e o resumo da Promessa 0 saiu
+    idêntico;
+  - ainda travam ou dão erro com número absurdo no salvamento (defeitos antigos, tarefa 8): `stage`,
+    `maxStage`, `recordStage`, `expedition.loot`, `expedition.trails` e `promiseRecords`.
+- **Equipe e documentos:** entrou o agente `testador-gameplay`. `CLAUDE.md` ganhou a liberação pelo nível
+  (regra 5) e os 10% de Raízes (regra 6). `docs/sonda-24-12.md` guarda a análise das três partidas do CEO e
+  as duas opções para as visagens caírem mais rápido, que esperam a decisão dele.
+- **Testes que mudaram de valor, por causa das regras novas:** Raízes 2,9 no salvamento viravam 2 e
+  agora ficam 2,9 (`tests/promises.test.ts`); o teste do seletor aberto na maior liberada ganhou um
+  Saci no nível 14 de partida, porque com ele fraco o seletor agora abre na 0
+  (`tests/ExpeditionScreen.test.tsx`).
+
+Medida (`--minutos 20 --partidas 20 --reacao 0.3`, Promessa 0): partidas que chegaram ao fim, antes e
+depois das regras novas, com as mesmas comitivas. São 20 partidas por grupo, então diferença de até uns
+20 pontos pode ser sorte. O sorteio do ponto da Neblina mudou de hora, o que muda todas as partidas.
+
+| Mapa e perfil | solo | dupla | trio |
+|---|---|---|---|
+| Beira, cauteloso | 65% -> 55% | 35% -> 20% | 0% -> 0% |
+| Beira, agressivo | 75% -> 55% | 20% -> 5% | 5% -> 0% |
+| Beira, objetivos | 65% -> 65% | 30% -> 5% | 0% -> 5% |
+| Brejo, cauteloso | 20% -> 20% | 15% -> 45% | 0% -> 10% |
+| Brejo, agressivo | 65% -> 65% | 15% -> 10% | 10% -> 0% |
+| Brejo, objetivos | 5% -> 0% | 15% -> 45% | 5% -> 45% |
+
+O trio antigo, impossível, chegava ao fim em 45% a 90% com as regras de antes. O trio real já ficava
+entre 0% e 10% com elas: a queda do trio vem da comitiva, e não das regras novas.
+
+Arquivos alterados: `src/data/promises.ts`, `balance.ts`, `enemyBehaviors.ts`; `src/domain/types.ts`,
+`expedition.ts`, `expeditionClose.ts`, `expeditionEnemies.ts`, `expeditionPromises.ts`, `rebrota.ts`;
+`src/store/expeditionSelectors.ts`, `saveExpedition.ts`, `saveManager.ts`, `sanitizeTools.ts`,
+`tuning.ts`; `src/utils/format.ts`;
+`src/components/expedition/ExpeditionsPanel.tsx` e `ExpeditionSidePanel.tsx`;
+`tools/robo/setup.ts`, `cli.ts`, `runExpedition.ts`, `sceneReader.ts`; testes (`promises`, `enemies`,
+`robo`, `store`, `ExpeditionScreen`, `format`, `tuning`, `bonds` e as cenas montadas à mão); `README.md`,
+`docs/GUIA_DE_MANUTENCAO.md`, `docs/ROBO_DE_TESTES.md`.
+
 ## 24/12/2026: som na expedição
 
 Tarefa 1 de `docs/plano-desenvolvimento.md` (P1 de `docs/analise-projeto.md`). A expedição estava muda

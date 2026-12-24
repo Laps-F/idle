@@ -86,6 +86,7 @@ import {
   isNodeMaxed,
 } from '../domain/juazeiro';
 import { getBondLevel } from '../domain/bonds';
+import { roundRoots } from '../domain/expeditionPromises';
 import { getModifiers } from '../domain/modifiers';
 import { getPactStatus } from '../domain/pact';
 import {
@@ -107,6 +108,7 @@ import type {
   MoonPhase,
   Origin,
   Rarity,
+  SynergyDef,
 } from '../domain/types';
 import { createStableSelector, toNamedAmounts } from './selectorTools';
 import type { NamedAmount } from './selectorTools';
@@ -275,7 +277,8 @@ export interface JuazeiroPanelView {
   freeRoots: number;
   rootsBonus: number; // bônus passivo de dano e Patacas: 0.25 = +25%
   gain: number; // Raízes que rebrotar agora renderia (do estágio e das Promessas)
-  expeditionRoots: number; // Raízes das Promessas guardadas, já somadas em gain
+  expeditionRoots: number; // Raízes das Promessas guardadas. A parte inteira já está em gain
+  rootsLeftover: number; // a sobra delas (0.1 em 2.1), que se perde na Rebrota
   canRebrota: boolean;
   stageNeeded: number; // estágio que libera a Rebrota
   minRoots: number; // mínimo de Raízes para a Rebrota liberar
@@ -624,12 +627,30 @@ function buildGiftView(encantadoId: string): GiftView | null {
   return gift === null ? null : { name: gift.name, description: gift.description };
 }
 
-// Todas as sinergias, com quantos da origem estão na comitiva e se o bônus está valendo
+/**
+ * Sinergias que esta pessoa consegue acender (decisão do CEO de 07/12/2026: as outras saem da
+ * tela e ficam em src/data/synergies.ts).
+ *
+ * Conta quem pode estar na comitiva dela: quem já está no elenco e quem entra por pacto. Os
+ * iniciais que ela não escolheu ficam de fora, porque nunca entram.
+ */
+function listPossibleSynergies(snapshot: GameSnapshot): SynergyDef[] {
+  const origins = ENCANTADOS.filter(
+    (encantado) => encantado.id in snapshot.roster || encantado.pact !== null,
+  ).map((encantado) => encantado.origin);
+
+  return SYNERGIES.filter(
+    (synergy) =>
+      origins.filter((origin) => origin === synergy.origin).length >= synergy.membersNeeded,
+  );
+}
+
+// Cada sinergia possível, com quantos da origem estão na comitiva e se o bônus está valendo
 function buildSynergies(snapshot: GameSnapshot): SynergyView[] {
   const dayPhase = getDayPhase(snapshot.lastSaveTimestamp);
   const partyOrigins = snapshot.party.map((encantadoId) => getEncantado(encantadoId).origin);
 
-  return SYNERGIES.map((synergy) => {
+  return listPossibleSynergies(snapshot).map((synergy) => {
     const membersInParty = partyOrigins.filter((origin) => origin === synergy.origin).length;
     const isPhaseRight = synergy.dayPhase === undefined || synergy.dayPhase === dayPhase;
 
@@ -793,6 +814,8 @@ function buildJuazeiroPanel(snapshot: GameSnapshot): JuazeiroPanelView {
     rootsBonus: snapshot.roots * BALANCE.rootsBonusPerRoot,
     gain: getRebrotaTotalGain(snapshot),
     expeditionRoots: snapshot.expeditionRoots,
+    // As Raízes do estágio são inteiras: a sobra da soma é a das Promessas
+    rootsLeftover: roundRoots(snapshot.expeditionRoots - Math.floor(snapshot.expeditionRoots)),
     canRebrota: canRebrota(snapshot),
     stageNeeded: getRebrotaStageNeeded(snapshot),
     minRoots: BALANCE.rebrotaMinRoots,

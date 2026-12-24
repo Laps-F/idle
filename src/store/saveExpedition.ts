@@ -26,17 +26,24 @@ import {
   hasExpeditionMap,
   hasExpeditionPreparation,
 } from '../domain/catalog';
-import { createPromiseRecords } from '../domain/expeditionPromises';
+import { getStartLevel } from '../domain/expedition';
+import {
+  createPromiseRecords,
+  getUnlockedPromise,
+  roundRoots,
+} from '../domain/expeditionPromises';
 import type {
   ExpeditionLogEntry,
   ExpeditionLoot,
   ExpeditionOutcome,
   ExpeditionState,
+  GameState,
   OwnedEncantado,
   PromiseRecord,
 } from '../domain/types';
 import { isRecord } from '../utils/object';
 import {
+  MAX_SAVED_BOND,
   sanitizeCounters,
   toInteger,
   toNullableInteger,
@@ -52,11 +59,10 @@ import {
 
 // Expedição em andamento: mapa e encantados que existem (quem entrou primeiro e quem saiu
 // junto), a bolsa conferida linha a linha (visagens, Rastros das pegadas e Rastros de laço)
-// e a Promessa, de 0 até a liberada no mapa
+// e a Promessa, inteira a partir de 0. O teto dela vem depois, em limitSavedPromise.
 export function sanitizeExpedition(
   raw: unknown,
   roster: Record<string, OwnedEncantado>,
-  promiseRecords: Readonly<Record<string, PromiseRecord>>,
 ): ExpeditionState | null {
   if (!isRecord(raw)) {
     return null;
@@ -77,7 +83,7 @@ export function sanitizeExpedition(
   // Salvamento da versão 5 de antes das pegadas não tem "trails": vira bolsa sem Rastros
   const trails = sanitizeCounters(raw.trails, hasEncantado);
   // Rastros de laço: só de quem está no roster. Salvamento de antes dos laços não tem.
-  const bonds = sanitizeCounters(raw.bonds, (id) => roster[id] !== undefined);
+  const bonds = sanitizeCounters(raw.bonds, (id) => roster[id] !== undefined, MAX_SAVED_BOND);
   // Sem preparo salvo (ou com um que não existe mais): nenhum. O custo já tinha sido pago.
   const preparationId =
     typeof raw.preparationId === 'string' && hasExpeditionPreparation(raw.preparationId)
@@ -86,9 +92,8 @@ export function sanitizeExpedition(
   // Tempo de expedição andado; salvamento de antes da garantia não tem: conta zero
   const activeSeconds = toNumber(raw.activeSeconds, 0, 0);
   const team = sanitizeTeam(raw.team, encantadoId, roster);
-  // Promessa: salvamento de antes das Promessas não tem (vale 0). Acima da liberada: a liberada.
-  const unlocked = (promiseRecords[mapId]?.best ?? -1) + 1;
-  const promise = Math.min(toInteger(raw.promise, 0, 0), unlocked);
+  // Promessa: salvamento de antes das Promessas não tem (vale 0)
+  const promise = toInteger(raw.promise, 0, 0);
   return {
     mapId,
     encantadoId,
@@ -100,6 +105,35 @@ export function sanitizeExpedition(
     activeSeconds,
     promise,
   };
+}
+
+/**
+ * Limita a Promessa da expedição salva à maior liberada no mapa, pelo recorde ou pelo nível
+ * de quem saiu (getUnlockedPromise). Precisa do estado inteiro já conferido, porque o nível
+ * de partida sai do dano (melhorias, amuletos, laços, Raízes).
+ *
+ * Durante a expedição, nada do que faz o nível muda no jogo (a clareira para, e o XP só chega
+ * na volta). Então recarregar no meio mantém a Promessa de quem partiu numa liberada, desde que
+ * os números das regras sejam os mesmos da partida. Se eles mudarem no meio (ajuste de teste do
+ * "?ajustes", ou versão nova do jogo publicada), o nível é refeito com os números novos, e a
+ * Promessa pode ser cortada. Isso só muda a linha do Diário: sem cena, a expedição volta
+ * "interrompida", sem bônus nem Raízes.
+ *
+ * @param state Estado conferido. Não é alterado.
+ * @returns O mesmo estado, ou um com a Promessa limitada.
+ */
+export function limitSavedPromise(state: GameState): GameState {
+  const { expedition } = state;
+
+  if (expedition === null) {
+    return state;
+  }
+
+  const startLevel = getStartLevel(state, state.lastSaveTimestamp);
+  const unlocked = getUnlockedPromise(state, expedition.mapId, startLevel);
+  return expedition.promise <= unlocked
+    ? state
+    : { ...state, expedition: { ...expedition, promise: unlocked } };
 }
 
 // Quem saiu: encantados conquistados, sem repetir, até o tamanho da comitiva, com quem entrou
@@ -201,7 +235,7 @@ function sanitizeLogEntry(raw: unknown): ExpeditionLogEntry | null {
     promise: toInteger(raw.promise, 0, 0),
     promiseFulfilled:
       typeof raw.promiseFulfilled === 'boolean' ? raw.promiseFulfilled : raw.bossDefeated === true,
-    rootsEarned: toInteger(raw.rootsEarned, 0, 0),
+    rootsEarned: roundRoots(toNumber(raw.rootsEarned, 0, 0)),
     // Linha de antes destes campos (v6 ou a primeira versão da v7): não se sabe, fica null
     promiseRecord: toNullableInteger(raw.promiseRecord, -1),
     bossGold: toNullableNumber(raw.bossGold, 0),

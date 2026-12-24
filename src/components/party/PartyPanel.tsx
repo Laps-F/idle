@@ -108,8 +108,13 @@ function PartyCard({ card }: { card: PartyCardView }) {
 // =============================================================================
 // S I N E R G I A S
 
-// Bônus de origem: acende quando a comitiva tem encantados suficientes da mesma origem
+// Bônus de origem: acende quando a comitiva tem encantados suficientes da mesma origem.
+// Só vêm as que dá para acender. Sem nenhuma, o bloco não aparece.
 function SynergyList({ synergies }: { synergies: SynergyView[] }) {
+  if (synergies.length === 0) {
+    return null;
+  }
+
   return (
     <div>
       <h3 className="mb-1 text-sm font-bold">Sinergias de origem</h3>

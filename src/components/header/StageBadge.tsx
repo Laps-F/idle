@@ -2,14 +2,14 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/header/StageBadge.tsx
  * O que faz: mostra onde a comitiva está (zona e estágio) e a hora do relógio
- * do sertão (dia ou noite, e a lua).
+ * do sertão (dia ou noite). A lua não aparece: nada no jogo depende dela ainda.
  */
 
 import { Moon, Sun } from 'lucide-react';
 
 import { selectClockView, selectStageView } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
-import { DAY_PHASE_LABELS, MOON_PHASE_LABELS } from '../theme';
+import { DAY_PHASE_LABELS } from '../theme';
 
 // =============================================================================
 // =============================================================================
@@ -30,7 +30,7 @@ export function StageBadge() {
       </p>
       <p className="flex items-center gap-1.5">
         <ClockIcon size={ICON_SIZE} aria-hidden="true" />
-        {DAY_PHASE_LABELS[clock.dayPhase]}, {MOON_PHASE_LABELS[clock.moonPhase]}
+        {DAY_PHASE_LABELS[clock.dayPhase]}
       </p>
     </div>
   );

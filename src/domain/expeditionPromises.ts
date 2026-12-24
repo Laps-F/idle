@@ -9,11 +9,18 @@
  * Regras (decididas em 04/12/2026, claude/design-promessas.md):
  *   - Promessa 0 acompanha o poder de quem sai (getPromiseLevel devolve null).
  *     Da Promessa 1 em diante, o nível é fixo: âncora do mapa + passo × N.
- *   - Cada mapa tem a própria escada. Liberada = recorde + 1 (recorde -1: só a 0).
+ *   - Cada mapa tem a própria escada. Liberada = a maior entre o recorde + 1 (recorde
+ *     -1: só a 0) e a liberada pelo nível: a maior Promessa cujo nível está até
+ *     unlockLevelsBelow abaixo do nível de partida de quem sai (24/12/2026). Todas
+ *     as de baixo também podem ser escolhidas.
  *   - Cumprida = o Corpo-Seco caiu, em qualquer desfecho depois disso.
  *   - O bônus de saque só vale com a Promessa cumprida.
- *   - Raízes: só para N >= 1, na primeira vez que N passa do recorde do mapa.
- *     Ficam em expeditionRoots e se somam na próxima Rebrota (rebrota.ts).
+ *   - Raízes: só para N >= 1, na primeira vez que N passa do recorde do mapa. O
+ *     recorde salta para N, e as Promessas puladas não rendem Raízes.
+ *     Promessa mais de easyRootsLevelsBelow níveis abaixo do nível de partida
+ *     rende só easyRootsShare das Raízes da tabela (24/12/2026).
+ *     Ficam em expeditionRoots (até 2 casas decimais) e se somam na próxima
+ *     Rebrota (rebrota.ts).
  *   - Promessa 0 cumprida só registra o recorde 0 (se ainda não houver) e libera a 1.
  *   - Os recordes atravessam a Rebrota.
  *
@@ -32,6 +39,9 @@ import { PROMISES } from '../data/promises';
 import { EXPEDITION_MAPS } from '../data/world';
 import { applyModifierChanges } from './expeditionModifiers';
 import type { GameState, PromiseAggravationDef, PromiseRecord, RunModifiers } from './types';
+
+// Casas decimais das Raízes da expedição: 2. Sem isso, 0,1 + 0,2 viraria 0,30000000000000004.
+const ROOTS_PRECISION = 100;
 
 // Recorde de um mapa sem nenhuma Promessa cumprida
 const NO_RECORD: Readonly<PromiseRecord> = Object.freeze({
@@ -164,6 +174,35 @@ export function getPromiseRootsReward(promise: number): number {
   return PROMISES.rootsBase + Math.floor((level - 1) / Math.max(1, PROMISES.rootsEvery));
 }
 
+/**
+ * Raízes que cumprir uma Promessa num mapa guarda de fato, para quem saiu num nível.
+ *
+ * Fórmula: as da tabela (getPromiseRootsReward), vezes easyRootsShare quando o nível da
+ * Promessa está mais de easyRootsLevelsBelow abaixo do nível de partida, com 2 casas.
+ *
+ * @param mapId Mapa da expedição.
+ * @param promise Promessa cumprida, acima do recorde (quem confere é settlePromise).
+ * @param startLevel Nível de partida de quem saiu, o da hora de partir (getTeamBaseLevel).
+ * @returns Raízes, com até 2 casas decimais. Zero na Promessa 0.
+ */
+export function getPromiseRootsGain(mapId: string, promise: number, startLevel: number): number {
+  const level = getPromiseLevel(mapId, promise);
+
+  if (level === null) {
+    return 0;
+  }
+
+  const isEasy = level < startLevel - PROMISES.easyRootsLevelsBelow;
+  return roundRoots(getPromiseRootsReward(promise) * (isEasy ? PROMISES.easyRootsShare : 1));
+}
+
+// Raízes da expedição com até 2 casas decimais. Inteiro continua o mesmo inteiro.
+export function roundRoots(amount: number): number {
+  return Number.isInteger(amount)
+    ? amount
+    : Math.round(amount * ROOTS_PRECISION) / ROOTS_PRECISION;
+}
+
 
 // =============================================================================
 // =============================================================================
@@ -184,15 +223,69 @@ export function getPromiseRecord(state: GameState, mapId: string): PromiseRecord
   return state.promiseRecords[mapId] ?? { ...NO_RECORD };
 }
 
-// Maior Promessa que dá para escolher num mapa: o recorde + 1 (só a 0 sem recorde)
-export function getUnlockedPromise(state: GameState, mapId: string): number {
-  return getPromiseRecord(state, mapId).best + 1;
+/**
+ * Maior Promessa de um mapa cujo nível não passa de um limite.
+ *
+ * @param mapId Mapa.
+ * @param maxLevel Nível limite.
+ * @returns A Promessa, ou 0 se nem a 1 couber no limite.
+ *
+ * Caso de borda: passo zero ou negativo, ou limite que não é número: 0.
+ */
+function getHighestPromiseUpTo(mapId: string, maxLevel: number): number {
+  const anchor = getPromiseLevel(mapId, 1);
+
+  if (anchor === null || !(PROMISES.levelStep > 0) || !Number.isFinite(maxLevel)) {
+    return 0;
+  }
+
+  // anchor é o nível da Promessa 1
+  return Math.max(0, 1 + Math.floor((maxLevel - anchor) / PROMISES.levelStep));
 }
 
-// Dá para partir nesta Promessa: inteiro de 0 até a liberada do mapa
-export function canChoosePromise(state: GameState, mapId: string, promise: number): boolean {
+/**
+ * Maior Promessa que dá para escolher num mapa.
+ *
+ * Fórmula: o maior entre recorde + 1 e a maior Promessa cujo nível está até
+ * unlockLevelsBelow abaixo do nível de partida. Nível 32 sem recorde: Beira 9, Brejo 7.
+ *
+ * @param state Estado (só o recorde é lido).
+ * @param mapId Mapa.
+ * @param startLevel Nível de partida de quem sai (getStartLevel, em expedition.ts).
+ * @returns A Promessa. Sem recorde e com a comitiva fraca, 0.
+ */
+export function getUnlockedPromise(state: GameState, mapId: string, startLevel: number): number {
+  const byRecord = getPromiseRecord(state, mapId).best + 1;
+  return Math.max(byRecord, getHighestPromiseUpTo(mapId, startLevel - PROMISES.unlockLevelsBelow));
+}
+
+/**
+ * A Promessa em que o seletor da tela abre: a maior liberada, a menos que ela fique mais de
+ * openLevelsAbove níveis acima de quem sai (depois da Rebrota). Aí, a maior que couber, ou a 0.
+ *
+ * @param state Estado (só o recorde é lido).
+ * @param mapId Mapa.
+ * @param startLevel Nível de partida de quem sai.
+ * @returns Uma Promessa sempre liberada.
+ */
+export function getOpeningPromise(state: GameState, mapId: string, startLevel: number): number {
+  return Math.min(
+    getUnlockedPromise(state, mapId, startLevel),
+    getHighestPromiseUpTo(mapId, startLevel + PROMISES.openLevelsAbove),
+  );
+}
+
+// Dá para partir nesta Promessa: inteiro de 0 até a liberada do mapa para este nível de partida
+export function canChoosePromise(
+  state: GameState,
+  mapId: string,
+  promise: number,
+  startLevel: number,
+): boolean {
   return (
-    Number.isInteger(promise) && promise >= 0 && promise <= getUnlockedPromise(state, mapId)
+    Number.isInteger(promise) &&
+    promise >= 0 &&
+    promise <= getUnlockedPromise(state, mapId, startLevel)
   );
 }
 
@@ -210,7 +303,7 @@ export function isPromiseFulfilled(bossDefeated: boolean): boolean {
 export interface PromiseSettlement {
   state: GameState;
   fulfilled: boolean;
-  rootsEarned: number; // Raízes somadas a expeditionRoots
+  rootsEarned: number; // Raízes somadas a expeditionRoots (até 2 casas decimais)
   isNewRecord: boolean; // a Promessa passou do recorde do mapa
 }
 
@@ -220,7 +313,8 @@ export interface PromiseSettlement {
  * Regras:
  *   - Sem o Corpo-Seco vencido, nada muda.
  *   - Cumprida acima do recorde: o recorde vira esta Promessa (com o instante e a
- *     edição) e, para N >= 1, getPromiseRootsReward(N) Raízes vão para expeditionRoots.
+ *     edição), mesmo pulando degraus, e, para N >= 1, getPromiseRootsGain Raízes vão para
+ *     expeditionRoots.
  *   - Cumprida igual ou abaixo do recorde: nada muda (o bônus de saque é da bolsa).
  *
  * @param state Estado do jogo. Não é alterado.
@@ -228,6 +322,7 @@ export interface PromiseSettlement {
  * @param promise Promessa da expedição.
  * @param bossDefeated Se o Corpo-Seco caiu.
  * @param timestamp Instante da volta, em ms (vira bestAt).
+ * @param startLevel Nível de partida da expedição que acabou, e não o de depois do XP da volta.
  * @returns Estado novo (ou o mesmo, sem mudança), se foi cumprida, as Raízes e se é recorde.
  */
 export function settlePromise(
@@ -236,6 +331,7 @@ export function settlePromise(
   promise: number,
   bossDefeated: boolean,
   timestamp: number,
+  startLevel: number,
 ): PromiseSettlement {
   const fulfilled = isPromiseFulfilled(bossDefeated);
   const level = toPromise(promise);
@@ -245,14 +341,18 @@ export function settlePromise(
     return { state, fulfilled, rootsEarned: 0, isNewRecord: false };
   }
 
-  const rootsEarned = getPromiseRootsReward(level);
+  const rootsEarned = getPromiseRootsGain(mapId, level, startLevel);
   const promiseRecords = {
     ...state.promiseRecords,
     [mapId]: { best: level, bestAt: timestamp, bestEdition: state.edition },
   };
 
   return {
-    state: { ...state, promiseRecords, expeditionRoots: state.expeditionRoots + rootsEarned },
+    state: {
+      ...state,
+      promiseRecords,
+      expeditionRoots: roundRoots(state.expeditionRoots + rootsEarned),
+    },
     fulfilled,
     rootsEarned,
     isNewRecord: true,

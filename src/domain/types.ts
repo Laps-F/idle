@@ -304,7 +304,9 @@ export interface GameState {
   // Promessas (src/domain/expeditionPromises.ts): recorde de cada mapa, por id de mapa.
   // Atravessa a Rebrota, para a mesma Promessa nunca render Raízes duas vezes.
   promiseRecords: Record<string, PromiseRecord>;
-  expeditionRoots: number; // Raízes da expedição à espera da próxima Rebrota (que zera este valor)
+  // Raízes da expedição à espera da próxima Rebrota (que zera este valor). Aceita até 2 casas
+  // decimais: Promessa fácil rende uma parte de Raiz.
+  expeditionRoots: number;
   lastSaveTimestamp: number; // instante (ms) até onde o estado já foi simulado
   stats: GameStats;
 }
@@ -471,6 +473,13 @@ export interface PromiseConfig {
   // Raízes da primeira vitória acima do recorde (N >= 1): rootsBase + piso((N − 1) ÷ rootsEvery)
   rootsBase: number;
   rootsEvery: number;
+  // Promessa liberada pelo nível de partida de quem sai (24/12/2026)
+  unlockLevelsBelow: number; // libera a maior Promessa até este tanto de níveis abaixo
+  openLevelsAbove: number; // o seletor da tela não abre em Promessa mais que isto acima
+  // Raízes de Promessa fácil: mais de easyRootsLevelsBelow níveis abaixo de quem saiu, rende
+  // só esta parte das Raízes da tabela
+  easyRootsLevelsBelow: number;
+  easyRootsShare: number;
 }
 
 /*
@@ -599,6 +608,9 @@ export interface SceneEnemy {
   dashX: number; // direção da investida (tamanho 1)
   dashY: number;
   dashLeft: number; // ladrilhos que ainda faltam na investida
+  // Onde a visagem que some (jeito "blink") vai reaparecer. Sorteado no começo do aviso, não muda
+  // se a personagem andar. Null fora do aviso, ou no aviso sem lugar livre perto (ela fica).
+  reappearAt: { x: number; y: number } | null;
 }
 
 // Fase do jeito de uma visagem: nada, avisando (parada antes de agir) ou investindo
@@ -608,7 +620,8 @@ export type EnemyBehaviorPhase = 'none' | 'windup' | 'dash';
  * Jeito de uma visagem na expedição (src/data/enemyBehaviors.ts). Todas perseguem
  * e batem ao encostar; o jeito é o que cada uma faz a mais. Decidido em
  * 01/12/2026 (análise de 27/11/2026, opção A).
- *   - blink: some e reaparece perto da personagem, depois de um aviso curto.
+ *   - blink: some e reaparece num ponto marcado no começo do aviso, perto de onde a
+ *     personagem estava.
  *   - charge: para, avisa e investe em linha reta, rápido.
  *   - mud: deixa poças de lama por onde passa; dentro delas a personagem anda devagar.
  */
@@ -617,6 +630,7 @@ export type EnemyBehaviorDef =
       kind: 'blink';
       cooldownSeconds: number;
       windupSeconds: number; // tempo sumindo antes de reaparecer
+      triggerRange: number; // só some com a personagem até essa distância
       minDistance: number; // distância da personagem onde reaparece, em ladrilhos
       maxDistance: number;
     }
@@ -831,7 +845,7 @@ export interface ExpeditionReport {
   bossDefeated: boolean; // o Corpo-Seco do fim da expedição foi vencido
   promise: number; // Promessa da expedição
   promiseFulfilled: boolean; // a Promessa foi cumprida (o Corpo-Seco caiu): bônus de saque
-  rootsEarned: number; // Raízes guardadas em expeditionRoots nesta volta
+  rootsEarned: number; // Raízes guardadas em expeditionRoots nesta volta (até 2 casas decimais)
   promiseRecord: number; // recorde do mapa depois da volta (-1: nenhuma Promessa cumprida)
   bossGold: number; // Patacas que vieram do chefe (já com o bônus, sem a garantia)
   summary: SimulationSummary; // tudo o que rendeu, já com a garantia
@@ -870,7 +884,8 @@ export interface ExpeditionLogEntry {
   bossDefeated: boolean;
   promise: number; // Promessa da expedição (0 nas linhas de antes das Promessas)
   promiseFulfilled: boolean; // a Promessa foi cumprida (o Corpo-Seco caiu)
-  rootsEarned: number; // Raízes guardadas para a próxima Rebrota nesta expedição
+  // Raízes guardadas para a próxima Rebrota nesta expedição (até 2 casas decimais)
+  rootsEarned: number;
   // Recorde de Promessa do mapa logo depois da volta (-1: nenhuma cumprida). Null nas linhas
   // gravadas antes deste campo existir.
   promiseRecord: number | null;

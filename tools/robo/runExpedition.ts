@@ -137,7 +137,7 @@ export function runExpedition(options: RunOptions): RunResult {
   const { base, now, mapId, preparationId, profile, seed } = options;
   const promise = options.promise ?? 0;
   const random = createSeededRandom(seed);
-  let state = startExpedition(base, mapId, preparationId, promise);
+  let state = startExpedition(base, mapId, preparationId, promise, now);
   const setup = state === null ? null : getSceneSetup(state, now);
 
   if (state === null || setup === null) {

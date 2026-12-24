@@ -8,6 +8,11 @@
  * recorde dos mapas é forçado para a Promessa de baixo (withPromiseRecord): a
  * Promessa pedida fica liberada e, se cumprida, rende as Raízes da primeira vez.
  *
+ * Só entra comitiva que existe no jogo: a pessoa escolhe um inicial só (Saci,
+ * Iara ou Curupira) e os outros vêm por pacto. Comitiva com dois iniciais é
+ * recusada, e também encantado repetido ou gente demais (checkParty). Até
+ * 24/12/2026 o "trio" era Saci, Iara e Curupira, que ninguém consegue montar.
+ *
  * Tudo com sorteio fixo (seed) e relógio fixo: o mesmo pedido dá sempre o
  * mesmo jogo.
  *
@@ -18,6 +23,7 @@
  *   4. Promessa
  */
 
+import { BALANCE } from '../../src/data/balance';
 import { UPGRADES } from '../../src/data/upgrades';
 import { buyUpgrade, chooseStarter } from '../../src/domain/actions';
 import { getEncantado, getExpeditionPreparation, hasEncantado } from '../../src/domain/catalog';
@@ -36,10 +42,11 @@ export const SETUP_START = Date.UTC(2026, 10, 26, 15, 0, 0);
 const SETUP_SEED = 11;
 const MS_PER_SECOND = 1000;
 
-// Comitivas com nome curto, para a linha de comando
+// Comitivas com nome curto, para a linha de comando. Cada uma tem um inicial só, como no jogo.
 export const NAMED_PARTIES: Record<string, string[]> = {
   solo: ['saci'],
-  trio: ['saci', 'iara', 'curupira'],
+  dupla: ['saci', 'caipora'],
+  trio: ['saci', 'caipora', 'boitata'],
 };
 
 const grownCache = new Map<number, { state: GameState; now: number }>();
@@ -106,25 +113,63 @@ function buyEverything(state: GameState): GameState {
 // C O M I T I V A   E   P R E P A R O
 
 /**
+ * Confere se a comitiva pode existir no jogo.
+ *
+ * @param party Ids na ordem do revezamento.
+ * @throws Error com comitiva vazia, maior que BALANCE.maxPartySize, com encantado que não
+ *         existe, repetido, ou com mais de um inicial (a pessoa escolhe um só ao começar:
+ *         chooseStarter, em src/domain/actions.ts).
+ */
+export function checkParty(party: readonly string[]): void {
+  if (party.length === 0) {
+    throw new Error('A comitiva precisa de pelo menos um encantado.');
+  }
+
+  const unknown = party.find((id) => !hasEncantado(id));
+  if (unknown !== undefined) {
+    throw new Error(`Encantado "${unknown}" não existe em src/data/encantados.ts.`);
+  }
+
+  const repeated = party.find((id, index) => party.indexOf(id) !== index);
+  if (repeated !== undefined) {
+    throw new Error(
+      `A comitiva "${party.join('+')}" repete ${getEncantado(repeated).name}: cada encantado ` +
+        'entra uma vez só.',
+    );
+  }
+
+  if (party.length > BALANCE.maxPartySize) {
+    throw new Error(
+      `A comitiva "${party.join('+')}" tem ${party.length} encantados. No jogo cabem até ` +
+        `${BALANCE.maxPartySize}.`,
+    );
+  }
+
+  const starters = party.map((id) => getEncantado(id)).filter((item) => item.isStarter);
+  if (starters.length > 1) {
+    const names = starters.map((item) => item.name).join(' e ');
+    throw new Error(
+      `A comitiva "${party.join('+')}" não existe no jogo: ${names} são iniciais, e a pessoa ` +
+        'escolhe um só. Use um inicial e complete com caipora e boitata.',
+    );
+  }
+}
+
+/**
  * Põe a comitiva pedida, todos no nível do primeiro encantado do jogo.
  *
  * @param state Jogo crescido.
  * @param party Ids na ordem do revezamento (o primeiro entra em campo).
  * @returns Jogo com quem faltava no elenco e a comitiva trocada.
- * @throws Error com encantado que não existe ou comitiva vazia.
+ * @throws Error com comitiva que não existe no jogo (checkParty).
  */
 export function withParty(state: GameState, party: readonly string[]): GameState {
-  if (party.length === 0) {
-    throw new Error('A comitiva precisa de pelo menos um encantado.');
-  }
+  checkParty(party);
 
   const level = Math.max(...Object.values(state.roster).map((owned) => owned.level), 1);
   const roster = { ...state.roster };
 
   for (const id of party) {
-    if (!hasEncantado(id)) {
-      throw new Error(`Encantado "${id}" não existe em src/data/encantados.ts.`);
-    }
     roster[id] = roster[id] ?? { id: getEncantado(id).id, level, xp: 0, bond: 0 };
   }
 
@@ -163,9 +208,10 @@ export function readBondLevels(state: GameState): Record<string, number> {
 /**
  * Força o recorde dos mapas para que a Promessa pedida fique liberada.
  *
- * Regra: liberada = recorde + 1 (src/domain/expeditionPromises.ts). Para jogar a
- * Promessa N, o recorde de cada mapa vira N − 1, como se a pessoa já tivesse
- * cumprido a escada até ali. Recorde que já é maior fica como está. Assim a
+ * Regra: liberada = a maior entre o recorde + 1 e a que o nível de partida libera
+ * (getUnlockedPromise, em src/domain/expeditionPromises.ts). Para a Promessa N valer com
+ * qualquer comitiva, também a fraca, o recorde de cada mapa vira N − 1, como se a pessoa já
+ * tivesse cumprido a escada até ali. Recorde que já é maior fica como está. Assim a
  * partida mede também as Raízes da primeira vez (só quando N passa do recorde).
  *
  * @param state Jogo.
