@@ -223,7 +223,7 @@ export function createExpeditionActions(set: SetStore, get: GetStore): Expeditio
 // P A S S O   D O   M A P A   E   V O L T A   P A R A   A   C L A R E I R A
 
 /**
- * Um passo da expedição, depois do passo da clareira.
+ * Um passo da expedição. A clareira fica parada enquanto isso.
  *
  * Anda com a cena pelo tempo que passou, guarda as derrotas e os Rastros das
  * pegadas pegas na bolsa e, se a

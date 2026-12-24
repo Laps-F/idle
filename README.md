@@ -33,9 +33,15 @@ como capa do folheto, em papel colorido (uma cor por bioma) com as figuras em xi
 - [docs/SPRITES.md](docs/SPRITES.md): as imagens que faltam no mapa e onde colocar cada uma.
 - [docs/ROBO_DE_TESTES.md](docs/ROBO_DE_TESTES.md): o robô que joga a expedição e mede o
   equilíbrio (`npm run robo`).
+- [docs/DIRECAO.md](docs/DIRECAO.md): as decisões do projeto, com data.
+- [docs/plano-desenvolvimento.md](docs/plano-desenvolvimento.md): as tarefas até a próxima entrega.
+- [docs/analise-projeto.md](docs/analise-projeto.md): o estado do projeto em 24/12/2026 e os
+  problemas conhecidos.
+- [CLAUDE.md](CLAUDE.md) e `.claude/agents/`: as regras e a equipe de agentes do Claude Code. Para
+  abrir a sessão com o líder: `claude --agent lider-projeto`.
 
-Toda mudança no código atualiza esses três documentos. A lista do que conferir está na seção 6
-do guia de manutenção.
+Toda mudança no código atualiza o histórico e, quando mudar o assunto deles, o guia de manutenção, o
+roteiro de teste e este arquivo. A lista do que conferir está na seção 6 do guia de manutenção.
 
 ## Como rodar
 
@@ -90,6 +96,12 @@ src/
     expeditionLoot.ts  saque próprio da expedição: o que cada visagem da bolsa rende
     expeditionFootprints.ts  pegadas de Rastro no mapa: surgir e pegar
     expeditionModifiers.ts  o que muda numa partida (preparos) e o pagamento do preparo
+    expeditionBlessings.ts  bênçãos: a barra que enche, a escolha e o efeito na partida
+    expeditionEnemies.ts  visagens no mapa: perseguir, bater, o jeito de cada uma e o Corpo-Seco
+    expeditionGuarantee.ts  garantia: quanto a clareira teria rendido no mesmo tempo
+    bonds.ts           laços: nível, bônus pessoal e marcos
+    expeditionPromises.ts  Promessas: nível, agravos, bônus, Raízes e recorde de cada mapa
+    expeditionClose.ts caminho único que fecha a expedição, usado pelo jogo e pelo robô
     expeditionLog.ts   Diário de Expedições: uma linha por volta, exportar em CSV e JSON
     sceneGeometry.ts   distâncias, colisão e ladrilhos livres do mapa
   data/                datasets estáticos e tipados, sem função e sem cálculo
@@ -107,6 +119,10 @@ src/
     world.ts           mapas de expedição: tipos de ladrilho e mapas desenhados em texto
     expeditionLoot.ts  saque de cada mapa: Patacas, XP, Oferendas e chance de amuleto
     expeditionPreparations.ts  preparos pagos com Oferendas antes de partir
+    blessings.ts       bênçãos da expedição
+    bonds.ts           números e textos dos laços
+    enemyBehaviors.ts  o jeito de cada visagem na expedição
+    promises.ts        números das Promessas: nível, agravos, hora do Corpo-Seco, bônus e Raízes
     index.ts           ponto único de importação dos datasets
   store/               estado global (Zustand), tempo e salvamento
     types.ts           tipagens da store: ações, estado de sessão, retornos
@@ -116,10 +132,13 @@ src/
     selectors.ts       dados prontos para a tela, com reaproveitamento de resultado
     expeditionSelectors.ts  dados prontos da expedição (aba, painel, volta, cada quadro)
     expeditionLogSelectors.ts  Diário de Expedições pronto para a tela e para baixar
+    threatSelectors.ts perigos que o mapa mostra a tempo (investida, sumiço e Corpo-Seco)
+    bondSelectors.ts   laços prontos para a tela
     selectorTools.ts   seletor estável e listas com nome, usados pelos seletores
     eventViews.ts      eventos de combate traduzidos em golpes e linhas de registro
     saveManager.ts     gravação, exportação, importação e conferência do salvamento
     saveExpedition.ts  conferência da expedição salva, do Diário e dos recordes de Promessa
+    sanitizeTools.ts   ferramentas pequenas da conferência do salvamento
     gameLoop.ts        liga o tick (mais rápido na expedição) e grava ao esconder ou fechar a aba
     tabGuard.ts        garante que só uma aba cuida do jogo
     tuning.ts          ajustes de teste: troca números de balanceamento com o jogo aberto
@@ -146,6 +165,7 @@ src/
     id.ts              gerador de identificador único
     object.ts          comparação de objetos
     base64.ts          Base64 com acentos
+    version.ts         versão do jogo, para o Diário
   App.tsx              liga o laço e escolhe a tela: clareira, expedição ou debug
 public/sprites/        onde entram as imagens do mapa (lista em docs/SPRITES.md)
 tests/                 testes automáticos, incluindo o que vigia a arquitetura
@@ -233,10 +253,11 @@ O mapa é desenhado num canvas, fora do React, a cada quadro do navegador
   gravar (`isOpenInAnotherTab`) e a nova continua de onde o salvamento parou.
 - Mudou o formato do `GameState`? Suba `saveVersion` em `balance.ts` e registre a conversão em
   `MIGRATIONS`, dentro de `saveManager.ts`.
-- O salvamento está na versão 6. Jogos gravados nas versões anteriores abrem normalmente: a
+- O salvamento está na versão 7. Jogos gravados nas versões anteriores abrem normalmente: a
   versão 1 (antes dos amuletos) ganha mochila vazia e zero Cavacos, a versão 2 (antes da
-  Rebrota) começa na edição 1, sem nós no juazeiro, a 4 deixa o mundo aberto, e a 5 (antes do
-  diário) começa com o Diário de Expedições vazio. O mesmo vale para códigos exportados.
+  Rebrota) começa na edição 1, sem nós no juazeiro, a 4 deixa o mundo aberto, a 5 (antes do
+  diário) começa com o Diário de Expedições vazio, e a 6 (antes das Promessas) começa sem Raízes da
+  expedição e com recorde 0 nos mapas em que o Diário mostra o Corpo-Seco vencido. O mesmo vale para códigos exportados.
 - O Diário de Expedições guarda as últimas 100 expedições (`expeditionLogMaxEntries`) dentro do
   salvamento. A aba Expedições baixa o diário inteiro em CSV ou JSON.
 
@@ -276,9 +297,9 @@ As regras ficam em `src/domain/rebrota.ts` e `src/domain/juazeiro.ts`, os nós e
 ## Árvore de componentes
 
 ```
-App                          liga o laço do jogo e escolhe a tela
+App                          liga o laço do jogo e os sons e escolhe a tela
 ├─ ExpeditionScreen          expedição em andamento (fica no lugar da clareira)
-│  ├─ ResourceBar, SaveMenu  recursos e salvamento, como na clareira
+│  ├─ ResourceBar, SoundControl, SaveMenu  recursos, som e salvamento, como na clareira
 │  ├─ ExpeditionCanvas       mapa, efeitos, vida e tempo no canvas (mapRenderer.ts)
 │  │  └─ BlessingChoice     escolha de bênção por cima do mapa
 │  ├─ ExpeditionSidePanel    bolsa, bênçãos, voltar agora, como jogar e legenda das imagens
@@ -287,6 +308,7 @@ App                          liga o laço do jogo e escolhe a tela
 │  ├─ AppHeader
 │  │  ├─ ResourceBar         Patacas, Raízes, Cavacos e Oferendas
 │  │  ├─ StageBadge          zona, estágio e relógio do sertão
+│  │  ├─ SoundControl        ligar e desligar o som e barra de volume
 │  │  └─ SaveMenu            Exportar, Importar e Apagar tudo
 │  │     └─ ExportModal, ImportModal, ResetModal
 │  ├─ ArenaPanel             centro

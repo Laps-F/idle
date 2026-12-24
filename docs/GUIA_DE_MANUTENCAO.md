@@ -456,17 +456,17 @@ em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e
 | Ligar as imagens de verdade ou tirar os nomes escritos nos blocos | `src/components/expedition/sprites.ts`, `LOAD_SPRITE_IMAGES` e `SHOW_SPRITE_LABELS` |
 | Painel ao lado do mapa: bolsa, bênçãos, voltar agora, como jogar, legenda | `src/components/expedition/ExpeditionSidePanel.tsx` |
 | Escolha de bênção por cima do mapa (cartões) | `src/components/expedition/BlessingChoice.tsx` |
-| Teclas da expedição (direção, golpe especial, troca, escolha de bênção, pausa e quais teclas continuam) | `src/components/hooks/useExpeditionKeyboard.ts` |
+| Teclas da expedição (direção, golpe especial, troca, escolha de bênção, pausa, quais teclas continuam e em que campos a pessoa escreve sem mexer no jogo) | `src/components/hooks/useExpeditionKeyboard.ts` |
 | Aviso "Pausado" por cima do mapa | `src/components/expedition/ExpeditionCanvas.tsx`, `PauseNotice` |
 | Cor do papel de cada bioma, textos de origem, raridade, fase do dia e lua | `src/components/theme.ts` |
 | Carimbo de cada raridade, texto de cada bônus e opções do desmanche automático | `src/components/theme.ts`, bloco "Amuletos" |
 | Cores e fontes do tema, animações (número flutuante, tranco, carimbo, barras) | `src/index.css` |
 | O que aparece no cabeçalho | `src/components/header/AppHeader.tsx` |
-| Botão de som e barra de volume no cabeçalho | `src/components/header/SoundControl.tsx` |
+| Botão de som e barra de volume, no cabeçalho das duas telas | `src/components/header/SoundControl.tsx` |
 | Como cada som soa (notas, timbre, duração, intervalo mínimo entre repetições) | `src/components/audio/soundRecipes.ts` |
 | Qual evento toca qual som, e quais ficam em silêncio | `src/store/soundCues.ts` |
 | Como o som é tocado, liberado no primeiro clique e guardado (ligado, volume) | `src/components/audio/soundEngine.ts` |
-| Onde os sons ouvem o jogo (bênção abrindo, janela da volta) | `src/components/hooks/useGameSounds.ts` |
+| Onde os sons ouvem o jogo (bênção abrindo, janela da volta) | `src/components/hooks/useGameSounds.ts`, ligado uma vez só em `src/App.tsx`, `PlayScreen` |
 | Recursos do cabeçalho (Patacas, Raízes, Cavacos, Oferendas) | `src/components/header/ResourceBar.tsx` |
 | Zona, estágio e relógio no cabeçalho | `src/components/header/StageBadge.tsx` |
 | Botões de exportar, importar e apagar tudo | `src/components/header/SaveMenu.tsx` |

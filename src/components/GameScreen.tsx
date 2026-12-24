@@ -16,6 +16,7 @@
  *   ├─ AppHeader
  *   │  ├─ ResourceBar            Patacas, Raízes, Cavacos e Oferendas
  *   │  ├─ StageBadge             zona, estágio e relógio do sertão
+ *   │  ├─ SoundControl           ligar e desligar o som e barra de volume
  *   │  ├─ TuningButton           painel "Ajustes" (números de teste), só com ?ajustes
  *   │  └─ SaveMenu               Exportar, Importar e Apagar tudo
  *   │     └─ ExportModal, ImportModal, ResetModal
@@ -39,7 +40,6 @@
  *   │  ├─ UpgradesPanel          melhorias
  *   │  ├─ StagesPanel            estágios e chefe
  *   │  └─ AmuletsPanel           quem veste, mochila, entalhe e desmanche
- *   ├─ useGameSounds            sons ligados aos eventos (src/components/audio)
  *   └─ janelas: StarterModal, OfflineModal, ExpeditionReportModal, RebrotaCeremony,
  *      OtherTabNotice
  *
@@ -63,7 +63,6 @@ import { useGameStore } from '../store/useGameStore';
 import { ArenaPanel } from './arena/ArenaPanel';
 import { ExpeditionsPanel } from './expedition/ExpeditionsPanel';
 import { AppHeader } from './header/AppHeader';
-import { useGameSounds } from './hooks/useGameSounds';
 import { ExpeditionReportModal } from './modals/ExpeditionReportModal';
 import { OfflineModal } from './modals/OfflineModal';
 import { OtherTabNotice } from './modals/OtherTabNotice';
@@ -97,7 +96,6 @@ export default function GameScreen() {
   const coverStyle = useCoverStyle();
   const hasStarter = useGameStore(selectHasStarter);
   const isOpenInAnotherTab = useGameStore(selectIsOpenInAnotherTab);
-  useGameSounds();
 
   return (
     <div className={SCREEN_CLASS} style={coverStyle}>

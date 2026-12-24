@@ -17,6 +17,8 @@
  * As teclas são lidas pela posição no teclado (event.code), então W, A, S e D
  * funcionam igual em qualquer layout. Enquanto a pessoa escreve numa caixa de
  * texto (importar salvamento, por exemplo), as teclas não movem a personagem.
+ * Com o foco num botão ou na barra de volume, as teclas continuam sendo do jogo:
+ * quem mexeu no som com o mouse volta a andar sem clicar em mais nada.
  */
 
 import { useEffect } from 'react';
@@ -165,11 +167,17 @@ export function useExpeditionKeyboard(): void {
   ]);
 }
 
-// Diz se a tecla foi apertada dentro de uma caixa de texto
+// Diz se a tecla foi apertada dentro de uma caixa de texto. A barra de volume também é um
+// <input>, mas nela não se escreve.
 function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
+  if (!(target instanceof HTMLElement) || isSlider(target)) {
     return false;
   }
 
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+}
+
+// Barra de arrastar (o volume)
+function isSlider(target: HTMLElement): boolean {
+  return target instanceof HTMLInputElement && target.type === 'range';
 }

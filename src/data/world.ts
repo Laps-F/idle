@@ -24,7 +24,7 @@
  * entrada, onde o trio sobrava; o Brejo já pesa por si e fica no valor geral.
  *
  * As imagens de cada ladrilho ainda não existem. O nome do arquivo de cada
- * uma fica em src/components/world/sprites.ts.
+ * uma fica em src/components/expedition/sprites.ts.
  *
  * Mapa:
  *   1. Ladrilhos
