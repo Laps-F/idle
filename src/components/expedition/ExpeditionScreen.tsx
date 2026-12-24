@@ -11,6 +11,7 @@
  *   ExpeditionScreen
  *   ├─ cabeçalho
  *   │  ├─ ResourceBar            Patacas, Raízes, Cavacos e Oferendas
+ *   │  ├─ SoundControl           ligar e desligar o som e barra de volume
  *   │  ├─ TuningButton           painel "Ajustes" (números de teste), só com ?ajustes
  *   │  └─ SaveMenu               Exportar, Importar e Apagar tudo
  *   ├─ ExpeditionCanvas          mapa, efeitos e painel de vida (mapRenderer.ts)
@@ -27,6 +28,7 @@ import { isTuningEnabled } from '../../store/tuning';
 import { useExpeditionKeyboard } from '../hooks/useExpeditionKeyboard';
 import { ResourceBar } from '../header/ResourceBar';
 import { SaveMenu } from '../header/SaveMenu';
+import { SoundControl } from '../header/SoundControl';
 import { OtherTabNotice } from '../modals/OtherTabNotice';
 import { selectIsOpenInAnotherTab } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
@@ -61,6 +63,7 @@ export default function ExpeditionScreen() {
         <div className={ROW_CLASS}>
           <ResourceBar />
           <div className="flex flex-wrap gap-2">
+            <SoundControl />
             {isTuningEnabled() && <TuningButton />}
             <SaveMenu />
           </div>

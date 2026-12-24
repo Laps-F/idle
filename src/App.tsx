@@ -1,7 +1,7 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/App.tsx
- * O que faz: liga o laço do jogo e escolhe a tela.
+ * O que faz: liga o laço do jogo e os sons e escolhe a tela.
  *
  *   - Normal: a clareira (combate por estágios, melhorias, comitiva, amuletos).
  *     Com uma expedição em andamento, a tela da expedição fica no lugar dela.
@@ -11,8 +11,12 @@
  *     de teste guardadas valendo (src/store/tuning.ts, isTuningEnabled). Sem ele,
  *     o jogo roda com os números do código. Dá para juntar: "?debug&ajustes".
  *
- * O laço é o mesmo nas duas: a clareira rende sempre, e a expedição anda por
- * cima quando existe (src/store/useGameStore.ts, ação "tick").
+ * Os sons (useGameSounds) ficam em PlayScreen, e não dentro de uma das telas:
+ * assim continuam ouvindo o jogo na troca entre clareira e expedição, e a volta
+ * também toca. O painel de debug não tem som.
+ *
+ * O laço é o mesmo nas duas: anda com a clareira ou, durante uma expedição, só
+ * com ela (src/store/useGameStore.ts, ação "tick").
  */
 
 import { useEffect } from 'react';
@@ -20,6 +24,7 @@ import { useEffect } from 'react';
 import DebugView from './components/DebugView';
 import ExpeditionScreen from './components/expedition/ExpeditionScreen';
 import GameScreen from './components/GameScreen';
+import { useGameSounds } from './components/hooks/useGameSounds';
 import { startGameLoop } from './store/gameLoop';
 import { selectIsOnExpedition } from './store/expeditionSelectors';
 import { useGameStore } from './store/useGameStore';
@@ -39,8 +44,10 @@ export default function App() {
   return isDebug ? <DebugView /> : <PlayScreen />;
 }
 
-// Clareira ou expedição, conforme o estado do jogo
+// Clareira ou expedição, conforme o estado do jogo. Os sons valem para as duas.
 function PlayScreen() {
   const isOnExpedition = useGameStore(selectIsOnExpedition);
+  useGameSounds();
+
   return isOnExpedition ? <ExpeditionScreen /> : <GameScreen />;
 }

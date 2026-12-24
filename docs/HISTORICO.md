@@ -2,6 +2,35 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 24/12/2026: som na expedição
+
+Tarefa 1 de `docs/plano-desenvolvimento.md` (P1 de `docs/analise-projeto.md`). A expedição estava muda
+desde 02/12: os sons eram ligados dentro da clareira, que sai da tela quando a comitiva parte. Agora
+tocam nas duas telas. Nenhum som novo, nenhuma mudança de regra, número ou salvamento.
+
+- **Ligação:** `useGameSounds` saiu de `GameScreen` e foi para `PlayScreen` (`src/App.tsx`), acima das
+  duas telas. Fica ligado uma vez só e continua ouvindo ao partir e ao voltar, então a janela da volta
+  também toca. O painel `?debug` segue sem som.
+- **Controle:** o botão "Som"/"Mudo" e a barra de volume entraram no cabeçalho da expedição.
+- **Teclado:** com o foco na barra de volume, a expedição tratava as teclas como escrita: a personagem
+  não andava e as setas mudavam o volume. Agora as teclas do jogo valem com o foco na barra, como já
+  valiam com o foco num botão. Na expedição, o volume se muda com o mouse. Na clareira, as setas e o
+  espaço continuam mexendo no controle. As caixas de texto de Importar e Ajustes não mudaram.
+- **Bênção sem dobro:** pausar e continuar com a escolha aberta tocaria o som da bênção outra vez. O
+  som agora olha a escolha na cena, e não o que aparece na tela.
+- **Testes:** `tests/gameSounds.test.tsx` (novo) monta o `<App />` e confere evento do mapa, bênção e
+  janela da volta, uma vez cada; a clareira antes e depois da expedição; o mudo nas duas telas; e as
+  teclas com o foco no botão, na barra e nas caixas de texto.
+- **Equipe e documentos, na mesma data:** entraram a equipe de sete agentes (`.claude/agents/`), o
+  `CLAUDE.md` com as regras do projeto, `docs/DIRECAO.md`, `docs/plano-desenvolvimento.md` e
+  `docs/analise-projeto.md`. A lista de arquivos do `README.md` ganhou os que faltavam, e o comentário
+  de `src/data/world.ts` passou a apontar para a pasta certa de `sprites.ts`.
+
+Arquivos alterados: `src/App.tsx`, `src/components/GameScreen.tsx`,
+`src/components/expedition/ExpeditionScreen.tsx`, `src/components/hooks/useGameSounds.ts`,
+`src/components/hooks/useExpeditionKeyboard.ts`, `tests/gameSounds.test.tsx` (novo),
+`docs/COMO_TESTAR.md`, `docs/GUIA_DE_MANUTENCAO.md`, `README.md`, `src/data/world.ts` (comentário).
+
 ## 08/12/2026: leitura mínima das ameaças (Fatia 7 do roteiro)
 
 Fatia 7 de `claude/roteiro-ate-versao-para-terceiros.md`: dar para ver a investida, o sumiço e o
