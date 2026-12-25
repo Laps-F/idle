@@ -611,6 +611,16 @@ export interface SceneEnemy {
   // Onde a visagem que some (jeito "blink") vai reaparecer. Sorteado no começo do aviso, não muda
   // se a personagem andar. Null fora do aviso, ou no aviso sem lugar livre perto (ela fica).
   reappearAt: { x: number; y: number } | null;
+  // Investida de rumo já decidido (a fila do Estouro, expeditionForestTurns.ts). Ausente ou null:
+  // a investida mira onde a personagem estiver no fim do aviso.
+  fixedDash?: SceneFixedDash | null;
+}
+
+// Rumo de uma investida que não mira a personagem
+export interface SceneFixedDash {
+  directionX: number; // tamanho 1
+  directionY: number;
+  distance: number; // ladrilhos até parar, se nada a parar antes
 }
 
 // Fase do jeito de uma visagem: nada, avisando (parada antes de agir) ou investindo
@@ -661,6 +671,154 @@ export interface SceneMudPool {
   slowMultiplier: number;
 }
 
+/*
+ * Viradas da mata (docs/expedicao-variada.md, partes 2 e 3). Em horas marcadas a mata muda: o
+ * galo canta, há um respiro e chega uma virada. Os números ficam em src/data/forestTurns.ts, as
+ * fases em src/domain/expeditionForest.ts, cada virada em expeditionForestTurns.ts, a Mula em
+ * expeditionMule.ts, os tocos em expeditionStumps.ts e a Botija em expeditionBotija.ts.
+ *
+ * Para criar uma virada nova: o id aqui, o nome em FOREST_TURNS.turns e a regra em TURN_RULES
+ * (expeditionForestTurns.ts). O TypeScript acusa o que faltar.
+ */
+export type ForestTurnId = 'estouro' | 'cerracao' | 'atoleiro' | 'mula' | 'botija';
+
+// none: a onda de sempre. breath: o galo cantou, nada nasce. turn: a virada está no mapa.
+export type ForestPhase = 'none' | 'breath' | 'turn';
+
+// Uma virada que pode ser sorteada
+export interface ForestTurnDef {
+  id: ForestTurnId;
+  name: string; // o nome que a tela mostra
+}
+
+// Os números das viradas (src/data/forestTurns.ts). Tempos em segundos, distâncias em ladrilhos.
+export interface ForestTurnsConfig {
+  turns: ForestTurnDef[]; // as que entram no sorteio. Cada uma sai no máximo uma vez.
+  startSeconds: number[]; // tempo de partida em que o galo canta, uma por virada, em ordem
+  bossMarginSeconds: number; // virada a menos disto da chegada do Corpo-Seco é pulada
+  breathSeconds: number; // respiro: nada nasce
+  lostTrailSeconds: number; // tempo sem a pista das visagens comuns, a partir do galo
+  turnSeconds: number; // duração da virada, depois do respiro
+  viewWidth: number; // o que a tela mostra em volta da personagem (canvas de 960 x 576)
+  viewHeight: number;
+  viewMargin: number; // visagem até esta distância da borda ainda conta como vista
+  minEnemies: number; // visagens que chegam, mesmo que menos tenham se recolhido
+  minPlayerDistance: number; // nenhuma chega mais perto da personagem que isto
+  maxPlayerDistance: number; // as que chegam espalhadas procuram lugar até esta distância
+  minGap: number; // distância entre duas que chegam espalhadas
+  stampede: {
+    enemyId: string;
+    maxLine: number; // tamanho da fila
+    minLine: number; // a fila nunca sai menor que isto, se couber no lugar, nem com o mapa cheio
+    windupSeconds: number; // aviso, todas juntas
+    distance: number; // quanto correm, sem árvore nem água no caminho
+    minRun: number; // lugar da fila com menos caminho livre que isto fica vazio
+    edgeInset: number; // a fila fica a isto da borda da tela, para dentro
+  };
+  fog: {
+    enemyId: string;
+    pulses: number; // vezes que somem juntas
+    firstPulseSeconds: number; // da chegada até a primeira
+    pulseEverySeconds: number;
+    windupSeconds: number; // tempo sumindo, com a marca no chão
+    maxMarks: number; // marcas ao mesmo tempo
+    markGap: number; // distância entre duas marcas
+    fadeSeconds: number; // tempo que a névoa leva para fechar e para abrir
+  };
+  mire: {
+    enemyId: string;
+    maxPools: number; // teto de poças durante a virada (fora dela vale o do Assombro)
+    behaviorRate: number; // ritmo das poças durante a virada (2: duas vezes mais)
+    clearDirections: number; // direções, de 16, que a lama nova nunca pode fechar
+    clearDistance: number; // até onde cada direção é conferida
+  };
+  mule: {
+    passes: number; // passadas por virada, alternando o lado
+    warnSeconds: number; // a faixa acesa, sem mudar de lugar
+    restSeconds: number; // entre uma passada e o aviso da próxima
+    speed: number; // ladrilhos por segundo
+    laneWidth: number;
+    bodyLength: number; // comprimento da Mula na faixa
+    enemyHpFraction: number; // vida máxima que tira de cada visagem comum
+    bossHpFraction: number;
+    playerHpFraction: number;
+    maxEscape: number; // a faixa só vale com um lugar seguro a até isto, andando
+  };
+  stumps: {
+    minDistance: number; // da personagem, em linha reta, quando acendem
+    maxDistance: number;
+    maxPath: number; // andando, de ladrilho em ladrilho (contornando árvore e água)
+    minAngleDegrees: number; // separação entre os dois, vista da personagem
+    exitGap: number; // distância mínima da passagem de volta
+    laneGap: number; // distância mínima da faixa da Mula acesa
+    reach: number; // a personagem enche o toco até esta distância
+    holdSeconds: number; // tempo somado para pagar
+    healFraction: number; // vida máxima que o toco de cura devolve
+  };
+  botija: {
+    minDistance: number; // da personagem, em linha reta, quando aparece
+    maxDistance: number;
+    maxPath: number; // andando
+    exitGap: number; // nunca chega mais perto da passagem de volta que isto
+    speed: number; // ladrilhos por segundo, fugindo
+    reach: number; // distância entre os centros para pegar
+    lookAhead: number; // quanto do caminho ela confere antes de escolher para onde fugir
+  };
+}
+
+// As viradas da partida. Vai na cena, nunca no salvamento.
+export interface SceneForest {
+  order: ForestTurnId[]; // uma por hora de startSeconds, sorteada na montagem, sem repetir
+  nextTurn: number; // posição da próxima hora (as puladas também passam)
+  phase: ForestPhase;
+  turnId: ForestTurnId | null; // no respiro, a que vem; na virada, a que está no mapa
+  secondsLeft: number; // até o fim da fase
+  // Fração de vida de cada visagem que se recolheu e ainda não voltou. Quem não coube na virada
+  // volta com a onda de sempre.
+  retreated: number[];
+  pulsesLeft: number; // Cerração: vezes que as Neblinas ainda somem juntas
+  pulseTimer: number; // segundos até a próxima
+  mule: SceneMule | null; // null fora da virada da Mula
+  stumps: SceneStump[]; // os tocos acesos (nenhum fora da virada, na Botija e depois de pagar)
+  botija: SceneBotija | null; // null fora da virada da Botija, e depois de pega
+  prizes: number; // tocos pagos e Botijas pegas na partida (vai para a linha do Diário)
+  // Escolhas de bênção dadas pelos prêmios (src/domain/expeditionBlessings.ts). Não mexem na barra.
+  giftsWaiting: number; // as que ainda não abriram, porque havia outra escolha aberta
+  isGiftOffer: boolean; // a escolha aberta agora veio de um prêmio, e não da barra
+}
+
+// O que um toco paga: cura, ou uma escolha de bênção
+export type StumpPrize = 'cura' | 'bencao';
+
+// Um toco aceso. Ficar perto enche; cheio, paga e apaga o outro.
+export interface SceneStump {
+  x: number;
+  y: number;
+  prize: StumpPrize;
+  heldSeconds: number; // tempo somado com a personagem perto (sair não perde)
+}
+
+// A luz da Botija. Foge da personagem; o golpe não mira nela.
+export interface SceneBotija {
+  x: number;
+  y: number;
+  directionX: number; // para onde foge, com tamanho 1 (zero: parada num canto)
+  directionY: number;
+}
+
+// A Mula sem cabeça: um perigo do mapa, não uma visagem. Ninguém bate nela.
+export interface SceneMule {
+  phase: 'warn' | 'pass' | 'rest'; // faixa acesa, atravessando, ou esperando a próxima
+  secondsLeft: number; // de warn e de rest
+  passesLeft: number; // passadas que ainda vêm depois desta
+  isHorizontal: boolean; // atravessa da esquerda para a direita (ou volta); false: de cima a baixo
+  direction: 1 | -1; // 1: para a direita ou para baixo
+  laneCenter: number; // o meio da faixa: y na horizontal, x na vertical
+  position: number; // o meio da Mula ao longo da faixa: x na horizontal, y na vertical
+  hitUids: number[]; // visagens que esta passada já pegou
+  hasHitPlayer: boolean; // esta passada já passou pela personagem
+}
+
 // O chefe do fim da expedição: ainda não veio, já veio (está no mapa), foi vencido
 export type SceneBossState = 'waiting' | 'present' | 'defeated';
 
@@ -697,7 +855,7 @@ export interface SpecialDef {
 // Contadores da partida, contados pelo próprio motor (Fatia 6). Jogo e robô gravam os mesmos
 // números no Diário, sem o robô contar por fora.
 export interface SceneStats {
-  hitsTaken: number; // encostadas levadas (a mesma conta dos eventos "hurt")
+  hitsTaken: number; // golpes levados, de visagem ou da Mula (a conta dos eventos "hurt")
   swaps: number; // trocas pedidas e feitas (quem entra quando alguém cai não conta)
   specials: number; // golpes especiais soltos (o pedido na recarga não conta)
 }
@@ -744,6 +902,7 @@ export interface ExpeditionScene {
   mudPools: SceneMudPool[];
   nextMudUid: number;
   bossState: SceneBossState;
+  forest: SceneForest; // viradas da mata (src/domain/expeditionForest.ts)
   // Revezamento (src/domain/expeditionTeam.ts). Os campos player* e special* acima são os de
   // quem está em campo. Fora de advanceScene, team[activeIndex] está sempre em dia com eles.
   team: SceneTeamMember[]; // quem saiu, na ordem das teclas 1, 2 e 3
@@ -766,7 +925,7 @@ export interface SceneTeamMember {
 // Um projétil voando pelo mapa. Só existe com o jogo aberto, não é salvo.
 export interface SceneProjectile {
   uid: number;
-  isSpecial: boolean; // o especial atravessa as visagens; o comum para na primeira
+  isSpecial: boolean; // o especial atravessa as visagens; o comum, só extraTargets a mais
   x: number;
   y: number;
   directionX: number; // direção de voo, com tamanho 1
@@ -778,6 +937,38 @@ export interface SceneProjectile {
   hitEnemyUids: number[]; // visagens que este projétil já acertou (para o especial)
   burnDps: number; // queimadura que deixa em quem acerta (0: nenhuma)
   burnSeconds: number;
+  ownerId: string; // encantado que atirou
+  extraTargets: number; // visagens a mais que o comum atravessa (0: para na primeira)
+  isExtra: boolean; // o golpe a mais do jeito dele (o de trás do Curupira): não dá outro extra
+}
+
+/*
+ * O jeito do golpe comum de cada encantado na expedição (docs/expedicao-variada.md, parte 4;
+ * src/data/attacks.ts). O alvo leva sempre o golpe inteiro; o que o jeito acerta a mais vale
+ * extraShare de um golpe. Quem aplica é src/domain/expeditionAttacks.ts.
+ *   - pierce: atravessa até extraTargets visagens a mais, em linha.
+ *   - back: sai outro projétil para trás de quem anda (o contrário de facingX e facingY).
+ *   - splash: espirra em quem está a até radius do alvo e deixa todos lentos por pouco tempo.
+ *   - bounce: pula para a visagem mais perto do alvo, a até range.
+ *   - burn: deixa o alvo queimando; a queimadura inteira soma extraShare de um golpe.
+ */
+export type AttackStyleEffect =
+  | { kind: 'pierce'; extraTargets: number }
+  | { kind: 'back' }
+  | { kind: 'splash'; radius: number; slowSeconds: number; slowMultiplier: number }
+  | { kind: 'bounce'; range: number }
+  | { kind: 'burn'; seconds: number };
+
+export interface AttackStyleDef {
+  encantadoId: string;
+  name: string; // nome curto, para a tela
+  description: string; // uma frase, para a tela
+  effect: AttackStyleEffect;
+}
+
+export interface AttacksConfig {
+  extraShare: number; // quanto de um golpe vale o que o jeito acerta a mais (0 a 1)
+  styles: AttackStyleDef[]; // um por encantado. Sem entrada: o golpe simples de sempre.
 }
 
 // O que a pessoa está fazendo: direção (cada eixo de -1 a 1), se pediu o golpe especial e
@@ -807,7 +998,8 @@ export interface MapKill {
 
 // Eventos do mapa, para a tela desenhar números e efeitos no lugar certo
 export type SceneEvent =
-  | { type: 'hit'; x: number; y: number; damage: number; isCrit: boolean }
+  // isExtra: dano do que o jeito do golpe acerta a mais. A tela não escreve o número dele.
+  | { type: 'hit'; x: number; y: number; damage: number; isCrit: boolean; isExtra?: true }
   | { type: 'defeat'; x: number; y: number; enemyId: string }
   | { type: 'hurt'; x: number; y: number; damage: number }
   | { type: 'trail'; x: number; y: number; encantadoId: string }
@@ -818,6 +1010,24 @@ export type SceneEvent =
   | { type: 'fall'; x: number; y: number; encantadoId: string } // caiu e saiu de campo
   | { type: 'warn'; x: number; y: number } // uma visagem avisa que vai agir (investir, sumir)
   | { type: 'boss'; x: number; y: number; enemyId: string } // o chefe chegou
+  | { type: 'rooster'; x: number; y: number } // o galo canta: começa o respiro
+  // A virada chega. "name" é o nome dela, pronto para mostrar.
+  | { type: 'forestTurn'; x: number; y: number; turnId: ForestTurnId; name: string }
+  | { type: 'muleWarn'; x: number; y: number } // a faixa da Mula acende
+  | { type: 'mulePass'; x: number; y: number } // a Mula começa a atravessar
+  // Tocos: um evento por toco que acende. Pago, só o que pagou avisa; o outro apaga calado. No fim
+  // da virada sem ninguém pagar, cada um avisa que apagou.
+  | { type: 'stumpLit'; x: number; y: number; prize: StumpPrize }
+  | { type: 'stumpPaid'; x: number; y: number; prize: StumpPrize }
+  | { type: 'stumpFaded'; x: number; y: number; prize: StumpPrize }
+  | { type: 'botijaCaught'; x: number; y: number } // encostou na luz
+  | { type: 'botijaLost'; x: number; y: number } // a virada acabou e a luz apagou
+  // Jeito do golpe de cada encantado (src/domain/expeditionAttacks.ts). O dano de cada visagem sai
+  // nos eventos "hit"; estes só dizem o que desenhar. "encantadoId" é quem bateu.
+  | { type: 'splash'; x: number; y: number; radius: number; encantadoId: string } // Iara
+  // Caipora: o golpe pula do ponto (x, y) para (toX, toY)
+  | { type: 'bounce'; x: number; y: number; toX: number; toY: number; encantadoId: string }
+  | { type: 'ignite'; x: number; y: number; encantadoId: string } // Boitatá: começa a queimar
   | { type: 'bossDefeated'; x: number; y: number; enemyId: string };
 
 // O que um passo da cena devolve. "outcome" vem preenchido quando a expedição acabou.
@@ -916,4 +1126,7 @@ export interface ExpeditionLogEntry {
   playSeconds: number | null;
   tuned: boolean | null; // havia ajuste de teste ativo (painel "Ajustes") durante a partida
   gameVersion: string | null; // versão do jogo que gravou a linha
+  // Prêmios da mata pegos: tocos pagos e Botijas (24/12/2026). Opcional: linha gravada antes dele,
+  // ou de expedição fechada sem cena, fica sem o campo e continua valendo.
+  prizes?: number;
 }

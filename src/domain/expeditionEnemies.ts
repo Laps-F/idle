@@ -2,9 +2,9 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/domain/expeditionEnemies.ts
  * O que faz: as visagens no mapa da expedição: como nascem, passeiam, perseguem
- * e batem, o jeito de cada uma (src/data/enemyBehaviors.ts), as poças de lama e
- * o chefe do fim (Corpo-Seco). Saiu de expeditionScene.ts em 01/12/2026, junto
- * com os jeitos (análise de 27/11/2026, opção A).
+ * e batem, quantas cabem, o jeito de cada uma (src/data/enemyBehaviors.ts), as
+ * poças de lama e o chefe do fim (Corpo-Seco). Saiu de expeditionScene.ts em
+ * 01/12/2026, junto com os jeitos (análise de 27/11/2026, opção A).
  *
  * Regras:
  *   - Perto da personagem e com a pista, a visagem persegue e bate ao encostar.
@@ -22,6 +22,10 @@
  *   - Ritmo dos jeitos: a recarga de cada jeito é dividida por enemyBehaviorRate
  *     (RunModifiers). O agravo "Jeito apressado" das Promessas aumenta esse ritmo,
  *     também para o Corpo-Seco.
+ *   - Viradas da mata (src/domain/expeditionForest.ts) mudam os jeitos enquanto duram:
+ *     no Estouro a investida tem rumo próprio (fixedDash) e não mira a personagem; na
+ *     Cerração a Neblina só some quando todas somem juntas; no Atoleiro cabem mais
+ *     poças, mas a lama nova nunca fecha a saída da personagem (leavesWayOut).
  *   - O chefe chega em scene.bossArrivalSeconds (BALANCE.expeditionBossSeconds,
  *     ou mais cedo nas Promessas altas), num lugar longe da personagem. Ele
  *     persegue sempre (não passeia), mais devagar, bate mais forte e investe. Não
@@ -41,6 +45,7 @@
 
 import { BALANCE } from '../data/balance';
 import { ENEMY_BEHAVIORS } from '../data/enemyBehaviors';
+import { FOREST_TURNS } from '../data/forestTurns';
 import { pickRandom } from '../utils/random';
 import type { RandomSource } from '../utils/random';
 import { getEnemy, getExpeditionMap, getZone } from './catalog';
@@ -56,7 +61,14 @@ import {
   SCENE_EPSILON,
 } from './sceneGeometry';
 import type { Point } from './sceneGeometry';
-import type { EnemyBehaviorDef, ExpeditionScene, SceneEnemy } from './types';
+import type {
+  EnemyBehaviorDef,
+  ExpeditionMapDef,
+  ExpeditionScene,
+  ForestTurnId,
+  SceneEnemy,
+  SceneMudPool,
+} from './types';
 
 // =============================================================================
 // =============================================================================
@@ -72,6 +84,10 @@ const SECONDS_PER_MINUTE = 60;
 
 // Em quantos pedaços o passo da investida é conferido contra árvore e água
 const DASH_STEPS = 4;
+
+// Atoleiro: direções conferidas em volta da personagem, e de quanto em quanto
+const WAY_OUT_DIRECTIONS = 16;
+const WAY_OUT_STEP = 0.5;
 
 
 // =============================================================================
@@ -174,6 +190,18 @@ export function countRegularEnemies(draft: ExpeditionScene): number {
   return draft.enemies.filter((enemy) => !enemy.isBoss).length;
 }
 
+// Quantas visagens cabem no mapa agora: o teto do começo, mais o de cada minuto, vezes maxEnemies
+export function getEnemyCap(draft: ExpeditionScene): number {
+  const minutes = draft.elapsedSeconds / SECONDS_PER_MINUTE;
+  const extraEnemies = Math.floor(minutes * BALANCE.waveMaxEnemiesPerMinute);
+  return Math.round((BALANCE.waveMaxEnemiesStart + extraEnemies) * draft.modifiers.maxEnemies);
+}
+
+// A virada pedida está no mapa agora (no respiro antes dela, ainda não)
+export function isTurnOn(scene: ExpeditionScene, turnId: ForestTurnId): boolean {
+  return scene.forest.phase === 'turn' && scene.forest.turnId === turnId;
+}
+
 
 // =============================================================================
 // =============================================================================
@@ -219,6 +247,7 @@ export function updateEnemy(context: EnemyContext, enemy: SceneEnemy, seconds: n
   if (!hasTrail && enemy.behaviorPhase !== 'none') {
     enemy.behaviorPhase = 'none'; // sem a pista, o aviso e a investida param
     enemy.reappearAt = null;
+    enemy.fixedDash = null;
   }
   enemy.behaviorCooldown = Math.max(0, enemy.behaviorCooldown - movingSeconds);
 
@@ -282,10 +311,16 @@ function touchPlayer(context: EnemyContext, enemy: SceneEnemy): void {
     return;
   }
 
-  const damage = Math.max(1, Math.ceil(enemy.damage * draft.modifiers.damageTaken));
+  enemy.hitCooldown = BALANCE.enemyHitCooldownSeconds;
+  hurtPlayer(context, Math.max(1, Math.ceil(enemy.damage * draft.modifiers.damageTaken)));
+}
+
+// Tira vida de quem está em campo, pisca, conta o golpe e avisa a tela. Quem chama já conferiu se
+// ela pode levar (invulnerableSeconds).
+export function hurtPlayer(context: EnemyContext, damage: number): void {
+  const { draft } = context;
   draft.playerHp = Math.max(0, draft.playerHp - damage);
   draft.hurtSeconds = BALANCE.hurtFlashSeconds;
-  enemy.hitCooldown = BALANCE.enemyHitCooldownSeconds;
   draft.stats.hitsTaken += 1;
   context.events.push({ type: 'hurt', x: draft.playerX, y: draft.playerY, damage });
 }
@@ -301,9 +336,11 @@ function getBehavior(enemy: SceneEnemy): EnemyBehaviorDef | undefined {
 }
 
 // Recarga do jeito na partida: a do jeito dividida pelo ritmo dos jeitos (enemyBehaviorRate,
-// que o agravo "Jeito apressado" das Promessas aumenta). Ritmo inválido: recarga normal.
+// que o agravo "Jeito apressado" das Promessas aumenta). No Atoleiro, a lama vem mais vezes.
+// Ritmo inválido: recarga normal.
 function getBehaviorCooldown(draft: ExpeditionScene, behavior: EnemyBehaviorDef): number {
-  const rate = draft.modifiers.enemyBehaviorRate;
+  const isMire = behavior.kind === 'mud' && isTurnOn(draft, 'atoleiro');
+  const rate = draft.modifiers.enemyBehaviorRate * (isMire ? FOREST_TURNS.mire.behaviorRate : 1);
   return rate > 0 ? behavior.cooldownSeconds / rate : behavior.cooldownSeconds;
 }
 
@@ -317,6 +354,9 @@ function startBehaviorIfReady(context: EnemyContext, enemy: SceneEnemy, distance
 
   switch (behavior.kind) {
     case 'blink':
+      if (context.draft.forest.turnId === 'cerracao') {
+        return; // na Cerração, e no respiro antes dela, só somem juntas (expeditionForestTurns.ts)
+      }
       if (distance <= behavior.triggerRange && distance > behavior.maxDistance + 1) {
         enemy.reappearAt = pickReappearPoint(context, behavior);
         beginWindup(context, enemy, behavior.windupSeconds);
@@ -335,7 +375,7 @@ function startBehaviorIfReady(context: EnemyContext, enemy: SceneEnemy, distance
 }
 
 // Para e avisa: o desenho mostra o aviso e o evento "warn" chama a atenção
-function beginWindup(context: EnemyContext, enemy: SceneEnemy, seconds: number): void {
+export function beginWindup(context: EnemyContext, enemy: SceneEnemy, seconds: number): void {
   enemy.behaviorPhase = 'windup';
   enemy.phaseSeconds = seconds;
   context.events.push({ type: 'warn', x: enemy.x, y: enemy.y });
@@ -374,15 +414,19 @@ function updateBehaviorPhase(context: EnemyContext, enemy: SceneEnemy, seconds: 
 }
 
 // Sorteia onde a visagem vai reaparecer: um ladrilho livre entre minDistance e maxDistance de
-// onde a personagem está agora. Null sem lugar.
-function pickReappearPoint(
+// onde a personagem está agora, a pelo menos "gap" dos pontos de "avoid" (as outras marcas da
+// Cerração). Null sem lugar.
+export function pickReappearPoint(
   context: EnemyContext,
   behavior: Extract<EnemyBehaviorDef, { kind: 'blink' }>,
+  avoid: readonly Point[] = [],
+  gap = 0,
 ): Point | null {
   const player = getPlayerPoint(context.draft);
   const spots = listFreeTileCenters(context.map).filter((spot) => {
     const distance = getDistance(spot, player);
-    return distance >= behavior.minDistance && distance <= behavior.maxDistance;
+    const isApart = avoid.every((mark) => getDistance(spot, mark) >= gap);
+    return isApart && distance >= behavior.minDistance && distance <= behavior.maxDistance;
   });
 
   return spots.length === 0 ? null : pickRandom(spots, context.random);
@@ -404,12 +448,24 @@ function reappear(enemy: SceneEnemy): void {
   enemy.targetY = spot.y;
 }
 
-// Mira onde a personagem está agora e começa a investida
+// Mira onde a personagem está agora e começa a investida. Com rumo já decidido (Estouro), segue
+// o rumo e não mira ninguém.
 function beginDash(
   context: EnemyContext,
   enemy: SceneEnemy,
   behavior: Extract<EnemyBehaviorDef, { kind: 'charge' }>,
 ): void {
+  const fixedDash = enemy.fixedDash ?? null;
+  enemy.fixedDash = null;
+
+  if (fixedDash !== null) {
+    enemy.behaviorPhase = 'dash';
+    enemy.dashX = fixedDash.directionX;
+    enemy.dashY = fixedDash.directionY;
+    enemy.dashLeft = fixedDash.distance;
+    return;
+  }
+
   const player = getPlayerPoint(context.draft);
   const distance = getDistance(enemy, player);
 
@@ -460,27 +516,94 @@ function dash(
 // =============================================================================
 // P O Ç A S   D E   L A M A
 
-// Deixa uma poça onde a visagem está, se o mapa ainda não tiver poças demais
+// Deixa uma poça onde a visagem está, se o mapa ainda não tiver poças demais. No Atoleiro cabem
+// mais, mas nenhuma nova fecha a saída da personagem.
 function dropMudPool(
   context: EnemyContext,
   enemy: SceneEnemy,
   behavior: Extract<EnemyBehaviorDef, { kind: 'mud' }>,
 ): void {
   const { draft } = context;
+  const isMire = isTurnOn(draft, 'atoleiro');
+  const maxPools = isMire ? FOREST_TURNS.mire.maxPools : behavior.maxPools;
 
-  if (draft.mudPools.length >= behavior.maxPools) {
+  if (draft.mudPools.length >= maxPools) {
     return;
   }
 
-  draft.mudPools.push({
+  const pool: SceneMudPool = {
     uid: draft.nextMudUid,
     x: enemy.x,
     y: enemy.y,
     radius: behavior.radius,
     secondsLeft: behavior.durationSeconds,
     slowMultiplier: behavior.slowMultiplier,
-  });
+  };
+
+  if (isMire && !leavesWayOut(draft, context.map, pool)) {
+    return;
+  }
+
+  draft.mudPools.push(pool);
   draft.nextMudUid += 1;
+}
+
+/**
+ * Diz se a personagem continua com saída sem lama depois desta poça.
+ *
+ * Confere WAY_OUT_DIRECTIONS direções em volta dela, até clearDistance: a direção está livre se
+ * não encosta em árvore, água nem poça. A poça em que ela já está não conta: o que importa é
+ * poder sair dela para o seco. Uma poça que não fecha direção nenhuma sempre pode.
+ *
+ * @param draft Cena, com as poças que já existem.
+ * @param map Mapa da cena.
+ * @param pool A poça nova.
+ * @returns true se sobram pelo menos clearDirections (src/data/forestTurns.ts), ou se a poça
+ *          não muda nada para quem está em campo. Poça em cima da personagem: false.
+ */
+export function leavesWayOut(
+  draft: ExpeditionScene,
+  map: ExpeditionMapDef,
+  pool: SceneMudPool,
+): boolean {
+  if (getDistance(pool, getPlayerPoint(draft)) <= pool.radius) {
+    return false;
+  }
+
+  const before = countClearDirections(draft, map, draft.mudPools);
+  const after = countClearDirections(draft, map, [...draft.mudPools, pool]);
+  return after === before || after >= FOREST_TURNS.mire.clearDirections;
+}
+
+// Quantas direções a partir da personagem não têm árvore, água nem lama até clearDistance, sem
+// contar a poça em que ela já está
+export function countClearDirections(
+  draft: ExpeditionScene,
+  map: ExpeditionMapDef,
+  pools: readonly SceneMudPool[],
+): number {
+  const player = getPlayerPoint(draft);
+  const around = pools.filter((pool) => getDistance(pool, player) > pool.radius);
+  const steps = Math.ceil(FOREST_TURNS.mire.clearDistance / WAY_OUT_STEP);
+  let clear = 0;
+
+  for (let index = 0; index < WAY_OUT_DIRECTIONS; index += 1) {
+    const angle = (index / WAY_OUT_DIRECTIONS) * 2 * Math.PI;
+    let isClear = true;
+
+    for (let step = 0; step <= steps && isClear; step += 1) {
+      const point = {
+        x: player.x + Math.cos(angle) * step * WAY_OUT_STEP,
+        y: player.y + Math.sin(angle) * step * WAY_OUT_STEP,
+      };
+      isClear =
+        isWalkablePosition(map, point.x, point.y) &&
+        !around.some((pool) => getDistance(pool, point) <= pool.radius);
+    }
+    clear += isClear ? 1 : 0;
+  }
+
+  return clear;
 }
 
 // As poças secam com o tempo

@@ -37,6 +37,20 @@ describe('sons dos eventos', () => {
     expect(sounds).toEqual(['hit', 'crit', 'defeat', 'boss']);
   });
 
+  it('os prêmios da mata têm som próprio, e dois tocos acesos tocam uma vez só', () => {
+    const lit = { type: 'stumpLit' as const, x: 0, y: 0, prize: 'cura' as const };
+    expect(
+      getSceneSounds([
+        lit,
+        { ...lit, prize: 'bencao' },
+        { type: 'stumpPaid', x: 0, y: 0, prize: 'cura' },
+        { type: 'stumpFaded', x: 0, y: 0, prize: 'cura' },
+        { type: 'botijaCaught', x: 0, y: 0 },
+        { type: 'botijaLost', x: 0, y: 0 },
+      ]),
+    ).toEqual(['stumpLit', 'stumpPaid', 'stumpFaded', 'botijaCaught', 'botijaLost']);
+  });
+
   it('não repete o mesmo som no mesmo tick', () => {
     const hit = { type: 'hit' as const, x: 0, y: 0, damage: 5, isCrit: false };
     expect(getSceneSounds([hit, hit, hit])).toEqual(['hit']);

@@ -14,6 +14,8 @@
  *      de FREEZE_BOX_TILES querendo andar, a partida é marcada como "preso".
  *      Isso é falha do robô, não do jogo, e o relatório separa as duas.
  *
+ * No respiro das viradas da mata as duas vigias descansam (restStuckWatch).
+ *
  * Também soma o tempo empurrando parede (querendo andar e andando quase nada).
  *
  * Mapa:
@@ -167,6 +169,14 @@ export function trackMovement(
   tracker.lastSampleAt = time;
   tracker.wantedSinceSample = false;
   tracker.samples = tracker.samples.filter((sample) => time - sample.time <= FREEZE_SECONDS);
+}
+
+// Esquece o que viu até agora. No respiro da virada da mata não há o que perseguir, e ficar no
+// lugar não é travamento.
+export function restStuckWatch(tracker: StuckTracker, time: number): void {
+  tracker.samples = [];
+  tracker.lastImprovementAt = time;
+  tracker.wallPushSinceImprovement = 0;
 }
 
 /**

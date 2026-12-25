@@ -98,6 +98,12 @@ src/
     expeditionModifiers.ts  o que muda numa partida (preparos) e o pagamento do preparo
     expeditionBlessings.ts  bênçãos: a barra que enche, a escolha e o efeito na partida
     expeditionEnemies.ts  visagens no mapa: perseguir, bater, o jeito de cada uma e o Corpo-Seco
+    expeditionForest.ts  viradas da mata: a hora do galo, o respiro e a virada
+    expeditionForestTurns.ts  o que cada virada traz
+    expeditionMule.ts  a Mula sem cabeça: a faixa, as passadas e quem ela queima
+    expeditionStumps.ts  os tocos: onde acendem, encher e pagar
+    expeditionBotija.ts  a Botija: a luz que foge com um prêmio
+    expeditionAttacks.ts  o jeito do golpe comum de cada encantado
     expeditionGuarantee.ts  garantia: quanto a clareira teria rendido no mesmo tempo
     bonds.ts           laços: nível, bônus pessoal e marcos
     expeditionPromises.ts  Promessas: nível, agravos, bônus, Raízes e recorde de cada mapa
@@ -122,6 +128,8 @@ src/
     blessings.ts       bênçãos da expedição
     bonds.ts           números e textos dos laços
     enemyBehaviors.ts  o jeito de cada visagem na expedição
+    forestTurns.ts     números das viradas da mata, dos tocos e da Botija
+    attacks.ts         o jeito do golpe comum de cada encantado na expedição
     promises.ts        números das Promessas: nível, agravos, hora do Corpo-Seco, bônus e Raízes
     index.ts           ponto único de importação dos datasets
   store/               estado global (Zustand), tempo e salvamento
@@ -133,6 +141,8 @@ src/
     expeditionSelectors.ts  dados prontos da expedição (aba, painel, volta, cada quadro)
     expeditionLogSelectors.ts  Diário de Expedições pronto para a tela e para baixar
     threatSelectors.ts perigos que o mapa mostra a tempo (investida, sumiço e Corpo-Seco)
+    forestSelectors.ts viradas da mata prontas para o mapa
+    attackSelectors.ts nome e frase do jeito do golpe de cada encantado
     bondSelectors.ts   laços prontos para a tela
     selectorTools.ts   seletor estável e listas com nome, usados pelos seletores
     eventViews.ts      eventos de combate traduzidos em golpes e linhas de registro
@@ -144,7 +154,12 @@ src/
     tuning.ts          ajustes de teste: troca números de balanceamento com o jogo aberto
     soundCues.ts       qual som cada evento do jogo pede
   components/          componentes visuais burros
-    expedition/        expedições: aba da clareira, tela, canvas do mapa, painel e vagas de imagem
+    expedition/        expedições: aba da clareira, tela, painel e canvas do mapa (mapRenderer.ts), com
+                       as figuras (creatureShapes, figurePainter, figureMotion), o chão (mapGround), a
+                       lama (mudDrawing), as viradas da mata (forestDrawing, dangerLanes, muleDrawing),
+                       os prêmios (stumpDrawing, botijaDrawing, edgeArrows), os golpes (attackDrawing), a
+                       forma das coisas (thingShapes), os efeitos curtos (mapEffects) e as vagas de
+                       imagem (sprites, spriteImages)
     GameScreen.tsx     a clareira: cabeçalho, arena, abas laterais e janelas
     theme.ts           cor do papel de cada bioma e textos de origem, raridade e relógio
     header/            cabeçalho: recursos, zona e estágio, som, controles de salvamento
@@ -219,6 +234,10 @@ rendido no tempo andado.
   dos multiplicadores (`src/domain/modifiers.ts`), na clareira e na expedição.
 - Cada encantado tem um golpe especial próprio na expedição (`src/data/specials.ts`, aplicado por
   `src/domain/expeditionSpecials.ts`). O golpe de quem sai aparece na aba "Expedições".
+- O golpe comum também muda com quem bate (`src/data/attacks.ts`): o do Saci atravessa, o do Curupira sai também
+  para trás de quem anda, o da Iara respinga, o da Caipora pula e o do Boitatá queima.
+- Até quatro vezes por partida a mata muda (`src/data/forestTurns.ts`, regras em `src/domain/expeditionForest.ts`). Em
+  cada virada acendem dois tocos com prêmio, ou foge uma luz com uma bênção (a Botija).
 - Visagens com jeito próprio (`src/data/enemyBehaviors.ts`, regras em
   `src/domain/expeditionEnemies.ts`): a Visagem da Neblina some e reaparece num ponto
   marcado perto de onde você estava, o Vulto da

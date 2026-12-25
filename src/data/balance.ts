@@ -157,13 +157,18 @@ export const BALANCE = {
   enemyAggroRangePerMinute: 4,
   enemyContactRange: 0.6, // distância entre os centros para a visagem encostar
   enemyHitCooldownSeconds: 1, // cada visagem bate no máximo uma vez por segundo
-  enemyContactHpFraction: 0.03, // uma encostada no nível de partida tira 3% da vida máxima...
-  enemyContactGrowth: 1.18, // ...e 18% a mais a cada nível acima dele (bônus do mapa e ondas)
+  // 24/12/2026 (docs/calibragem-v8.md): 3% e 18% -> 4% e 12%. A vida perdida ficava quase toda no
+  // último minuto. Agora a encostada pesa mais até 5 níveis acima, e menos do sexto em diante (aos
+  // 3:00 na Beira).
+  enemyContactHpFraction: 0.04, // uma encostada no nível de partida tira 4% da vida máxima...
+  enemyContactGrowth: 1.12, // ...e 12% a mais a cada nível acima dele (bônus do mapa e ondas)
   // Fatia 4 (07/12/2026): a encostada fica mais forte a cada encantado a mais que saiu. Três vidas
   // e o revezamento deixavam a Promessa 0 fácil demais para o trio (100% chegavam ao fim na
   // Beira). Sozinho, nada muda. Fator = 1 + bônus × (quem saiu − 1). Este é o bônus dos mapas
-  // sem contactTeamBonus próprio (src/data/world.ts); a Beira da Mata tem o dela (0,5).
-  enemyContactTeamBonus: 0.05,
+  // sem contactTeamBonus próprio (src/data/world.ts); a Beira da Mata tem o dela (0,05).
+  // 24/12/2026: 0,05 -> 0. Com trios de verdade (um inicial, Caipora e Boitatá), só de 30% a 48%
+  // chegavam ao fim no Brejo.
+  enemyContactTeamBonus: 0,
   enemyWanderRadius: 2.5, // até onde a visagem passeia a cada vez que anda
   enemyWaitSecondsMin: 1, // tempo parada entre dois passeios: de 1...
   enemyWaitSecondsMax: 3, // ...a 3 segundos

@@ -7,7 +7,9 @@
  * espera a vez, recargas, golpes especiais, visagens com distância e o que
  * cada uma está fazendo (perseguindo, avisando, investindo, sumindo) e onde a
  * que some vai reaparecer, pegadas,
- * poças de lama, chefe do fim e a passagem de volta.
+ * poças de lama, chefe do fim e a passagem de volta. Também lê os perigos marcados no
+ * chão pelas viradas da mata (a faixa da Mula, as linhas da fila do Estouro e as marcas
+ * da Cerração) e os prêmios delas (tocos e Botija).
  *
  * Não depende da tela: lê o mesmo estado tipado que o motor usa. Não altera
  * nada.
@@ -16,18 +18,27 @@
  *   1. Tipos
  *   2. Leitura
  *   3. Visagens
+ *   4. Perigos marcados no chão
  */
 
 import { BALANCE } from '../../src/data/balance';
 import { ENEMY_BEHAVIORS } from '../../src/data/enemyBehaviors';
+import { FOREST_TURNS } from '../../src/data/forestTurns';
 import { getExpeditionMap, getSpecial, hasSpecial } from '../../src/domain/catalog';
-import { getAggroRange } from '../../src/domain/expeditionEnemies';
+import { getAggroRange, isTurnOn } from '../../src/domain/expeditionEnemies';
 import { canSpawnFootprint } from '../../src/domain/expeditionFootprints';
+import { getFreeRun } from '../../src/domain/expeditionForestTurns';
+import { getLaneRect } from '../../src/domain/expeditionMule';
+import type { Rect } from '../../src/domain/sceneGeometry';
 import type {
   ExpeditionMapDef,
   ExpeditionScene,
+  ForestPhase,
+  SceneBotija,
   SceneEnemy,
+  SceneFixedDash,
   SceneMudPool,
+  SceneStump,
   SpecialDef,
 } from '../../src/domain/types';
 
@@ -62,9 +73,17 @@ export interface Threat {
   dashY: number;
   dashLeft: number; // ladrilhos que ainda faltam na investida
   dashSpeed: number; // velocidade da investida (do jeito da visagem)
+  // Rumo já decidido da investida que ela avisa (fila do Estouro). Null: vai mirar a personagem.
+  fixedDash: SceneFixedDash | null;
   // Onde ela vai reaparecer (só em fading). Null: fora do sumiço, ou sem lugar livre perto. A
-  // direção (steering.ts) ainda não usa.
+  // direção (steering.ts) só usa na Cerração, em que as marcas viram perigo no chão (hazards).
   reappearAt: { x: number; y: number } | null;
+}
+
+// Um pedaço do chão marcado: pega quem estiver nele quando o perigo passar
+export interface Hazard {
+  rect: Rect; // em ladrilhos
+  seconds: number; // até o perigo chegar na personagem (zero: está passando)
 }
 
 export interface MemberReading {
@@ -92,6 +111,12 @@ export interface SceneReading {
   footprints: { uid: number; x: number; y: number; encantadoId: string | null }[];
   canSpawnFootprint: boolean; // ainda pode surgir pegada nesta partida
   mudPools: SceneMudPool[];
+  forestPhase: ForestPhase; // respiro e virada da mata
+  // A faixa da Mula, as linhas do Estouro e as marcas da Cerração que ainda vão pegar
+  hazards: Hazard[];
+  stumps: SceneStump[]; // tocos acesos
+  botija: SceneBotija | null; // a luz que foge
+  turnSecondsLeft: number; // até o fim da fase da mata, quando os prêmios apagam
   bossState: ExpeditionScene['bossState'];
   bossArrivesIn: number; // segundos até o chefe chegar, na hora da Promessa (0 se já chegou)
   exit: { x: number; y: number }; // ladrilho da passagem de volta
@@ -150,6 +175,15 @@ export function readScene(scene: ExpeditionScene): SceneReading {
     footprints: scene.footprints.map(({ uid, x, y, encantadoId }) => ({ uid, x, y, encantadoId })),
     canSpawnFootprint: canSpawnFootprint(scene),
     mudPools: scene.mudPools,
+    forestPhase: scene.forest.phase,
+    hazards: [
+      ...readMuleLane(scene, map),
+      ...readStampedeLanes(scene, map),
+      ...readFogMarks(scene),
+    ],
+    stumps: scene.forest.stumps,
+    botija: scene.forest.botija,
+    turnSecondsLeft: scene.forest.secondsLeft,
     bossState: scene.bossState,
     bossArrivesIn: Math.max(0, scene.bossArrivalSeconds - scene.elapsedSeconds),
     exit: { ...map.exit },
@@ -189,6 +223,7 @@ function readThreat(scene: ExpeditionScene, enemy: SceneEnemy): Threat {
     dashY: enemy.dashY,
     dashLeft: enemy.behaviorPhase === 'dash' ? enemy.dashLeft : 0,
     dashSpeed: behavior?.kind === 'charge' ? behavior.speed * slow : 0,
+    fixedDash: enemy.fixedDash ?? null,
     reappearAt: enemy.reappearAt === null ? null : { ...enemy.reappearAt },
   };
 }
@@ -212,4 +247,99 @@ function getPhase(
   }
   const aggroRange = getAggroRange(scene.elapsedSeconds);
   return enemy.isBoss || distance <= aggroRange ? 'chasing' : 'wandering';
+}
+
+
+// =============================================================================
+// =============================================================================
+// P E R I G O S   M A R C A D O S   N O   C H Ã O
+
+// A faixa da Mula, enquanto ela ainda não passou pela personagem
+function readMuleLane(scene: ExpeditionScene, map: ExpeditionMapDef): Hazard[] {
+  const { mule } = scene.forest;
+
+  if (mule === null || mule.phase === 'rest' || mule.hasHitPlayer) {
+    return [];
+  }
+
+  const { speed, bodyLength } = FOREST_TURNS.mule;
+  const along = mule.isHorizontal ? scene.playerX : scene.playerY;
+  const gap = (along - mule.position) * mule.direction; // negativo: já passou
+  const warn = mule.phase === 'warn' ? mule.secondsLeft : 0;
+
+  if (gap < -bodyLength / 2) {
+    return [];
+  }
+  return [{ rect: getLaneRect(map, mule), seconds: warn + Math.max(0, gap) / speed }];
+}
+
+// As linhas da fila do Estouro: de cada Vulto até onde ele para. Atrás de uma árvore não há linha.
+function readStampedeLanes(scene: ExpeditionScene, map: ExpeditionMapDef): Hazard[] {
+  if (!isTurnOn(scene, 'estouro')) {
+    return [];
+  }
+
+  return scene.enemies.flatMap((enemy): Hazard[] => {
+    const behavior = ENEMY_BEHAVIORS[enemy.enemyId];
+    const dash = readDash(enemy);
+
+    if (dash === null || behavior?.kind !== 'charge') {
+      return [];
+    }
+
+    const direction = { x: dash.directionX, y: dash.directionY };
+    const run = getFreeRun(map, enemy, direction, dash.distance);
+    const ahead =
+      (scene.playerX - enemy.x) * direction.x + (scene.playerY - enemy.y) * direction.y;
+    const wait = enemy.behaviorPhase === 'windup' ? enemy.phaseSeconds : 0;
+
+    if (ahead < 0 || run <= 0) {
+      return []; // já passou
+    }
+    return [
+      { rect: getDashRect(enemy, direction, run), seconds: wait + ahead / behavior.speed },
+    ];
+  });
+}
+
+// As marcas da Cerração: um quadrado em volta de cada ponto onde uma Neblina vai reaparecer
+function readFogMarks(scene: ExpeditionScene): Hazard[] {
+  if (!isTurnOn(scene, 'cerracao')) {
+    return [];
+  }
+
+  return scene.enemies.flatMap((enemy): Hazard[] =>
+    enemy.reappearAt === null
+      ? []
+      : [{ rect: getDashRect(enemy.reappearAt, { x: 0, y: 0 }, 0), seconds: enemy.phaseSeconds }],
+  );
+}
+
+// O rumo de quem avisa com rumo decidido ou já corre por ele (sempre na horizontal ou na
+// vertical). Null: não está na fila. Investida comum, que mira a personagem, fica com a direção
+// (tools/robo/steering.ts).
+function readDash(enemy: SceneEnemy): SceneFixedDash | null {
+  const isStraight = enemy.dashX === 0 || enemy.dashY === 0;
+
+  if (enemy.behaviorPhase === 'dash' && isStraight) {
+    return { directionX: enemy.dashX, directionY: enemy.dashY, distance: enemy.dashLeft };
+  }
+  return enemy.behaviorPhase === 'windup' ? (enemy.fixedDash ?? null) : null;
+}
+
+// O retângulo em volta de uma corrida reta, ou de um ponto (corrida de tamanho zero): quem está
+// nele leva a encostada
+function getDashRect(
+  from: { x: number; y: number },
+  direction: { x: number; y: number },
+  run: number,
+): Rect {
+  const reach = BALANCE.enemyContactRange;
+  const to = { x: from.x + direction.x * run, y: from.y + direction.y * run };
+  return {
+    left: Math.min(from.x, to.x) - reach,
+    right: Math.max(from.x, to.x) + reach,
+    top: Math.min(from.y, to.y) - reach,
+    bottom: Math.max(from.y, to.y) + reach,
+  };
 }

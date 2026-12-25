@@ -311,7 +311,7 @@ describe('exportar o diário', () => {
     expect(read?.id).toBe(5);
   });
 
-  it('o CSV termina com as colunas da versão 3; null vira célula vazia', () => {
+  it('o CSV termina com as colunas da versão 3 e os prêmios; null vira célula vazia', () => {
     const csv = exportLogAsCsv([
       sampleEntry(1, { tuned: true, gameVersion: '0.0.0+abc' }),
       sampleEntry(2, V3_UNKNOWN),
@@ -320,7 +320,7 @@ describe('exportar o diário', () => {
     const cell = (row: string[] | undefined, column: string) =>
       row?.[header?.indexOf(column) ?? -1];
 
-    expect(header?.slice(-9)).toEqual(Object.keys(V3_UNKNOWN));
+    expect(header?.slice(-10)).toEqual([...Object.keys(V3_UNKNOWN), 'prizes']);
     expect(cell(known, 'startLevel')).toBe('12');
     expect(cell(known, 'hitsTaken')).toBe('5');
     expect(cell(known, 'tuned')).toBe('true');
@@ -328,6 +328,27 @@ describe('exportar o diário', () => {
     for (const column of Object.keys(V3_UNKNOWN)) {
       expect(cell(unknown, column), column).toBe('');
     }
+  });
+
+  it('prêmios da mata: campo opcional, sem versão nova; linha sem ele continua igual', () => {
+    const known = sampleEntry(1, { prizes: 3 });
+    const old = sampleEntry(2);
+    expect(sanitizeExpeditionLog([known, old])).toEqual([known, old]);
+    expect('prizes' in (sanitizeExpeditionLog([old])[0] ?? {})).toBe(false);
+
+    // Valor estragado sai, sem perder a linha
+    for (const prizes of ['3', null, Number.NaN, {}, undefined]) {
+      expect(sanitizeExpeditionLog([{ ...old, prizes }])).toEqual([old]);
+    }
+    expect(sanitizeExpeditionLog([{ ...old, prizes: 2.9 }])[0]?.prizes).toBe(2);
+
+    const [header, first, second] = exportLogAsCsv([known, old])
+      .split('\n')
+      .map((line) => line.split(','));
+    expect(header?.at(-1)).toBe('prizes');
+    expect(first?.at(-1)).toBe('3');
+    expect(second?.at(-1)).toBe('');
+    expect(second).toHaveLength(header?.length ?? 0);
   });
 
   it('JSON com nome, versão e as linhas, que volta igual', () => {

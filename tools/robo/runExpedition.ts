@@ -48,7 +48,7 @@ import { createBrain, decide, pickBlessing } from './brain';
 import type { BrainMode, SwapReason } from './brain';
 import type { BotProfile } from './profiles';
 import { readBondLevels } from './setup';
-import { isFrozen, trackMovement } from './stuckDetector';
+import { isFrozen, restStuckWatch, trackMovement } from './stuckDetector';
 import type { StallEvent } from './stuckDetector';
 import { readGameVersion } from './version';
 
@@ -105,6 +105,8 @@ export interface RunDiagnostics {
   seconds: number;
   hitsTaken: number; // encostadas levadas
   footprintsPicked: number; // pegadas pegas (de pacto e de laço)
+  prizesOffered: number; // viradas da mata que chegaram: cada uma traz um prêmio
+  prizesTaken: number; // tocos pagos e Botijas pegas
   stallEvents: StallEvent[]; // travamentos a caminho de um alvo parado
   wallPushSeconds: number; // tempo querendo andar e batendo em obstáculo
   frozenAt: { time: number; x: number; y: number } | null; // onde ficou parado de vez
@@ -158,6 +160,7 @@ export function runExpedition(options: RunOptions): RunResult {
   let outcome: ExpeditionOutcome | null = null;
   let frozenAt: RunDiagnostics['frozenAt'] = null;
   let footprintsPicked = 0;
+  let prizesOffered = 0;
   const reactionSeconds = Math.max(STEP_SECONDS, options.reactionSeconds ?? STEP_SECONDS);
   let nextDecisionAt = 0;
   let lastInput: ExpeditionInput = { moveX: 0, moveY: 0, useSpecial: false, swapTo: null };
@@ -185,8 +188,12 @@ export function runExpedition(options: RunOptions): RunResult {
     const after = { x: scene.playerX, y: scene.playerY };
     const expected = speed * STEP_SECONDS;
     trackMovement(brain.stuck, wanted, expected, moved, STEP_SECONDS, scene.elapsedSeconds, after);
+    if (scene.forest.phase === 'breath') {
+      restStuckWatch(brain.stuck, scene.elapsedSeconds);
+    }
 
     footprintsPicked += step.trails.length + step.bonds.length;
+    prizesOffered += step.events.filter((event) => event.type === 'forestTurn').length;
     state = applySceneStep(state, step);
     outcome = step.outcome;
 
@@ -238,6 +245,8 @@ export function runExpedition(options: RunOptions): RunResult {
       seconds: scene.elapsedSeconds,
       hitsTaken: scene.stats.hitsTaken,
       footprintsPicked,
+      prizesOffered,
+      prizesTaken: scene.forest.prizes,
       stallEvents: brain.stuck.stallEvents,
       wallPushSeconds: brain.stuck.wallPushSeconds,
       frozenAt,

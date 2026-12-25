@@ -14,6 +14,9 @@
  *     as que chegaram ao máximo, as de encantado cujo dono não saiu ou caiu, e as
  *     que pedem pegadas quando não há mais pegada a pegar. No máximo uma de
  *     encantado por escolha.
+ *   - Bênção de prêmio (toco e Botija, grantBlessingChoice): abre uma escolha igual, mas não
+ *     desconta a barra nem encarece as próximas. Se a barra encher no mesmo passo, as duas
+ *     escolhas abrem, uma depois da outra.
  *   - Bênção da comitiva: entra nos modificadores da partida (scene.modifiers =
  *     preparo vezes bênçãos), e vale para quem estiver em campo.
  *   - Bênção de encantado: deixa o golpe especial do dono mais forte e mais
@@ -24,11 +27,11 @@
  * escolha aberta), src/domain/expeditionSpecials.ts (força do golpe) e a store
  * (chooseBlessing, pela tecla ou pelo clique).
  *
- * Pureza: chooseBlessing é pura. countBlessingKill altera só a cena de trabalho
- * (o "draft" de advanceScene), como o resto do passo da cena.
+ * Pureza: chooseBlessing é pura. countBlessingKill e grantBlessingChoice alteram só a cena de
+ * trabalho (o "draft" de advanceScene), como o resto do passo da cena.
  *
  * Mapa:
- *   1. Barra de bênção
+ *   1. Barra de bênção e bênção de prêmio
  *   2. Sorteio
  *   3. Escolha
  *   4. Efeitos na partida
@@ -44,7 +47,7 @@ import type { BlessingDef, ExpeditionScene, RunModifiers } from './types';
 
 // =============================================================================
 // =============================================================================
-// B A R R A   D E   B Ê N Ç Ã O
+// B A R R A   D E   B Ê N Ç Ã O   E   B Ê N Ç Ã O   D E   P R Ê M I O
 
 /**
  * Quantas visagens a próxima bênção pede.
@@ -70,20 +73,57 @@ export function getBlessingKillsNeeded(blessingsTaken: number): number {
  */
 export function countBlessingKill(draft: ExpeditionScene, random: RandomSource): void {
   draft.blessingKills += 1;
-  openOfferIfReady(draft, random);
+  openNextOffer(draft, random);
 }
 
-// Barra cheia e nenhuma escolha aberta: sorteia as opções. Sem nenhuma disponível, não abre.
-function openOfferIfReady(draft: ExpeditionScene, random: RandomSource): void {
-  if (draft.blessingOffer !== null) {
-    return;
+/**
+ * Dá uma escolha de bênção que não veio da barra (toco e Botija). Com outra escolha aberta, a do
+ * prêmio espera e abre logo depois dela.
+ *
+ * @param draft Cena de trabalho. É alterada.
+ * @param random Fonte de sorteio das bênçãos oferecidas.
+ * @returns true se a escolha abriu ou vai abrir. False se não sobra bênção para ela, contando as
+ *          escolhas que vêm antes: quem chama paga outra coisa no lugar.
+ */
+export function grantBlessingChoice(draft: ExpeditionScene, random: RandomSource): boolean {
+  const { forest } = draft;
+  const choicesBefore = forest.giftsWaiting + (draft.blessingOffer === null ? 0 : 1);
+
+  if (countBlessingsLeft(draft) <= choicesBefore) {
+    return false;
   }
-  if (draft.blessingKills < getBlessingKillsNeeded(draft.blessingsTaken)) {
+  forest.giftsWaiting += 1;
+  openNextOffer(draft, random);
+  return true;
+}
+
+// Quantas bênçãos ainda dá para pegar, contando as vezes de cada uma
+function countBlessingsLeft(scene: ExpeditionScene): number {
+  return listAvailableBlessings(scene).reduce(
+    (total, blessing) => total + blessing.maxStacks - (scene.blessings[blessing.id] ?? 0),
+    0,
+  );
+}
+
+// Nenhuma escolha aberta e uma a abrir: sorteia as opções. As de prêmio vêm antes da barra cheia.
+// Sem nenhuma bênção disponível, não abre.
+function openNextOffer(draft: ExpeditionScene, random: RandomSource): void {
+  const { forest } = draft;
+  const isGift = forest.giftsWaiting > 0;
+  const isBarFull = draft.blessingKills >= getBlessingKillsNeeded(draft.blessingsTaken);
+
+  if (draft.blessingOffer !== null || (!isGift && !isBarFull)) {
     return;
   }
 
   const options = rollBlessingOffer(draft, random);
-  draft.blessingOffer = options.length > 0 ? options : null;
+
+  if (options.length === 0) {
+    return;
+  }
+  draft.blessingOffer = options;
+  forest.isGiftOffer = isGift;
+  forest.giftsWaiting -= isGift ? 1 : 0;
 }
 
 
@@ -166,8 +206,9 @@ function pickByWeight(pool: readonly BlessingDef[], random: RandomSource): Bless
  * A pessoa escolhe uma das bênçãos oferecidas. A cena volta a andar.
  *
  * A bênção entra na lista da partida, a barra desconta o que ela pediu e os
- * modificadores são refeitos (preparo vezes bênçãos). Se a barra continuar cheia,
- * outra escolha abre na hora.
+ * modificadores são refeitos (preparo vezes bênçãos). A de prêmio não mexe na barra
+ * nem no preço das próximas. Se houver outro prêmio esperando, ou se a barra
+ * continuar cheia, outra escolha abre na hora.
  *
  * Função pura: não altera "scene".
  *
@@ -189,12 +230,16 @@ export function chooseBlessing(
   }
 
   const draft = structuredClone(scene);
-  draft.blessingKills -= getBlessingKillsNeeded(draft.blessingsTaken);
-  draft.blessingsTaken += 1;
+
+  if (!draft.forest.isGiftOffer) {
+    draft.blessingKills -= getBlessingKillsNeeded(draft.blessingsTaken);
+    draft.blessingsTaken += 1;
+  }
   draft.blessings[blessingId] = (draft.blessings[blessingId] ?? 0) + 1;
   draft.modifiers = getBlessedModifiers(draft.baseModifiers, draft.blessings);
   draft.blessingOffer = null;
-  openOfferIfReady(draft, random);
+  draft.forest.isGiftOffer = false;
+  openNextOffer(draft, random);
   return draft;
 }
 

@@ -47,6 +47,10 @@
  * 3,25, Brejo 1,35 -> 3,35. O Brejo rende de 1 a 1,9 vez a Beira por partida,
  * mais pelo nível a mais que pelo multiplicador.
  *
+ * Recalibrado em 24/12/2026 (docs/calibragem-v8.md), com comitivas que existem no
+ * jogo: mais gente chega ao fim e leva o dobro, então os multiplicadores desceram
+ * (Beira 3,25 -> 2,7, Brejo 3,35 -> 2,85). O Brejo continua pagando mais por visagem.
+ *
  * Todo mapa de src/data/world.ts precisa de uma entrada aqui (tests/data.test.ts).
  */
 
@@ -59,8 +63,8 @@ import type { ExpeditionLootDef } from '../domain/types';
 export const EXPEDITION_LOOT: ExpeditionLootDef[] = [
   {
     mapId: 'beira-da-mata',
-    goldMultiplier: 3.25,
-    xpMultiplier: 3.25,
+    goldMultiplier: 2.7,
+    xpMultiplier: 2.7,
     amuletChance: 0.06,
     drops: [
       { itemId: 'mel-silvestre', chance: 0.2, min: 1, max: 2 },
@@ -69,8 +73,8 @@ export const EXPEDITION_LOOT: ExpeditionLootDef[] = [
   },
   {
     mapId: 'brejo-escuro',
-    goldMultiplier: 3.35,
-    xpMultiplier: 3.35,
+    goldMultiplier: 2.85,
+    xpMultiplier: 2.85,
     amuletChance: 0.08,
     drops: [
       { itemId: 'cipo-trancado', chance: 0.2, min: 1, max: 2 },

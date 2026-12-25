@@ -17,6 +17,7 @@ import {
   getAggroRange,
   getTerrainSpeedMultiplier,
 } from '../src/domain/expeditionEnemies';
+import { createSceneForest } from '../src/domain/expeditionForest';
 import { rewardExpeditionBag } from '../src/domain/expeditionLoot';
 import { NEUTRAL_RUN_MODIFIERS } from '../src/domain/expeditionModifiers';
 import { advanceScene } from '../src/domain/expeditionScene';
@@ -54,6 +55,7 @@ function createScene(changes: Partial<ExpeditionScene> = {}): ExpeditionScene {
     mudPools: [],
     nextMudUid: 1,
     bossState: 'present',
+    forest: createSceneForest([]),
     elapsedSeconds: 0,
     playerX: 10.5,
     playerY: 11.5,

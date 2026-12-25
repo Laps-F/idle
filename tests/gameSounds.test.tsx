@@ -16,8 +16,10 @@
  *   1. Áudio de mentira
  *   2. Ferramentas
  *   3. Sons nas duas telas
- *   4. Mudo e volume
- *   5. Teclas do jogo com o controle em foco
+ *   4. Viradas da mata
+ *   5. Prêmios e golpes
+ *   6. Mudo e volume
+ *   7. Teclas do jogo com o controle em foco
  */
 
 import { StrictMode, act } from 'react';
@@ -41,10 +43,18 @@ vi.mock('../src/components/audio/soundEngine', async (importOriginal) => {
 
 let startedNotes = 0;
 let audioSeconds = 0;
+let noteVolumes: number[] = []; // o volume a que cada nota chega
 
 // Volume ou frequência que aceita tudo e não faz nada
 function createParam() {
-  return { value: 0, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() };
+  return {
+    value: 0,
+    setValueAtTime: vi.fn(),
+    linearRampToValueAtTime: vi.fn((volume: number) => {
+      noteVolumes.push(volume);
+    }),
+    exponentialRampToValueAtTime: vi.fn(),
+  };
 }
 
 // Fonte de som que só conta quando começa
@@ -73,6 +83,7 @@ class FakeAudioContext {
   createGain = () => ({ gain: createParam(), connect: vi.fn() });
   createOscillator = createSource;
   createBufferSource = createSource;
+  createBiquadFilter = () => ({ frequency: createParam(), Q: createParam(), connect: vi.fn() });
   createBuffer = () => ({ getChannelData: () => new Float32Array(1) });
 }
 
@@ -195,6 +206,7 @@ beforeEach(() => {
   useGameStore.getState().chooseStarter('saci');
   vi.mocked(playSound).mockClear();
   startedNotes = 0;
+  noteVolumes = [];
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -252,6 +264,97 @@ describe('sons na troca de tela', () => {
     await click('Voltar para a clareira agora');
     await levelUpInClearing();
     expect(countRequests('levelUp')).toBe(2);
+  });
+});
+
+
+// =============================================================================
+// =============================================================================
+// V I R A D A S   D A   M A T A
+
+describe('sons das viradas da mata', () => {
+  // Põe a cena no fim de um respiro ou no meio de uma virada
+  async function putForest(changes: Partial<ReturnType<typeof getScene>['forest']>): Promise<void> {
+    await act(async () => {
+      const scene = getScene();
+      const forest = { ...scene.forest, ...changes };
+      useGameStore.setState({ expeditionScene: { ...scene, forest } });
+    });
+  }
+
+  // Uma visagem avisa. Devolve o que foi pedido ao tocador e o volume das notas.
+  async function warn() {
+    vi.mocked(playSound).mockClear();
+    noteVolumes = [];
+    await act(async () =>
+      useGameStore.setState({ sceneEvents: [{ type: 'warn', x: 5, y: 5, uid: 1 }] as never }),
+    );
+    return { options: vi.mocked(playSound).mock.calls[0]?.[1], volume: Math.max(...noteVolumes) };
+  }
+
+  it('a virada que chega toca o som dela', async () => {
+    await mount();
+    await click('Partir para Beira da Mata');
+    await putForest({ phase: 'breath', turnId: 'atoleiro', secondsLeft: 0.05, nextTurn: 1 });
+    await runTick();
+
+    const arrivals = vi.mocked(playSound).mock.calls.filter(([id]) => id === 'forestTurn');
+    expect(arrivals).toEqual([['forestTurn', { turnId: 'atoleiro' }]]);
+  });
+
+  it('com uma virada no mapa, o aviso comum de visagem toca mais baixo e menos vezes', async () => {
+    await mount();
+    await click('Partir para Beira da Mata');
+    const calm = await warn();
+    await putForest({ phase: 'turn', turnId: 'mula', secondsLeft: 12 });
+    const busy = await warn();
+
+    expect(calm.options?.minGapSeconds).toBeUndefined();
+    expect(busy.options?.minGapSeconds).toBeGreaterThan(0.25);
+    expect(busy.volume).toBeGreaterThan(0);
+    expect(busy.volume).toBeLessThan(0.6 * calm.volume);
+  });
+});
+
+
+// =============================================================================
+// =============================================================================
+// P R Ê M I O S   E   G O L P E S
+
+describe('sons dos prêmios e dos golpes', () => {
+  // Os sons pedidos quando estes eventos chegam, com a escolha de bênção abrindo junto ou não
+  async function listen(events: object[], hasOffer = false): Promise<SoundId[]> {
+    await mount();
+    await click('Partir para Beira da Mata');
+    vi.mocked(playSound).mockClear();
+    await act(async () => {
+      const blessingOffer = hasOffer ? ['mao-benta'] : null;
+      const expeditionScene = { ...getScene(), blessingOffer };
+      useGameStore.setState({ sceneEvents: events as never, expeditionScene });
+    });
+    return vi.mocked(playSound).mock.calls.map(([soundId]) => soundId);
+  }
+  const at = { x: 5, y: 5 };
+
+  it('toco de cura pago toca só o som do prêmio, sem o da cura por cima', async () => {
+    const events = [
+      { type: 'heal', ...at, amount: 20 },
+      { type: 'stumpPaid', ...at, prize: 'cura' },
+    ];
+    expect(await listen(events)).toEqual(['stumpPaid']);
+  });
+
+  it('Botija pega toca só o som dela, sem o da escolha de bênção', async () => {
+    expect(await listen([{ type: 'botijaCaught', ...at }], true)).toEqual(['botijaCaught']);
+  });
+
+  it('cura e bênção fora dos prêmios continuam com som', async () => {
+    expect(await listen([{ type: 'heal', ...at, amount: 20 }], true)).toEqual(['heal', 'blessing']);
+  });
+
+  it('o golpe que acerta toca com o timbre de quem está em campo', async () => {
+    await listen([{ type: 'hit', ...at, damage: 5, isCrit: false }]);
+    expect(vi.mocked(playSound).mock.calls).toEqual([['hit', { ownerId: 'saci' }]]);
   });
 });
 

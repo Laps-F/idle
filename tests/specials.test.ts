@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BALANCE } from '../src/data';
 import { getSpecial } from '../src/domain/catalog';
+import { createSceneForest } from '../src/domain/expeditionForest';
 import { getRunModifiers, NEUTRAL_RUN_MODIFIERS } from '../src/domain/expeditionModifiers';
 import { advanceScene, createExpeditionScene } from '../src/domain/expeditionScene';
 import type {
@@ -50,6 +51,7 @@ function createScene(changes: Partial<ExpeditionScene> = {}): ExpeditionScene {
     mudPools: [],
     nextMudUid: 1,
     bossState: 'present',
+    forest: createSceneForest([]),
     elapsedSeconds: 0,
     playerX: 10.5,
     playerY: 11.5,

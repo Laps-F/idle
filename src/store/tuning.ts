@@ -4,8 +4,9 @@
  * O que faz: os ajustes de teste. Reúne num lugar só todos os números de
  * balanceamento que dá para mudar com o jogo aberto (constantes de
  * src/data/balance.ts, encantados, visagens, quedas, mapas, preparos,
- * bênçãos, melhorias e zonas), troca o valor na hora, lembra das mudanças no localStorage e
- * desfaz tudo quando pedido. É o que o painel "Ajustes" mostra.
+ * bênçãos, viradas da mata, jeito do golpe de cada encantado, melhorias e zonas),
+ * troca o valor na hora, lembra das mudanças no localStorage e desfaz tudo quando pedido. É o que
+ * o painel "Ajustes" mostra.
  *
  * Atenção, exceção à regra "dados não mudam": para os ajustes valerem em todo
  * o jogo sem passar um parâmetro novo por todas as funções, este arquivo
@@ -37,6 +38,7 @@
  */
 
 import {
+  ATTACKS,
   BALANCE,
   BLESSINGS,
   ENCANTADOS,
@@ -45,6 +47,7 @@ import {
   EXPEDITION_LOOT,
   EXPEDITION_MAPS,
   EXPEDITION_PREPARATIONS,
+  FOREST_TURNS,
   PROMISES,
   UPGRADES,
   ZONES,
@@ -110,10 +113,12 @@ const GROUP = {
   projectiles: 'Expedição: projéteis',
   sceneEnemies: 'Expedição: visagens',
   waves: 'Expedição: ondas',
+  forest: 'Expedição: viradas da mata',
   maps: 'Expedição: mapas',
   expeditionLoot: 'Expedição: saque de cada mapa',
   footprints: 'Expedição: pegadas de Rastro',
   preparations: 'Expedição: preparos com Oferendas',
+  attacks: 'Expedição: jeito do golpe comum',
   blessings: 'Expedição: bênçãos',
   promises: 'Expedição: Promessas',
   behaviors: 'Expedição: jeito das visagens',
@@ -706,6 +711,150 @@ function createPromiseFields(): TuningField[] {
   ];
 }
 
+// Viradas da mata (src/data/forestTurns.ts): as horas do galo, os números de todas e os de cada
+// uma. Os que descrevem a tela (viewWidth, viewHeight, viewMargin) ficam de fora: mudá-los aqui
+// não mudaria o canvas.
+function createForestFields(): TuningField[] {
+  const field = (path: string, target: object, key: string, label: string): TuningField =>
+    createObjectField(target as Record<string, number>, key, {
+      id: `forest.${path}${key}`,
+      source: `src/data/forestTurns.ts, ${path}${key}`,
+      group: GROUP.forest,
+      label,
+      step: FOREST_INTEGERS.has(key) ? 1 : getForestStep(key),
+      isInteger: FOREST_INTEGERS.has(key),
+    });
+  const hours = FOREST_TURNS.startSeconds.map((_, index) =>
+    field('startSeconds.', FOREST_TURNS.startSeconds, String(index), `Hora do ${index + 1}º galo (s)`),
+  );
+  const shared = Object.entries(FOREST_LABELS).map(([key, label]) =>
+    field('', FOREST_TURNS, key, label),
+  );
+  const each = Object.entries(FOREST_PART_LABELS).flatMap(([part, { name, labels }]) =>
+    Object.entries(labels).map(([key, label]) =>
+      field(`${part}.`, FOREST_TURNS[part as ForestPart], key, `${name}: ${label}`),
+    ),
+  );
+  return [...hours, ...shared, ...each];
+}
+
+type ForestPart = 'stampede' | 'fog' | 'mire' | 'mule' | 'stumps' | 'botija';
+
+// Números inteiros das viradas (quantidades)
+const FOREST_INTEGERS: ReadonlySet<string> = new Set([
+  'minEnemies',
+  'maxLine',
+  'minLine',
+  'pulses',
+  'maxMarks',
+  'maxPools',
+  'clearDirections',
+  'passes',
+  'maxEscape',
+  'maxPath',
+]);
+
+// As frações de vida andam de 1 em 1%, os ângulos de 5 em 5 graus, os alcances de 0,1 em 0,1, e
+// tempos, distâncias e velocidades, de 0,5 em 0,5
+function getForestStep(key: string): number {
+  if (key.endsWith('Fraction')) {
+    return 0.01;
+  }
+  if (key.endsWith('Degrees')) {
+    return 5;
+  }
+  return key === 'reach' ? 0.1 : 0.5;
+}
+
+// Números que valem para todas as viradas
+const FOREST_LABELS: Record<string, string> = {
+  bossMarginSeconds: 'Virada a menos disto do Corpo-Seco é pulada (s)',
+  breathSeconds: 'Respiro depois do galo, sem nada nascer (s)',
+  lostTrailSeconds: 'Tempo que as visagens perdem a pista com o galo (s)',
+  turnSeconds: 'Duração da virada (s)',
+  minEnemies: 'Visagens que chegam, no mínimo',
+  minPlayerDistance: 'Distância mínima da personagem para chegar',
+  maxPlayerDistance: 'Distância até onde as espalhadas procuram lugar',
+  minGap: 'Distância entre duas espalhadas',
+};
+
+// Números de cada virada, com o nome dela
+const FOREST_PART_LABELS: Record<ForestPart, { name: string; labels: Record<string, string> }> = {
+  stampede: {
+    name: 'Estouro',
+    labels: {
+      maxLine: 'tamanho da fila',
+      minLine: 'tamanho mínimo da fila, mesmo com o mapa cheio',
+      windupSeconds: 'aviso (s)',
+      distance: 'quanto a fila corre (ladrilhos)',
+      minRun: 'caminho livre mínimo na frente de cada lugar',
+      edgeInset: 'distância da fila até a borda da tela',
+    },
+  },
+  fog: {
+    name: 'Cerração',
+    labels: {
+      pulses: 'vezes que elas somem juntas',
+      firstPulseSeconds: 'tempo até a primeira (s)',
+      pulseEverySeconds: 'tempo entre uma e outra (s)',
+      windupSeconds: 'tempo sumindo, com a marca no chão (s)',
+      maxMarks: 'marcas ao mesmo tempo, no máximo',
+      markGap: 'distância entre duas marcas',
+      fadeSeconds: 'tempo para a névoa fechar e abrir (s)',
+    },
+  },
+  mire: {
+    name: 'Atoleiro',
+    labels: {
+      maxPools: 'poças no mapa, no máximo',
+      behaviorRate: 'ritmo das poças (vezes o normal)',
+      clearDirections: 'direções sem lama que sempre sobram (de 16)',
+      clearDistance: 'até onde cada direção é conferida',
+    },
+  },
+  mule: {
+    name: 'Mula sem cabeça',
+    labels: {
+      passes: 'passadas por virada',
+      warnSeconds: 'aviso da faixa (s)',
+      restSeconds: 'tempo entre duas passadas (s)',
+      speed: 'velocidade (ladrilhos por segundo)',
+      laneWidth: 'largura da faixa',
+      bodyLength: 'comprimento da Mula',
+      enemyHpFraction: 'vida que tira de cada visagem (0 a 1)',
+      bossHpFraction: 'vida que tira do Corpo-Seco (0 a 1)',
+      playerHpFraction: 'vida que tira da pessoa (0 a 1)',
+      maxEscape: 'distância máxima até um lugar seguro',
+    },
+  },
+  stumps: {
+    name: 'Tocos',
+    labels: {
+      minDistance: 'distância mínima da personagem ao acender',
+      maxDistance: 'distância máxima da personagem ao acender',
+      maxPath: 'caminho máximo até cada um, andando',
+      minAngleDegrees: 'separação entre os dois, vista da personagem (graus)',
+      exitGap: 'distância mínima da passagem de volta',
+      laneGap: 'distância mínima da faixa da Mula acesa',
+      reach: 'distância em que enche',
+      holdSeconds: 'tempo somado para pagar (s)',
+      healFraction: 'vida que o de cura devolve (0 a 1)',
+    },
+  },
+  botija: {
+    name: 'Botija',
+    labels: {
+      minDistance: 'distância mínima da personagem ao aparecer',
+      maxDistance: 'distância máxima da personagem ao aparecer',
+      maxPath: 'caminho máximo até ela, andando',
+      exitGap: 'distância mínima da passagem de volta',
+      speed: 'velocidade fugindo (a personagem anda a 4)',
+      reach: 'distância para pegar',
+      lookAhead: 'quanto do caminho ela confere antes de fugir',
+    },
+  },
+};
+
 // Números do jeito de cada visagem (src/data/enemyBehaviors.ts), menos o tipo
 function createBehaviorFields(): TuningField[] {
   return Object.entries(ENEMY_BEHAVIORS).flatMap(([enemyId, behavior]) => {
@@ -737,6 +886,43 @@ const BEHAVIOR_LABELS: Record<string, string> = {
   durationSeconds: 'duração da poça (s)',
   slowMultiplier: 'velocidade dentro da poça (×)',
   maxPools: 'poças no mapa, no máximo',
+};
+
+// Quanto vale o extra e os números do jeito do golpe de cada encantado (src/data/attacks.ts)
+function createAttackFields(): TuningField[] {
+  const share = createObjectField(ATTACKS, 'extraShare', {
+    id: 'attack.extraShare',
+    source: 'src/data/attacks.ts, extraShare',
+    group: GROUP.attacks,
+    label: 'Quanto de um golpe vale o que ele acerta a mais (0 a 1)',
+    step: 0.05,
+  });
+  const styles = ATTACKS.styles.flatMap(({ encantadoId, effect }) => {
+    const name = ENCANTADOS.find((encantado) => encantado.id === encantadoId)?.name ?? encantadoId;
+    const keys = Object.keys(effect).filter((key) => key !== 'kind');
+
+    return keys.map((key) =>
+      createObjectField(effect as unknown as Record<string, number>, key, {
+        id: `attack.${encantadoId}.${key}`,
+        source: `src/data/attacks.ts, ${encantadoId}, effect.${key}`,
+        group: GROUP.attacks,
+        label: `${name}: ${ATTACK_LABELS[key] ?? key}`,
+        step: key === 'extraTargets' ? 1 : 0.1,
+        isInteger: key === 'extraTargets',
+      }),
+    );
+  });
+  return [share, ...styles];
+}
+
+// Nome de cada número do jeito do golpe no painel
+const ATTACK_LABELS: Record<string, string> = {
+  extraTargets: 'visagens a mais que o golpe atravessa',
+  radius: 'até onde espirra, a partir do alvo (ladrilhos)',
+  slowSeconds: 'tempo que deixa lento (s)',
+  slowMultiplier: 'velocidade de quem fica lento (×)',
+  range: 'até onde pula, a partir do alvo (ladrilhos)',
+  seconds: 'tempo que o alvo queima (s)',
 };
 
 // Peso, máximo e efeitos de cada bênção (só os efeitos que a bênção já tem)
@@ -875,9 +1061,11 @@ const FIELDS: TuningField[] = [
   ...createMapFields(),
   ...createExpeditionLootFields(),
   ...createPreparationFields(),
+  ...createAttackFields(),
   ...createBlessingFields(),
   ...createPromiseFields(),
   ...createBehaviorFields(),
+  ...createForestFields(),
   ...createEnemyFields(),
   ...createEncantadoFields(),
   ...createZoneFields(),

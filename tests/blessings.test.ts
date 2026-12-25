@@ -21,6 +21,7 @@ import {
   listAvailableBlessings,
   rollBlessingOffer,
 } from '../src/domain/expeditionBlessings';
+import { createSceneForest } from '../src/domain/expeditionForest';
 import {
   ADDITIVE_RUN_MODIFIERS,
   applyModifierChanges,
@@ -69,6 +70,7 @@ function createScene(changes: Partial<ExpeditionScene> = {}): ExpeditionScene {
     mudPools: [],
     nextMudUid: 1,
     bossState: 'present',
+    forest: createSceneForest([]),
     elapsedSeconds: 0,
     playerX: 10.5,
     playerY: 11.5,

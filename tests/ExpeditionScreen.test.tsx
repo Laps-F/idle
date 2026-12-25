@@ -179,6 +179,73 @@ describe('tela da expedição', () => {
     }
   });
 
+  it('o painel diz a virada da mata que vem ou está no mapa, sempre em uma linha', async () => {
+    useGameStore.getState().startExpedition('beira-da-mata');
+    await mount();
+    const readTurnLine = async (forest: object) => {
+      await act(async () => {
+        const scene = useGameStore.getState().expeditionScene;
+        if (scene !== null) {
+          const next = { ...scene, forest: { ...scene.forest, ...forest } };
+          useGameStore.setState({ expeditionScene: next });
+        }
+      });
+      const lines = [...host.querySelectorAll('[aria-label="Expedição"] p')];
+      return lines.map((line) => line.textContent).filter((text) => text?.startsWith('Mata: '));
+    };
+
+    expect(await readTurnLine({ phase: 'none', turnId: null })).toEqual(['Mata: calma']);
+    expect(await readTurnLine({ phase: 'breath', turnId: 'cerracao', secondsLeft: 6 })).toEqual([
+      'Mata: vem aí Cerração',
+    ]);
+    expect(await readTurnLine({ phase: 'turn', turnId: 'mula', secondsLeft: 20 })).toEqual([
+      'Mata: agora, Mula sem cabeça',
+    ]);
+    expect(host.querySelector('[aria-label="Como jogar"]')?.textContent).toContain('o galo canta');
+  });
+
+  it('o painel diz o golpe comum de quem está em campo, e muda na troca', async () => {
+    const { roster } = useGameStore.getState();
+    useGameStore.setState({
+      roster: { ...roster, caipora: createOwnedEncantado('caipora') },
+      party: ['saci', 'caipora'],
+    });
+    useGameStore.getState().startExpedition('beira-da-mata');
+    await mount();
+    const readAttack = () =>
+      [...host.querySelectorAll('[aria-label="Expedição"] p')]
+        .map((line) => line.textContent ?? '')
+        .filter((text) => text.startsWith('Golpe comum: '));
+
+    expect(readAttack()).toEqual([expect.stringMatching(/^Golpe comum: Pé de vento\. \S/)]);
+    await act(async () => {
+      const scene = useGameStore.getState().expeditionScene;
+      if (scene !== null) {
+        useGameStore.setState({ expeditionScene: { ...scene, activeIndex: 1 } });
+      }
+    });
+    expect(readAttack()).toEqual([expect.stringMatching(/^Golpe comum: Salto do caititu\. \S/)]);
+  });
+
+  it('"Como jogar" cabe em poucas linhas e fala dos tocos e da Botija numa só', async () => {
+    useGameStore.getState().startExpedition('beira-da-mata');
+    await mount();
+    const items = [...host.querySelectorAll('[aria-label="Como jogar"] li')];
+    const texts = items.map((item) => item.textContent ?? '');
+
+    const isAboutPrizes = (text: string) => text.includes('toco') && text.includes('Botija');
+    expect(texts.filter(isAboutPrizes)).toHaveLength(1);
+    expect(texts.length).toBeLessThanOrEqual(10);
+    expect(texts.join(' ').length).toBeLessThan(1000);
+  });
+
+  it('o painel não repete o que está vazio: sem preparo, sem linha de preparo', async () => {
+    useGameStore.getState().startExpedition('beira-da-mata');
+    await mount();
+    expect(host.textContent).not.toContain('Preparo:');
+    expect(host.textContent).toContain('Visagens na bolsa: 0. Rastros: 0.');
+  });
+
   it('transforma as teclas em direção, o espaço em especial e 1, 2 e 3 em troca', async () => {
     useGameStore.getState().startExpedition('beira-da-mata');
     await mount();
@@ -255,9 +322,22 @@ describe('tela da expedição', () => {
     const dialog = () => host.querySelector('[aria-label="Escolha uma bênção"]');
 
     expect(dialog()?.textContent).toContain('Mão benta');
+    expect(dialog()?.textContent).not.toContain('Prêmio');
     expect(dialog()?.textContent).toContain('Para a comitiva toda');
     expect(dialog()?.textContent).toContain('Só para: Iara');
     expect(host.textContent).toContain('Próxima bênção: 2 de 2 visagens');
+
+    // A que vem de um toco ou da Botija diz que é prêmio
+    const setGift = (isGiftOffer: boolean) =>
+      act(async () => {
+        const opened = useGameStore.getState().expeditionScene ?? scene;
+        useGameStore.setState({
+          expeditionScene: { ...opened, forest: { ...opened.forest, isGiftOffer } },
+        });
+      });
+    await setGift(true);
+    expect(dialog()?.textContent).toContain('Prêmio: uma bênção');
+    await setGift(false);
 
     // Pausada, a escolha some e a tecla só continua
     await press('keydown', 'KeyP');

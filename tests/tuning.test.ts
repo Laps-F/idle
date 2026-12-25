@@ -69,6 +69,8 @@ describe('lista de ajustes', () => {
       'promises.openLevelsAbove',
       'promises.easyRootsLevelsBelow',
       'promises.easyRootsShare',
+      'forest.stumps.holdSeconds',
+      'forest.botija.speed',
     ]) {
       expect(ids).toContain(id);
     }

@@ -2,6 +2,318 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 25/12/2026: calibragem v8, com comitivas que existem
+
+Números medidos com as três iniciais sozinhas, em dupla e em trio. Tabelas, tentativas e o que não coube em
+`docs/calibragem-v8.md`. As metas são propostas do líder, e o CEO ainda não confirmou. `saveVersion` continua 7.
+
+- **Encostada do time:** Beira de 0,5 para 0,05, e a geral (Brejo) de 0,05 para 0. O 0,5 vinha de um trio impossível.
+- **Encostada:** 3% da vida e mais 18% por nível viraram 4% e 12%. O começo pesa mais, e o fim, menos.
+- **Jeito de bater:** o extra vale 0,6 (era 0,4), e o Saci atravessa 1 visagem a mais (eram 2). A frase dele mudou.
+- **Curupira:** o segundo projétil sai para trás de quem anda, e não para o lado oposto ao do alvo.
+- **Estouro:** a fila nunca sai com menos de 5 Vultos (`stampede.minLine`), mesmo com o mapa cheio. O número também
+  está no painel de ajustes.
+- **Bolsa:** multiplicadores da Beira de 3,25 para 2,7 e do Brejo de 3,35 para 2,85.
+- **Resultado com 20 minutos:** trios de 8% para 55% de chegada ao fim na Beira e de 38% para 43% no Brejo. Escada das
+  Promessas: 89%, 35%, 15% e 0% nas diferenças -2, 0, +2 e +4.
+- **Pés virados do Curupira:** recarga de 8 para 6 segundos (`src/data/specials.ts`), por último. Sozinho com 5 minutos,
+  ele foi a 15% na Beira e 35% no Brejo, no cauteloso. No jogo que estava no ar, eram 0% e 5%.
+- **Depois do teste no navegador:** o toco enche em 3 segundos, e não 4. A bênção Pés bem virados para em 1 vez, e não
+  2. O prêmio de um toco que saiu por cima da tela não fica mais solto no alto: só a medalha da borda aparece
+  (`isInView`, em `edgeArrows.ts`).
+- **Fora da meta:** antes dessas trocas, o Curupira sozinho no começo do jogo (3% e 13%), o Saci sozinho na Beira (93%), os trios do Brejo e
+  a distância entre as iniciais (de 2,7 a 3,3 vezes; a meta era 2).
+- **Testes antigos que mudaram:** o Saci acerta mais 1, e não 2 (`tests/attacks.test.ts`); e, com o mapa cheio, a fila do
+  Estouro passa do teto (`tests/forest.test.ts`).
+
+Arquivos alterados: `src/data/attacks.ts`, `balance.ts`, `expeditionLoot.ts`, `forestTurns.ts`, `specials.ts`,
+`world.ts`;
+`src/domain/expeditionAttacks.ts`, `expeditionForest.ts`, `expeditionForestTurns.ts`, `types.ts`; `src/store/tuning.ts`;
+`tests/attacks.test.ts`, `tests/forest.test.ts`; `docs/calibragem-v8.md` (novo), `docs/expedicao-variada.md`,
+`docs/GUIA_DE_MANUTENCAO.md`.
+
+## 24/12/2026: expedição variada, acertos da revisão
+
+O `revisor` jogou 3.250 partidas ao acaso (6,2 milhões de passos) sem travar o jogo normal, e achou isto:
+
+- **Mapa congelado com `?ajustes` em zero:** toco ou poça de raio zero criava uma tela de tamanho zero, o desenho dava
+  erro e o mapa parava até o fim da partida. Agora a camada tem no mínimo 1 pixel (`createLayer`, em
+  `spriteImages.ts`), e o próximo quadro é pedido antes de desenhar: um erro de desenho não apaga mais o mapa.
+- **Virada junto do chefe:** da Promessa 5 em diante, a terceira virada ainda estava no mapa quando o Corpo-Seco
+  chegava. `bossMarginSeconds` foi de 20 para 30.
+- **Escolha de bênção:** a que vem de um toco ou da Botija agora diz "Prêmio".
+- **"Aos 4 minutos chega o Corpo-Seco":** era falso da Promessa 2 em diante. Virou "Perto do fim".
+- **Evento novo sem desenho** volta a dar erro de tipo (`mapEffects.ts` não tem mais `default`).
+- **Mula com `maxEscape` enorme** não trava mais a conta de saída.
+- **Testes novos:** a poça que fecharia a saída, o toco de cura antes da Mula, a camada sem tamanho e o título do prêmio.
+
+## 24/12/2026: expedição variada, partes 3 e 4: prêmios e golpes na tela e no som
+
+O desenho e o som dos tocos, da Botija e do golpe de cada encantado. Nenhuma regra, número ou salvamento mudou.
+
+- **Verde-claro no chão quer dizer "chegue perto"**, o contrário da faixa vermelha. O perigo sempre fica por cima do
+  prêmio: a primeira versão deixava a luz da Botija e a roda do toco cobrirem a marca da Neblina.
+- **Tocos:** o toco com o prêmio flutuando em cima (coração com cruz na cura, estrela com fita na bênção), uma roda
+  verde do tamanho exato do alcance e um aro que enche em volta. Enchendo, sobem faíscas e o prêmio cresce. Pago,
+  brilha. Apagado, some em meio segundo, sem som forte nem brilho.
+- **Botija:** o pote de barro com ouro numa luz dourada com raios, aos pulinhos, com rastro de faíscas.
+- **Setas na borda:** fora da tela, uma medalha com o mesmo símbolo do prêmio.
+- **Marca da Neblina, também na Cerração:** o disco enche de vermelho com o aviso e tem a beira amarela das faixas. O
+  fantasma continua por cima.
+- **Golpes:** cada tiro tem a forma e a cor de quem atirou, mesmo depois da troca. Saci: redemoinho que gira.
+  Curupira: meia-lua, e outra menor para trás. Iara: gota, que espirra em volta do alvo. Caipora: o caititu, que
+  pula para a segunda visagem. Boitatá: bola de fogo, que deixa brasa no chão. O especial continua a bola azul.
+- **Números de dano:** a tela só escreve o do golpe principal. O evento `hit` marca o dano a mais com `isExtra`.
+- **Defeito antigo:** "Corpo-Seco chegou!" e "vencido!" nunca apareciam no mapa, só o aro. Agora aparecem.
+- **Som:** receitas definitivas dos tocos e da Botija, a chegada da Botija e um timbre por golpe (`ATTACK_RECIPES`),
+  com no máximo uns 11 por segundo. Toco pago e Botija pega calam a cura e a bênção que vêm junto. Medido no Chrome
+  com peso para o ouvido: os prêmios ficam de 1 a 10 decibéis abaixo do aviso do chefe, e os golpes, de 13 a 16. O
+  teste agora mede assim também. Ninguém ouviu ainda com caixa de som.
+- **Textos:** uma linha com o golpe comum na aba Comitiva e no painel do mapa. "Como jogar" caiu de 14 itens para 9,
+  com menos da metade das letras. O painel juntou as linhas da bolsa e só mostra o preparo quando há um.
+- **Tempo de desenho:** com 32 visagens, 8 tiros, 12 efeitos e 14 números no Chrome sem placa de vídeo, a média por
+  quadro fica entre 3,3 ms e 3,8 ms (mediana de 7 medidas). Em partidas do robô, o máximo foi 4 tiros e 3 efeitos.
+- **Teste antigo que mudou:** `getEdgeArrow` agora vem de `edgeArrows.ts` (`tests/threats.test.ts`).
+
+Arquivos alterados: `src/components/expedition/thingShapes.ts`, `stumpDrawing.ts`, `botijaDrawing.ts`,
+`attackDrawing.ts`, `mapEffects.ts` e `edgeArrows.ts` (novos), `mapRenderer.ts`, `ExpeditionCanvas.tsx`,
+`ExpeditionSidePanel.tsx`, `figurePainter.ts`, `spriteImages.ts`, `creatureShapes.ts`, `forestDrawing.ts`,
+`dangerLanes.ts`; `src/components/party/PartyPanel.tsx`; `src/components/audio/soundRecipes.ts`, `soundEngine.ts`;
+`src/components/hooks/useGameSounds.ts`; `tests/prizeScreen.test.ts` (novo), `fakeCanvas.ts`, `forestSounds.test.ts`,
+`gameSounds.test.tsx`, `ExpeditionScreen.test.tsx`, `GameScreen.test.tsx`, `threats.test.ts`; `README.md`,
+`docs/COMO_TESTAR.md`, `docs/GUIA_DE_MANUTENCAO.md`, `docs/SPRITES.md`.
+
+## 24/12/2026: expedição variada, parte 4: cada encantado bate do seu jeito
+
+Parte 4 de `docs/expedicao-variada.md`. Só na expedição: a clareira bate como sempre. `saveVersion` continua 7.
+
+- **O alvo leva sempre o golpe inteiro.** O que o jeito acerta a mais vale 0,4 do mesmo golpe
+  (`extraShare`, em `src/data/attacks.ts`, com o nome e a frase de cada um).
+- **Saci, Pé de vento:** atravessa a primeira visagem e acerta até 2 atrás dela.
+- **Curupira, Passo ao contrário:** sai outro projétil para trás de quem anda. A primeira versão saía para o lado
+  oposto ao do alvo e quase não acertava: quem foge tem o bando de um lado só.
+- **Iara, Respingo:** acerta quem está a até 1,2 ladrilho do alvo, e deixa todos a 70% da velocidade por 0,8 s.
+- **Caipora, Salto do caititu:** pula para a visagem mais perto do alvo, a até 3 ladrilhos dele.
+- **Boitatá, Fogo que fica:** o alvo queima, e a queimadura inteira soma 0,4 em 2 segundos.
+- **Crítico:** o extra é uma parte do golpe que saiu, com o crítico dele. Não há sorteio a mais.
+- **Dois caminhos:** cada projétil é um golpe inteiro, com o jeito dele. Extra não dá extra.
+- **Estados que se juntam:** o mais fraco não apaga nem estica o mais forte. O golpe da Iara não prolonga o
+  Assobio, e o do Boitatá não prolonga o Rastro de fogo. Antes, uma queimadura fraca esticava a forte.
+- **Bênçãos:** Mão benta e Vento a favor param em 3 vezes (eram 5), e Dois caminhos, em 1 (eram 2). Sobra
+  escolha até o fim: o robô mais forte levou 23 bênçãos, e quem sai sozinho tem 25. No fim dessas partidas,
+  algumas escolhas mostram 2 opções em vez de 3.
+- **Tela:** cada projétil diz quem atirou e se é o extra (`ownerId` e `isExtra`), e o evento `hit` também marca o dano a
+  mais (`isExtra`), para o mapa só escrever o número do golpe principal. Três eventos novos, sem som:
+  `splash`, `bounce` e `ignite`. O nome e a frase do jeito saem em `PartyCardView.attack` e
+  `ExpeditionHudView.attack`.
+- **Robô, defeito antigo:** mirar o golpe especial é andar para lá, e o Boitatá podia pisar na passagem de volta
+  sem querer. Agora ele não mira por cima dela.
+- **Teste antigo que mudou:** "o projétil comum para na primeira visagem" usava o Saci, que agora atravessa. Passou
+  a usar um encantado sem jeito (`tests/expedition.test.ts`).
+
+Cada encantado sozinho (3 perfis, 12 partidas cada, reação 0,3, Promessa 0), em visagens por partida, contra a média
+dos cinco. "Antes" é o mesmo jogo com o extra em zero, com 8 partidas por perfil:
+
+| Encantado | 0 min, Beira | 0 min, Brejo | 20 min, Beira | 20 min, Brejo | Visagens a mais com o jeito |
+|---|---|---|---|---|---|
+| Saci | +96% → +77% | +81% → +70% | +86% → +78% | +85% → +93% | +14% a +42% |
+| Curupira | -52% → -57% | -52% → -66% | -44% → -56% | -33% → -49% | -6% a +20% |
+| Iara | -13% → +19% | -25% → +33% | +7% → +17% | +7% → +24% | +31% a +141% |
+| Caipora | -42% → -39% | -48% → -32% | -50% → -28% | -53% → -46% | +39% a +79% |
+| Boitatá | +11% → 0% | +44% → -5% | +1% → -10% | -6% → -21% | -10% a +19% |
+
+A meta era até 25% da média. O Boitatá fica dentro, e a Iara passa só no Brejo sem clareira. **Saci, Curupira e Caipora continuam fora, e já
+estavam:** a vida das visagens acompanha o dano de um golpe, então quem bate mais vezes por segundo derruba mais, e
+isso vale também na clareira. O jeito novo aproximou a Caipora. A linha do
+Curupira é da primeira versão. Com o segundo projétil saindo para trás de quem anda, ele derrubou de 20% a 38% a
+mais que isso (16 partidas por perfil), e é assim que ficou.
+
+Medida do conjunto (`--minutos 20 --partidas 12 --reacao 0.3`, Promessa 0), antes de todas as partes → depois:
+
+| Comitiva, mapa e perfil | Chega ao fim | Visagens | Bolsa ÷ clareira | Prêmios pegos |
+|---|---|---|---|---|
+| Curupira e Caipora, Beira, cauteloso | 0% → 8% | 16 → 26 | 1,06 → 1,59 | 48% |
+| Curupira e Caipora, Beira, agressivo | 0% → 0% | 40 → 63 | 2,17 → 2,55 | 67% |
+| Curupira e Caipora, Brejo, cauteloso | 33% → 50% | 16 → 25 | 1,11 → 2,00 | 63% |
+| Curupira e Caipora, Brejo, agressivo | 17% → 25% | 29 → 61 | 2,08 → 2,60 | 77% |
+| Saci, Beira, cauteloso | 50% → 100% | 73 → 100 | 2,38 → 3,12 | 56% |
+| Saci, Beira, agressivo | 42% → 100% | 235 → 183 | 2,71 → 4,46 | 100% |
+| Saci, Brejo, cauteloso | 17% → 75% | 44 → 95 | 1,74 → 3,39 | 53% |
+| Saci, Brejo, agressivo | 67% → 67% | 273 → 179 | 5,49 → 4,77 | 98% |
+| Trio, Beira, cauteloso | 0% → 8% | 35 → 36 | 1,56 → 1,75 | 17% |
+| Trio, Beira, agressivo | 0% → 0% | 41 → 71 | 2,34 → 2,50 | 40% |
+| Trio, Brejo, cauteloso | 8% → 42% | 20 → 39 | 1,65 → 2,39 | 36% |
+| Trio, Brejo, agressivo | 0% → 25% | 49 → 94 | 2,38 → 3,17 | 58% |
+
+São 12 partidas por grupo, então uma partida vale 8 pontos no desfecho. O Saci sozinho passou da meta (50% a 75%
+chegam ao fim, e o cauteloso rende de 1,5 a 2,5 vezes a clareira). As outras comitivas melhoraram e continuam
+abaixo dela na Beira. Fica para a calibragem. Em 336 partidas com Promessas 0, 2 e 4, os cinco sozinhos e os
+três trios reais, nenhum erro nem travamento.
+
+Arquivos alterados: `src/data/attacks.ts`, `src/domain/expeditionAttacks.ts`, `src/store/attackSelectors.ts` e
+`tests/attacks.test.ts` (novos); `src/data/blessings.ts`, `index.ts`; `src/domain/types.ts`, `catalog.ts`,
+`expeditionScene.ts`, `expeditionProjectiles.ts`, `expeditionSpecials.ts`; `src/store/expeditionSelectors.ts`,
+`selectors.ts`, `soundCues.ts`, `tuning.ts`; `tools/robo/brain.ts`; `tests/expedition.test.ts`,
+`tests/robo.test.ts`; `docs/GUIA_DE_MANUTENCAO.md`, `docs/ROBO_DE_TESTES.md`, `README.md`.
+
+## 24/12/2026: expedição variada, parte 3: tocos e Botija
+
+Parte 3 de `docs/expedicao-variada.md`. O prêmio depende dos pés, e nunca do dano. `saveVersion` continua 7.
+
+- **Tocos:** com a virada acendem dois, a 5 a 8 ladrilhos da personagem, um com cura de 25% da vida e outro com uma
+  escolha de bênção. Ficam separados por 90 graus ou mais, vistos dela, em lugar a que dá para chegar andando,
+  fora da faixa acesa da Mula e longe da saída. Só nos cantos do mapa não cabe um par a 90 graus: vale o
+  mais aberto.
+- **Encher:** 4 segundos somados a até 1,3 ladrilho. Sair não perde o que encheu. Um paga e o outro apaga. No fim
+  da virada, os dois apagam.
+- **Bênção de prêmio:** não desconta a barra de bênção nem encarece as próximas. Se a barra encher no mesmo passo,
+  as duas escolhas abrem, uma depois da outra. Sem bênção para oferecer, o prêmio vira cura.
+- **Botija:** quinta virada. As visagens do mapa voltam espalhadas, e uma luz aparece a 6 a 8 ladrilhos e foge a 3,2
+  ladrilhos por segundo (a personagem anda a 4). Contorna árvore e água e não chega perto da saída.
+  Encostar abre uma bênção de prêmio. O golpe não mira nela. Com cinco viradas e quatro horas, uma fica de
+  fora de cada partida.
+- **Sorteio:** a ordem das viradas agora sai de cinco, e o lugar dos prêmios é mais um sorteio. Todas as partidas do
+  robô mudaram de 0:40 em diante.
+- **Eventos e sons:** `stumpLit`, `stumpPaid`, `stumpFaded`, `botijaCaught` e `botijaLost`, com receitas provisórias.
+- **Tela:** `frame.forest.stumps` e `frame.forest.botija` (`src/store/forestSelectors.ts`), e `isGift` na escolha de
+  bênção.
+- **Diário:** campo `prizes`, com os prêmios pegos. É opcional: a versão do formato continua 3, e linha sem ele
+  continua igual. No CSV, é a última coluna.
+- **Robô:** vai ao toco de cura com a vida baixa e ao de bênção com ela alta, persegue a Botija e larga se o lugar
+  encheu, se a vida está no fim ou se não dá mais tempo. O resumo ganhou "prêmios da mata pegos". Em 336 partidas
+  de todo tipo, pegou 56% (a meta era de 40% a 80%). Varia muito: o Saci agressivo pega quase todos, e o trio
+  cauteloso na Beira, 17%.
+- **Testes antigos que mudaram:** a leitura das viradas (`tests/forest.test.ts`) e as últimas colunas do CSV
+  (`tests/expeditionLog.test.ts`) ganharam os campos novos.
+
+Só com esta parte, sem a 4 (Curupira e Caipora, 20 min, reação 0,3, 12 partidas), contra as medidas da parte 2:
+visagens 21 → 23 e 40 → 72 na Beira, 23 → 20 e 41 → 60 no Brejo (cauteloso e agressivo). Chega ao fim 0% → 8%,
+0% → 0%, 25% → 25% e 8% → 0%. As bênçãos do agressivo foram de 7 para 13 por partida.
+
+Arquivos alterados: `src/domain/expeditionStumps.ts`, `expeditionBotija.ts` e `tests/prizes.test.ts` (novos);
+`src/data/forestTurns.ts`; `src/domain/types.ts`, `expeditionForest.ts`, `expeditionForestTurns.ts`,
+`expeditionBlessings.ts`, `expeditionClose.ts`, `expeditionLog.ts`, `sceneGeometry.ts`; `src/store/forestSelectors.ts`,
+`expeditionSelectors.ts`, `saveExpedition.ts`, `soundCues.ts`, `tuning.ts`; `src/components/audio/soundRecipes.ts`
+(receitas provisórias); `tools/robo/brain.ts`, `profiles.ts`, `sceneReader.ts`, `runExpedition.ts`, `report.ts`;
+`tests/forest.test.ts`, `expeditionLog.test.ts`, `robo.test.ts`, `sound.test.ts`, `tuning.test.ts`;
+`docs/GUIA_DE_MANUTENCAO.md`, `docs/ROBO_DE_TESTES.md`, `README.md`.
+
+## 24/12/2026: expedição variada, parte 2: as viradas na tela e no som
+
+O desenho e o som das viradas da entrada de baixo. Nenhuma regra, número ou salvamento mudou.
+
+- **Respiro:** o galo canta, a luz do mapa baixa e o nome da virada aparece grande por uns 2 segundos, com a
+  figura de quem vem. Com a personagem no alto da tela, o nome vai para baixo.
+- **Faixa vermelha com beira amarela quer dizer "saia daqui"**, no Estouro e na Mula. O laranja enche do lado de
+  onde o perigo vem, e, cheia a faixa, ele sai. As setas correm para onde ele vai.
+- **Estouro:** as linhas paralelas viravam confusão. A fila inteira agora é uma faixa só, que para onde uma
+  árvore ou a água para o Vulto: o chão limpo atrás dela mostra o abrigo.
+- **Cerração:** a névoa fecha pelas beiras em volta da personagem e deixa limpo o alcance do golpe. As marcas,
+  as linhas de investida e o Corpo-Seco ficam por cima dela. Com todas sumindo juntas, as linhas de cada
+  Neblina até a marca saíram: eram cinco riscos cruzados.
+- **Atoleiro:** lama nova, escura e com brilho molhado, para se separar da trilha, da água e do Assombro. A lama
+  cobria árvore e água. Agora as duas aparecem por cima dela.
+- **Mula sem cabeça:** espera na beira da tela, com "!", batendo os cascos cada vez mais rápido. Atravessa a galope,
+  com fogo no lugar da cabeça, o chão queimando atrás e brasas.
+- **Defeitos do primeiro desenho, achados na tela:** a faixa vermelha fraca virava cor de terra em cima da grama; na
+  faixa em pé, o rabo e o fogo da Mula saíam cortados; e na espera as patas dela tremiam sem ritmo.
+- **Painel:** uma linha fixa, "Mata: calma", "Mata: vem aí Estouro" ou "Mata: agora, Estouro". "Como jogar" ganhou
+  uma linha para todas as viradas.
+- **Som:** receitas definitivas do galo, da faixa da Mula, da travessia e da chegada de cada virada
+  (`TURN_RECIPES`). O tocador ganhou nota que cresce e segura (`attack`, `hold`) e chiado filtrado, para sopro e
+  tremor de chão. Nenhum passa do aviso do chefe. Com uma virada no mapa, o aviso comum de visagem toca com menos da
+  metade do volume e no máximo uma vez a cada 1,2 segundo.
+- **Tempo de desenho:** com 32 visagens no Chrome sem placa de vídeo, a média por quadro ficou entre 2,2 ms
+  (Estouro) e 3,5 ms (névoa fechando) em todas as viradas. Sem virada, 2,8 ms. É a mediana de 7 medidas.
+- **Volume medido no Chrome,** com peso para o ouvido: o galo, o sopro e a travessia quase empatam com o aviso do
+  chefe, e os outros ficam de 3 a 5 decibéis abaixo. Ninguém ouviu ainda com caixa de som.
+
+Arquivos alterados: `src/components/expedition/dangerLanes.ts`, `muleDrawing.ts` e `mudDrawing.ts` (novos),
+`forestDrawing.ts`, `drawingTools.ts`, `mapRenderer.ts`, `mapGround.ts`, `figurePainter.ts`, `ExpeditionCanvas.tsx`,
+`ExpeditionSidePanel.tsx`; `src/components/audio/soundRecipes.ts`, `soundEngine.ts`;
+`src/components/hooks/useGameSounds.ts`; `tests/forestScreen.test.ts` e `tests/forestSounds.test.ts` (novos),
+`tests/fakeCanvas.ts`, `tests/gameSounds.test.tsx`, `tests/ExpeditionScreen.test.tsx`; `docs/COMO_TESTAR.md`,
+`docs/GUIA_DE_MANUTENCAO.md`, `README.md`.
+
+## 24/12/2026: expedição variada, parte 2: viradas da mata
+
+Parte 2 de `docs/expedicao-variada.md`. A cena nova não é salva, e `saveVersion` continua 7.
+
+- **Horas:** aos 0:40, 1:30, 2:20 e 3:10 o galo canta. Por 6 segundos nada nasce, as visagens comuns perdem a
+  pista por 3 segundos, e as que a tela não mostra se recolhem com a vida que tinham. Depois a virada chega
+  e dura 20 segundos, e a onda de sempre recomeça. A ordem é sorteada na montagem da cena, sem repetir.
+- **Estouro:** uma fila de Vultos na borda da tela avisa e investe junta, sem mirar ninguém. A árvore é o
+  abrigo.
+- **Cerração:** só Neblinas, que somem juntas 3 vezes, com até 5 marcas no chão. A névoa da tela é só leitura.
+- **Atoleiro:** Assombros, com até 14 poças. A lama nova nunca fecha a saída de quem está em campo.
+- **Mula sem cabeça:** uma faixa de 3 ladrilhos acende por 2,5 segundos, e a Mula atravessa o mapa, 3 vezes.
+  Tira 60% da vida das visagens, 8% da do Corpo-Seco e 12% da pessoa. Só acende onde há saída a até 5 passos.
+- **Bolsa:** quem se recolhe não foi derrotado e nunca entrou na bolsa. O que a Mula derruba conta como
+  visagem derrotada. A regra 1 continua valendo.
+- **Corpo-Seco:** virada a menos de 20 segundos da chegada dele, ou com ele no mapa, é pulada.
+- **Sorteio:** a ordem das viradas sai depois das primeiras visagens da partida. O começo é o mesmo de antes,
+  e de 0:40 em diante todas as partidas do robô mudaram.
+- **Robô:** lê a faixa, as linhas da fila e as marcas como perigo no chão e sai delas. O respiro não conta
+  como travamento.
+- **Sons:** quatro ids novos (`rooster`, `forestTurn`, `muleWarn` e `mulePass`).
+- **Ajustes:** todos os números das viradas estão no painel, no grupo delas.
+- **Testes antigos que mudaram:** as cenas montadas à mão ganharam o campo `forest`, sem viradas
+  (`tests/blessings.test.ts`, `bonds.test.ts`, `enemies.test.ts`, `expedition.test.ts`, `specials.test.ts`).
+  Nenhum valor esperado mudou.
+
+Medida (Curupira e Caipora, `--minutos 20 --partidas 12 --reacao 0.3`, Promessa 0), antes → depois:
+
+| Mapa e perfil | Chega ao fim | Visagens | Bolsa ÷ clareira |
+|---|---|---|---|
+| Beira, cauteloso | 0% → 0% | 16 → 21 | 1,06 → 1,37 |
+| Beira, agressivo | 0% → 0% | 40 → 40 | 2,17 → 1,91 |
+| Brejo, cauteloso | 33% → 25% | 16 → 23 | 1,11 → 1,77 |
+| Brejo, agressivo | 17% → 8% | 29 → 41 | 2,08 → 2,33 |
+
+Nenhuma falha do robô. São 12 partidas por grupo, então uma partida vale 8 pontos no desfecho.
+
+Arquivos alterados: `src/data/forestTurns.ts`, `src/domain/expeditionForest.ts`, `expeditionForestTurns.ts`,
+`expeditionMule.ts`, `src/store/forestSelectors.ts` e `tests/forest.test.ts` (novos); `src/data/index.ts`;
+`src/domain/types.ts`, `expeditionScene.ts`, `expeditionEnemies.ts`, `sceneGeometry.ts`;
+`src/store/expeditionSelectors.ts`, `threatSelectors.ts`, `soundCues.ts`, `tuning.ts`;
+`src/components/audio/soundRecipes.ts`; `tools/robo/brain.ts`, `sceneReader.ts`, `steering.ts`,
+`stuckDetector.ts`, `runExpedition.ts`; os testes citados; `docs/GUIA_DE_MANUTENCAO.md`, `README.md`.
+
+## 24/12/2026: expedição variada, parte 1: cara própria
+
+Parte 1 de `docs/expedicao-variada.md`. Só desenho: nenhuma regra, número ou salvamento mudou. O robô não
+usa nenhum destes arquivos.
+
+- **O problema:** todas as visagens eram o mesmo quadrado vermelho, e todos os encantados, o mesmo
+  amarelo. Só o nome escrito separava, e com 20 na tela ninguém lê nome.
+- **Figuras:** cada encantado e cada visagem tem forma e cor próprias, nas mesmas poses das xilogravuras
+  da clareira (`src/components/expedition/creatureShapes.ts`, novo). São caminhos escritos no código, sem
+  arquivo de imagem.
+- **Vida:** as figuras olham para o lado em que andam, balançam ao andar e param quando param. A Neblina, a
+  Iara, o Boitatá e o Assombro se mexem também parados. Quem avisa que vai investir treme, e quem investe se
+  inclina para a frente. A visagem que leva golpe clareia por um instante (`figureMotion.ts`, novo).
+- **Estados por cima da forma:** lenta fica azul, queimando ganha labaredas, sem a pista tem "?", avisando
+  tem "!" e sumindo vira só o contorno. Quem está em campo fica vermelho ao levar golpe e tem um aro
+  amarelo no chão, para se achar no meio do bando.
+- **Nomes:** no mapa, só o do Corpo-Seco e o de quem está em campo. O nome e o nível das visagens só
+  aparecem com `?ajustes`, e `enemyNames.ts` ficou só para isso.
+- **Chão:** grama com tufos no lugar da grade, trilha com pedrinhas, água com brilho e espuma, árvore com
+  copa (`mapGround.ts`, novo). A colisão é a mesma, o ladrilho inteiro.
+- **Pegadas e golpes:** a pegada tem forma de pé. O golpe comum tem a cor de quem está em campo.
+- **Tempo de desenho:** com 32 visagens no Chrome sem placa de vídeo, a média por quadro na Beira foi de
+  3,2 ms para 2,9 ms, e 95% dos quadros ficam em até 3,9 ms. A primeira versão girava cada figura a cada
+  quadro e levava 6,7 ms. Agora o chão e cada quadro da passada são pintados uma vez e carimbados
+  (`figurePainter.ts`, novo). O primeiro quadro da partida leva perto de 50 ms, uma vez só (eram 15).
+- **Imagens de verdade:** `LOAD_SPRITE_IMAGES` continua valendo. A imagem entra no lugar do desenho e ganha o
+  mesmo movimento (`spriteImages.ts`, novo, com o que saiu de `mapRenderer.ts`).
+- **Testes antigos que mudaram** (`tests/threats.test.ts`): os que liam o nome das visagens agora pedem
+  `?ajustes`, e o do Corpo-Seco não traz mais o nível. Testes novos em `tests/creatures.test.ts`.
+
+Arquivos alterados: `src/components/expedition/mapRenderer.ts`, `sprites.ts`, `ExpeditionCanvas.tsx`,
+`ExpeditionSidePanel.tsx` (textos de "Como jogar" sobre as pegadas) e os cinco novos acima;
+`tests/creatures.test.ts` (novo), `tests/fakeCanvas.ts`, `tests/threats.test.ts`; `docs/COMO_TESTAR.md`,
+`docs/GUIA_DE_MANUTENCAO.md`, `docs/SPRITES.md`, `README.md`.
+
 ## 24/12/2026: marca da Neblina no mapa e tela só com o que vale
 
 Parte de tela da tarefa 5 e a tarefa 9 de `docs/plano-desenvolvimento.md` (P6 e P9). Nenhuma mudança de

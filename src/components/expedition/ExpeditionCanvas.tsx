@@ -3,8 +3,8 @@
  * Arquivo: src/components/expedition/ExpeditionCanvas.tsx
  * O que faz: o canvas da expedição. A cada quadro do navegador
  * (requestAnimationFrame), lê a store por fora do React e manda desenhar
- * (mapRenderer.ts). Também transforma os eventos do tick em números que
- * sobem: o dano de cada acerto e, em vermelho, o dano que a personagem leva.
+ * (mapRenderer.ts). Também guarda os efeitos curtos do mapa: cada evento do tick
+ * vira número que sobe, aro ou brilho (mapEffects.ts).
  *
  * Com a expedição pausada, um aviso cobre o mapa. Um clique nele (ou qualquer
  * tecla, em useExpeditionKeyboard) continua. O aviso é React comum: só muda ao
@@ -18,32 +18,21 @@
  * Mapa:
  *   1. Canvas
  *   2. Aviso de pausa
- *   3. Efeitos
  */
 
 import { useEffect, useRef } from 'react';
 
 import {
-  getEncantadoName,
-  getEnemyName,
   readSceneFrame,
   selectExpeditionMapView,
   selectIsExpeditionPaused,
 } from '../../store/expeditionSelectors';
-import type { SceneEventView } from '../../store/expeditionSelectors';
 import { isTuningEnabled } from '../../store/tuning';
 import { useGameStore } from '../../store/useGameStore';
-import { formatNumber } from '../../utils/format';
 import { BlessingChoice } from './BlessingChoice';
-import { createNameMemory } from './enemyNames';
-import {
-  drawExpedition,
-  EFFECT_COLORS,
-  EFFECT_SECONDS,
-  VIEW_HEIGHT_PX,
-  VIEW_WIDTH_PX,
-} from './mapRenderer';
-import type { MapEffect } from './mapRenderer';
+import { addEffects, ageEffects } from './mapEffects';
+import type { MapEffect } from './mapEffects';
+import { createDrawMemory, drawExpedition, VIEW_HEIGHT_PX, VIEW_WIDTH_PX } from './mapRenderer';
 
 // =============================================================================
 // =============================================================================
@@ -64,12 +53,13 @@ export function ExpeditionCanvas() {
     }
 
     const effects: MapEffect[] = [];
-    const hasFileNames = isTuningEnabled(); // nomes das imagens, só para quem desenvolve
-    const names = createNameMemory(); // some com o mapa, no fim da partida
+    const hasFileNames = isTuningEnabled(); // nomes no mapa, só para quem desenvolve
+    const memory = createDrawMemory(); // some com o mapa, no fim da partida
     let lastTime = performance.now();
     let frameId = 0;
 
     const drawFrame = (time: number): void => {
+      frameId = requestAnimationFrame(drawFrame); // antes de desenhar: um erro não apaga o mapa
       const elapsedSeconds = (time - lastTime) / MS_PER_SECOND;
       lastTime = time;
       ageEffects(effects, elapsedSeconds);
@@ -78,14 +68,13 @@ export function ExpeditionCanvas() {
       const map = selectExpeditionMapView(snapshot);
 
       if (map !== null) {
-        drawExpedition(context, map, readSceneFrame(snapshot), effects, hasFileNames, names);
+        drawExpedition(context, map, readSceneFrame(snapshot), effects, hasFileNames, memory);
       }
-      frameId = requestAnimationFrame(drawFrame);
     };
 
     const stopListening = useGameStore.subscribe((snapshot, previous) => {
       if (snapshot.sceneEvents !== previous.sceneEvents) {
-        effects.push(...snapshot.sceneEvents.flatMap(toEffect));
+        addEffects(effects, snapshot.sceneEvents);
       }
     });
 
@@ -152,167 +141,4 @@ function PauseNotice() {
       </button>
     </div>
   );
-}
-
-
-// =============================================================================
-// =============================================================================
-// E F E I T O S
-
-// Raio do anel dos golpes sem área (cura, projétil), em ladrilhos
-const SPECIAL_RING_MIN_RADIUS = 1;
-
-// Evento do tick -> número na tela. A derrota não vira número (a visagem só some).
-function toEffect(event: SceneEventView): MapEffect[] {
-  switch (event.type) {
-    case 'hit': {
-      const damage = formatNumber(event.damage);
-      return [
-        {
-          x: event.x,
-          y: event.y - 0.4,
-          text: event.isCrit ? `${damage}!` : damage,
-          color: event.isCrit ? EFFECT_COLORS.crit : EFFECT_COLORS.hit,
-          isBig: event.isCrit,
-          ageSeconds: 0,
-          ringRadius: 0,
-        },
-      ];
-    }
-    case 'hurt':
-      return [
-        {
-          x: event.x,
-          y: event.y - 0.6,
-          text: `-${formatNumber(event.damage)}`,
-          color: EFFECT_COLORS.hurt,
-          isBig: true,
-          ageSeconds: 0,
-          ringRadius: 0,
-        },
-      ];
-    case 'trail':
-      return [
-        {
-          x: event.x,
-          y: event.y - 0.4,
-          text: '+1 Rastro',
-          color: EFFECT_COLORS.trail,
-          isBig: true,
-          ageSeconds: 0,
-          ringRadius: 0,
-        },
-      ];
-    case 'bond':
-      return [
-        {
-          x: event.x,
-          y: event.y - 0.4,
-          text: `+1 laço: ${getEncantadoName(event.encantadoId)}`,
-          color: EFFECT_COLORS.bond,
-          isBig: true,
-          ageSeconds: 0,
-          ringRadius: 0,
-        },
-      ];
-    case 'heal':
-      return [
-        {
-          x: event.x,
-          y: event.y - 0.6,
-          text: `+${formatNumber(event.amount)}`,
-          color: EFFECT_COLORS.heal,
-          isBig: true,
-          ageSeconds: 0,
-          ringRadius: 0,
-        },
-      ];
-    case 'special':
-      // Golpe de área: um anel abre até o raio. Golpe sem área: um anel pequeno.
-      return [
-        {
-          x: event.x,
-          y: event.y,
-          text: '',
-          color: EFFECT_COLORS.ring,
-          isBig: false,
-          ageSeconds: 0,
-          ringRadius: Math.max(event.radius, SPECIAL_RING_MIN_RADIUS),
-        },
-      ];
-    case 'swap':
-      // Entrou em campo: um anel pequeno em volta (o nome aparece no painel ao lado)
-      return [
-        {
-          x: event.x,
-          y: event.y,
-          text: '',
-          color: EFFECT_COLORS.ring,
-          isBig: false,
-          ageSeconds: 0,
-          ringRadius: SPECIAL_RING_MIN_RADIUS,
-        },
-      ];
-    case 'fall':
-      return [
-        {
-          x: event.x,
-          y: event.y - 0.6,
-          text: 'Caiu!',
-          color: EFFECT_COLORS.hurt,
-          isBig: true,
-          ageSeconds: 0,
-          ringRadius: 0,
-        },
-      ];
-    case 'warn':
-      // O "!" fica desenhado em cima da visagem enquanto ela avisa; aqui só um anel curto
-      return [
-        {
-          x: event.x,
-          y: event.y,
-          text: '',
-          color: EFFECT_COLORS.hurt,
-          isBig: false,
-          ageSeconds: 0,
-          ringRadius: 0.6,
-        },
-      ];
-    case 'boss':
-      return [
-        {
-          x: event.x,
-          y: event.y - 0.8,
-          text: `${getEnemyName(event.enemyId)} chegou!`,
-          color: EFFECT_COLORS.hurt,
-          isBig: true,
-          ageSeconds: 0,
-          ringRadius: 1.5,
-        },
-      ];
-    case 'bossDefeated':
-      return [
-        {
-          x: event.x,
-          y: event.y - 0.8,
-          text: `${getEnemyName(event.enemyId)} vencido!`,
-          color: EFFECT_COLORS.trail,
-          isBig: true,
-          ageSeconds: 0,
-          ringRadius: 1.5,
-        },
-      ];
-    case 'defeat':
-      return [];
-  }
-}
-
-// Envelhece os efeitos e tira os que já sumiram. Altera a lista recebida.
-function ageEffects(effects: MapEffect[], elapsedSeconds: number): void {
-  for (const effect of effects) {
-    effect.ageSeconds += elapsedSeconds;
-  }
-
-  const alive = effects.filter((effect) => effect.ageSeconds < EFFECT_SECONDS);
-  effects.splice(0, effects.length, ...alive);
 }

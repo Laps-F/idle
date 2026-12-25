@@ -44,7 +44,9 @@ export function BlessingChoice() {
 
   return (
     <div className={OVERLAY_CLASS} role="dialog" aria-label="Escolha uma bênção">
-      <p className="font-display text-3xl leading-none">Uma bênção</p>
+      <p className="font-display text-3xl leading-none">
+        {offer.isGift ? 'Prêmio: uma bênção' : 'Uma bênção'}
+      </p>
       <p className="text-sm">A partida está parada. Escolha com 1, 2 ou 3, ou com um clique.</p>
       <ul className="flex w-full flex-wrap items-stretch justify-center gap-2">
         {offer.options.map((option, index) => (

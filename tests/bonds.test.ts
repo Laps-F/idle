@@ -29,6 +29,7 @@ import {
   getSceneSetup,
   startExpedition,
 } from '../src/domain/expedition';
+import { createSceneForest } from '../src/domain/expeditionForest';
 import { NEUTRAL_RUN_MODIFIERS } from '../src/domain/expeditionModifiers';
 import { advanceScene } from '../src/domain/expeditionScene';
 import { getAttackDamage } from '../src/domain/formulas';
@@ -102,6 +103,7 @@ function createScene(changes: Partial<ExpeditionScene> = {}): ExpeditionScene {
     mudPools: [],
     nextMudUid: 1,
     bossState: 'present',
+    forest: createSceneForest([]),
     elapsedSeconds: 0,
     playerX: 10.5,
     playerY: 11.5,

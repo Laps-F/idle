@@ -18,7 +18,9 @@
  *     fica mais forte (dano, raio, distância, duração e cura, todos vezes a
  *     força) e a recarga dele, mais curta. A velocidade a que a visagem fica
  *     lenta não muda, só o tempo e o raio.
- *   - Um estado novo do mesmo tipo troca o antigo pelo mais longo.
+ *   - Um estado novo do mesmo tipo troca o antigo pelo mais longo. O mais fraco não apaga nem
+ *     estica o mais forte: o golpe comum da Iara não prolonga o Assobio, e o do Boitatá não
+ *     prolonga o Rastro de fogo (src/domain/expeditionAttacks.ts).
  *   - A queimadura bate a cada BURN_TICK_SECONDS, para não encher a tela de números.
  *
  * Pureza: as funções alteram só a cena de trabalho (o "draft" de advanceScene)
@@ -46,8 +48,9 @@ import type { ExpeditionFighter, SceneEnemy, SpecialDef, SpecialEffect } from '.
 
 // O que os golpes precisam do passo. O StepContext de expeditionScene.ts serve.
 export interface SpecialContext extends FootprintContext {
-  // Tira vida de uma visagem e cuida da derrota (é o damageEnemy da cena)
-  damageEnemy: (enemy: SceneEnemy, damage: number) => void;
+  // Tira vida de uma visagem e cuida da derrota (é o damageEnemy da cena). isCrit: só para o
+  // número da tela. Ausente: não foi crítico.
+  damageEnemy: (enemy: SceneEnemy, damage: number, isCrit?: boolean, isExtra?: boolean) => void;
 }
 
 // De quanto em quanto tempo a queimadura bate
@@ -99,8 +102,10 @@ export function castSpecial(context: SpecialContext, fighter: ExpeditionFighter)
     radius,
   });
 
+  const damage = fighter.damage * draft.modifiers.specialDamage;
+
   for (const effect of effects) {
-    applyEffect(context, effect, fighter.damage * draft.modifiers.specialDamage);
+    applyEffect(context, effect, damage, fighter.encantadoId);
   }
 }
 
@@ -170,8 +175,13 @@ function getEffectRadius(effect: SpecialEffect): number {
 // =============================================================================
 // E F E I T O S
 
-// Aplica um efeito. "damage" é o dano do golpe comum já com o preparo.
-function applyEffect(context: SpecialContext, effect: SpecialEffect, damage: number): void {
+// Aplica um efeito. "damage" é o dano do golpe comum já com o preparo, e "ownerId", quem soltou.
+function applyEffect(
+  context: SpecialContext,
+  effect: SpecialEffect,
+  damage: number,
+  ownerId: string,
+): void {
   const { draft } = context;
 
   switch (effect.kind) {
@@ -183,6 +193,7 @@ function applyEffect(context: SpecialContext, effect: SpecialEffect, damage: num
         maxDistance: BALANCE.specialProjectileMaxDistance,
         damage: damage * effect.damageMultiplier,
         isCrit: false,
+        ownerId,
         burnDps: damage * effect.burnDpsMultiplier,
         burnSeconds: effect.burnSeconds,
       });
@@ -200,8 +211,7 @@ function applyEffect(context: SpecialContext, effect: SpecialEffect, damage: num
       return;
     case 'slow':
       for (const enemy of getEnemiesNear(context, effect.radius)) {
-        enemy.slowSeconds = Math.max(enemy.slowSeconds, effect.seconds);
-        enemy.slowMultiplier = Math.min(enemy.slowMultiplier, effect.speedMultiplier);
+        applySlow(enemy, effect.speedMultiplier, effect.seconds);
       }
       return;
     case 'heal':
@@ -264,10 +274,30 @@ export function healPlayer(context: FootprintContext, fraction: number): void {
 // =============================================================================
 // E S T A D O S   D A S   V I S A G E N S
 
-// Deixa a visagem queimando. A queimadura mais longa (ou mais forte) fica.
-export function applyBurn(enemy: SceneEnemy, dps: number, seconds: number): void {
-  if (!(dps > 0) || !(seconds > 0)) {
+// Deixa a visagem lenta. Se ela já está mais lenta que isto, nada muda.
+export function applySlow(enemy: SceneEnemy, multiplier: number, seconds: number): void {
+  if (!(seconds > 0) || (enemy.slowSeconds > 0 && enemy.slowMultiplier < multiplier)) {
     return;
+  }
+
+  enemy.slowSeconds = Math.max(enemy.slowSeconds, seconds);
+  enemy.slowMultiplier = Math.min(enemy.slowMultiplier, multiplier);
+}
+
+/**
+ * Deixa a visagem queimando. Um fogo não soma com outro: o mais forte fica, o igual renova o
+ * tempo e o mais fraco não apaga nem estica o que já queima.
+ *
+ * @param enemy A visagem (alterada no lugar). Derrotada, não pega fogo.
+ * @param dps Dano por segundo.
+ * @param seconds Quanto dura.
+ * @returns true se pegou fogo, ou renovou.
+ */
+export function applyBurn(enemy: SceneEnemy, dps: number, seconds: number): boolean {
+  const isStronger = enemy.burnSeconds > 0 && enemy.burnDps > dps + SCENE_EPSILON;
+
+  if (!(dps > 0) || !(seconds > 0) || enemy.hp <= 0 || isStronger) {
+    return false;
   }
 
   if (enemy.burnSeconds <= 0) {
@@ -275,6 +305,7 @@ export function applyBurn(enemy: SceneEnemy, dps: number, seconds: number): void
   }
   enemy.burnSeconds = Math.max(enemy.burnSeconds, seconds);
   enemy.burnDps = Math.max(enemy.burnDps, dps);
+  return true;
 }
 
 /**
