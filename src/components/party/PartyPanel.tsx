@@ -2,8 +2,9 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/party/PartyPanel.tsx
  * O que faz: a aba da comitiva. Mostra cada encantado do elenco (nível, XP,
- * dano, ritmo e o dom), deixa colocar e tirar da comitiva e lista as sinergias
- * de origem. Os valores de dano e ritmo chegam prontos do seletor.
+ * dano, ritmo, o jeito do golpe na expedição e o dom), deixa colocar e tirar da
+ * comitiva e lista as sinergias de origem. Os valores de dano e ritmo chegam
+ * prontos do seletor.
  *
  * Mapa:
  *   1. Painel
@@ -85,6 +86,11 @@ function PartyCard({ card }: { card: PartyCardView }) {
       <p className="text-xs">
         {formatDecimal(card.damagePerHit)} de dano a cada {formatDecimal(card.attackInterval)} s
       </p>
+      {card.attack !== null && (
+        <p className="text-xs">
+          Na expedição: {card.attack.name}. {card.attack.description}
+        </p>
+      )}
       {card.gift !== null && (
         <p className={card.isInParty ? 'text-xs font-bold' : 'text-xs'}>
           Dom: {card.gift.name}. {card.gift.description}{' '}

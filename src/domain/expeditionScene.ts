@@ -11,13 +11,17 @@
  * 1, 2 e 3). Quem cai fica fora e o próximo entra. As regras ficam em
  * src/domain/expeditionTeam.ts.
  *
+ * Viradas da mata: em horas marcadas a onda para, o galo canta e chega uma virada
+ * (src/domain/expeditionForest.ts).
+ *
  * Bênçãos: cada visagem derrotada enche a barra de bênção. Cheia, a cena abre
  * uma escolha (scene.blessingOffer) e para de andar até a pessoa escolher
  * (chooseBlessing, em src/domain/expeditionBlessings.ts). As bênçãos da comitiva
  * entram por scene.modifiers; as de encantado, pela força do golpe especial.
  *
  * O golpe comum é um projétil que voa na visagem mais perto e para na
- * primeira que acerta. Projétil some ao bater em árvore ou água, ou depois de
+ * primeira que acerta. O que ele faz a mais é o jeito de quem bate
+ * (src/domain/expeditionAttacks.ts). Projétil some ao bater em árvore ou água, ou depois de
  * andar a distância máxima. O golpe especial é o de quem está em campo
  * (src/data/specials.ts): quem aplica é src/domain/expeditionSpecials.ts, que
  * também cuida dos estados que ele deixa nas visagens (lenta, sem a pista,
@@ -37,10 +41,12 @@
  * Coordenadas em ladrilhos (ver o bloco "Expedições" de src/domain/types.ts).
  *
  * Arquivos vizinhos: o voo e o acerto dos projéteis ficam em
- * src/domain/expeditionProjectiles.ts, os golpes especiais em
+ * src/domain/expeditionProjectiles.ts, o jeito do golpe comum de cada encantado em
+ * src/domain/expeditionAttacks.ts, os golpes especiais em
  * src/domain/expeditionSpecials.ts, as pegadas de Rastro em
  * src/domain/expeditionFootprints.ts, as visagens (perseguição, passeio, jeito
  * de cada uma, poças de lama e o chefe do fim) em src/domain/expeditionEnemies.ts,
+ * as viradas da mata em src/domain/expeditionForest.ts,
  * o nível e o dano das visagens em
  * src/domain/expeditionScaling.ts, e distâncias, colisão e ladrilhos livres em
  * src/domain/sceneGeometry.ts.
@@ -64,16 +70,20 @@ import {
   maybeDropFootprint,
   updateFootprints,
 } from './expeditionFootprints';
-import { launchProjectile, updateProjectiles } from './expeditionProjectiles';
+import { hitWithAttack, launchAttack } from './expeditionAttacks';
+import { updateProjectiles } from './expeditionProjectiles';
 import { countBlessingKill } from './expeditionBlessings';
 import {
   countRegularEnemies,
   createSceneEnemy,
+  getEnemyCap,
   getTerrainSpeedMultiplier,
   updateBoss,
   updateEnemy,
   updateMudPools,
 } from './expeditionEnemies';
+import { createSceneForest, drawForestTurns, updateForest } from './expeditionForest';
+import { restoreHp } from './expeditionForestTurns';
 import {
   applyBurn,
   castSpecial,
@@ -130,7 +140,7 @@ interface StepContext {
   isSpecialPending: boolean; // o pedido de golpe especial vale uma vez por chamada
   swapPending: number | null; // o pedido de troca vale uma vez por chamada
   // Tira vida de uma visagem e cuida da derrota (para os golpes especiais e a queimadura)
-  damageEnemy: (enemy: SceneEnemy, damage: number) => void;
+  damageEnemy: (enemy: SceneEnemy, damage: number, isCrit?: boolean, isExtra?: boolean) => void;
 }
 
 
@@ -204,6 +214,7 @@ export function createExpeditionScene(setup: SceneSetup, random: RandomSource): 
       mudPools: [],
       nextMudUid: 1,
       bossState: 'waiting',
+      forest: createSceneForest([]),
       team,
       activeIndex: 0,
       swapCooldown: 0,
@@ -217,6 +228,8 @@ export function createExpeditionScene(setup: SceneSetup, random: RandomSource): 
   for (let count = 0; count < BALANCE.waveStartEnemies; count += 1) {
     spawnEnemy(context);
   }
+  // Depois das primeiras visagens, para o começo da partida não mudar com o sorteio das viradas
+  context.draft.forest = createSceneForest(drawForestTurns(random));
 
   return context.draft;
 }
@@ -227,11 +240,11 @@ export function createExpeditionScene(setup: SceneSetup, random: RandomSource): 
  * Algoritmo: o intervalo é dividido em passos de no máximo sceneMaxStepSeconds.
  * Em cada passo, na ordem: o tempo corre (também as recargas de quem espera a
  * vez), a troca pedida acontece (se der), a personagem anda (com colisão), a
- * passagem de volta é conferida, as visagens passeiam ou perseguem e batem ao
- * encostar, quem caiu dá lugar ao próximo de pé, o golpe especial sai (se
- * pedido e pronto), o projétil comum
- * sai (se a barra encheu e há visagem no alcance), os projéteis voam e
- * acertam, as ondas trazem visagens novas, as pegadas são pegas ou surgem e o
+ * passagem de volta é conferida, a virada da mata anda (os tocos enchem e pagam, a
+ * Botija foge, a Mula fere quem está na faixa), as visagens passeiam ou perseguem e
+ * batem ao encostar, quem caiu dá lugar ao próximo de pé, o golpe especial sai (se
+ * pedido e pronto), o golpe comum sai (se a barra encheu e há visagem no alcance), os
+ * projéteis voam e acertam, as ondas trazem visagens novas, as pegadas são pegas ou surgem e o
  * fim do tempo é conferido.
  * Quando a expedição acaba, o resto do intervalo é ignorado. Quando a barra de
  * bênção enche, a escolha abre e o resto do intervalo também é ignorado.
@@ -325,7 +338,8 @@ function createContext(
     outcome: null,
     isSpecialPending: false,
     swapPending: null,
-    damageEnemy: (enemy, damage) => damageEnemy(context, enemy, damage, false),
+    damageEnemy: (enemy, damage, isCrit = false, isExtra = false) =>
+      damageEnemy(context, enemy, damage, isCrit, isExtra),
   };
   return context;
 }
@@ -346,6 +360,7 @@ function runStep(context: StepContext, input: ExpeditionInput, seconds: number):
     return;
   }
 
+  updateForest(context, seconds);
   for (const enemy of draft.enemies) {
     updateEnemy(context, enemy, seconds);
   }
@@ -357,6 +372,10 @@ function runStep(context: StepContext, input: ExpeditionInput, seconds: number):
   fireSpecialIfPending(context);
   updateAttack(context, seconds);
   updateProjectiles(draft, context.map, seconds, (enemy, projectile) => {
+    if (!projectile.isSpecial) {
+      hitWithAttack(context, enemy, projectile);
+      return;
+    }
     damageEnemy(context, enemy, projectile.damage, projectile.isCrit);
     applyBurn(enemy, projectile.burnDps, projectile.burnSeconds);
   });
@@ -421,18 +440,19 @@ function isOnExit(context: StepContext): boolean {
 // =============================================================================
 // V I S A G E N S :   O N D A S
 
-// Conta o tempo até a próxima visagem. Ela só entra se o mapa ainda não estiver cheio.
+// Conta o tempo até a próxima visagem. Ela só entra se o mapa ainda não estiver cheio. No respiro
+// e na virada da mata, a onda para (src/domain/expeditionForest.ts).
 function updateWaves(context: StepContext, seconds: number): void {
   const { draft } = context;
   const minutes = draft.elapsedSeconds / SECONDS_PER_MINUTE;
-  const extraEnemies = Math.floor(minutes * BALANCE.waveMaxEnemiesPerMinute);
-  const maxEnemies = Math.round(
-    (BALANCE.waveMaxEnemiesStart + extraEnemies) * draft.modifiers.maxEnemies,
-  );
+
+  if (draft.forest.phase !== 'none') {
+    return;
+  }
 
   draft.spawnTimer = Math.max(0, draft.spawnTimer - seconds);
 
-  if (draft.spawnTimer > 0 || countRegularEnemies(draft) >= maxEnemies) {
+  if (draft.spawnTimer > 0 || countRegularEnemies(draft) >= getEnemyCap(draft)) {
     return;
   }
 
@@ -444,7 +464,8 @@ function updateWaves(context: StepContext, seconds: number): void {
   draft.spawnTimer = interval / draft.modifiers.spawnRate;
 }
 
-// Põe uma visagem sorteada num lugar livre, longe da personagem. Sem lugar livre, não põe.
+// Põe uma visagem sorteada num lugar livre, longe da personagem. Sem lugar livre, não põe. Quem se
+// recolheu com o galo e não coube na virada volta primeiro, com a mesma parte da vida.
 function spawnEnemy(context: StepContext): void {
   const { draft, map, random } = context;
   const spot = pickSpawnSpot(context);
@@ -454,7 +475,9 @@ function spawnEnemy(context: StepContext): void {
   }
 
   const enemyId = pickRandom(map.enemyIds, random);
-  draft.enemies.push(createSceneEnemy(draft, enemyId, spot, random));
+  const enemy = createSceneEnemy(draft, enemyId, spot, random);
+  restoreHp(draft, enemy);
+  draft.enemies.push(enemy);
 }
 
 // Centro de um ladrilho livre, de preferência a enemyMinSpawnDistance da personagem
@@ -504,18 +527,16 @@ function updateAttack(context: StepContext, seconds: number): void {
   }
 }
 
-// Um projétil comum na direção da visagem, com o próprio sorteio de crítico
+// Um golpe comum na direção da visagem, com o próprio sorteio de crítico e o jeito de quem bate
 function fireAt(context: StepContext, fighter: ExpeditionFighter, target: SceneEnemy): void {
   const { draft } = context;
   const player = getPlayerPoint(draft);
   const isCrit = rollChance(fighter.critChance, context.random);
   const damage = fighter.damage * draft.modifiers.attackDamage;
 
-  launchProjectile(draft, {
-    isSpecial: false,
+  launchAttack(draft, {
+    ownerId: fighter.encantadoId,
     direction: { x: target.x - player.x, y: target.y - player.y },
-    speed: BALANCE.projectileSpeed,
-    maxDistance: BALANCE.projectileMaxDistance * draft.modifiers.attackRange,
     damage: isCrit ? damage * BALANCE.critMultiplier : damage,
     isCrit,
   });
@@ -565,6 +586,7 @@ function damageEnemy(
   enemy: SceneEnemy,
   damage: number,
   isCrit: boolean,
+  isExtra = false,
 ): void {
   const { draft, map } = context;
 
@@ -573,7 +595,14 @@ function damageEnemy(
   }
 
   enemy.hp = Math.max(0, enemy.hp - damage);
-  context.events.push({ type: 'hit', x: enemy.x, y: enemy.y, damage, isCrit });
+  context.events.push({
+    type: 'hit',
+    x: enemy.x,
+    y: enemy.y,
+    damage,
+    isCrit,
+    ...(isExtra ? { isExtra } : {}),
+  });
 
   if (enemy.hp > 0) {
     return;

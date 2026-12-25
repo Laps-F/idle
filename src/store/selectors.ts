@@ -110,6 +110,8 @@ import type {
   Rarity,
   SynergyDef,
 } from '../domain/types';
+import { buildAttackView } from './attackSelectors';
+import type { AttackView } from './attackSelectors';
 import { createStableSelector, toNamedAmounts } from './selectorTools';
 import type { NamedAmount } from './selectorTools';
 import type { GameSnapshot, RebrotaCeremony } from './types';
@@ -191,6 +193,7 @@ export interface PartyCardView {
   isInParty: boolean;
   canToggle: boolean; // se o botão de entrar ou sair da comitiva vale agora
   gift: GiftView | null; // o dom dele (src/data/gifts.ts), que vale na comitiva
+  attack: AttackView | null; // jeito do golpe comum dele na expedição (src/data/attacks.ts)
 }
 
 // O dom de um encantado
@@ -617,6 +620,7 @@ function buildPartyCards(snapshot: GameSnapshot): PartyCardView[] {
       isInParty,
       canToggle: isInParty ? canLeave : hasRoom,
       gift: buildGiftView(owned.id),
+      attack: buildAttackView(owned.id),
     };
   });
 }

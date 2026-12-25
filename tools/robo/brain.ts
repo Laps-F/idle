@@ -6,7 +6,11 @@
  * direção, golpe especial e troca de quem está em campo.
  *
  * Ordem das decisões:
- *   1. Modo: sair (perfil cauteloso, só um de pé e quase caindo), buscar
+ *   0. Perigo marcado no chão (faixa da Mula, linha do Estouro, marca da Cerração) com a
+ *      personagem dentro: larga tudo e vai para o lugar seguro mais perto. Vê o
+ *      perigo na decisão seguinte, com o mesmo tempo de reação do resto.
+ *   1. Modo: sair (perfil cauteloso, só um de pé e quase caindo), ir ao prêmio da
+ *      virada da mata (toco ou Botija, se dá tempo e o lugar não está cheio), buscar
  *      pegada (se o caminho e a vida permitem), caçar visagens ou só se
  *      proteger (vida baixa sem ninguém para trocar). O perfil que caça o
  *      Corpo-Seco na Promessa da partida (BotProfile.bossChase) vai atrás dele
@@ -25,23 +29,32 @@
  *   2. Montagem
  *   3. Decidir o passo
  *   4. Modo e alvo
- *   5. Golpe especial
- *   6. Troca
- *   7. Bênçãos
+ *   5. Prêmios da mata
+ *   6. Golpe especial
+ *   7. Troca
+ *   8. Bênçãos
  */
 
+import { FOREST_TURNS } from '../../src/data/forestTurns';
 import type {
   ExpeditionInput,
   ExpeditionMapDef,
   ExpeditionScene,
   SpecialEffect,
 } from '../../src/domain/types';
-import { createNavGrid, getDistanceField, getPathDistance, isOpenTile, toTile } from './navigation';
+import {
+  createNavGrid,
+  getDistanceField,
+  getPathDistance,
+  isOpenTile,
+  listOpenTiles,
+  toTile,
+} from './navigation';
 import type { NavGrid } from './navigation';
 import type { BotProfile } from './profiles';
 import { readScene } from './sceneReader';
 import type { MemberReading, SceneReading, Threat } from './sceneReader';
-import { chooseDirection } from './steering';
+import { chooseDirection, isInHazard, predictPlayer } from './steering';
 import type { SteeringChoice, SteeringGoal } from './steering';
 import { createStuckTracker, trackGoalProgress } from './stuckDetector';
 import type { StuckTracker } from './stuckDetector';
@@ -50,7 +63,7 @@ import type { StuckTracker } from './stuckDetector';
 // =============================================================================
 // T I P O S   E   C O N S T A N T E S
 
-export type BrainMode = 'pegada' | 'caca' | 'protecao' | 'saida';
+export type BrainMode = 'premio' | 'pegada' | 'caca' | 'protecao' | 'saida';
 
 export type SwapReason = 'vida' | 'golpe' | 'chefe' | 'laco';
 
@@ -71,10 +84,13 @@ export interface BrainMemory {
 
 const FOOTPRINT_BLACKLIST_SECONDS = 10;
 const FOOTPRINT_CROWD_RADIUS = 2.5;
+const PRIZE_CROWD_RADIUS = 2.5;
+const STUMP_STARTED_SECONDS = 1; // toco com este tempo já somado: o robô não troca mais de toco
 const CROWD_RADIUS = 2.5;
 const BOND_SWAP_DISTANCE = 2;
 const PROTECT_HP = 0.25; // abaixo disso, sem quem troque, só se protege
 const IDLE_WEIGHT = 0.3; // vontade de ir para o meio do mapa sem nada para fazer
+const SHELTER_WEIGHT = 3; // vontade de sair de um perigo marcado no chão
 
 
 // =============================================================================
@@ -100,7 +116,7 @@ export function createBrain(
     targetFootprintUid: null,
     footprintBlacklist: new Map(),
     bondLevels,
-    modeSeconds: { pegada: 0, caca: 0, protecao: 0, saida: 0 },
+    modeSeconds: { premio: 0, pegada: 0, caca: 0, protecao: 0, saida: 0 },
     specialsUsed: 0,
     swaps: { vida: 0, golpe: 0, chefe: 0, laco: 0 },
     isLeaving: false,
@@ -164,6 +180,13 @@ interface Goal {
 // Escolhe o modo e o alvo, e confere se o alvo parado está chegando perto
 function pickGoal(reading: SceneReading, memory: BrainMemory, profile: BotProfile): Goal {
   const { grid } = memory;
+  const shelter = getShelterGoal(reading, memory);
+
+  if (shelter !== null) {
+    watchStaticGoal(reading, memory, null, null);
+    return { mode: 'protecao', steering: shelter };
+  }
+
   const active = reading.team[reading.activeIndex];
   const hp = reading.player.hpFraction;
   const standing = reading.team.filter((member) => !member.isDown);
@@ -181,6 +204,14 @@ function pickGoal(reading: SceneReading, memory: BrainMemory, profile: BotProfil
     const field = getDistanceField(grid, { column: reading.exit.x, row: reading.exit.y });
     watchStaticGoal(reading, memory, 'saída', field);
     return { mode: 'saida', steering: { field, weight: 1.5, allowExit: true } };
+  }
+
+  const prize = getPrizeGoal(reading, memory, profile);
+
+  if (prize !== null) {
+    watchStaticGoal(reading, memory, null, null);
+    memory.targetFootprintUid = null;
+    return { mode: 'premio', steering: prize };
   }
 
   // Com o Corpo-Seco no mapa, o perfil que larga as pegadas por ele não busca pegada
@@ -217,6 +248,34 @@ function pickGoal(reading: SceneReading, memory: BrainMemory, profile: BotProfil
   return { mode: 'caca', steering: getHuntGoal(reading, memory, profile) };
 }
 
+// Dentro de um perigo marcado no chão: o lugar seguro mais perto, andando. Null: fora dele, ou
+// sem lugar seguro no mapa.
+function getShelterGoal(reading: SceneReading, memory: BrainMemory): SteeringGoal | null {
+  if (!isInHazard(reading, reading.player)) {
+    return null;
+  }
+
+  const { grid } = memory;
+  const here = toTile(reading.player.x, reading.player.y);
+  const reach = getDistanceField(grid, here);
+  let best: { column: number; row: number } | null = null;
+  let bestDistance = Infinity;
+
+  for (const tile of listOpenTiles(grid)) {
+    const distance = reach[tile.row * grid.width + tile.column] ?? Infinity;
+    const center = { x: tile.column + 0.5, y: tile.row + 0.5 };
+
+    if (distance < bestDistance && !isInHazard(reading, center)) {
+      best = tile;
+      bestDistance = distance;
+    }
+  }
+
+  return best === null
+    ? null
+    : { field: getDistanceField(grid, best), weight: SHELTER_WEIGHT, allowExit: false };
+}
+
 // O perfil caça o Corpo-Seco nesta Promessa e ele está no mapa
 function isChasingBoss(reading: SceneReading, memory: BrainMemory, profile: BotProfile): boolean {
   return (
@@ -247,11 +306,7 @@ function pickFootprint(
   const now = reading.elapsedSeconds;
   const candidates = reading.footprints.filter((footprint) => {
     const until = memory.footprintBlacklist.get(footprint.uid) ?? -Infinity;
-    const crowd = reading.threats.filter(
-      (threat) =>
-        isActiveThreat(threat) &&
-        Math.hypot(threat.x - footprint.x, threat.y - footprint.y) <= FOOTPRINT_CROWD_RADIUS,
-    ).length;
+    const crowd = countCrowd(reading, footprint, FOOTPRINT_CROWD_RADIUS);
     return until <= now && crowd <= profile.footprintMaxCrowd;
   });
   const current = candidates.find((footprint) => footprint.uid === memory.targetFootprintUid);
@@ -342,6 +397,64 @@ function nearestOpen(
 // Visagem que pode bater em breve: perseguindo, avisando ou investindo
 function isActiveThreat(threat: Threat): boolean {
   return threat.phase !== 'wandering' && threat.phase !== 'fading';
+}
+
+// Quantas visagens ativas estão perto de um ponto
+function countCrowd(
+  reading: SceneReading,
+  point: { x: number; y: number },
+  radius: number,
+): number {
+  return reading.threats.filter(
+    (threat) =>
+      isActiveThreat(threat) && Math.hypot(threat.x - point.x, threat.y - point.y) <= radius,
+  ).length;
+}
+
+
+// =============================================================================
+// =============================================================================
+// P R Ê M I O S   D A   M A T A
+
+/**
+ * O caminho até o prêmio da virada: a Botija ou um dos tocos.
+ *
+ * Com a vida baixa vai ao toco de cura; senão, ao de bênção. Começado um, fica nele. Larga o
+ * prêmio se o lugar está cheio demais para o perfil, se a vida está no fim (menos para o de cura)
+ * ou se não dá mais tempo.
+ *
+ * @param reading Leitura da partida.
+ * @param memory Memória do robô (a grade).
+ * @param profile Perfil de jogo.
+ * @returns O alvo da direção, ou null se não há prêmio ou não vale a pena agora.
+ */
+function getPrizeGoal(
+  reading: SceneReading,
+  memory: BrainMemory,
+  profile: BotProfile,
+): SteeringGoal | null {
+  const { grid } = memory;
+  const hp = reading.player.hpFraction;
+  const wanted = hp < profile.stumpHealHp ? 'cura' : 'bencao';
+  const started = reading.stumps.find((item) => item.heldSeconds >= STUMP_STARTED_SECONDS);
+  const stump =
+    started ?? reading.stumps.find((item) => item.prize === wanted) ?? reading.stumps[0];
+  const target = reading.botija ?? stump;
+
+  if (target === undefined || (hp < profile.prizeMinHp && stump?.prize !== 'cura')) {
+    return null;
+  }
+
+  const field = getDistanceField(grid, toTile(target.x, target.y));
+  const distance = getPathDistance(grid, field, reading.player.x, reading.player.y);
+  const holdLeft =
+    stump === undefined ? 0 : FOREST_TURNS.stumps.holdSeconds - stump.heldSeconds;
+  const walk = Math.max(0, distance - FOREST_TURNS.stumps.reach) / reading.playerSpeed;
+  const isLate = walk + holdLeft > reading.turnSecondsLeft;
+
+  return isLate || countCrowd(reading, target, PRIZE_CROWD_RADIUS) > profile.prizeMaxCrowd
+    ? null
+    : { field, weight: profile.prizeWeight, allowExit: false };
 }
 
 
@@ -467,10 +580,12 @@ function pickProjectileAim(
   if (target === undefined || target.distance <= 1e-6) {
     return null;
   }
-  return {
+  const aim = {
     x: (target.x - reading.player.x) / target.distance,
     y: (target.y - reading.player.y) / target.distance,
   };
+  // Mirar é andar para lá até a próxima decisão: nunca por cima da passagem de volta
+  return predictPlayer(reading, aim).passesExit ? null : aim;
 }
 
 

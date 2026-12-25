@@ -7,11 +7,24 @@ CEO disse na conversa. Este arquivo é público, como o repositório.
 
 - **Próxima entrega:** versão para terceiros, no computador com teclado.
 - **Prazo:** nenhum informado.
-- **Situação:** as três regras de 08/12, a limpeza da tela e o robô com comitivas reais estão prontos,
-  esperando o CEO juntar ao `main`.
-- **Esperando decisão:** como fazer as visagens caírem mais rápido, opção 1 ou 2 (`docs/sonda-24-12.md`).
+- **Situação:** as três regras de 08/12, a limpeza da tela e o robô com comitivas reais estão publicados
+  (PR #12, juntado em 24/12/2026 com o sim do CEO).
+- **Pronto, esperando o CEO juntar ao `main`:** a expedição variada (`docs/expedicao-variada.md`).
+- **Esperando decisão:** confirmar as metas de equilíbrio para as comitivas reais (`docs/calibragem-v8.md`).
 
 ## Decisões
+
+### 24/12/2026, à noite, depois de jogar a versão do PR #12
+
+- **O problema é a repetição, não a velocidade:** "não senti tanta necessidade de acelerar a luta, mas sim de
+  diversificar (é mais do mesmo sempre durante os 5 minutos)". As opções 1 e 2 para acelerar as visagens perderam
+  a prioridade.
+- **Autorizado:** os agentes debatem como diversificar a expedição e seguem com a implementação, com revisão e
+  calibragem durante o caminho. O objetivo é um jogo mais dinâmico e sem erros.
+- **Inspiração:** tirar ideias de jogos de sucesso, sem reinventar a roda e sem copiar: adaptar. Vale sempre.
+- **Sonda da manhã:** o CEO confirmou que usou "Simular 12 horas fora" entre a primeira e a segunda partida. Na
+  sessão da noite, não usou, e por isso não chegou a três na comitiva.
+- **Publicação:** o PR #12 foi juntado ao `main` com o sim do CEO.
 
 ### 24/12/2026, depois do debate e da sonda
 

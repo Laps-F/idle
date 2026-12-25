@@ -14,7 +14,9 @@
  *
  * Como ler:
  *   - weight: chance de aparecer no sorteio, perto das outras. 0 nunca aparece.
- *   - maxStacks: quantas vezes dá para pegar na mesma partida.
+ *   - maxStacks: quantas vezes dá para pegar na mesma partida. Mão benta e Vento a favor param em
+ *     3, e Dois caminhos, em 1 (24/12/2026): com o jeito do golpe de cada encantado
+ *     (src/data/attacks.ts), mais que isso virava bola de neve.
  *   - modifiers: o que muda a cada vez, com os nomes de RunModifiers
  *     (src/domain/types.ts). Multiplicadores (1 é normal) multiplicam a cada vez:
  *       attackDamage     dano do golpe comum (1,2 = +20%)
@@ -64,7 +66,7 @@ const TEAM_BLESSINGS: BlessingDef[] = [
     id: 'mao-benta',
     name: 'Mão benta',
     description: 'O golpe comum bate 20% mais forte.',
-    maxStacks: 5,
+    maxStacks: 3,
     modifiers: { attackDamage: 1.2 },
   },
   {
@@ -72,7 +74,7 @@ const TEAM_BLESSINGS: BlessingDef[] = [
     id: 'vento-a-favor',
     name: 'Vento a favor',
     description: 'O golpe comum sai 15% mais rápido.',
-    maxStacks: 5,
+    maxStacks: 3,
     modifiers: { attackSpeed: 1.15 },
   },
   {
@@ -88,7 +90,7 @@ const TEAM_BLESSINGS: BlessingDef[] = [
     id: 'dois-caminhos',
     name: 'Dois caminhos',
     description: 'O golpe comum solta um projétil a mais, numa outra visagem por perto.',
-    maxStacks: 2,
+    maxStacks: 1,
     modifiers: { extraProjectiles: 1 },
   },
   {
@@ -165,6 +167,9 @@ const PERSONAL_BLESSINGS: BlessingDef[] = [
     description:
       'Os Pés virados do Curupira alcançam e duram 40% mais, e recarregam 15% mais rápido.',
     encantadoId: 'curupira',
+    // 25/12/2026: 2 -> 1. Com duas, o golpe durava mais que a recarga, e quase nenhuma visagem por
+    // perto voltava a perseguir: o fim da partida perdia a pressão.
+    maxStacks: 1,
   },
   {
     ...PERSONAL_DEFAULTS,

@@ -54,6 +54,10 @@ export interface BotProfile {
   footprintWeight: number; // vontade de ir até a pegada
   footprintMaxCrowd: number; // visagens perto da pegada (até 2,5 ladrilhos) que ainda aceita
   footprintMinHp: number; // vida mínima (0 a 1) de quem está em campo para buscar pegada
+  prizeWeight: number; // vontade de ir ao toco e à Botija da virada da mata
+  prizeMaxCrowd: number; // visagens perto do prêmio (até 2,5 ladrilhos) que ainda aceita
+  prizeMinHp: number; // abaixo desta vida larga o prêmio, menos o toco de cura
+  stumpHealHp: number; // abaixo desta vida vai ao toco de cura; acima, ao de bênção
   swapHp: number; // troca quem está em campo abaixo desta vida (0 a 1)
   crowdForSpecial: number; // visagens a até 2,5 ladrilhos que já valem o golpe defensivo
   spendSpecialsFreely: boolean; // solta golpe que tira vida sempre que pronto e com alvo
@@ -79,6 +83,10 @@ export const BOT_PROFILES: Record<ProfileId, BotProfile> = {
     footprintWeight: 0.8,
     footprintMaxCrowd: 1,
     footprintMinHp: 0.5,
+    prizeWeight: 1,
+    prizeMaxCrowd: 2,
+    prizeMinHp: 0.35,
+    stumpHealHp: 0.75,
     swapHp: 0.5,
     crowdForSpecial: 2,
     spendSpecialsFreely: false,
@@ -112,6 +120,10 @@ export const BOT_PROFILES: Record<ProfileId, BotProfile> = {
     footprintWeight: 0.5,
     footprintMaxCrowd: 2,
     footprintMinHp: 0.4,
+    prizeWeight: 1.2,
+    prizeMaxCrowd: 4,
+    prizeMinHp: 0.25,
+    stumpHealHp: 0.5,
     swapHp: 0.3,
     crowdForSpecial: 3,
     spendSpecialsFreely: true,
@@ -151,6 +163,10 @@ export const BOT_PROFILES: Record<ProfileId, BotProfile> = {
     footprintWeight: 1.3,
     footprintMaxCrowd: 3,
     footprintMinHp: 0.3,
+    prizeWeight: 1.2,
+    prizeMaxCrowd: 3,
+    prizeMinHp: 0.3,
+    stumpHealHp: 0.65,
     swapHp: 0.4,
     crowdForSpecial: 2,
     spendSpecialsFreely: false,

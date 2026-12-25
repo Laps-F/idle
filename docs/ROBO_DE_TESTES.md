@@ -117,6 +117,8 @@ Diário exportado antes destes campos mostra `-` onde falta o dado.
   segundos. A causa é `parede` (empurrou obstáculo boa parte do tempo, sinal de defeito de
   navegação) ou `perigo` (recuou das visagens, o que é escolha, não defeito).
 - `tempo empurrando parede`: parte do tempo em que quis andar e quase não saiu do lugar.
+- `prêmios da mata pegos`: tocos pagos e Botijas pegas, divididos pelas viradas que chegaram. A meta é de 40% a
+  80%. Abaixo disso, o prêmio é enfeite; acima, não há escolha.
 - `falhas de IA`: partidas que ficam **fora** das contas de desfecho e de bolsa.
 - `encostadas/min`: golpes levados por minuto. Vem dos contadores da própria cena
   (`scene.stats.hitsTaken`, Fatia 6), a mesma conta que a linha do Diário de gente guarda.
@@ -127,6 +129,7 @@ Diário exportado antes destes campos mostra `-` onde falta o dado.
 - `nível de partida`: mediana do nível de quem saiu.
 - `trocas/min` e `especiais/min`: trocas feitas e golpes especiais soltos, contados pela cena (o
   pedido recusado não conta; quem entra quando alguém cai não conta como troca).
+- `prêmios por partida`: a média do campo `prizes` do Diário. `-` nas linhas gravadas antes dele.
 - `pausas por partida`: o robô não pausa (0). Na pessoa, aba escondida, outra janela ou tecla P.
 - `com ajuste`: partidas com ajuste de teste ativo. No robô, sempre 0.
 - `versão`: versões do jogo das linhas (`versão do package.json+commit`).
@@ -151,18 +154,22 @@ A cada 0,1 segundo (ou a cada `--reacao`), na ordem:
 
 1. **Lê a partida** (`sceneReader.ts`): vida, recargas e golpe especial de quem está em campo e de
    quem espera, visagens com distância e o que cada uma está fazendo (perseguindo, avisando que vai
-   investir, investindo, sumindo e onde vai reaparecer), pegadas, poças de lama, chefe e passagem de volta. Lê a cena
+   investir, investindo, sumindo e onde vai reaparecer), pegadas, poças de lama, chefe, passagem de volta, os
+   perigos no chão das viradas da mata e os prêmios delas (tocos e Botija). Lê a cena
    tipada do motor, sem depender da tela. A distância em que as visagens perseguem sai da mesma
    conta do motor (`getAggroRange`), que cresce com o tempo de partida.
-2. **Escolhe o modo e o alvo** (`brain.ts`): sair (só o cauteloso, quando sobra um de pé quase
-   caindo), buscar pegada (se a vida e o caminho permitem), caçar visagens ou só se proteger.
+2. **Escolhe o modo e o alvo** (`brain.ts`): sair do perigo marcado no chão, sair pela passagem (só o
+   cauteloso, quando sobra um de pé quase caindo), ir ao prêmio da virada da mata, buscar pegada (se a vida e
+   o caminho permitem), caçar visagens ou só se proteger. No prêmio, vai ao toco de cura com a vida baixa e ao
+   de bênção com ela alta, ou atrás da Botija. Larga se o lugar encheu, se a vida está no fim ou se não dá tempo.
+   Os limites de cada perfil são `prizeWeight`, `prizeMaxCrowd`, `prizeMinHp` e `stumpHealHp` (`profiles.ts`).
 3. **Escolhe a direção** (`steering.ts`): testa 16 direções e ficar parado. Para cada uma prevê os
    próximos 0,5 s, da personagem (com a mesma colisão do motor) e das visagens, e dá uma nota:
    avanço até o alvo menos perigo, lama, parede e canto apertado. É isso que faz o robô sair da
    linha da investida e recuar do cerco.
 4. **Golpe especial**: decidido pelos efeitos do golpe (`src/data/specials.ts`), não pelo nome.
    Some no vento com golpe para pegar, empurra ou tira a pista com o cerco, cura com a vida baixa,
-   mira o projétil no chefe ou no grupo, chama pegada quando falta.
+   mira o projétil no chefe ou no grupo (nunca por cima da passagem de volta), chama pegada quando falta.
 5. **Troca**: vida baixa, golpe de defesa pronto em quem espera, golpe que tira vida pronto com o
    Corpo-Seco perto, ou (perfil de objetivos) quem tem menos laço antes de pegar pegada de laço.
 6. **Bênçãos**: pela lista de preferência do perfil.

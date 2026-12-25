@@ -260,7 +260,14 @@ function sanitizeLogEntry(raw: unknown): ExpeditionLogEntry | null {
     playSeconds: toNullableNumber(raw.playSeconds, 0),
     tuned: typeof raw.tuned === 'boolean' ? raw.tuned : null,
     gameVersion: typeof raw.gameVersion === 'string' ? raw.gameVersion : null,
+    ...readPrizes(raw.prizes),
   };
+}
+
+// Prêmios da mata: campo opcional. Linha sem ele, ou com valor estragado, fica sem o campo.
+function readPrizes(raw: unknown): Pick<ExpeditionLogEntry, 'prizes'> {
+  const prizes = toNullableInteger(raw, 0);
+  return prizes === null ? {} : { prizes };
 }
 
 

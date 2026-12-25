@@ -50,6 +50,7 @@ export interface LogDetails {
   hitsTaken?: number | null; // encostadas levadas (scene.stats)
   swaps?: number | null; // trocas feitas (scene.stats)
   specials?: number | null; // golpes especiais soltos (scene.stats)
+  prizes?: number | null; // tocos pagos e Botijas pegas (scene.forest.prizes)
   pauses?: number | null; // pausas da partida (contadas pela store; o robô não pausa: 0)
   tuned?: boolean | null; // havia ajuste de teste ativo (src/store/tuning.ts)
   gameVersion?: string | null; // versão do jogo (src/utils/version.ts no jogo)
@@ -61,6 +62,8 @@ export const EXPEDITION_LOG_EXPORT_NAME = 'encantados-diario-de-expedicoes';
 // nível de partida, nível das visagens, golpes levados, trocas, especiais, pausas, tempo de
 // jogo, tuned e versão do jogo. As versões 1 e 2 continuam sendo lidas
 // (src/store/saveExpedition.ts, sanitizeExpeditionLog): os campos que faltam viram null.
+// "prizes" (24/12/2026) é opcional e não mudou a versão: quem não conhece o campo ignora, e a
+// linha sem ele continua igual.
 export const EXPEDITION_LOG_EXPORT_VERSION = 3;
 
 // Colunas do CSV, na ordem. Contadores viram "id:quantidade" separados por "|".
@@ -106,6 +109,7 @@ const CSV_COLUMNS: readonly (keyof ExpeditionLogEntry)[] = [
   'playSeconds',
   'tuned',
   'gameVersion',
+  'prizes',
 ];
 
 
@@ -176,6 +180,7 @@ export function createLogEntry(
     playSeconds: playSeconds === null ? null : Math.round(playSeconds * 100) / 100,
     tuned: details.tuned ?? null,
     gameVersion: details.gameVersion ?? null,
+    ...(typeof details.prizes === 'number' ? { prizes: details.prizes } : {}),
   };
 }
 
@@ -239,7 +244,7 @@ function countKillsByEnemy(expedition: ExpeditionState): Record<string, number> 
  * Formato: separador vírgula e cabeçalho com os nomes dos campos de
  * ExpeditionLogEntry. Listas viram "a|b|c" e contadores viram "a:2|b:1".
  * Textos com vírgula, aspas ou quebra de linha vão entre aspas. Campo null (não se
- * sabe) vira célula vazia. As colunas novas da versão 3 ficam no fim, para quem lia o
+ * sabe) ou ausente vira célula vazia. As colunas novas da versão 3 ficam no fim, para quem lia o
  * CSV da versão 2 pelas posições não perder nada.
  *
  * @param entries Linhas do diário (do jogo, do robô ou das duas juntas).
@@ -269,7 +274,7 @@ export function exportLogAsJson(entries: readonly ExpeditionLogEntry[]): string 
 
 // Uma célula do CSV
 function toCsvCell(value: ExpeditionLogEntry[keyof ExpeditionLogEntry]): string {
-  if (value === null) {
+  if (value === null || value === undefined) {
     return '';
   }
   if (Array.isArray(value)) {

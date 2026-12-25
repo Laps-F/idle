@@ -36,6 +36,7 @@ import {
   getTrailTargets,
   startExpedition,
 } from '../src/domain/expedition';
+import { createSceneForest } from '../src/domain/expeditionForest';
 import { advanceScene, createExpeditionScene } from '../src/domain/expeditionScene';
 import {
   getEnemyContactDamage,
@@ -112,6 +113,7 @@ function createScene(changes: Partial<ExpeditionScene> = {}): ExpeditionScene {
     mudPools: [],
     nextMudUid: 1,
     bossState: 'present',
+    forest: createSceneForest([]),
     elapsedSeconds: 0,
     playerX: 10.5,
     playerY: 11.5,
@@ -423,10 +425,12 @@ describe('golpes e projéteis', () => {
     expect(result.scene.attackProgress).toBe(1);
   });
 
-  it('o projétil comum para na primeira visagem que acerta', () => {
+  it('o projétil comum, sem jeito próprio, para na primeira visagem que acerta', () => {
     const enemies = [createTarget(1, 12.5, 11.5), createTarget(2, 13.5, 11.5)];
     const scene = createScene({ attackProgress: 1, enemies });
-    const result = advanceScene(scene, [weakFighter], STOPPED, 0.5, createSeededRandom(1));
+    // Quem tem jeito próprio (src/data/attacks.ts) está em tests/attacks.test.ts
+    const plain = { ...weakFighter, encantadoId: 'sem-jeito' };
+    const result = advanceScene(scene, [plain], STOPPED, 0.5, createSeededRandom(1));
 
     expect(result.scene.enemies.map((enemy) => enemy.hp)).toEqual([98, 100]);
   });

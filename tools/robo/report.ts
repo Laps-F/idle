@@ -69,6 +69,7 @@ export interface GroupSummary {
   stallsPerRun: number | null; // travamentos por partida (só robô)
   wallStallShare: number | null; // parte dos travamentos causada por parede
   wallPushShare: number | null; // parte do tempo empurrando parede
+  prizeRate: number | null; // prêmios da mata pegos ÷ viradas que chegaram (só robô)
   // Medidas da linha do Diário, versão 3 (Fatia 6). Null: nenhuma linha do grupo tem o dado.
   measures: RunMeasures;
 }
@@ -79,6 +80,7 @@ export interface RunMeasures {
   swapsPerMinute: number | null; // trocas feitas por minuto
   specialsPerMinute: number | null; // golpes especiais por minuto
   pausesPerRun: number | null; // pausas por partida
+  prizesPerRun: number | null; // tocos pagos e Botijas pegas, por partida
   tunedRuns: number | null; // partidas com ajuste de teste ativo
   versions: string[]; // versões do jogo das linhas, sem repetir
 }
@@ -172,8 +174,15 @@ function summarizeGroup(key: string, group: readonly ReportRun[]): GroupSummary 
         ? null
         : sum(robotRuns.map((run) => run.wallPushSeconds)) /
           Math.max(1e-9, sum(robotRuns.map((run) => run.seconds))),
+    prizeRate: getPrizeRate(robotRuns),
     measures: getRunMeasures(entries),
   };
+}
+
+// Parte dos prêmios da mata que o robô pegou. Null se nenhuma virada chegou.
+function getPrizeRate(runs: readonly RunDiagnostics[]): number | null {
+  const offered = sum(runs.map((run) => run.prizesOffered));
+  return offered === 0 ? null : sum(runs.map((run) => run.prizesTaken)) / offered;
 }
 
 // Encostadas por minuto: do diagnóstico do robô (a conta de sempre) ou, nas partidas de gente,
@@ -210,6 +219,7 @@ function getRunMeasures(entries: readonly ExpeditionLogEntry[]): RunMeasures {
   };
   const levels = entries.flatMap((entry) => (entry.startLevel === null ? [] : [entry.startLevel]));
   const pauses = entries.flatMap((entry) => (entry.pauses === null ? [] : [entry.pauses]));
+  const prizes = entries.flatMap((entry) => entry.prizes ?? []);
   const tuned = entries.flatMap((entry) => (entry.tuned === null ? [] : [entry.tuned]));
 
   return {
@@ -217,6 +227,7 @@ function getRunMeasures(entries: readonly ExpeditionLogEntry[]): RunMeasures {
     swapsPerMinute: perMinute((entry) => entry.swaps),
     specialsPerMinute: perMinute((entry) => entry.specials),
     pausesPerRun: pauses.length === 0 ? null : average(pauses),
+    prizesPerRun: prizes.length === 0 ? null : average(prizes),
     tunedRuns: tuned.length === 0 ? null : tuned.filter(Boolean).length,
     versions: [...new Set(entries.flatMap((entry) => entry.gameVersion ?? []))],
   };
@@ -430,6 +441,7 @@ export function formatReport(
       'travamentos/partida',
       'travou na parede',
       'tempo empurrando parede',
+      'prêmios da mata pegos',
       'falhas de IA',
     ],
     summaries.map((group) => [
@@ -438,6 +450,7 @@ export function formatReport(
       fixed(group.stallsPerRun),
       group.wallStallShare === null ? '-' : percent(group.wallStallShare),
       group.wallPushShare === null ? '-' : percent(group.wallPushShare),
+      group.prizeRate === null ? '-' : percent(group.prizeRate),
       formatCounts(group.aiFailureKinds),
     ]),
   );
@@ -448,6 +461,7 @@ export function formatReport(
       'trocas/min',
       'especiais/min',
       'pausas por partida',
+      'prêmios por partida',
       'com ajuste',
       'versão',
     ],
@@ -457,6 +471,7 @@ export function formatReport(
       fixed(item.swapsPerMinute),
       fixed(item.specialsPerMinute),
       fixed(item.pausesPerRun),
+      fixed(item.prizesPerRun),
       item.tunedRuns === null ? '-' : String(item.tunedRuns),
       item.versions.length === 0 ? '-' : item.versions.join(', '),
     ]),

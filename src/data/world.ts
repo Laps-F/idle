@@ -20,8 +20,8 @@
  *
  * Encostada pelo tamanho do time (Fatia 4, 07/12/2026): "contactTeamBonus" é
  * quanto a encostada cresce a cada encantado a mais que saiu, neste mapa.
- * Ausente: enemyContactTeamBonus (src/data/balance.ts). A Beira é a porta de
- * entrada, onde o trio sobrava; o Brejo já pesa por si e fica no valor geral.
+ * Ausente: enemyContactTeamBonus (src/data/balance.ts). O Brejo já pesa por si e
+ * fica no valor geral. A Beira tem um pouco a mais (docs/calibragem-v8.md).
  *
  * As imagens de cada ladrilho ainda não existem. O nome do arquivo de cada
  * uma fica em src/components/expedition/sprites.ts.
@@ -83,9 +83,10 @@ export const EXPEDITION_MAPS: ExpeditionMapDef[] = [
     enemyIds: ['visagem-da-neblina', 'vulto-da-capoeira'],
     trait: 'Mapa das pegadas: as pegadas surgem 1,5 vez mais rápido. Bom para pacto e laço.',
     modifiers: { footprintRate: 1.5 },
-    // A porta de entrada: o trio sobrava aqui (100% chegavam ao fim). Com 0,5, o trio leva
-    // encostadas 2 vezes mais fortes. Sozinho, nada muda.
-    contactTeamBonus: 0.5,
+    // 24/12/2026: 0,5 -> 0,05. O 0,5 foi calibrado com Saci, Iara e Curupira juntos, que o jogo não
+    // permite. Com trios de verdade, de 0% a 15% chegavam ao fim. Agora o trio leva encostadas
+    // 10% mais fortes. Sozinho, nada muda.
+    contactTeamBonus: 0.05,
   },
   {
     id: 'brejo-escuro',

@@ -127,18 +127,29 @@ export function closeExpedition(
   return { state: logged, report: finished.report };
 }
 
+// O que a linha do Diário tira da cena
+type SceneMeasure = 'startLevel' | 'enemyLevel' | 'hitsTaken' | 'swaps' | 'specials' | 'prizes';
+
 /**
  * O que a linha do Diário tira da cena: nível de partida de quem saiu, nível das
- * visagens no começo do mapa e os contadores da partida (scene.stats).
+ * visagens no começo do mapa, os contadores da partida (scene.stats) e os prêmios da mata
+ * pegos (scene.forest.prizes).
  *
  * @param scene Cena do mapa, ou null se ela não existe mais.
  * @returns As medidas; todas null sem cena.
  */
 export function readSceneMeasures(
   scene: ExpeditionScene | null,
-): Pick<LogDetails, 'startLevel' | 'enemyLevel' | 'hitsTaken' | 'swaps' | 'specials'> {
+): Pick<LogDetails, SceneMeasure> {
   if (scene === null) {
-    return { startLevel: null, enemyLevel: null, hitsTaken: null, swaps: null, specials: null };
+    return {
+      startLevel: null,
+      enemyLevel: null,
+      hitsTaken: null,
+      swaps: null,
+      specials: null,
+      prizes: null,
+    };
   }
 
   const map = getExpeditionMap(scene.mapId);
@@ -148,5 +159,6 @@ export function readSceneMeasures(
     hitsTaken: scene.stats.hitsTaken,
     swaps: scene.stats.swaps,
     specials: scene.stats.specials,
+    prizes: scene.forest.prizes,
   };
 }

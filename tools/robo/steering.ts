@@ -9,6 +9,7 @@
  *   nota = avanço até o alvo (pelo mapa de distâncias)
  *        - perigo (encostadas e investidas previstas, pesadas pelo dano)
  *        - lama, parede e canto apertado
+ *        - perigo marcado no chão pela virada da mata (faixa da Mula, linha do Estouro)
  *        + um pouco de inércia (para não tremer)
  *
  * A direção de nota maior ganha. É isso que faz o robô desviar da investida
@@ -23,7 +24,7 @@
 
 import { BALANCE } from '../../src/data/balance';
 import { ENEMY_BEHAVIORS } from '../../src/data/enemyBehaviors';
-import { getDistanceToSegment, isWalkablePosition } from '../../src/domain/sceneGeometry';
+import { getDistanceToSegment, isInRect, isWalkablePosition } from '../../src/domain/sceneGeometry';
 import type { SceneMudPool } from '../../src/domain/types';
 import { getPathDistance, isOpenTile, toTile } from './navigation';
 import type { NavGrid } from './navigation';
@@ -63,6 +64,8 @@ const WALL_PENALTY = 0.3;
 const MUD_WEIGHT = 0.6;
 const INERTIA = 0.06;
 const OPENNESS_RADIUS = 2; // quadrado de 5 × 5 ladrilhos
+const HAZARD_PENALTY = 1.5; // acabar o passo num perigo marcado no chão (Mula, Estouro)
+export const HAZARD_MARGIN = 0.3; // folga em volta do perigo marcado, em ladrilhos
 
 // Direções testadas: 16 em volta e parado
 const DIRECTIONS: readonly { x: number; y: number }[] = [
@@ -124,6 +127,7 @@ export function chooseDirection(
       weights.danger * hurt * danger -
       (isPushingWall ? WALL_PENALTY : 0) -
       MUD_WEIGHT * getMudSlowdown(reading.mudPools, last) -
+      (isInHazard(reading, last) ? HAZARD_PENALTY : 0) -
       weights.openness * Math.min(crowd, 4) * (1 - getOpenness(grid, last)) +
       INERTIA * (direction.x * previous.x + direction.y * previous.y);
 
@@ -148,6 +152,12 @@ function getProgress(
   }
   const endDistance = getPathDistance(grid, goal.field, end.x, end.y);
   return Number.isFinite(endDistance) ? startDistance - endDistance : -1;
+}
+
+// O ponto está num perigo marcado no chão (faixa da Mula, linha do Estouro, marca da Cerração),
+// com folga
+export function isInHazard(reading: SceneReading, point: { x: number; y: number }): boolean {
+  return reading.hazards.some((hazard) => isInRect(point, hazard.rect, HAZARD_MARGIN));
 }
 
 // O ponto está no ladrilho da passagem de volta (pisar nela termina a expedição)
@@ -342,6 +352,16 @@ function getDashSegment(
   const isAfterWindup = time > threat.phaseSeconds;
   if (threat.phase !== 'chargeWindup' || behavior?.kind !== 'charge' || !isAfterWindup) {
     return null;
+  }
+
+  // Fila do Estouro: o rumo já está decidido, ande a personagem para onde andar
+  if (threat.fixedDash !== null) {
+    const { directionX, directionY, distance } = threat.fixedDash;
+    const run = Math.min(distance, threat.dashSpeed * (time - threat.phaseSeconds));
+    return {
+      from: { x: threat.x, y: threat.y },
+      to: { x: threat.x + directionX * run, y: threat.y + directionY * run },
+    };
   }
 
   // Onde a personagem estaria no fim do aviso: o instante previsto mais perto dele

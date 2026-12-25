@@ -1,17 +1,35 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/expedition/mapRenderer.ts
- * O que faz: desenha um quadro da expedição no canvas: ladrilhos, passagem
- * de volta, pegadas de Rastro, visagens, projéteis, a personagem, o alcance do
- * golpe, os números que sobem e o painel por cima do mapa (vida, tempo, bolsa,
+ * O que faz: desenha um quadro da expedição no canvas: chão, passagem de
+ * volta, pegadas de Rastro, prêmios da mata, visagens, golpes, a personagem, o
+ * alcance do golpe, os efeitos e o painel por cima do mapa (vida, tempo, bolsa,
  * Rastros e golpe especial). Não decide nada do jogo: só pinta o que recebe
  * (MapView e SceneFrame, de src/store/expeditionSelectors.ts). Quem chama a
  * cada quadro é ExpeditionCanvas.tsx.
  *
- * Cada coisa é desenhada pela vaga de imagem dela (sprites.ts). Sem imagem,
- * vira um bloco colorido. Quem é quem se lê sem imagem: nome da visagem e de
- * quem está em campo, "Pegada", "Laço" e "Clareira". O nome do arquivo de cada
- * bloco só é escrito quando pedem (hasFileNames, ligado por "?ajustes").
+ * Quem desenha o quê:
+ *   - creatureShapes.ts   a forma de cada encantado e de cada visagem
+ *   - thingShapes.ts      a forma do toco, dos prêmios, do pote e de cada golpe
+ *   - figurePainter.ts    põe a forma no mapa, com lado, balanço e cor de estado
+ *   - figureMotion.ts     para que lado cada uma olha e se está andando
+ *   - mapGround.ts        grama, trilha, água e árvore
+ *   - mudDrawing.ts       as poças de lama
+ *   - forestDrawing.ts    as viradas da mata: luz, nome e névoa
+ *   - dangerLanes.ts      as faixas de perigo no chão: a fila do Estouro e a da Mula
+ *   - muleDrawing.ts      a Mula sem cabeça, o fogo atrás dela e as brasas
+ *   - stumpDrawing.ts     os tocos: roda no chão, aro que enche e prêmio
+ *   - botijaDrawing.ts    a Botija: luz, pote e rastro
+ *   - attackDrawing.ts    o golpe de cada encantado, voando e acertando
+ *   - mapEffects.ts       números que sobem, aros e brilhos curtos
+ *   - edgeArrows.ts       onde fica a seta do que está fora da tela
+ *   - drawingTools.ts     medidas do canvas, traço e texto com contorno
+ *   - este arquivo        a ordem das camadas, os avisos e o painel
+ *
+ * Quem é quem se lê pela forma. Nome escrito, só o do Corpo-Seco, o de quem está
+ * em campo, "Pegada", "Laço" e "Clareira". O nome e o nível das visagens e o nome
+ * do arquivo de cada imagem só aparecem quando pedem (hasFileNames, ligado por
+ * "?ajustes"). Aí, de nomes que se cobririam, enemyNames.ts escolhe um.
  *
  * Avisos de perigo (Fatia 7, 08/12/2026), só desenho, a partir de
  * frame.threats (src/store/threatSelectors.ts): a linha da investida do Vulto
@@ -19,28 +37,75 @@
  * Neblina que some vai reaparecer (24/12/2026, no lugar do anel em volta da
  * personagem); a faixa "Corpo-Seco chega em N s" nos últimos segundos antes da
  * chegada; e a seta na borda da tela quando o Corpo-Seco está fora dela.
- *
- * Com muitas visagens juntas: a marca da Neblina fica por cima delas (e por
- * baixo da personagem), e de nomes que se cobririam aparece um só. Quem escolhe
- * qual, sem piscar, é enemyNames.ts.
+ * A marca da Neblina fica por cima das visagens e por baixo da personagem, e enche de
+ * vermelho com beira amarela, a mesma língua das faixas: saia daqui. Verde-claro no chão é o
+ * contrário: chegue perto (stumpDrawing.ts).
  *
  * Mapa:
  *   1. Medidas, cores e tipos
  *   2. Quadro completo
  *   3. Câmera
- *   4. Camadas do mapa: chão, passagem, pegadas, visagens, projéteis e personagem
+ *   4. Camadas do mapa: passagem, pegadas, visagens e personagem
  *   5. Avisos de perigo
- *   6. Números que sobem
- *   7. Painel por cima do mapa
- *   8. Peças de desenho e vagas de imagem
- *   9. Nomes dos arquivos, só com "?ajustes"
+ *   6. Painel por cima do mapa
+ *   7. Peças de desenho
+ *   8. Nomes para quem desenvolve, só com "?ajustes"
  */
 
 import type { MapView, SceneEnemyFrame, SceneFrame } from '../../store/expeditionSelectors';
 import type { SceneChargeFrame, SceneReappearMark } from '../../store/threatSelectors';
 import { formatDuration, formatNumber } from '../../utils/format';
+import { createShotMemory, drawProjectiles } from './attackDrawing';
+import type { ShotMemory } from './attackDrawing';
+import {
+  createBotijaMemory,
+  drawBotija,
+  drawBotijaArrow,
+  drawBotijaLight,
+} from './botijaDrawing';
+import type { BotijaMemory } from './botijaDrawing';
+import { createFootprintShape, getCreatureShape } from './creatureShapes';
+import {
+  DANGER_EDGE_COLOR,
+  drawDangerLane,
+  getMuleLane,
+  getStampedeLane,
+  listStampede,
+} from './dangerLanes';
+import { drawArrowHead, getEdgeArrow } from './edgeArrows';
 import { createNameMemory, pickShownNames } from './enemyNames';
 import type { NameMemory, NameTag } from './enemyNames';
+import { createMotionMemory, PLAYER_KEY, readFigurePoses } from './figureMotion';
+import type { FigurePoint, FigurePose, MotionMemory } from './figureMotion';
+import {
+  drawCenteredText,
+  HUD_HEIGHT,
+  PAPER_COLOR,
+  strokeOutlined,
+  TEAM_STRIP_HEIGHT,
+  TILE_PX,
+  toScreen,
+  VIEW_HEIGHT_PX,
+  VIEW_WIDTH_PX,
+} from './drawingTools';
+import { drawFigure, drawFlames, STILL_POSE } from './figurePainter';
+import type { FigureTint } from './figurePainter';
+import { createForestMemory, drawBreathLight, drawFog, drawTurnTitle } from './forestDrawing';
+import type { ForestMemory } from './forestDrawing';
+import { drawEffects, drawGroundEffects } from './mapEffects';
+import type { MapEffect } from './mapEffects';
+import { drawGround, drawSolidTiles } from './mapGround';
+import type { Camera } from './mapGround';
+import { drawMudPools } from './mudDrawing';
+import { drawFireTrail, drawMule } from './muleDrawing';
+import { drawSlot, getSpriteImage } from './spriteImages';
+import {
+  createStumpMemory,
+  drawStumpArrows,
+  drawStumpPrizes,
+  drawStumps,
+} from './stumpDrawing';
+import type { StumpMemory } from './stumpDrawing';
 import {
   EXIT_SPRITE,
   BOND_FOOTPRINT_SPRITE,
@@ -49,10 +114,6 @@ import {
   getPlayerSprite,
   getTileSprite,
   GROUND_TILE_IDS,
-  LOAD_SPRITE_IMAGES,
-  PROJECTILE_SPRITE,
-  SPECIAL_PROJECTILE_SPRITE,
-  SPRITE_FOLDER,
 } from './sprites';
 import type { SpriteSlot } from './sprites';
 
@@ -60,43 +121,33 @@ import type { SpriteSlot } from './sprites';
 // =============================================================================
 // M E D I D A S ,   C O R E S   E   T I P O S
 
-// Tamanho de um ladrilho na tela, em pixels
-export const TILE_PX = 48;
-
-// Tamanho da janela do canvas, em pixels. O mapa maior que isso anda com a câmera.
-export const VIEW_WIDTH_PX = 960;
-export const VIEW_HEIGHT_PX = 576;
-
 // Tamanho do desenho da personagem e das visagens, em ladrilhos (a colisão é menor)
-const FIGURE_SIZE = 0.8;
-const BOSS_FIGURE_SIZE = 1.4; // o chefe do fim, maior que as visagens
+export const FIGURE_SIZE = 1.1;
+const BOSS_FIGURE_SIZE = 1.8; // o chefe do fim, maior que as visagens
+const BAR_WIDTH = 0.7; // barra de vida e de ataque, em partes da figura
 
 // Pegada: menor que as figuras, para parecer coisa no chão
-const FOOTPRINT_SIZE = 0.5;
+const FOOTPRINT_SIZE = 0.6;
+const FOOTPRINT_SHAPE = createFootprintShape(FOOTPRINT_SPRITE.color);
+const BOND_FOOTPRINT_SHAPE = createFootprintShape(BOND_FOOTPRINT_SPRITE.color);
+
+// Visagem que avisa treme no lugar; a que investe se joga para a frente
+const WARNING_SHAKE_PX = 1.5;
+const WARNING_SHAKES_PER_SECOND = 14;
+const DASH_LEAN_DEGREES = 16;
 
 // Marca da Neblina: um disco onde ela cabe e um aro que se fecha até o disco, em ladrilhos
 const REAPPEAR_MARK_RADIUS = 0.55;
 const REAPPEAR_RING_RADIUS = 1.15;
-
-// Quanto tempo um número fica na tela, e quanto ele sobe (em ladrilhos)
-export const EFFECT_SECONDS = 0.8;
-const FLOATING_TEXT_RISE = 1;
+const REAPPEAR_FIRST_FILL = 0.35; // o vermelho já nasce deste tamanho, em partes do disco
+// O vermelho das faixas, sem deixar o claro do disco passar
+const REAPPEAR_DANGER_COLOR = 'rgb(222, 30, 36)';
 
 const BACKGROUND_COLOR = '#1b1612';
-const INK_COLOR = '#1b1612';
-const PAPER_COLOR = '#f1ead8';
 const HP_COLOR = '#b3301a';
 const ATTACK_COLOR = '#e8b93a';
 const SPECIAL_COLOR = '#8fd3ff';
 const HURT_COLOR = '#ff5a3c';
-const TRAIL_COLOR = '#ffb35c';
-const MUD_COLOR = 'rgba(92, 64, 32, 0.55)';
-const FADING_ALPHA = 0.35;
-const BOND_COLOR = '#ff8fbf';
-const HEAL_COLOR = '#7be08a';
-const SLOW_TINT = 'rgba(143, 211, 255, 0.45)';
-const BURN_TINT = 'rgba(255, 120, 40, 0.5)';
-const RING_COLOR = 'rgba(143, 211, 255, 0.9)';
 const RANGE_COLOR = 'rgba(241, 234, 216, 0.35)';
 const HUD_BACKGROUND = 'rgba(27, 22, 18, 0.75)';
 const CHARGE_COLOR = 'rgba(255, 90, 60, 0.95)'; // linha da investida (a cor do perigo)
@@ -105,29 +156,36 @@ const BOSS_BAND_COLOR = 'rgba(179, 48, 26, 0.88)'; // faixa e seta do Corpo-Seco
 const LABEL_FONT = '9px sans-serif';
 const NAME_FONT = 'bold 11px sans-serif';
 const HUD_FONT = 'bold 14px sans-serif';
-const TEAM_STRIP_HEIGHT = 44; // faixa de baixo com quem saiu
-const HUD_HEIGHT = 44; // faixa de cima (vida, golpe, tempo, bolsa)
+const SIGN_FONT = 'bold 22px sans-serif'; // o "!" e o "?" em cima da visagem
 
-// Seta do Corpo-Seco fora da tela: distância das bordas e das faixas, em pixels
-const EDGE_ARROW_MARGIN = 28;
-const EDGE_ARROW_SIZE = 16;
+const BOSS_ARROW_PX = 26; // seta do Corpo-Seco fora da tela
 
-// Um número que nasce num ponto do mapa, sobe e some aos poucos
-export interface MapEffect {
-  x: number; // em ladrilhos
-  y: number;
-  text: string;
-  color: string;
-  isBig: boolean;
-  ageSeconds: number;
-  ringRadius: number; // em ladrilhos: anel que abre no lugar do texto (0: só texto)
+// As medidas do canvas, para quem monta e confere o mapa
+export { TILE_PX, VIEW_HEIGHT_PX, VIEW_WIDTH_PX };
+
+// O que o desenho lembra de um quadro para o outro. Some com o mapa, no fim da partida.
+export interface DrawMemory {
+  motions: MotionMemory;
+  names: NameMemory;
+  forest: ForestMemory;
+  stumps: StumpMemory;
+  botija: BotijaMemory;
+  shots: ShotMemory;
 }
 
-// Canto de cima e à esquerda da parte do mapa que aparece, em pixels
-interface Camera {
-  left: number;
-  top: number;
+// Memória vazia, para o começo de uma partida
+export function createDrawMemory(): DrawMemory {
+  return {
+    motions: createMotionMemory(),
+    names: createNameMemory(),
+    forest: createForestMemory(),
+    stumps: createStumpMemory(),
+    botija: createBotijaMemory(),
+    shots: createShotMemory(),
+  };
 }
+
+type FigurePoses = ReadonlyMap<number, FigurePose>;
 
 
 // =============================================================================
@@ -140,10 +198,10 @@ interface Camera {
  * @param context Contexto 2D do canvas, com VIEW_WIDTH_PX por VIEW_HEIGHT_PX.
  * @param map Desenho do mapa (ladrilhos e passagem de volta).
  * @param frame O que está no mapa agora. Null: só o chão aparece.
- * @param effects Números que sobem.
- * @param hasFileNames Escreve em cada bloco o arquivo de imagem que falta. Padrão: não.
- * @param names O que lembrar dos nomes de um quadro para o outro (é alterado). Padrão: nada,
- *   e cada quadro escolhe do zero.
+ * @param effects Efeitos curtos: números que sobem, aros e brilhos (mapEffects.ts).
+ * @param hasFileNames Escreve o nome de cada visagem e o arquivo de cada imagem. Padrão: não.
+ * @param memory O que lembrar de um quadro para o outro (é alterada). Padrão: nada, e cada
+ *   quadro começa do zero, com todo mundo parado.
  */
 export function drawExpedition(
   context: CanvasRenderingContext2D,
@@ -151,30 +209,57 @@ export function drawExpedition(
   frame: SceneFrame | null,
   effects: readonly MapEffect[],
   hasFileNames = false,
-  names: NameMemory = createNameMemory(),
+  memory: DrawMemory = createDrawMemory(),
 ): void {
   const isSameMap = frame !== null && frame.mapId === map.id;
   const camera = getCamera(map, isSameMap ? frame : null);
 
   context.fillStyle = BACKGROUND_COLOR;
   context.fillRect(0, 0, VIEW_WIDTH_PX, VIEW_HEIGHT_PX);
-  drawTiles(context, map, camera);
+  drawGround(context, map, camera, TILE_PX);
   drawExit(context, map, camera);
   if (hasFileNames) {
     drawTileFileNames(context, map, camera);
   }
 
   if (isSameMap) {
-    drawMudPools(context, frame, camera);
+    const poses = readFigurePoses(memory.motions, listFigurePoints(frame), frame.secondsLeft);
+    const { forest, secondsLeft } = frame;
+    drawMudPools(context, frame.mudPools, camera);
+    drawSolidTiles(context, map, camera, TILE_PX, frame.mudPools);
+    // Perigo ganha de prêmio: tudo que é bom fica por baixo das faixas e das marcas vermelhas
+    drawStumps(context, forest.stumps, memory.stumps, camera, secondsLeft);
+    drawBotijaLight(context, forest.botija, memory.botija, camera, secondsLeft);
+    drawDangerLanes(context, frame, camera);
+    drawGroundEffects(context, effects, camera);
     drawAttackRange(context, frame, camera);
     drawFootprints(context, frame, camera);
-    drawReappearLines(context, frame, camera);
+    if (forest.phase !== 'turn' || forest.turnId !== 'cerracao') {
+      drawReappearLines(context, frame, camera); // com todas sumindo juntas, só atrapalham
+    }
     drawChargeLines(context, frame, camera);
-    drawEnemies(context, frame, camera);
+    drawEnemies(context, frame, frame.enemies, camera, poses);
+    drawBreathLight(context, forest, memory.forest, secondsLeft);
+    if (forest.fog > 0) {
+      drawFog(context, forest.fog, getPlayerPlace(frame, camera), secondsLeft);
+      // A névoa nunca esconde perigo: por cima dela, as linhas de investida de novo e o chefe
+      drawChargeLines(context, frame, camera);
+      const bosses = frame.enemies.filter((enemy) => enemy.isBoss);
+      drawEnemies(context, frame, bosses, camera, poses);
+    }
+    const view = { fog: forest.fog, playerX: frame.playerX, playerY: frame.playerY };
+    drawStumpPrizes(context, forest.stumps, camera, view, secondsLeft);
+    drawBotija(context, forest.botija, memory.botija, camera, secondsLeft);
     drawReappearMarks(context, frame, camera);
-    drawEnemyNames(context, frame, camera, names);
-    drawProjectiles(context, frame, camera);
-    drawPlayer(context, frame, camera);
+    drawEnemySigns(context, frame, camera);
+    if (hasFileNames) {
+      drawEnemyNames(context, frame, camera, memory.names);
+    }
+    drawProjectiles(context, frame, memory.shots, camera);
+    drawPlayer(context, frame, camera, poses);
+    if (forest.mule !== null) {
+      drawMule(context, forest.mule, camera, secondsLeft);
+    }
     if (hasFileNames) {
       drawFigureFileNames(context, frame, camera);
     }
@@ -184,6 +269,10 @@ export function drawExpedition(
 
   if (isSameMap) {
     drawHud(context, frame);
+    const player = getPlayerPlace(frame, camera);
+    drawTurnTitle(context, frame.forest, memory.forest, frame.secondsLeft, player.y);
+    drawStumpArrows(context, frame.forest.stumps, camera, player);
+    drawBotijaArrow(context, frame.forest.botija, camera, player);
     drawBossArrival(context, frame);
     drawBossEdgeArrow(context, frame, camera);
   }
@@ -194,7 +283,8 @@ export function drawExpedition(
 // =============================================================================
 // C Â M E R A
 
-// A câmera segue a personagem sem mostrar o lado de fora do mapa
+// A câmera segue a personagem sem mostrar o lado de fora do mapa. Pixel inteiro: o chão, que é
+// uma imagem só, não borra ao andar.
 function getCamera(map: MapView, frame: SceneFrame | null): Camera {
   const mapWidth = map.width * TILE_PX;
   const mapHeight = map.height * TILE_PX;
@@ -202,8 +292,8 @@ function getCamera(map: MapView, frame: SceneFrame | null): Camera {
   const focusY = frame === null ? mapHeight / 2 : frame.playerY * TILE_PX;
 
   return {
-    left: clampCamera(focusX - VIEW_WIDTH_PX / 2, mapWidth, VIEW_WIDTH_PX),
-    top: clampCamera(focusY - VIEW_HEIGHT_PX / 2, mapHeight, VIEW_HEIGHT_PX),
+    left: Math.round(clampCamera(focusX - VIEW_WIDTH_PX / 2, mapWidth, VIEW_WIDTH_PX)),
+    top: Math.round(clampCamera(focusY - VIEW_HEIGHT_PX / 2, mapHeight, VIEW_HEIGHT_PX)),
   };
 }
 
@@ -216,41 +306,9 @@ function clampCamera(wanted: number, mapSize: number, viewSize: number): number 
   return Math.max(0, Math.min(wanted, mapSize - viewSize));
 }
 
-// Ponto do mapa (em ladrilhos) -> pixel no canvas
-function toScreen(value: number, cameraOffset: number): number {
-  return value * TILE_PX - cameraOffset;
-}
-
-
 // =============================================================================
 // =============================================================================
 // C A M A D A S   D O   M A P A
-
-// Os ladrilhos que aparecem na janela
-function drawTiles(context: CanvasRenderingContext2D, map: MapView, camera: Camera): void {
-  forEachVisibleTile(map, camera, (tileId, x, y) => {
-    drawSlot(context, getTileSprite(tileId), x, y, TILE_PX);
-  });
-}
-
-// Chama visit com o id e o canto, em pixels, de cada ladrilho que aparece na janela
-function forEachVisibleTile(
-  map: MapView,
-  camera: Camera,
-  visit: (tileId: string, x: number, y: number) => void,
-): void {
-  const firstColumn = Math.max(0, Math.floor(camera.left / TILE_PX));
-  const firstRow = Math.max(0, Math.floor(camera.top / TILE_PX));
-  const lastColumn = Math.min(map.width - 1, Math.ceil((camera.left + VIEW_WIDTH_PX) / TILE_PX));
-  const lastRow = Math.min(map.height - 1, Math.ceil((camera.top + VIEW_HEIGHT_PX) / TILE_PX));
-
-  for (let row = firstRow; row <= lastRow; row += 1) {
-    for (let column = firstColumn; column <= lastColumn; column += 1) {
-      const tileId = map.tiles[row]?.[column] ?? '';
-      visit(tileId, toScreen(column, camera.left), toScreen(row, camera.top));
-    }
-  }
-}
 
 // Passagem de volta: o bloco e o aviso de para onde leva
 function drawExit(context: CanvasRenderingContext2D, map: MapView, camera: Camera): void {
@@ -258,6 +316,11 @@ function drawExit(context: CanvasRenderingContext2D, map: MapView, camera: Camer
   const y = toScreen(map.exit.y, camera.top);
   drawSlot(context, EXIT_SPRITE, x, y, TILE_PX);
   drawCenteredText(context, '← Clareira', x + TILE_PX / 2, y - 4, NAME_FONT);
+}
+
+// Onde a personagem está na tela, em pixels
+function getPlayerPlace(frame: SceneFrame, camera: Camera): { x: number; y: number } {
+  return { x: toScreen(frame.playerX, camera.left), y: toScreen(frame.playerY, camera.top) };
 }
 
 // Círculo fraco em volta da personagem: a visagem que entra nele leva golpe
@@ -275,169 +338,181 @@ function drawAttackRange(context: CanvasRenderingContext2D, frame: SceneFrame, c
   context.stroke();
 }
 
-// Cada pegada: um bloco pequeno no chão, com o nome de quem deixou (ou "Laço", na de laço)
+// Cada pegada: a marca de um pé no chão, com o nome de quem deixou (ou "Laço", na de laço)
 function drawFootprints(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
   const size = FOOTPRINT_SIZE * TILE_PX;
 
   for (const footprint of frame.footprints) {
-    const left = toScreen(footprint.x, camera.left) - size / 2;
-    const top = toScreen(footprint.y, camera.top) - size / 2;
-    const sprite = footprint.isBond ? BOND_FOOTPRINT_SPRITE : FOOTPRINT_SPRITE;
+    const x = toScreen(footprint.x, camera.left);
+    const y = toScreen(footprint.y, camera.top);
+    drawFigure(context, {
+      slot: footprint.isBond ? BOND_FOOTPRINT_SPRITE : FOOTPRINT_SPRITE,
+      shape: footprint.isBond ? BOND_FOOTPRINT_SHAPE : FOOTPRINT_SHAPE,
+      x,
+      y,
+      size,
+      pose: STILL_POSE,
+      seconds: 0,
+    });
     const label = footprint.isBond ? 'Laço' : `Pegada: ${footprint.name}`;
-    drawSlot(context, sprite, left, top, size);
-    drawCenteredText(context, label, left + size / 2, top - 4, NAME_FONT);
+    drawCenteredText(context, label, x, y - size / 2 - 4, NAME_FONT);
   }
 }
 
-// Poças de lama do Assombro do Brejo: círculos marrons no chão, por baixo de tudo
-function drawMudPools(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
-  context.fillStyle = MUD_COLOR;
-
-  for (const pool of frame.mudPools) {
-    context.beginPath();
-    context.arc(
-      toScreen(pool.x, camera.left),
-      toScreen(pool.y, camera.top),
-      pool.radius * TILE_PX,
-      0,
-      2 * Math.PI,
-    );
-    context.fill();
-  }
+// Todas as figuras do quadro, para saber quem andou. A visagem que aparece olha para a personagem.
+function listFigurePoints(frame: SceneFrame): FigurePoint[] {
+  const player: FigurePoint = {
+    key: PLAYER_KEY,
+    x: frame.playerX,
+    y: frame.playerY,
+    hpFraction: 1, // a vida muda na troca: o golpe levado vem de frame.isHurt
+    startFacing: 1,
+  };
+  const enemies = frame.enemies.map((enemy): FigurePoint => ({
+    key: enemy.uid,
+    x: enemy.x,
+    y: enemy.y,
+    hpFraction: enemy.hpFraction,
+    startFacing: enemy.x <= frame.playerX ? 1 : -1,
+  }));
+  return [player, ...enemies];
 }
 
-// Cada visagem: bloco e barra de vida. O chefe é maior e quem some fica transparente.
-function drawEnemies(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera): void {
-  for (const enemy of frame.enemies) {
+// Cada visagem: figura, estado e barra de vida. O chefe é maior e quem some vira só contorno.
+function drawEnemies(
+  context: CanvasRenderingContext2D,
+  frame: SceneFrame,
+  enemies: readonly SceneEnemyFrame[],
+  camera: Camera,
+  poses: FigurePoses,
+): void {
+  const dashing = new Set(
+    frame.threats.charges.filter((charge) => charge.isDashing).map((charge) => charge.uid),
+  );
+  const shake = Math.sin(frame.secondsLeft * WARNING_SHAKES_PER_SECOND * 2 * Math.PI);
+
+  for (const enemy of enemies) {
     const size = getEnemySize(enemy);
-    const left = toScreen(enemy.x, camera.left) - size / 2;
-    const top = toScreen(enemy.y, camera.top) - size / 2;
-    const sprite = getEnemySprite(enemy.enemyId);
-    context.globalAlpha = enemy.isFading ? FADING_ALPHA : 1;
-    drawSlot(context, sprite, left, top, size);
-    context.globalAlpha = 1;
-    if (enemy.isFading) {
-      context.beginPath();
-      context.rect(left, top, size, size);
-      strokeOutlined(context, MIST_COLOR, 2); // a mesma cor da marca de onde ela volta
+    const x = toScreen(enemy.x, camera.left) + (enemy.isWarning ? shake * WARNING_SHAKE_PX : 0);
+    const y = toScreen(enemy.y, camera.top);
+    const pose = poses.get(enemy.uid) ?? STILL_POSE;
+
+    drawFigure(context, {
+      slot: getEnemySprite(enemy.enemyId),
+      shape: getCreatureShape(enemy.enemyId),
+      x,
+      y,
+      size,
+      pose,
+      seconds: -frame.secondsLeft + enemy.uid * 0.37, // cada uma balança no próprio tempo
+      tint: getEnemyTint(enemy, pose),
+      lean: dashing.has(enemy.uid) ? DASH_LEAN_DEGREES : 0,
+    });
+    if (enemy.isBurning) {
+      drawFlames(context, x, y, size, -frame.secondsLeft + enemy.uid);
     }
-    drawEnemyStatus(context, enemy, left, top, size);
-    drawBar(context, left, top - 7, size, enemy.hpFraction, HP_COLOR);
+    drawBar(
+      context,
+      x - (size * BAR_WIDTH) / 2,
+      y - size / 2 - 7,
+      size * BAR_WIDTH,
+      enemy.hpFraction,
+      HP_COLOR,
+    );
   }
 }
 
-// Lado do bloco de uma visagem, em pixels
+// Lado do desenho de uma visagem, em pixels
 function getEnemySize(enemy: SceneEnemyFrame): number {
   return (enemy.isBoss ? BOSS_FIGURE_SIZE : FIGURE_SIZE) * TILE_PX;
 }
 
-// Por cima de todas as visagens: o "!" de quem vai investir e o nome com o nível. De nomes que
-// se cobririam, só um é escrito (enemyNames.ts escolhe).
-function drawEnemyNames(
+// A cor do estado que mais importa agora: sumindo, golpe levado ou lenta
+function getEnemyTint(enemy: SceneEnemyFrame, pose: FigurePose): FigureTint {
+  if (enemy.isFading) {
+    return 'ghost';
+  }
+  if (pose.isHit) {
+    return 'hit';
+  }
+  return enemy.isSlowed ? 'slow' : 'none';
+}
+
+// Por cima de todas as visagens: o "!" de quem vai investir, o "?" de quem perdeu a pista e o
+// nome do Corpo-Seco
+function drawEnemySigns(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
+  for (const enemy of frame.enemies) {
+    const x = toScreen(enemy.x, camera.left);
+    const top = toScreen(enemy.y, camera.top) - getEnemySize(enemy) / 2 - 10;
+
+    if (enemy.isBoss) {
+      drawCenteredText(context, enemy.name, x, top, NAME_FONT);
+    }
+    if (enemy.isWarning) {
+      drawCenteredText(context, '!', x, top - (enemy.isBoss ? 12 : 0), SIGN_FONT, HURT_COLOR);
+    } else if (enemy.isConfused) {
+      drawCenteredText(context, '?', x, top - (enemy.isBoss ? 12 : 0), SIGN_FONT, PAPER_COLOR);
+    }
+  }
+}
+
+// Aro amarelo no chão, embaixo de quem está em campo: acha-se a personagem no meio do bando
+function drawFootRing(context: CanvasRenderingContext2D, x: number, footY: number): void {
+  context.beginPath();
+  context.ellipse(x, footY - 1, 0.52 * TILE_PX, 0.2 * TILE_PX, 0, 0, 2 * Math.PI);
+  strokeOutlined(context, ATTACK_COLOR, 2);
+}
+
+// A personagem (vermelha ao levar golpe), a barra de ataque embaixo dela e quem está em campo
+function drawPlayer(
   context: CanvasRenderingContext2D,
   frame: SceneFrame,
   camera: Camera,
-  names: NameMemory,
+  poses: FigurePoses,
 ): void {
-  context.font = NAME_FONT; // para medir a largura dos nomes
-  const tags = frame.enemies.map((enemy) => toNameTag(context, frame, enemy));
-  const shown = pickShownNames(names, tags, frame.secondsLeft);
-
-  frame.enemies.forEach((enemy, index) => {
-    const tag = tags[index];
-    if (tag === undefined) {
-      return;
-    }
-
-    const x = tag.x - camera.left;
-    const y = tag.y - camera.top;
-    if (enemy.isWarning) {
-      drawCenteredText(context, '!', x, y - 12, HUD_FONT, HURT_COLOR);
-    }
-    if (shown.has(enemy.uid)) {
-      drawCenteredText(context, getEnemyLabel(enemy), x, y, NAME_FONT);
-    }
-  });
-}
-
-// "Vulto da Capoeira 5"
-function getEnemyLabel(enemy: SceneEnemyFrame): string {
-  return `${enemy.name} ${enemy.level}`;
-}
-
-// Onde o nome de uma visagem fica, em pixels do mapa, e a largura dele
-function toNameTag(
-  context: CanvasRenderingContext2D,
-  frame: SceneFrame,
-  enemy: SceneEnemyFrame,
-): NameTag {
-  return {
-    uid: enemy.uid,
-    x: enemy.x * TILE_PX,
-    y: enemy.y * TILE_PX - getEnemySize(enemy) / 2 - 10,
-    width: context.measureText(getEnemyLabel(enemy)).width,
-    isBoss: enemy.isBoss,
-    distance: Math.hypot(enemy.x - frame.playerX, enemy.y - frame.playerY),
-  };
-}
-
-// Sinais dos golpes especiais por cima da visagem: azul lenta, laranja queimando, "?" sem pista
-function drawEnemyStatus(
-  context: CanvasRenderingContext2D,
-  enemy: SceneEnemyFrame,
-  left: number,
-  top: number,
-  size: number,
-): void {
-  if (enemy.isSlowed) {
-    context.fillStyle = SLOW_TINT;
-    context.fillRect(left, top, size, size);
-  }
-  if (enemy.isBurning) {
-    context.fillStyle = BURN_TINT;
-    context.fillRect(left, top + size / 2, size, size / 2);
-  }
-  if (enemy.isConfused) {
-    drawCenteredText(context, '?', left + size / 2, top + size / 2 + 6, HUD_FONT, PAPER_COLOR);
-  }
-}
-
-// Projéteis: blocos pequenos, sem nome escrito (não cabe)
-function drawProjectiles(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
-  const size = frame.projectileRadius * 2 * TILE_PX;
-
-  for (const projectile of frame.projectiles) {
-    const sprite = projectile.isSpecial ? SPECIAL_PROJECTILE_SPRITE : PROJECTILE_SPRITE;
-    const left = toScreen(projectile.x, camera.left) - size / 2;
-    const top = toScreen(projectile.y, camera.top) - size / 2;
-    drawSlot(context, sprite, left, top, size);
-  }
-}
-
-// A personagem (piscando ao levar golpe), a barra de ataque embaixo dela e quem está em campo
-function drawPlayer(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera): void {
   const size = FIGURE_SIZE * TILE_PX;
-  const left = toScreen(frame.playerX, camera.left) - size / 2;
-  const top = toScreen(frame.playerY, camera.top) - size / 2;
-  const sprite = getPlayerSprite(frame.activeId);
+  const x = toScreen(frame.playerX, camera.left);
+  const y = toScreen(frame.playerY, camera.top);
+  const bottom = y + size / 2;
   const name = frame.team.find((member) => member.isActive)?.name ?? '';
 
+  drawFootRing(context, x, bottom);
   // No Redemoinho, a personagem fica meio sumida
   context.globalAlpha = frame.isInvulnerable ? 0.4 : 1;
-  drawSlot(context, sprite, left, top, size);
+  drawFigure(context, {
+    slot: getPlayerSprite(frame.activeId),
+    shape: getCreatureShape(frame.activeId),
+    x,
+    y,
+    size,
+    pose: poses.get(PLAYER_KEY) ?? STILL_POSE,
+    seconds: -frame.secondsLeft,
+    tint: frame.isHurt ? 'hurt' : 'none',
+  });
   context.globalAlpha = 1;
-  if (frame.isHurt) {
-    context.fillStyle = 'rgba(255, 90, 60, 0.6)';
-    context.fillRect(left, top, size, size);
-  }
-  drawBar(context, left, top + size + 3, size, frame.attackProgress, ATTACK_COLOR);
-  drawCenteredText(context, name, left + size / 2, top + size + 21, NAME_FONT);
+  const barWidth = size * BAR_WIDTH;
+  drawBar(context, x - barWidth / 2, bottom + 3, barWidth, frame.attackProgress, ATTACK_COLOR);
+  drawCenteredText(context, name, x, bottom + 21, NAME_FONT);
 }
 
 
 // =============================================================================
 // =============================================================================
 // A V I S O S   D E   P E R I G O
+
+// As faixas de perigo no chão: a da Mula, com o fogo atrás dela, e a da fila do Estouro
+function drawDangerLanes(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
+  const { mule } = frame.forest;
+  const stampede = listStampede(frame);
+
+  if (mule !== null) {
+    drawDangerLane(context, getMuleLane(mule, camera), frame.secondsLeft);
+    drawFireTrail(context, mule, camera);
+  }
+  if (stampede.length > 0) {
+    drawDangerLane(context, getStampedeLane(stampede, camera), frame.secondsLeft);
+  }
+}
 
 // Linhas de cada Neblina que some até a marca dela, no chão, por baixo das visagens
 function drawReappearLines(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
@@ -488,7 +563,8 @@ function drawReappearRing(
   strokeOutlined(context, MIST_COLOR, 3);
 }
 
-// O disco de neblina da marca, no ponto exato, onde a visagem vai crescendo
+// O disco da marca, no ponto exato: o vermelho enche conforme o aviso acaba, com a visagem
+// crescendo por cima
 function drawReappearDisc(
   context: CanvasRenderingContext2D,
   mark: SceneReappearMark,
@@ -497,25 +573,40 @@ function drawReappearDisc(
   const x = toScreen(mark.x, camera.left);
   const y = toScreen(mark.y, camera.top);
 
-  context.beginPath();
-  context.arc(x, y, REAPPEAR_MARK_RADIUS * TILE_PX, 0, 2 * Math.PI);
-  context.globalAlpha = 0.75;
-  context.fillStyle = MIST_COLOR;
-  context.fill();
-  context.globalAlpha = 1;
-  strokeOutlined(context, MIST_COLOR, 2);
+  const radius = REAPPEAR_MARK_RADIUS * TILE_PX;
+  const filled = radius * (REAPPEAR_FIRST_FILL + (1 - REAPPEAR_FIRST_FILL) * mark.progress);
 
-  const size = FIGURE_SIZE * TILE_PX * mark.progress;
-  context.globalAlpha = 0.6;
-  drawSlot(context, getEnemySprite(mark.enemyId), x - size / 2, y - size / 2, size);
+  context.globalAlpha = 0.75;
+  fillCircle(context, x, y, radius, MIST_COLOR);
+  context.globalAlpha = 1;
+  fillCircle(context, x, y, filled, REAPPEAR_DANGER_COLOR);
+  context.beginPath();
+  context.arc(x, y, radius, 0, 2 * Math.PI);
+  strokeOutlined(context, DANGER_EDGE_COLOR, 2.5);
+
+  context.globalAlpha = 0.95;
+  drawFigure(context, {
+    slot: getEnemySprite(mark.enemyId),
+    shape: getCreatureShape(mark.enemyId),
+    x,
+    y,
+    size: FIGURE_SIZE * TILE_PX * mark.progress,
+    pose: STILL_POSE,
+    seconds: 0,
+  });
   context.globalAlpha = 1;
 }
 
 // Linha da investida, da visagem até onde ela para. Avisando: tracejada, ficando forte
-// conforme o aviso acaba. Correndo: cheia. O Corpo-Seco tem linha mais grossa.
+// conforme o aviso acaba. Correndo: cheia. O Corpo-Seco tem linha mais grossa. Quem está na fila
+// do Estouro já tem a faixa.
 function drawChargeLines(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
+  const stampede = new Set(listStampede(frame).map((charge) => charge.uid));
+
   for (const charge of frame.threats.charges) {
-    drawChargeLine(context, charge, camera);
+    if (!stampede.has(charge.uid)) {
+      drawChargeLine(context, charge, camera);
+    }
   }
 }
 
@@ -567,145 +658,20 @@ function drawBossEdgeArrow(context: CanvasRenderingContext2D, frame: SceneFrame,
     return;
   }
 
-  const origin = {
-    x: toScreen(frame.playerX, camera.left),
-    y: toScreen(frame.playerY, camera.top),
-  };
   const target = { x: toScreen(boss.x, camera.left), y: toScreen(boss.y, camera.top) };
-  const arrow = getEdgeArrow(origin, target);
+  const arrow = getEdgeArrow(getPlayerPlace(frame, camera), target);
 
   if (arrow === null) {
     return;
   }
 
   context.fillStyle = BOSS_BAND_COLOR;
-  drawArrowHead(context, arrow.x, arrow.y, arrow.angle, EDGE_ARROW_SIZE * 1.6);
+  drawArrowHead(context, arrow.x, arrow.y, arrow.angle, BOSS_ARROW_PX);
   const labelY = arrow.y + (arrow.y < VIEW_HEIGHT_PX / 2 ? 26 : -18);
   const labelX = Math.max(60, Math.min(VIEW_WIDTH_PX - 60, arrow.x));
   drawCenteredText(context, `Corpo-Seco ${Math.round(boss.distance)}`, labelX, labelY, NAME_FONT);
 }
 
-/**
- * Onde pôr a seta de uma coisa fora da tela: no ponto da borda (com folga das faixas de
- * cima e de baixo) em que a linha da personagem até a coisa sai da tela.
- *
- * @param origin Personagem, em pixels do canvas.
- * @param target A coisa, em pixels do canvas.
- * @returns Ponto e ângulo da seta (radianos, 0 apontando para a direita), ou null se a
- *          coisa aparece na tela.
- */
-export function getEdgeArrow(
-  origin: { x: number; y: number },
-  target: { x: number; y: number },
-): { x: number; y: number; angle: number } | null {
-  const isVisible =
-    target.x >= 0 &&
-    target.x <= VIEW_WIDTH_PX &&
-    target.y >= HUD_HEIGHT &&
-    target.y <= VIEW_HEIGHT_PX;
-
-  if (isVisible) {
-    return null;
-  }
-
-  const box = {
-    left: EDGE_ARROW_MARGIN,
-    right: VIEW_WIDTH_PX - EDGE_ARROW_MARGIN,
-    top: HUD_HEIGHT + EDGE_ARROW_MARGIN,
-    bottom: VIEW_HEIGHT_PX - TEAM_STRIP_HEIGHT - EDGE_ARROW_MARGIN,
-  };
-  const start = {
-    x: Math.max(box.left, Math.min(box.right, origin.x)),
-    y: Math.max(box.top, Math.min(box.bottom, origin.y)),
-  };
-  const dx = target.x - start.x;
-  const dy = target.y - start.y;
-  const steps = [
-    dx > 0 ? (box.right - start.x) / dx : dx < 0 ? (box.left - start.x) / dx : Infinity,
-    dy > 0 ? (box.bottom - start.y) / dy : dy < 0 ? (box.top - start.y) / dy : Infinity,
-  ];
-  const step = Math.max(0, Math.min(1, ...steps));
-
-  return { x: start.x + dx * step, y: start.y + dy * step, angle: Math.atan2(dy, dx) };
-}
-
-// Ponta de seta cheia em (x, y), apontando no ângulo pedido
-function drawArrowHead(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  angle: number,
-  size: number,
-): void {
-  context.beginPath();
-  context.moveTo(x, y);
-  context.lineTo(x - size * Math.cos(angle - 0.45), y - size * Math.sin(angle - 0.45));
-  context.lineTo(x - size * Math.cos(angle + 0.45), y - size * Math.sin(angle + 0.45));
-  context.closePath();
-  context.fill();
-}
-
-
-// =============================================================================
-// =============================================================================
-// N Ú M E R O S   Q U E   S O B E M
-
-// Cada número sobe e some aos poucos. O anel de golpe especial abre até o raio e some.
-function drawEffects(
-  context: CanvasRenderingContext2D,
-  effects: readonly MapEffect[],
-  camera: Camera,
-): void {
-  for (const effect of effects) {
-    const progress = Math.min(1, effect.ageSeconds / EFFECT_SECONDS);
-
-    if (effect.ringRadius > 0) {
-      drawRing(context, effect, camera, progress);
-      continue;
-    }
-
-    const x = toScreen(effect.x, camera.left);
-    const y = toScreen(effect.y - progress * FLOATING_TEXT_RISE, camera.top);
-    const font = effect.isBig ? 'bold 20px sans-serif' : 'bold 14px sans-serif';
-
-    context.globalAlpha = 1 - progress;
-    drawCenteredText(context, effect.text, x, y, font, effect.color);
-    context.globalAlpha = 1;
-  }
-}
-
-// Anel que abre do centro do efeito até o raio, sumindo aos poucos
-function drawRing(
-  context: CanvasRenderingContext2D,
-  effect: MapEffect,
-  camera: Camera,
-  progress: number,
-): void {
-  context.globalAlpha = 1 - progress;
-  context.strokeStyle = effect.color;
-  context.lineWidth = 3;
-  context.beginPath();
-  context.arc(
-    toScreen(effect.x, camera.left),
-    toScreen(effect.y, camera.top),
-    Math.max(1, effect.ringRadius * TILE_PX * progress),
-    0,
-    2 * Math.PI,
-  );
-  context.stroke();
-  context.globalAlpha = 1;
-}
-
-// Cor de cada efeito, para quem monta os efeitos (ExpeditionCanvas.tsx)
-export const EFFECT_COLORS = {
-  hit: PAPER_COLOR,
-  crit: ATTACK_COLOR,
-  hurt: HURT_COLOR,
-  trail: TRAIL_COLOR,
-  bond: BOND_COLOR,
-  heal: HEAL_COLOR,
-  ring: RING_COLOR,
-} as const;
 
 
 // =============================================================================
@@ -787,7 +753,20 @@ function drawHudText(
 
 // =============================================================================
 // =============================================================================
-// P E Ç A S   D E   D E S E N H O   E   V A G A S   D E   I M A G E M
+// P E Ç A S   D E   D E S E N H O
+
+function fillCircle(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  color: string,
+): void {
+  context.fillStyle = color;
+  context.beginPath();
+  context.arc(x, y, radius, 0, 2 * Math.PI);
+  context.fill();
+}
 
 // Barra com fundo claro e a parte cheia colorida
 function drawBar(
@@ -806,98 +785,65 @@ function drawBar(
   context.fillRect(left, top, filled, height);
 }
 
-// Risca o caminho atual com contorno escuro, para aparecer em qualquer chão
-function strokeOutlined(context: CanvasRenderingContext2D, color: string, width: number): void {
-  context.strokeStyle = INK_COLOR;
-  context.lineWidth = width + 2;
-  context.stroke();
-  context.strokeStyle = color;
-  context.lineWidth = width;
-  context.stroke();
-}
-
-// Texto centrado num ponto, com contorno escuro para aparecer em qualquer fundo
-function drawCenteredText(
-  context: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  font: string,
-  color: string = PAPER_COLOR,
-): void {
-  context.font = font;
-  context.textAlign = 'center';
-  context.textBaseline = 'bottom';
-  context.lineJoin = 'round'; // sem isto, o contorno de "V" e "w" vira espinho
-  context.lineWidth = 3;
-  context.strokeStyle = INK_COLOR;
-  context.strokeText(text, x, y);
-  context.fillStyle = color;
-  context.fillText(text, x, y);
-}
-
-// Imagens já pedidas: a imagem carregada, ou null enquanto carrega ou se não existe
-const spriteImages = new Map<string, HTMLImageElement | null>();
-
-/**
- * Desenha uma vaga de imagem: a imagem, se existir, ou o bloco colorido marcado.
- *
- * @param context Contexto 2D do canvas.
- * @param slot Arquivo e cor da vaga (sprites.ts).
- * @param left Canto esquerdo, em pixels.
- * @param top Canto de cima, em pixels.
- * @param size Lado do quadrado, em pixels.
- */
-function drawSlot(
-  context: CanvasRenderingContext2D,
-  slot: SpriteSlot,
-  left: number,
-  top: number,
-  size: number,
-): void {
-  const image = getSpriteImage(slot.file);
-
-  if (image !== null) {
-    context.drawImage(image, left, top, size, size);
-    return;
-  }
-
-  context.fillStyle = slot.color;
-  context.fillRect(left, top, size, size);
-  context.strokeStyle = 'rgba(27, 22, 18, 0.35)';
-  context.lineWidth = 1;
-  context.strokeRect(left + 0.5, top + 0.5, size - 1, size - 1);
-}
-
-// Imagem pronta de um arquivo, ou null. O primeiro pedido começa o carregamento.
-function getSpriteImage(file: string): HTMLImageElement | null {
-  if (!LOAD_SPRITE_IMAGES) {
-    return null;
-  }
-  if (spriteImages.has(file)) {
-    return spriteImages.get(file) ?? null;
-  }
-
-  const image = new Image();
-  spriteImages.set(file, null);
-  image.onload = () => spriteImages.set(file, image);
-  image.src = `${import.meta.env.BASE_URL}${SPRITE_FOLDER}${file}`;
-  return null;
-}
-
-
 // =============================================================================
 // =============================================================================
-// N O M E S   D O S   A R Q U I V O S
+// N O M E S   P A R A   Q U E M   D E S E N V O L V E
+
+// O nome e o nível de cada visagem. De nomes que se cobririam, só um é escrito (enemyNames.ts
+// escolhe). O do Corpo-Seco já aparece sempre (drawEnemySigns).
+function drawEnemyNames(
+  context: CanvasRenderingContext2D,
+  frame: SceneFrame,
+  camera: Camera,
+  names: NameMemory,
+): void {
+  context.font = NAME_FONT; // para medir a largura dos nomes
+  const tags = frame.enemies.map((enemy) => toNameTag(context, frame, enemy));
+  const shown = pickShownNames(names, tags, frame.secondsLeft);
+
+  frame.enemies.forEach((enemy, index) => {
+    const tag = tags[index];
+    if (tag !== undefined && !enemy.isBoss && shown.has(enemy.uid)) {
+      const label = getEnemyLabel(enemy);
+      drawCenteredText(context, label, tag.x - camera.left, tag.y - camera.top, NAME_FONT);
+    }
+  });
+}
+
+// "Vulto da Capoeira 5"
+function getEnemyLabel(enemy: SceneEnemyFrame): string {
+  return `${enemy.name} ${enemy.level}`;
+}
+
+// Onde o nome de uma visagem fica, em pixels do mapa, e a largura dele
+function toNameTag(
+  context: CanvasRenderingContext2D,
+  frame: SceneFrame,
+  enemy: SceneEnemyFrame,
+): NameTag {
+  return {
+    uid: enemy.uid,
+    x: enemy.x * TILE_PX,
+    y: enemy.y * TILE_PX - getEnemySize(enemy) / 2 - 10,
+    width: context.measureText(getEnemyLabel(enemy)).width,
+    isBoss: enemy.isBoss,
+    distance: Math.hypot(enemy.x - frame.playerX, enemy.y - frame.playerY),
+  };
+}
 
 // Nome do arquivo em cada árvore e água e na passagem. O chão fica sem nome.
 function drawTileFileNames(context: CanvasRenderingContext2D, map: MapView, camera: Camera): void {
   const center = TILE_PX / 2;
 
-  forEachVisibleTile(map, camera, (tileId, x, y) => {
-    if (!GROUND_TILE_IDS.includes(tileId)) {
-      drawFileName(context, getTileSprite(tileId), x + center, y + center + 5);
-    }
+  map.tiles.forEach((line, row) => {
+    line.forEach((tileId, column) => {
+      const x = toScreen(column, camera.left) + center;
+      const y = toScreen(row, camera.top) + center;
+      const isOnScreen = x > 0 && x < VIEW_WIDTH_PX && y > 0 && y < VIEW_HEIGHT_PX;
+      if (isOnScreen && !GROUND_TILE_IDS.includes(tileId)) {
+        drawFileName(context, getTileSprite(tileId), x, y + 5);
+      }
+    });
   });
   const exitX = toScreen(map.exit.x, camera.left) + center;
   drawFileName(context, EXIT_SPRITE, exitX, toScreen(map.exit.y, camera.top) + center + 5);

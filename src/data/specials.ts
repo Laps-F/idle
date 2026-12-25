@@ -40,7 +40,9 @@ export const SPECIALS: SpecialDef[] = [
     encantadoId: 'curupira',
     name: 'Pés virados',
     description: 'Deixa pegadas ao contrário: as visagens por perto perdem a pista por 3 segundos.',
-    cooldownSeconds: 8,
+    // 24/12/2026: 8 -> 6. Quem bate mais devagar precisa do golpe mais vezes: sozinho, com 5
+    // minutos de clareira, só 3% chegavam ao fim na Beira (docs/calibragem-v8.md).
+    cooldownSeconds: 6,
     effects: [{ kind: 'confuse', radius: 6, seconds: 3 }],
   },
   {

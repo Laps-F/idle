@@ -19,16 +19,20 @@ diverte, depois calibrar tudo e empacotar. Os números das tarefas são os mesmo
 |---|---|---|---|
 | feito | 1. Som na expedição | interface, testador | publicada (PR #11) |
 | 1 | 13. Sonda do CEO: 3 partidas na Promessa 0, com som | CEO, gameplay | jogada em 24/12 |
-| 2 | 14. Robô com comitivas que existem | motor | pronta, falta juntar ao `main` |
-| 3 | 4. A pista se espalha | motor | pronta, falta juntar ao `main` |
-| 3 | 5. Marca fixa da Neblina | motor, interface | pronta, falta juntar ao `main` |
-| 3 | 3. Promessa liberada pelo nível | motor | pronta, falta juntar ao `main` |
-| 4 | 9. Tirar da tela o que não vale | interface | pronta, falta juntar ao `main` |
-| **DECISÃO** | **16. Visagens que caem mais rápido: opção 1 ou 2** | **CEO**, depois motor | esperando o CEO |
-| 5 | 15. Conferência curta, com as comitivas da sessão | gameplay, robô | depois da 16 |
+| 2 | 14. Robô com comitivas que existem | motor | publicada (PR #12) |
+| 3 | 4. A pista se espalha | motor | publicada (PR #12) |
+| 3 | 5. Marca fixa da Neblina | motor, interface | publicada (PR #12) |
+| 3 | 3. Promessa liberada pelo nível | motor | publicada (PR #12) |
+| 4 | 9. Tirar da tela o que não vale | interface | publicada (PR #12) |
+| feito | 16. Visagens que caem mais rápido | | sem prioridade: o CEO disse que o problema é a repetição |
+| **agora** | **17. Cara própria para visagens e encantados** | interface | pronta, falta juntar ao `main` |
+| **agora** | **18. Viradas da mata** | motor, interface | pronta, falta juntar ao `main` |
+| **agora** | **19. Tocos e Botija** | motor, interface | pronta, falta juntar ao `main` |
+| **agora** | **20. Cada encantado bate do seu jeito** | motor, interface | pronta, falta juntar ao `main` |
+| feito | 15. Conferência com as comitivas reais, e calibragem das novidades | calibragem, robô | feita: `docs/calibragem-v8.md` |
 | 6 | 7. Sessão do CEO | CEO, designer prepara e analisa | a fazer |
 | **PARADA** | **O CEO decide se segue ou se muda o jogo** | **CEO** | |
-| 7 | 6. Calibrar de novo, completo | calibragem | depois da parada |
+| 7 | 6. Calibrar de novo, completo | calibragem | quase toda feita na v8. Falta o que a sessão mostrar |
 | 7 | 8. Proteger o salvamento | motor, interface | depois da parada |
 | 7 | 10. Primeiros minutos | designer, interface | depois da parada |
 | 7 | 11. Pacote para terceiros | interface | depois da parada |
@@ -192,6 +196,23 @@ O robô `--carreira` (Fatia 12 do roteiro) fica para depois da tarefa 12, como j
   e quem está no grupo não bate abaixo da média nas duas. Nível de partida, encostada e vida nas Promessas 1 em
   diante não mudam. Nos trios com 20 min, até 7 s por visagem no primeiro minuto, com o que não couber anotado.
 - **Risco:** médio. A bolsa sobe, e a tarefa 6 corrige.
+
+### 17 a 20. Expedição variada
+
+- **Objetivo:** a expedição deixar de ser "mais do mesmo". Regras e motivos em `docs/expedicao-variada.md`.
+- **Aceite de cada parte:** testes que falham antes, `npm test`, `typecheck`, `lint` e `build` sem erro, robô rodando até o
+  fim sem travar, revisão aprovada. Mesma seed, mesmo resultado.
+- **Aceite do conjunto:** acontecimento novo em todo minuto, do 0 ao 4. Duas partidas seguidas com até 60% dos mesmos
+  acontecimentos (hoje, de 86% a 97%). A Promessa 0 não fica mais difícil. Nenhum prêmio depende de dano. Cada
+  encantado sozinho derruba até 25% a mais ou a menos que a média, ou o motivo fica anotado.
+- **Risco:** alto, porque mexe no meio da luta. Por isso entra em partes, com o jogo inteiro em pé em cada uma.
+- **Resultado (25/12/2026):** pronto. Duas partes do aceite não bateram: duas partidas seguidas ainda são 81% a 86%
+  parecidas na conta do robô, e o Saci derruba perto de 3 vezes o que o Curupira derruba.
+- **Achados que ficaram para depois,** todos leves e já presentes no jogo de antes: "Exportar" não pausa a expedição;
+  segurar a tecla 2 na escolha de bênção também troca de encantado; em 1024 de largura, os nomes embaixo da arena
+  saem cortados; na última linha do mapa, a faixa da comitiva cobre parte do nome da personagem.
+- **Primeira ideia da fila, se ainda cansar:** o Olé (a investida que bate na árvore deixa a visagem tonta). Outra é dar
+  mais viradas às Promessas altas, que hoje só têm duas ou três.
 
 ## A equipe
 

@@ -10,7 +10,8 @@
  *     áudio nasce no primeiro pedido de som depois disso (unlockAudio é chamado
  *     pelos ouvintes de clique e tecla em useGameSounds).
  *   - Sem Web Audio (navegador antigo, testes), nada toca e nada quebra.
- *   - Cada som respeita o minGapSeconds da receita.
+ *   - Cada som respeita o minGapSeconds da receita. Quem pede pode tocar mais baixo e com
+ *     um intervalo maior (PlayOptions), como o aviso comum durante uma virada da mata.
  *   - Som ligado por padrão, volume 0,5.
  *
  * Mapa:
@@ -19,8 +20,8 @@
  *   3. Tocar
  */
 
-import { SOUND_RECIPES } from './soundRecipes';
-import type { SoundNote } from './soundRecipes';
+import { getSoundRecipe } from './soundRecipes';
+import type { ForestTurnName, SoundNote, SoundRecipe } from './soundRecipes';
 import type { SoundId } from '../../store/soundCues';
 
 // =============================================================================
@@ -99,7 +100,7 @@ export function subscribeSoundSettings(listener: () => void): () => void {
 
 let audio: AudioContext | null = null;
 let master: GainNode | null = null;
-let noiseBuffer: AudioBuffer | null = null;
+let noise: { context: BaseAudioContext; buffer: AudioBuffer } | null = null;
 let isUnlocked = false;
 const lastPlayed = new Map<SoundId, number>();
 
@@ -123,14 +124,20 @@ function getAudio(): AudioContext | null {
     master = audio.createGain();
     master.gain.value = settings.volume;
     master.connect(audio.destination);
-    noiseBuffer = createNoiseBuffer(audio);
   }
 
   return audio;
 }
 
-// Meio segundo de chiado, reaproveitado por todas as notas "noise"
-function createNoiseBuffer(context: AudioContext): AudioBuffer {
+// Meio segundo de chiado, reaproveitado por todas as notas "noise" do mesmo contexto
+function getNoiseBuffer(context: BaseAudioContext): AudioBuffer {
+  if (noise?.context !== context) {
+    noise = { context, buffer: createNoiseBuffer(context) };
+  }
+  return noise.buffer;
+}
+
+function createNoiseBuffer(context: BaseAudioContext): AudioBuffer {
   const buffer = context.createBuffer(1, Math.floor(context.sampleRate * 0.5), context.sampleRate);
   const data = buffer.getChannelData(0);
 
@@ -146,14 +153,26 @@ function createNoiseBuffer(context: AudioContext): AudioBuffer {
 // =============================================================================
 // T O C A R
 
+const ATTACK_SECONDS = 0.008; // a nota sem "attack" bate de uma vez
+const NOISE_FILTER_WIDTH = 0.9; // quanto maior, mais o chiado filtrado parece uma nota
+
+// O que quem pede pode mudar num som. Tudo opcional.
+export interface PlayOptions {
+  turnId?: ForestTurnName | null; // virada que chega, para o som dela (só em "forestTurn")
+  ownerId?: string | null; // encantado que bateu, para o timbre dele (só em "hit")
+  volume?: number; // parte do volume da receita, de 0 a 1
+  minGapSeconds?: number; // intervalo mínimo no lugar do da receita
+}
+
 /**
  * Toca um som, se o som estiver ligado, o navegador deixar e o mesmo som não tiver
- * tocado há menos de minGapSeconds.
+ * tocado há menos do intervalo mínimo.
  *
  * @param soundId Som de src/components/audio/soundRecipes.ts.
+ * @param options Opcional. O que muda desta vez.
  * @returns true se tocou.
  */
-export function playSound(soundId: SoundId): boolean {
+export function playSound(soundId: SoundId, options: PlayOptions = {}): boolean {
   if (!settings.isEnabled || settings.volume <= 0) {
     return false;
   }
@@ -164,55 +183,105 @@ export function playSound(soundId: SoundId): boolean {
     return false;
   }
 
-  const recipe = SOUND_RECIPES[soundId];
+  const recipe = getSoundRecipe(soundId, options.turnId ?? null, options.ownerId ?? null);
   const now = context.currentTime;
   const last = lastPlayed.get(soundId) ?? -Infinity;
 
-  if (now - last < recipe.minGapSeconds) {
+  if (now - last < (options.minGapSeconds ?? recipe.minGapSeconds)) {
     return false;
   }
 
   lastPlayed.set(soundId, now);
-  recipe.notes.forEach((note) => playNote(context, master as GainNode, note, now));
+  scheduleRecipe(context, master, recipe, now, options.volume ?? 1);
   return true;
 }
 
-// Uma nota: fonte (oscilador ou chiado) e um volume que sobe rápido e desce até sumir
-function playNote(context: AudioContext, output: GainNode, note: SoundNote, now: number): void {
+/**
+ * Marca todas as notas de uma receita num contexto de áudio.
+ *
+ * @param context Contexto de verdade, ou um OfflineAudioContext, para medir o volume.
+ * @param output Onde as notas são ligadas.
+ * @param recipe O som.
+ * @param now Quando começa, no relógio do contexto.
+ * @param volume Parte do volume da receita, de 0 a 1.
+ */
+export function scheduleRecipe(
+  context: BaseAudioContext,
+  output: AudioNode,
+  recipe: SoundRecipe,
+  now: number,
+  volume = 1,
+): void {
+  recipe.notes.forEach((note) =>
+    playNote(context, output, { ...note, volume: note.volume * volume }, now),
+  );
+}
+
+// Uma nota: a fonte e um volume que sobe, segura (se a receita pedir) e desce até sumir
+function playNote(context: BaseAudioContext, output: AudioNode, note: SoundNote, now: number) {
   const start = now + note.start;
   const end = start + note.duration;
+  const top = Math.max(0.0001, note.volume);
+  const topAt = start + (note.attack ?? ATTACK_SECONDS);
   const gain = context.createGain();
   gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, note.volume), start + 0.008);
+  gain.gain.linearRampToValueAtTime(top, topAt);
+  gain.gain.setValueAtTime(top, topAt + (note.hold ?? 0));
   gain.gain.exponentialRampToValueAtTime(0.0001, end);
   gain.connect(output);
 
-  const source = createSource(context, note, start, end);
-  source.connect(gain);
+  const isNoise = note.wave === 'noise';
+  const source = isNoise ? createNoise(context) : createTone(context, note, start, end);
+  if (isNoise && note.from > 0) {
+    const filter = createNoiseFilter(context, note, start, end);
+    source.connect(filter);
+    filter.connect(gain);
+  } else {
+    source.connect(gain);
+  }
   source.start(start);
   source.stop(end + 0.02);
 }
 
-// Oscilador com a frequência deslizando, ou o chiado
-function createSource(
-  context: AudioContext,
+// O chiado. Dá a volta: assim ele serve também para sopro comprido.
+function createNoise(context: BaseAudioContext): AudioScheduledSourceNode {
+  const source = context.createBufferSource();
+  source.buffer = getNoiseBuffer(context);
+  source.loop = true;
+  return source;
+}
+
+// Filtro que deixa passar só o chiado em volta de uma altura, que pode deslizar
+function createNoiseFilter(
+  context: BaseAudioContext,
+  note: SoundNote,
+  start: number,
+  end: number,
+): BiquadFilterNode {
+  const filter = context.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = NOISE_FILTER_WIDTH;
+  slideFrequency(filter.frequency, note, start, end);
+  return filter;
+}
+
+function createTone(
+  context: BaseAudioContext,
   note: SoundNote,
   start: number,
   end: number,
 ): AudioScheduledSourceNode {
-  if (note.wave === 'noise') {
-    const noise = context.createBufferSource();
-    noise.buffer = noiseBuffer;
-    return noise;
-  }
-
   const oscillator = context.createOscillator();
-  oscillator.type = note.wave;
-  oscillator.frequency.setValueAtTime(note.from, start);
+  oscillator.type = note.wave === 'noise' ? 'sine' : note.wave;
+  slideFrequency(oscillator.frequency, note, start, end);
+  return oscillator;
+}
+
+// A frequência da nota: parada, ou deslizando de "from" a "to"
+function slideFrequency(param: AudioParam, note: SoundNote, start: number, end: number): void {
+  param.setValueAtTime(note.from, start);
 
   if (note.to !== note.from) {
-    oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, note.to), end);
+    param.exponentialRampToValueAtTime(Math.max(1, note.to), end);
   }
-
-  return oscillator;
 }

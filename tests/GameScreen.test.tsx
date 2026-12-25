@@ -317,6 +317,21 @@ describe('comitiva e Almanaque', () => {
     expect(host.textContent).toContain('nível 1, laço 5');
   });
 
+  it('cada cartão diz, em uma linha, como aquele encantado bate na expedição', async () => {
+    useGameStore.getState().chooseStarter('saci');
+    useGameStore.setState({ trails: { caipora: 3 }, inventory: { 'mel-silvestre': 5 } });
+    useGameStore.getState().sealPact('caipora');
+    await mount();
+    await click('Comitiva');
+
+    const lines = [...host.querySelectorAll('li p')]
+      .map((line) => line.textContent ?? '')
+      .filter((text) => text.startsWith('Na expedição: '));
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/^Na expedição: Pé de vento\. \S/);
+    expect(lines[1]).toMatch(/^Na expedição: Salto do caititu\. \S/);
+  });
+
   it('tira e chama de volta um encantado, sem deixar a comitiva vazia', async () => {
     useGameStore.getState().chooseStarter('saci');
     useGameStore.setState({ trails: { caipora: 3 }, inventory: { 'mel-silvestre': 5 } });

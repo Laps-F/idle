@@ -182,6 +182,26 @@ describe('navegação do robô', () => {
     expect(result.outcome).toBeNull();
   });
 
+  it('não mira o golpe especial andando por cima da passagem de volta', () => {
+    const map = getExpeditionMap(BEIRA);
+    const arena = quietArena(BEIRA, map.exit.x + 1.7, map.exit.y + 0.5, ['boitata']);
+    const target = { x: map.exit.x + 0.5, y: map.exit.y + 0.5 };
+    const still = { damage: 0, confusedSeconds: 0, behaviorCooldown: 99 };
+    arena.scene.enemies = [{ ...arena.template, ...target, ...still }];
+    arena.scene.specialCooldown = 0;
+    const brain = createBrain(map);
+    let input = { moveX: 0, moveY: 0, useSpecial: false };
+    let step = 0;
+
+    const result = playFor(arena, 1.5, (scene) => {
+      input = step % 3 === 0 ? decide(scene, brain, BOT_PROFILES.agressivo, 0.3) : input;
+      step += 1;
+      return input;
+    });
+
+    expect(result.outcome).toBeNull();
+  });
+
   it('o perfil cauteloso sai pela passagem quando só sobra um de pé, quase caindo', () => {
     const arena = quietArena(BEIRA, 8.5, 11.5);
     arena.scene.playerHp = arena.scene.playerMaxHp * 0.1;
@@ -574,10 +594,12 @@ describe('resumo de calibragem', () => {
         seconds: 300,
         hitsTaken: 5,
         footprintsPicked: 1,
+        prizesOffered: 4,
+        prizesTaken: 2,
         stallEvents: [],
         wallPushSeconds: 0,
         frozenAt: null,
-        modeSeconds: { pegada: 0, caca: 300, protecao: 0, saida: 0 },
+        modeSeconds: { premio: 0, pegada: 0, caca: 300, protecao: 0, saida: 0 },
         specialsUsed: 0,
         swaps: { vida: 0, golpe: 0, chefe: 0, laco: 0 },
       },

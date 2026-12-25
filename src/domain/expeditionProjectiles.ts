@@ -10,7 +10,8 @@
  * avisa o acerto pela função "onHit".
  *
  * Regras:
- *   - O comum para na primeira visagem que acerta.
+ *   - O comum para na primeira visagem que acerta, ou atravessa mais algumas (extraTargets), se
+ *     for esse o jeito de quem atirou (src/domain/expeditionAttacks.ts).
  *   - O especial atravessa todas, mas acerta cada uma uma vez só.
  *
  * Pureza: as funções recebem a cena de trabalho (o "draft" de advanceScene) e
@@ -44,8 +45,11 @@ export interface LaunchOptions {
   maxDistance: number;
   damage: number;
   isCrit: boolean;
+  ownerId: string; // encantado que atirou
   burnDps?: number; // queimadura que deixa em quem acerta. Padrão: nenhuma.
   burnSeconds?: number;
+  extraTargets?: number; // visagens a mais que o comum atravessa. Padrão: nenhuma.
+  isExtra?: boolean; // golpe a mais do jeito de quem atirou. Padrão: não.
 }
 
 // Avisa que um projétil acertou uma visagem. Quem chama tira a vida, cuida da derrota e
@@ -74,6 +78,9 @@ export function launchProjectile(draft: ExpeditionScene, options: LaunchOptions)
     hitEnemyUids: [],
     burnDps: options.burnDps ?? 0,
     burnSeconds: options.burnSeconds ?? 0,
+    ownerId: options.ownerId,
+    extraTargets: options.extraTargets ?? 0,
+    isExtra: options.isExtra ?? false,
   };
 
   draft.nextProjectileUid += 1;
@@ -134,7 +141,7 @@ function flyProjectile(
     projectile.hitEnemyUids.push(enemy.uid);
     onHit(enemy, projectile);
 
-    if (!projectile.isSpecial) {
+    if (!projectile.isSpecial && projectile.hitEnemyUids.length > projectile.extraTargets) {
       return false;
     }
   }

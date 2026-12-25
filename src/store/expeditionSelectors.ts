@@ -11,7 +11,7 @@
  * O que muda a cada quadro (posição, vida, projéteis) não passa por seletor de
  * React. O canvas lê readSceneFrame com useGameStore.getState(). As ameaças do
  * quadro (investida, sumiço da Neblina, Corpo-Seco) são lidas em
- * src/store/threatSelectors.ts.
+ * src/store/threatSelectors.ts, e as viradas da mata, em src/store/forestSelectors.ts.
  *
  * Mapa:
  *   1. Tipos das visões
@@ -72,8 +72,12 @@ import type {
   SceneBossState,
   SceneEvent,
 } from '../domain/types';
+import { buildAttackView } from './attackSelectors';
+import type { AttackView } from './attackSelectors';
 import { buildBondGains } from './bondSelectors';
 import type { BondGainView } from './bondSelectors';
+import { readForest } from './forestSelectors';
+import type { SceneForestFrame } from './forestSelectors';
 import { createStableSelector, toNamedAmounts } from './selectorTools';
 import type { NamedAmount } from './selectorTools';
 import { readThreats } from './threatSelectors';
@@ -188,6 +192,7 @@ export interface BlessingView {
 
 // Escolha de bênção aberta (a cena está parada esperando)
 export interface BlessingOfferView {
+  isGift: boolean; // veio de um toco ou da Botija: não mexe na barra de bênção
   options: (BlessingView & { key: string })[]; // key: tecla que escolhe ('1', '2' ou '3')
 }
 
@@ -196,6 +201,7 @@ export interface ExpeditionHudView {
   mapName: string;
   activeName: string; // quem está em campo agora
   special: SpecialView; // golpe de quem está em campo
+  attack: AttackView | null; // jeito do golpe comum de quem está em campo; null: golpe simples
   team: TeamKeyView[]; // quem saiu, na ordem das teclas
   lootCount: number; // visagens na bolsa
   trailCount: number; // Rastros das pegadas na bolsa
@@ -260,6 +266,8 @@ export interface SceneFootprintFrame {
 export interface SceneProjectileFrame {
   uid: number;
   isSpecial: boolean;
+  ownerId: string; // encantado que atirou, mesmo que outro já esteja em campo
+  isExtra: boolean; // o golpe a mais do jeito dele, mais fraco (o de trás do Curupira)
   x: number;
   y: number;
 }
@@ -290,6 +298,8 @@ export interface SceneFrame {
   mudPools: SceneMudFrame[];
   // Investida, sumiço da Neblina e Corpo-Seco, para ver a tempo (src/store/threatSelectors.ts)
   threats: SceneThreatsFrame;
+  // Viradas da mata: fase, nome, faixa da Mula e névoa (src/store/forestSelectors.ts)
+  forest: SceneForestFrame;
 }
 
 // Janela da volta: como terminou e o que a bolsa rendeu
@@ -449,7 +459,14 @@ export function readSceneFrame(snapshot: GameSnapshot): SceneFrame | null {
     trailCount: countTrails(expedition.trails),
     attackRange: BALANCE.attackRange * scene.modifiers.attackRange,
     projectileRadius: BALANCE.projectileRadius,
-    projectiles: scene.projectiles.map(({ uid, isSpecial, x, y }) => ({ uid, isSpecial, x, y })),
+    projectiles: scene.projectiles.map(({ uid, isSpecial, ownerId, isExtra, x, y }) => ({
+      uid,
+      isSpecial,
+      ownerId,
+      isExtra,
+      x,
+      y,
+    })),
     footprints: scene.footprints.map(({ uid, encantadoId, x, y }) => ({
       uid,
       isBond: encantadoId === null,
@@ -474,6 +491,7 @@ export function readSceneFrame(snapshot: GameSnapshot): SceneFrame | null {
     })),
     mudPools: scene.mudPools.map(({ uid, x, y, radius }) => ({ uid, x, y, radius })),
     threats: readThreats(scene),
+    forest: readForest(scene),
   };
 }
 
@@ -600,6 +618,7 @@ function buildExpeditionHud(snapshot: GameSnapshot): ExpeditionHudView | null {
     mapName: getExpeditionMap(expedition.mapId).name,
     activeName: getEncantado(activeId).name,
     special: buildSpecialView(activeId),
+    attack: buildAttackView(activeId),
     team: buildTeamKeys(expedition.team),
     lootCount: countLoot(expedition.loot),
     trailCount: countTrails(expedition.trails),
@@ -645,6 +664,7 @@ function buildBlessingOffer(snapshot: GameSnapshot): BlessingOfferView | null {
   }
 
   return {
+    isGift: scene.forest.isGiftOffer,
     options: offer.filter(hasBlessing).map((id, index) => ({
       ...buildBlessingView(scene, id),
       key: String(index + 1),

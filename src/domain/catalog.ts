@@ -25,6 +25,7 @@ import {
   EXPEDITION_MAPS,
   EXPEDITION_PREPARATIONS,
   SPECIALS,
+  ATTACKS,
   GIFTS,
   TILES,
   UPGRADES,
@@ -33,6 +34,7 @@ import {
 import type {
   AmuletBaseDef,
   AmuletRarityDef,
+  AttackStyleDef,
   BlessingDef,
   EncantadoDef,
   EnemyDef,
@@ -64,6 +66,9 @@ const EXPEDITION_MAPS_BY_ID = indexById(EXPEDITION_MAPS);
 const EXPEDITION_PREPARATIONS_BY_ID = indexById(EXPEDITION_PREPARATIONS);
 const BLESSINGS_BY_ID = indexById(BLESSINGS);
 const SPECIALS_BY_ENCANTADO = new Map(SPECIALS.map((special) => [special.encantadoId, special]));
+const ATTACK_STYLES_BY_ENCANTADO = new Map(
+  ATTACKS.styles.map((style) => [style.encantadoId, style]),
+);
 const GIFTS_BY_ENCANTADO = new Map(GIFTS.map((gift) => [gift.encantadoId, gift]));
 const EXPEDITION_LOOT_BY_MAP = new Map(EXPEDITION_LOOT.map((loot) => [loot.mapId, loot]));
 const TILES_BY_SYMBOL = new Map(TILES.map((tile) => [tile.symbol, tile]));
@@ -244,6 +249,12 @@ export function getBlessing(id: string): BlessingDef {
 
 export function hasBlessing(id: string): boolean {
   return BLESSINGS_BY_ID.has(id);
+}
+
+// Jeito do golpe comum de um encantado na expedição (src/data/attacks.ts), ou null se ele bater com
+// o golpe simples
+export function findAttackStyle(encantadoId: string): AttackStyleDef | null {
+  return ATTACK_STYLES_BY_ENCANTADO.get(encantadoId) ?? null;
 }
 
 // Dom de um encantado (src/data/gifts.ts), ou null se ele não tiver

@@ -13,7 +13,8 @@
  * Por que existe (Fatia 7 do roteiro, 08/12/2026): a sessão real mede gente, e
  * se a investida e o sumiço não se leem, ela mede a tela, não o equilíbrio. Só
  * leitura: nada aqui muda a cena, o sorteio ou os números do jogo. Os números
- * dos jeitos vêm de src/data/enemyBehaviors.ts, os mesmos que o motor usa.
+ * dos jeitos vêm de src/data/enemyBehaviors.ts, os mesmos que o motor usa, e os das viradas
+ * da mata (a fila do Estouro, as Neblinas que somem juntas), de src/data/forestTurns.ts.
  *
  * Mapa:
  *   1. Tipos e constantes
@@ -21,8 +22,9 @@
  *   3. Peças da leitura
  */
 
-import { ENEMY_BEHAVIORS } from '../data';
+import { ENEMY_BEHAVIORS, FOREST_TURNS } from '../data';
 import { getExpeditionMap } from '../domain/catalog';
+import { isTurnOn } from '../domain/expeditionEnemies';
 import { getDistance, getPlayerPoint, isWalkablePosition } from '../domain/sceneGeometry';
 import type {
   EnemyBehaviorDef,
@@ -111,7 +113,7 @@ export function readThreats(scene: ExpeditionScene): SceneThreatsFrame {
 
   return {
     charges: scene.enemies.flatMap((enemy) => readCharge(scene, map, enemy)),
-    reappearMarks: scene.enemies.flatMap(readReappearMark),
+    reappearMarks: scene.enemies.flatMap((enemy) => readReappearMark(scene, enemy)),
     bossArrivalSeconds,
     isBossArrivalSoon:
       bossArrivalSeconds !== null && bossArrivalSeconds <= BOSS_ARRIVAL_WARNING_SECONDS,
@@ -139,6 +141,14 @@ function readCharge(
   if (enemy.behaviorPhase === 'dash') {
     const end = traceCharge(map, enemy, enemy.dashX, enemy.dashY, enemy.dashLeft);
     return [buildCharge(enemy, end, true, 1)];
+  }
+
+  // Na fila do Estouro o rumo já está decidido: a linha não acompanha a personagem
+  if (enemy.fixedDash) {
+    const { directionX, directionY, distance } = enemy.fixedDash;
+    const end = traceCharge(map, enemy, directionX, directionY, distance);
+    const { windupSeconds } = FOREST_TURNS.stampede;
+    return [buildCharge(enemy, end, false, getWindupProgress(enemy.phaseSeconds, windupSeconds))];
   }
 
   const player = getPlayerPoint(scene);
@@ -200,14 +210,18 @@ function traceCharge(
   return isWalkablePosition(map, end.x, end.y) ? end : reached;
 }
 
-// Marca de reaparecer: só enquanto a Neblina some, no ponto que o motor já sorteou
-function readReappearMark(enemy: SceneEnemy): SceneReappearMark[] {
+// Marca de reaparecer: só enquanto a Neblina some, no ponto que o motor já sorteou. Na Cerração,
+// em que elas somem juntas, o sumiço tem duração própria.
+function readReappearMark(scene: ExpeditionScene, enemy: SceneEnemy): SceneReappearMark[] {
   const behavior = getBlinkBehavior(enemy.enemyId);
 
   if (behavior === null || enemy.behaviorPhase !== 'windup' || enemy.reappearAt === null) {
     return [];
   }
 
+  const windupSeconds = isTurnOn(scene, 'cerracao')
+    ? FOREST_TURNS.fog.windupSeconds
+    : behavior.windupSeconds;
   return [
     {
       uid: enemy.uid,
@@ -216,7 +230,7 @@ function readReappearMark(enemy: SceneEnemy): SceneReappearMark[] {
       fromY: enemy.y,
       x: enemy.reappearAt.x,
       y: enemy.reappearAt.y,
-      progress: getWindupProgress(enemy.phaseSeconds, behavior.windupSeconds),
+      progress: getWindupProgress(enemy.phaseSeconds, windupSeconds),
     },
   ];
 }

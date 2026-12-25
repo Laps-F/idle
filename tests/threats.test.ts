@@ -6,20 +6,22 @@
  * ponto onde cada Neblina reaparece, os segundos até o Corpo-Seco chegar, a
  * direção dele e a seta na borda da tela. Também confere que a leitura não muda
  * a cena, que a marca é desenhada no ponto certo e que o mapa só escreve nome de
- * arquivo quando pedem (?ajustes).
+ * visagem e de arquivo quando pedem (?ajustes). As figuras são testadas em
+ * tests/creatures.test.ts.
  */
 
 import { describe, expect, it } from 'vitest';
 
 import { BALANCE, ENEMY_BEHAVIORS } from '../src/data';
+import { getEdgeArrow } from '../src/components/expedition/edgeArrows';
 import {
+  createDrawMemory,
   drawExpedition,
-  getEdgeArrow,
+  FIGURE_SIZE,
   TILE_PX,
   VIEW_WIDTH_PX,
 } from '../src/components/expedition/mapRenderer';
-import { createNameMemory } from '../src/components/expedition/enemyNames';
-import type { NameMemory } from '../src/components/expedition/enemyNames';
+import type { DrawMemory } from '../src/components/expedition/mapRenderer';
 import { NEUTRAL_RUN_MODIFIERS } from '../src/domain/expeditionModifiers';
 import { createExpeditionScene } from '../src/domain/expeditionScene';
 import type { Point } from '../src/domain/sceneGeometry';
@@ -94,7 +96,7 @@ if (VULTO?.kind !== 'charge' || NEBLINA?.kind !== 'blink') {
 }
 
 const NEBLINA_WINDUP = NEBLINA.windupSeconds;
-const FIGURE_PX = 0.8 * TILE_PX; // lado do bloco da personagem e das visagens
+const FIGURE_PX = FIGURE_SIZE * TILE_PX; // lado do bloco da personagem e das visagens
 
 
 // =============================================================================
@@ -322,35 +324,36 @@ describe('quadro do canvas', () => {
     expect(present.texts.some((text) => /^Corpo-Seco \d+$/.test(text))).toBe(true); // a seta
   });
 
+  // Os nomes das visagens só existem com ?ajustes (o terceiro parâmetro de drawScene)
   it('nomes que se cobririam: fica o da visagem mais perto, e o do chefe sempre', () => {
     const far = createEnemy('visagem-da-neblina', 7.3, { uid: 1 });
     const near = createEnemy('vulto-da-capoeira', 7, { uid: 2 });
     const alone = createEnemy('visagem-da-neblina', 14.5, { uid: 3, level: 9 });
     const boss = createEnemy('corpo-seco', 7.4, { uid: 4, isBoss: true, level: 5 });
     const names = (enemies: SceneEnemy[]) =>
-      drawScene(createScene({ playerX: 5.5, enemies })).texts.filter((text) =>
-        /^(Visagem|Vulto|Corpo-Seco) .*\d$|^Corpo-Seco \d+$/.test(text),
+      drawScene(createScene({ playerX: 5.5, enemies }), true).texts.filter((text) =>
+        /^(Visagem|Vulto) .*\d$|^Corpo-Seco$/.test(text),
       );
 
     expect(names([far, near, alone]).sort()).toEqual([
       'Visagem da Neblina 9',
       'Vulto da Capoeira 1',
     ]);
-    expect(names([near, { ...boss, y: ROW + 0.3 }])).toEqual(['Corpo-Seco 5']);
+    expect(names([near, { ...boss, y: ROW + 0.3 }])).toEqual(['Corpo-Seco']);
   });
 
   // Desenha quadros seguidos da mesma partida, um a cada "seconds", com a mesma memória, e
   // devolve os nomes de visagem escritos em cada um
   function drawFrames(count: number, seconds: number, getEnemies: (index: number) => SceneEnemy[]) {
-    const memory = createNameMemory();
+    const memory = createDrawMemory();
     return Array.from({ length: count }, (_, index) => {
       const scene = createScene({
         playerX: 5.5,
         elapsedSeconds: index * seconds,
         enemies: getEnemies(index),
       });
-      const { texts } = drawScene(scene, false, memory);
-      return texts.filter((text) => /^(Visagem|Vulto|Corpo-Seco) .*\d$|^Corpo-Seco \d+$/.test(text));
+      const { texts } = drawScene(scene, true, memory);
+      return texts.filter((text) => /^(Visagem|Vulto) .*\d$/.test(text));
     });
   }
 
@@ -387,9 +390,9 @@ describe('quadro do canvas', () => {
       createEnemy('visagem-da-neblina', 7, { uid: 1 }),
       createEnemy('vulto-da-capoeira', x, { uid: 2 }),
     ];
-    const memory = createNameMemory();
+    const memory = createDrawMemory();
     const draw = (elapsedSeconds: number, x: number) =>
-      drawScene(createScene({ playerX: 5.5, elapsedSeconds, enemies: enemies(x) }), false, memory)
+      drawScene(createScene({ playerX: 5.5, elapsedSeconds, enemies: enemies(x) }), true, memory)
         .texts;
 
     expect(draw(100, 6.9)).toContain('Vulto da Capoeira 1'); // a mais perto
@@ -399,7 +402,7 @@ describe('quadro do canvas', () => {
     expect(draw(0, 7.2)).not.toContain('Vulto da Capoeira 1'); // outra partida
   });
 
-  it('nome de arquivo só aparece quando pedem; quem é quem aparece sempre', () => {
+  it('nome de visagem e de arquivo só aparecem quando pedem', () => {
     const scene = createScene({
       playerX: 5.5,
       enemies: [createEnemy('vulto-da-capoeira', 9.5)],
@@ -409,11 +412,13 @@ describe('quadro do canvas', () => {
     const tuning = drawScene(scene, true).texts;
 
     expect(playing.filter((text) => text.endsWith('.png'))).toEqual([]);
-    for (const text of ['Saci', 'Vulto da Capoeira 1', 'Pegada: Caipora', '← Clareira']) {
+    expect(playing).not.toContain('Vulto da Capoeira 1');
+    for (const text of ['Saci', 'Pegada: Caipora', '← Clareira']) {
       expect(playing).toContain(text);
     }
-    for (const file of ['saci.png', 'vulto-da-capoeira.png', 'tree.png', 'portal.png']) {
-      expect(tuning).toContain(file);
+    const names = ['Vulto da Capoeira 1', 'saci.png', 'vulto-da-capoeira.png', 'tree.png'];
+    for (const text of [...names, 'portal.png']) {
+      expect(tuning).toContain(text);
     }
   });
 });
@@ -424,7 +429,7 @@ const getRadius = (circle: { radius: number }): number => circle.radius;
 function drawScene(
   scene: ExpeditionScene,
   hasFileNames = false,
-  names?: NameMemory,
+  memory?: DrawMemory,
 ): CanvasRecord {
   const expedition = createExpeditionState();
   const snapshot = { expeditionScene: scene, expedition } as unknown as GameSnapshot;
@@ -435,7 +440,7 @@ function drawScene(
   }
 
   const { context, record } = createFakeCanvas();
-  drawExpedition(context, map, readSceneFrame(snapshot), [], hasFileNames, names);
+  drawExpedition(context, map, readSceneFrame(snapshot), [], hasFileNames, memory);
   return record;
 }
 
