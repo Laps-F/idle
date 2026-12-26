@@ -108,7 +108,9 @@ export function getExpeditionFighters(state: GameState, timestamp: number): Expe
     return [
       {
         encantadoId,
+        // O nível de partida sai deste dano. O de chefe vai à parte, e só vale no Corpo-Seco
         damage: getAttackDamage(encantado, owned.level, modifiers, false, owned.bond),
+        bossDamage: modifiers.bossDamage,
         attackInterval: getAttackInterval(encantado, modifiers),
         critChance: modifiers.critChance,
         maxHp: getExpeditionMaxHp(owned.level),

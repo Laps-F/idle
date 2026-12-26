@@ -6,10 +6,13 @@
  * primeiro que enche paga e apaga o outro. Números em src/data/forestTurns.ts (stumps).
  *
  * Regras:
+ *   - O círculo do toco (reach) é um lugar para andar: a pessoa roda dentro dele e desvia
+ *     enquanto enche. Por isso ele precisa de chão livre (minOpenShare), e não encosta na faixa
+ *     acesa da Mula (laneGap), na passagem de volta (exitGap) nem no outro círculo (pairGap).
+ *     Essas folgas contam da beira do círculo, então seguem o alcance.
  *   - Lugar: ladrilho livre entre minDistance e maxDistance da personagem, alcançável andando em
- *     até maxPath, com os dois separados por minAngleDegrees vistos dela. Nunca na faixa acesa
- *     da Mula nem perto da passagem de volta. Num canto do mapa não há par tão aberto: vale o
- *     mais aberto que houver.
+ *     até maxPath, com os dois separados por minAngleDegrees vistos dela. Num canto do mapa não
+ *     há par tão aberto: vale o mais aberto que houver, mesmo com menos chão livre.
  *   - O tempo perto (até reach) é somado: sair não perde o que já encheu.
  *   - O prêmio não depende de dano nenhum. O de cura recupera healFraction da vida máxima de
  *     quem está em campo.
@@ -38,6 +41,7 @@ import {
   isInRect,
   listTilesInReach,
   SCENE_EPSILON,
+  spreadTiles,
 } from './sceneGeometry';
 import type { Point, Rect } from './sceneGeometry';
 import type { ExpeditionMapDef, ExpeditionScene, SceneStump, StumpPrize } from './types';
@@ -76,8 +80,9 @@ export function lightStumps(context: EnemyContext): void {
  * @param player Onde a personagem está.
  * @param lane A faixa da Mula acesa agora, ou null.
  * @param random Fonte de sorteio.
- * @returns Dois centros de ladrilho. Sem par separado por minAngleDegrees (cantos do mapa), o mais
- *          aberto que houver. Lista vazia se não houver nem dois lugares.
+ * @returns Dois centros de ladrilho. Prefere círculos com chão livre. Sem par separado por
+ *          minAngleDegrees (cantos do mapa), o mais aberto que houver. Lista vazia se não houver
+ *          nem dois lugares.
  */
 export function pickStumpSpots(
   map: ExpeditionMapDef,
@@ -85,41 +90,92 @@ export function pickStumpSpots(
   lane: Rect | null,
   random: RandomSource,
 ): Point[] {
-  const { minDistance, maxDistance, maxPath, exitGap, laneGap } = FOREST_TURNS.stumps;
-  const options = listTilesInReach(map, player, maxPath).filter((spot) => {
-    const distance = getDistance(spot, player);
-    const isOnLane = lane !== null && isInRect(spot, lane, laneGap);
-    const isAway = getExitDistance(map, spot) >= exitGap;
-    return distance >= minDistance && distance <= maxDistance && isAway && !isOnLane;
+  const { maxDistance, minOpenShare } = FOREST_TURNS.stumps;
+  const options = listStumpSpots(map, player, lane);
+  const near = options.filter((spot) => getDistance(spot, player) <= maxDistance);
+  const isOpen = (spot: Point) => getOpenShare(map, spot) >= minOpenShare;
+
+  for (const spots of [near.filter(isOpen), near, options]) {
+    const pair = drawPair(player, spots, random);
+
+    if (pair.length > 0) {
+      return pair;
+    }
+  }
+  return findWidestPair(player, options);
+}
+
+// Onde cabe um toco: a pelo menos minDistance da personagem, até maxPath andando, com o círculo
+// longe da passagem de volta e da faixa da Mula
+function listStumpSpots(map: ExpeditionMapDef, player: Point, lane: Rect | null): Point[] {
+  const { minDistance, maxPath, reach, exitGap, laneGap } = FOREST_TURNS.stumps;
+
+  return listTilesInReach(map, player, maxPath).filter((spot) => {
+    const isOnLane = lane !== null && isInRect(spot, lane, reach + laneGap);
+    const isAway = getExitDistance(map, spot) >= reach + exitGap;
+    return getDistance(spot, player) >= minDistance && isAway && !isOnLane;
   });
+}
+
+// Parte do círculo do toco em que dá para andar sem sair dele, a partir do centro (0 a 1)
+export function getOpenShare(map: ExpeditionMapDef, spot: Point): number {
+  const { reach } = FOREST_TURNS.stumps;
+  const isInside = (center: Point) =>
+    getDistance(center, spot) <= reach && getExitDistance(map, center) >= 1;
+  const free = spreadTiles(map, spot, Infinity, isInside).flat().length;
+  const side = Math.floor(reach);
+  let total = 0;
+
+  for (let row = -side; row <= side; row += 1) {
+    for (let column = -side; column <= side; column += 1) {
+      total += Math.hypot(column, row) <= reach ? 1 : 0;
+    }
+  }
+  return free / total;
+}
+
+// Os círculos dos dois tocos não se encostam
+function areApart(first: Point, second: Point): boolean {
+  const { reach, pairGap } = FOREST_TURNS.stumps;
+  return getDistance(first, second) >= 2 * reach + pairGap;
+}
+
+// Sorteia um lugar e um par para ele, a minAngleDegrees ou mais vistos da personagem. Sem par:
+// lista vazia.
+function drawPair(player: Point, options: readonly Point[], random: RandomSource): Point[] {
   // Cosseno do ângulo entre os dois: quanto menor, mais abertos
   const limit = Math.cos((FOREST_TURNS.stumps.minAngleDegrees * Math.PI) / 180) + SCENE_EPSILON;
   const listPartners = (spot: Point) =>
-    options.filter((other) => getAngleCosine(player, spot, other) <= limit);
+    options.filter(
+      (other) => getAngleCosine(player, spot, other) <= limit && areApart(spot, other),
+    );
   const firsts = options.filter((spot) => listPartners(spot).length > 0);
 
   if (firsts.length === 0) {
-    return findWidestPair(player, options);
+    return [];
   }
   const first = pickRandom(firsts, random);
   return [first, pickRandom(listPartners(first), random)];
 }
 
-// O par mais aberto visto da personagem. Menos de dois lugares: nenhum.
+// O par mais aberto visto da personagem, de preferência com os círculos separados. Menos de dois
+// lugares: nenhum.
 function findWidestPair(player: Point, options: readonly Point[]): Point[] {
+  const pairs = options.flatMap((first, index) =>
+    options.slice(index + 1).map((second) => [first, second] as const),
+  );
+  const apart = pairs.filter(([first, second]) => areApart(first, second));
   let widest: Point[] = [];
   let lowest = Infinity;
 
-  options.forEach((first, index) => {
-    for (const second of options.slice(index + 1)) {
-      const cosine = getAngleCosine(player, first, second);
+  for (const [first, second] of apart.length > 0 ? apart : pairs) {
+    const cosine = getAngleCosine(player, first, second);
 
-      if (cosine < lowest) {
-        widest = [first, second];
-        lowest = cosine;
-      }
+    if (cosine < lowest) {
+      widest = [first, second];
+      lowest = cosine;
     }
-  });
+  }
   return widest;
 }
 

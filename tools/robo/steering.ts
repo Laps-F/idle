@@ -297,7 +297,8 @@ function reachOf(): number {
   return BALANCE.enemyContactRange + SAFE_GAP;
 }
 
-// Onde a visagem estaria no instante "time" (sem contar paredes: a previsão é curta)
+// Onde a visagem estaria no instante "time". Quem contorna vai até o ponto do caminho (detour) e
+// para nele: a previsão é curta.
 function predictThreat(
   reading: SceneReading,
   threat: Threat,
@@ -313,10 +314,12 @@ function predictThreat(
     return { x: threat.x, y: threat.y }; // parada avisando
   }
 
-  // Persegue o ponto onde a personagem estaria, parando ao encostar
-  const target = path[Math.min(path.length - 1, SAMPLE_TIMES.indexOf(time))] ?? reading.player;
+  // Persegue o ponto onde a personagem estaria, parando ao encostar. Do outro lado de uma árvore
+  // ou da água, vem contornando.
+  const player = path[Math.min(path.length - 1, SAMPLE_TIMES.indexOf(time))] ?? reading.player;
+  const target = threat.detour ?? player;
   const gap = Math.hypot(target.x - threat.x, target.y - threat.y);
-  const room = Math.max(0, gap - BALANCE.enemyContactRange * 0.8);
+  const room = Math.max(0, threat.detour === null ? gap - BALANCE.enemyContactRange * 0.8 : gap);
   const travel = Math.min(threat.chaseSpeed * time, room);
   if (gap <= 1e-9) {
     return { x: threat.x, y: threat.y };

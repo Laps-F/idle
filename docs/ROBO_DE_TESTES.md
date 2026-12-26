@@ -156,12 +156,12 @@ A cada 0,1 segundo (ou a cada `--reacao`), na ordem:
    quem espera, visagens com distância e o que cada uma está fazendo (perseguindo, avisando que vai
    investir, investindo, sumindo e onde vai reaparecer), pegadas, poças de lama, chefe, passagem de volta, os
    perigos no chão das viradas da mata e os prêmios delas (tocos e Botija). Lê a cena
-   tipada do motor, sem depender da tela. A distância em que as visagens perseguem sai da mesma
-   conta do motor (`getAggroRange`), que cresce com o tempo de partida.
+   tipada do motor, sem depender da tela. Quem persegue sai da mesma conta do motor (`hasTrail`), e por onde cada
+   uma contorna árvore e água, também (`getChasePoint`, no campo `detour`).
 2. **Escolhe o modo e o alvo** (`brain.ts`): sair do perigo marcado no chão, sair pela passagem (só o
    cauteloso, quando sobra um de pé quase caindo), ir ao prêmio da virada da mata, buscar pegada (se a vida e
    o caminho permitem), caçar visagens ou só se proteger. No prêmio, vai ao toco de cura com a vida baixa e ao
-   de bênção com ela alta, ou atrás da Botija. Larga se o lugar encheu, se a vida está no fim ou se não dá tempo.
+   de bênção com ela alta, ou atrás da Botija. No círculo do toco, anda à vontade e só é puxado de volta perto da beira. Larga se o lugar encheu, se a vida está no fim ou se não dá tempo.
    Os limites de cada perfil são `prizeWeight`, `prizeMaxCrowd`, `prizeMinHp` e `stumpHealHp` (`profiles.ts`).
 3. **Escolhe a direção** (`steering.ts`): testa 16 direções e ficar parado. Para cada uma prevê os
    próximos 0,5 s, da personagem (com a mesma colisão do motor) e das visagens, e dá uma nota:

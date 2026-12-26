@@ -7,12 +7,18 @@ CEO disse na conversa. Este arquivo é público, como o repositório.
 
 - **Próxima entrega:** versão para terceiros, no computador com teclado.
 - **Prazo:** nenhum informado.
-- **Situação:** as três regras de 08/12, a limpeza da tela e o robô com comitivas reais estão publicados
-  (PR #12, juntado em 24/12/2026 com o sim do CEO).
-- **Pronto, esperando o CEO juntar ao `main`:** a expedição variada (`docs/expedicao-variada.md`).
-- **Esperando decisão:** confirmar as metas de equilíbrio para as comitivas reais (`docs/calibragem-v8.md`).
+- **Situação:** a expedição variada está no ar (PR #13, juntado pelo CEO em 25/12/2026). Os três pontos
+  da sessão de 26/12 estão consertados num PR, que espera o sim do CEO para ser juntado.
+- **Esperando decisão:** as ideias de `docs/leitura-26-12.md` e as metas de equilíbrio de `docs/calibragem-v8.md`.
 
 ## Decisões
+
+### 26/12/2026, depois de jogar a expedição variada
+
+- **O jogo ficou bem mais interessante.** Três pontos para consertar: o círculo do bônus é pequeno demais e custa muito
+  dano, a tela às vezes fica quase sem visagens, e as visagens ficam presas em quinas (sugestão do CEO: trocar o jeito
+  de achar caminho).
+- **Pedido:** passar o Diário para os agentes e trazer pontos de melhoria e ideias novas.
 
 ### 24/12/2026, à noite, depois de jogar a versão do PR #12
 

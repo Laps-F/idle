@@ -2,13 +2,13 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/domain/sceneGeometry.ts
  * O que faz: a geometria do mapa da expedição: pontos, distâncias, centro de
- * ladrilho, se um corpo cabe num lugar sem encostar em árvore ou água, quais
- * ladrilhos estão livres, quais dá para alcançar andando e o pedaço do mapa que a
- * tela mostra.
+ * ladrilho, se um corpo cabe num lugar ou anda em linha reta sem encostar em árvore ou
+ * água, quais ladrilhos estão livres, quais dá para alcançar andando e o pedaço do mapa
+ * que a tela mostra.
  *
  * Quem usa: src/domain/expeditionScene.ts (personagem e visagens),
- * src/domain/expeditionProjectiles.ts (voo dos projéteis) e as viradas da mata
- * (src/domain/expeditionForest.ts e vizinhos).
+ * src/domain/expeditionProjectiles.ts (voo dos projéteis), src/domain/expeditionPaths.ts
+ * (caminho das visagens) e as viradas da mata (src/domain/expeditionForest.ts e vizinhos).
  *
  * Coordenadas em ladrilhos: x conta da esquerda para a direita e y de cima para
  * baixo. O ladrilho (coluna, linha) vai de (coluna, linha) até (coluna + 1,
@@ -81,6 +81,47 @@ export function isWalkablePosition(
   });
 }
 
+/**
+ * Diz se um corpo anda em linha reta de um ponto a outro sem encostar em árvore ou água. É a conta
+ * exata do corpo inteiro (o quadrado de isWalkablePosition), e não só do centro.
+ *
+ * Para cada coluna que o corpo cruza, acha o trecho da reta em que ele está nela e confere as
+ * linhas que ele ocupa nesse trecho.
+ *
+ * @param map Mapa consultado.
+ * @param from Centro do corpo na partida.
+ * @param to Centro do corpo na chegada.
+ * @param radius Metade da largura do corpo. Padrão: bodyRadius de src/data/balance.ts.
+ * @returns true se o caminho reto está livre, com as pontas.
+ */
+export function hasClearWalk(
+  map: ExpeditionMapDef,
+  from: Point,
+  to: Point,
+  radius: number = BALANCE.bodyRadius,
+): boolean {
+  const deltaX = to.x - from.x;
+  const deltaY = to.y - from.y;
+  const half = radius - SCENE_EPSILON; // encostar na beira do ladrilho não é entrar nele
+  const firstColumn = Math.floor(Math.min(from.x, to.x) - half);
+  const lastColumn = Math.floor(Math.max(from.x, to.x) + half);
+
+  for (let column = firstColumn; column <= lastColumn; column += 1) {
+    const enter = deltaX === 0 ? 0 : (column - half - from.x) / deltaX;
+    const leave = deltaX === 0 ? 1 : (column + 1 + half - from.x) / deltaX;
+    const start = from.y + deltaY * Math.max(0, Math.min(enter, leave));
+    const end = from.y + deltaY * Math.min(1, Math.max(enter, leave));
+    const lastRow = Math.floor(Math.max(start, end) + half);
+
+    for (let row = Math.floor(Math.min(start, end) - half); row <= lastRow; row += 1) {
+      if (getTileAt(map, column, row)?.isSolid !== false) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 // Centro de todo ladrilho onde algo pode nascer: livre e fora da passagem de volta
 export function listFreeTileCenters(map: ExpeditionMapDef): Point[] {
   const { width, height } = getMapSize(map);
@@ -101,7 +142,7 @@ export function listFreeTileCenters(map: ExpeditionMapDef): Point[] {
 }
 
 // Vizinhos retos de um ladrilho
-const SIDES: readonly Point[] = [
+export const SIDES: readonly Point[] = [
   { x: 1, y: 0 },
   { x: -1, y: 0 },
   { x: 0, y: 1 },
@@ -109,10 +150,53 @@ const SIDES: readonly Point[] = [
 ];
 
 /**
+ * Espalha a partir de um ladrilho, pelos quatro lados, contornando árvore e água (busca em
+ * largura).
+ *
+ * @param map Mapa consultado.
+ * @param from De onde se anda.
+ * @param maxSteps Quantos ladrilhos dá para andar, no máximo. Infinity: até acabar o mapa.
+ * @param canEnter Ladrilho livre em que também não se pisa responde false. Padrão: pisa em todos.
+ * @returns Os centros por distância: na posição 0, o ladrilho do começo; na 1, os que ficam a um
+ *          passo; e assim por diante. A última lista nunca vem vazia.
+ */
+export function spreadTiles(
+  map: ExpeditionMapDef,
+  from: Point,
+  maxSteps: number,
+  canEnter: (center: Point) => boolean = () => true,
+): Point[][] {
+  const start = toTileCenter(Math.floor(from.x), Math.floor(from.y));
+  const seen = new Set([`${start.x},${start.y}`]);
+  const rings: Point[][] = [[start]];
+
+  for (let step = 0; step < maxSteps; step += 1) {
+    const next: Point[] = [];
+
+    for (const tile of rings[step] ?? []) {
+      for (const side of SIDES) {
+        const center = { x: tile.x + side.x, y: tile.y + side.y };
+        const key = `${center.x},${center.y}`;
+
+        if (!seen.has(key) && canEnter(center) && isWalkablePosition(map, center.x, center.y)) {
+          seen.add(key);
+          next.push(center);
+        }
+      }
+    }
+    if (next.length === 0) {
+      break;
+    }
+    rings.push(next);
+  }
+
+  return rings;
+}
+
+/**
  * Ladrilhos livres a que dá para chegar andando, contornando árvore e água.
  *
- * Anda de ladrilho em ladrilho, pelos quatro lados, a partir de onde está o ponto. A passagem de
- * volta não conta nem serve de caminho: pisar nela acaba a expedição.
+ * A passagem de volta não conta nem serve de caminho: pisar nela acaba a expedição.
  *
  * @param map Mapa consultado.
  * @param from De onde se anda.
@@ -120,31 +204,8 @@ const SIDES: readonly Point[] = [
  * @returns O centro de cada ladrilho, do mais perto para o mais longe, sem o do começo.
  */
 export function listTilesInReach(map: ExpeditionMapDef, from: Point, maxSteps: number): Point[] {
-  const start = toTileCenter(Math.floor(from.x), Math.floor(from.y));
-  const seen = new Set([`${start.x},${start.y}`]);
-  const reached: Point[] = [];
-  let frontier: Point[] = [start];
-
-  for (let step = 0; step < maxSteps && frontier.length > 0; step += 1) {
-    const next: Point[] = [];
-
-    for (const tile of frontier) {
-      for (const side of SIDES) {
-        const center = { x: tile.x + side.x, y: tile.y + side.y };
-        const key = `${center.x},${center.y}`;
-        const isExit = getExitDistance(map, center) < 1;
-
-        if (!seen.has(key) && !isExit && isWalkablePosition(map, center.x, center.y)) {
-          seen.add(key);
-          next.push(center);
-        }
-      }
-    }
-    reached.push(...next);
-    frontier = next;
-  }
-
-  return reached;
+  const isInside = (center: Point) => getExitDistance(map, center) >= 1;
+  return spreadTiles(map, from, maxSteps, isInside).slice(1).flat();
 }
 
 

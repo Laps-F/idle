@@ -2,6 +2,109 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 26/12/2026: acertos da revisão e encostada mais leve para quem sai com menos gente
+
+- **O caminho dependia de quem pisou primeiro:** o campo de caminho é guardado por ladrilho, mas partia do ponto exato da
+  personagem. O primeiro canto pisado decidia o caminho das partidas seguintes, e a mesma seed podia dar outro
+  resultado no robô (regra 11). Agora parte do centro do ladrilho. Teste novo em `tests/chase.test.ts`.
+- **Encostada:** 4% da vida viraram 3% (`enemyContactHpFraction`), por causa do começo duro do Curupira sozinho.
+- **Encostada do time:** a geral, do Brejo, de 0 para 0,15 (`enemyContactTeamBonus`). A da Beira, de 0,05 para 0,2
+  (`contactTeamBonus`). O trio leva quase o mesmo de antes: 3,9% no Brejo (eram 4%) e 4,2% na Beira (eram 4,4%).
+- **Mínimo na tela, mais firme:** quem ainda vinha de fora da tela já contava como à vista, e um time muito forte
+  seguia com a tela rala no primeiro minuto. Agora não conta, e nunca vêm mais visagens juntas que o próprio mínimo.
+- **Dica da tela:** "ande dentro do círculo do toco até o aro encher".
+
+Chega ao fim com 5 minutos de clareira, Promessa 0, reação 0,3, 100 partidas por número:
+
+| Comitiva | Mapa | Jogo no ar (PR #13) | Só os consertos | Com a encostada nova |
+|---|---|---|---|---|
+| Curupira | Beira | 16% | 16% | 35% |
+| Curupira | Brejo | 29% | 24% | 25% |
+| Curupira, Caipora e Boitatá | Beira | 50% | 51% | 62% |
+| Curupira, Caipora e Boitatá | Brejo | 48% | 49% | 51% |
+
+O começo melhorou na Beira. No Brejo ficou igual, dentro do erro da medida (uns 10 pontos para cada lado).
+
+O jogo do CEO refeito, 30 partidas por caso, segundos por partida com até 2 visagens à vista:
+
+| Partida do Diário | Jogo no ar | Agora | Pior trecho seguido |
+|---|---|---|---|
+| 3, Beira | 24,5 s | 4,7 s | de 20 s para 7 s |
+| 4, Brejo | 20,0 s | 4,9 s | de 22 s para 9 s |
+
+Antes desse último acerto do mínimo na tela, em 12 casos (três iniciais, uma dupla e dois trios, com 5 e com 20
+minutos), 32 partidas por mapa em cada: a chegada ao fim foi de 50% para 61%, a bolsa de 2,54 para 2,91 vezes a clareira (15% a mais) e as visagens derrubadas de 74 para 95. Quem mais
+passou a derrubar foram o Saci e a Iara sozinhos. A bolsa não foi rebaixada: é decisão do CEO.
+
+A escada das Promessas ficou mais leve quando as visagens estão no nível de quem sai, e igual para cima. Medida do
+`revisor` na versão final, com dois dos comandos de `docs/calibragem-v8.md` e 40 partidas por diferença:
+
+| Nível das visagens menos o de quem sai | Jogo no ar | Agora | Meta |
+|---|---|---|---|
+| -2 | 85% | 92% | 70% ou mais |
+| 0 | 30% | 55% | 30% a 50% |
+| +2 | 18% | 12% | 10% a 20% |
+| +4 | 0% | 0% | menos de 5% |
+
+A diferença 0 passou um pouco da meta, mas o erro com 40 partidas é maior que essa sobra.
+
+Arquivos alterados: `src/domain/expeditionPaths.ts`, `src/domain/expeditionWaves.ts`, `src/data/balance.ts`,
+`src/data/world.ts`, `src/components/expedition/ExpeditionSidePanel.tsx`, `tests/chase.test.ts`, `tests/prizes.test.ts`,
+`tests/waves.test.ts`, `docs/calibragem-v8.md`.
+
+## 26/12/2026: visagens que contornam, tocos com lugar para rodar e tela que não esvazia
+
+Três pontos da sessão do CEO de 25 e 26/12, e um defeito achado na leitura do Diário. `saveVersion` continua 7. A
+encostada mudou depois, na entrada de cima. As tabelas do robô mudam: o caminho, os lugares dos tocos e os
+nascimentos mudam todas as partidas.
+
+- **Visagem presa em quina:** elas andavam em linha reta e paravam atrás de um bloco ou da lagoa. Agora seguem um campo
+  de caminho (`src/domain/expeditionPaths.ts`, novo): uma busca só, a partir do ladrilho da personagem, serve para
+  todas. Com linha livre para o corpo inteiro, vão reto. Vale para o Corpo-Seco. A investida e a fila do Estouro
+  continuam retas e param em árvore: é o abrigo da pessoa. O passeio não travava e não mudou.
+- **Tocos:** o círculo foi de 1,3 para 2,6 ladrilhos de raio (4 vezes a área), para a pessoa rodar dentro dele. Ele
+  pede chão livre (`minOpenShare`), e as folgas (`exitGap`, `laneGap` e a nova `pairGap`) contam da beira, então, na
+  hora em que acende, o círculo nunca encosta na faixa da Mula, na passagem de volta nem no outro. As passadas
+  seguintes da Mula acendem em cima da pessoa, e aí podem cruzar o círculo. Para caber, os tocos acendem até 9
+  ladrilhos da pessoa (eram 8). Nos cantos do mapa, ou com a faixa da Mula acesa (cerca de 1 em cada 10), mais longe.
+- **Tela vazia:** há um mínimo de visagens à vista, 3 no começo e mais 1,5 por minuto
+  (`src/domain/expeditionWaves.ts`, novo, que ficou também com as ondas). Abaixo dele, nasce uma a cada 0,4 segundo,
+  logo fora da tela, metade das vezes do lado para onde a pessoa anda. Vale também durante a virada, com as visagens
+  dela. Não vale no respiro do galo nem depois que o Corpo-Seco chega.
+- **Dano contra chefes no mapa:** o dom do Boitatá, os amuletos, o Juazeiro, a sinergia e o laço de fogo prometiam dano
+  contra chefes, e a expedição não contava. Agora todo golpe que acerta o Corpo-Seco leva o bônus: comum, extra,
+  especial e queimadura. A Mula não, porque tira parte da vida. O nível de partida não muda.
+- **Robô:** prevê a visagem que contorna (`detour`), roda dentro do círculo do toco e usa a conta do motor para
+  saber quem tem a pista (`hasTrail`).
+
+Medido com o robô (reação 0,3, Promessa 0). "Presa": perseguindo de longe e com menos de 0,3 ladrilho de saldo em 1,5 s.
+
+| | Antes | Depois |
+|---|---|---|
+| Tempo de perseguição presa, trio | 20,6% | 0,3% |
+| Visagens presas por minuto, trio | 35 | 1,2 |
+| Parada de verdade, sem sair do lugar | 7% a 17% | 0,0% |
+| Corpo-Seco preso (parado de verdade) | 19,6% (6% a 24%) | 0,4% (0,0%) |
+| Vida que custa encher um toco, só trocando o raio | 7,0% | 3,7% |
+| Tocos pagos, em todas as comitivas | 78% | 92% |
+| Jogo do CEO refeito, partida 3: até 2 à vista | 24,5 s por partida | 5,9 s |
+| O mesmo, no segundo minuto | 23% do tempo | 3% |
+
+O 0,3% que sobra é visagem que vai e volta porque a pessoa trocou de lado do obstáculo. Segurar o lado escolhido foi
+testado e piorou. Empurrar as que andam empilhadas não foi preciso: 47% andam coladas em outra, contra 49% antes.
+Trazer de volta quem ficou longe da tela também não: sobra pouco tempo vazio para isso resolver.
+
+- **Testes novos:** `tests/chase.test.ts`, `tests/waves.test.ts` e `tests/bossDamage.test.ts`.
+- **Testes antigos que mudaram:** `tests/attacks.test.ts` e `tests/forest.test.ts` montam a cena com o Corpo-Seco
+  vencido, para ninguém nascer nela. Em `tests/prizes.test.ts`, o par de tocos com menos de 90 graus era até 5% dos
+  casos. Agora é até 1% sem a Mula, e até 12% com a faixa dela acesa num canto.
+
+Arquivos alterados: `src/domain/expeditionPaths.ts` e `expeditionWaves.ts` (novos), `expeditionEnemies.ts`,
+`expeditionScene.ts`, `sceneGeometry.ts`, `expeditionStumps.ts`, `expeditionForestTurns.ts`, `expeditionMule.ts`,
+`expeditionSpecials.ts`, `expedition.ts`, `types.ts`; `src/data/balance.ts`, `forestTurns.ts`; `src/store/tuning.ts`;
+`tools/robo/brain.ts`, `sceneReader.ts`, `steering.ts`; os testes acima; `README.md`, `docs/COMO_TESTAR.md`,
+`docs/GUIA_DE_MANUTENCAO.md`, `docs/ROBO_DE_TESTES.md`, `docs/expedicao-variada.md`.
+
 ## 25/12/2026: calibragem v8, com comitivas que existem
 
 Números medidos com as três iniciais sozinhas, em dupla e em trio. Tabelas, tentativas e o que não coube em

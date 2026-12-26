@@ -614,6 +614,9 @@ export interface SceneEnemy {
   // Investida de rumo já decidido (a fila do Estouro, expeditionForestTurns.ts). Ausente ou null:
   // a investida mira onde a personagem estiver no fim do aviso.
   fixedDash?: SceneFixedDash | null;
+  // Nasceu fora da tela e está chegando por uma beira (expeditionWaves.ts): tem a pista de qualquer
+  // distância até chegar perto. Ausente ou false: visagem como as outras.
+  isArriving?: boolean;
 }
 
 // Rumo de uma investida que não mira a personagem
@@ -749,9 +752,11 @@ export interface ForestTurnsConfig {
     maxDistance: number;
     maxPath: number; // andando, de ladrilho em ladrilho (contornando árvore e água)
     minAngleDegrees: number; // separação entre os dois, vista da personagem
-    exitGap: number; // distância mínima da passagem de volta
-    laneGap: number; // distância mínima da faixa da Mula acesa
-    reach: number; // a personagem enche o toco até esta distância
+    exitGap: number; // da beira do círculo até o meio da passagem de volta, no mínimo
+    laneGap: number; // da beira do círculo até a faixa da Mula acesa, no mínimo
+    pairGap: number; // entre as beiras dos dois círculos, no mínimo
+    minOpenShare: number; // parte do círculo em que dá para andar, no mínimo (0 a 1)
+    reach: number; // raio do círculo: a personagem enche o toco até esta distância
     holdSeconds: number; // tempo somado para pagar
     healFraction: number; // vida máxima que o toco de cura devolve
   };
@@ -984,6 +989,9 @@ export interface ExpeditionInput {
 export interface ExpeditionFighter {
   encantadoId: string;
   damage: number; // dano de um golpe, antes do crítico
+  // Quanto o golpe da comitiva vale contra o Corpo-Seco (Modifiers.bossDamage: dom, amuletos,
+  // Juazeiro, sinergia e laço). É da comitiva inteira, igual para todos. Ausente: 1.
+  bossDamage?: number;
   attackInterval: number; // segundos entre dois golpes
   critChance: number; // de 0 a 1
   maxHp: number;

@@ -103,15 +103,20 @@ export const FOREST_TURNS: ForestTurnsConfig = {
     maxEscape: 5,
   },
 
-  // Tocos: o prêmio depende dos pés, e nunca do dano
+  // Tocos: o prêmio depende dos pés, e nunca do dano. O círculo é um lugar para rodar e desviar
+  // enquanto enche. exitGap, laneGap e pairGap contam da beira dele.
   stumps: {
     minDistance: 5,
-    maxDistance: 8,
-    maxPath: 14,
+    maxDistance: 9,
+    maxPath: 16,
     minAngleDegrees: 90,
-    exitGap: 3,
-    laneGap: 0.5,
-    reach: 1.3,
+    exitGap: 1.2,
+    laneGap: 0.3,
+    pairGap: 0.5,
+    minOpenShare: 0.75,
+    // 26/12/2026: 1,3 -> 2,6 (4 vezes a área). No círculo pequeno, encher era ficar parado
+    // apanhando
+    reach: 2.6,
     holdSeconds: 3, // 25/12/2026: 4 -> 3. Quem desvia muito não conseguia encher nenhum
     healFraction: 0.25,
   },

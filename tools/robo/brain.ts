@@ -85,6 +85,7 @@ export interface BrainMemory {
 const FOOTPRINT_BLACKLIST_SECONDS = 10;
 const FOOTPRINT_CROWD_RADIUS = 2.5;
 const PRIZE_CROWD_RADIUS = 2.5;
+const STUMP_EDGE = 1; // a menos disto da beira do círculo, o toco puxa o robô de volta para dentro
 const STUMP_STARTED_SECONDS = 1; // toco com este tempo já somado: o robô não troca mais de toco
 const CROWD_RADIUS = 2.5;
 const BOND_SWAP_DISTANCE = 2;
@@ -419,7 +420,8 @@ function countCrowd(
 /**
  * O caminho até o prêmio da virada: a Botija ou um dos tocos.
  *
- * Com a vida baixa vai ao toco de cura; senão, ao de bênção. Começado um, fica nele. Larga o
+ * Com a vida baixa vai ao toco de cura; senão, ao de bênção. Começado um, fica nele, andando
+ * dentro do círculo para desviar: todo lugar dele enche igual. Larga o
  * prêmio se o lugar está cheio demais para o perfil, se a vida está no fim (menos para o de cura)
  * ou se não dá mais tempo.
  *
@@ -454,7 +456,21 @@ function getPrizeGoal(
 
   return isLate || countCrowd(reading, target, PRIZE_CROWD_RADIUS) > profile.prizeMaxCrowd
     ? null
-    : { field, weight: profile.prizeWeight, allowExit: false };
+    : { field, weight: profile.prizeWeight * getPrizePull(reading, stump), allowExit: false };
+}
+
+// Quanto o prêmio puxa: tudo de fora do círculo, e nada no meio dele, para o robô desviar à
+// vontade. A Botija foge, então puxa sempre.
+function getPrizePull(
+  reading: SceneReading,
+  stump: SceneReading['stumps'][number] | undefined,
+): number {
+  if (reading.botija !== null || stump === undefined) {
+    return 1;
+  }
+  const gap = Math.hypot(stump.x - reading.player.x, stump.y - reading.player.y);
+  const inside = FOREST_TURNS.stumps.reach - STUMP_EDGE;
+  return Math.max(0, Math.min(1, (gap - inside) / STUMP_EDGE));
 }
 
 

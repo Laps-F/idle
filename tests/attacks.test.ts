@@ -85,6 +85,7 @@ function createScene(
     attackProgress: 1,
     blessingsTaken: 1000,
     spawnTimer: 999,
+    bossState: 'defeated', // sem o mínimo na tela (expeditionWaves.ts): ninguém nasce na cena
     forest: createSceneForest([]),
     enemies,
   };

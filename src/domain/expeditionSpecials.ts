@@ -48,9 +48,12 @@ import type { ExpeditionFighter, SceneEnemy, SpecialDef, SpecialEffect } from '.
 
 // O que os golpes precisam do passo. O StepContext de expeditionScene.ts serve.
 export interface SpecialContext extends FootprintContext {
-  // Tira vida de uma visagem e cuida da derrota (é o damageEnemy da cena). isCrit: só para o
-  // número da tela. Ausente: não foi crítico.
+  // Um golpe da comitiva tira vida de uma visagem, e a cena cuida da derrota. No Corpo-Seco vale
+  // o dano contra chefes (ExpeditionFighter.bossDamage). isCrit: só para o número da tela. Ausente:
+  // não foi crítico.
   damageEnemy: (enemy: SceneEnemy, damage: number, isCrit?: boolean, isExtra?: boolean) => void;
+  // Tira vida sem ser golpe da comitiva (o fogo da Mula): o dano contra chefes não entra
+  scorchEnemy: (enemy: SceneEnemy, damage: number) => void;
 }
 
 // De quanto em quanto tempo a queimadura bate
