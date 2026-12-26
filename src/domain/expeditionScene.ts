@@ -3,7 +3,7 @@
  * Arquivo: src/domain/expeditionScene.ts
  * O que faz: as regras da expedição em tempo real. Monta a cena de um mapa,
  * anda com a personagem respeitando árvores e água, faz as visagens
- * passearem, perseguirem e baterem, solta as ondas cada vez mais fortes,
+ * passearem, perseguirem e baterem, chama as ondas cada vez mais fortes,
  * cuida do golpe automático e do golpe especial, e diz quando a expedição
  * acaba (fim do tempo, todos de quem saiu caídos ou passagem de volta).
  *
@@ -45,7 +45,9 @@
  * src/domain/expeditionAttacks.ts, os golpes especiais em
  * src/domain/expeditionSpecials.ts, as pegadas de Rastro em
  * src/domain/expeditionFootprints.ts, as visagens (perseguição, passeio, jeito
- * de cada uma, poças de lama e o chefe do fim) em src/domain/expeditionEnemies.ts,
+ * de cada uma, poças de lama e o chefe do fim) em src/domain/expeditionEnemies.ts, o
+ * caminho delas até a personagem em src/domain/expeditionPaths.ts, as ondas em
+ * src/domain/expeditionWaves.ts,
  * as viradas da mata em src/domain/expeditionForest.ts,
  * o nível e o dano das visagens em
  * src/domain/expeditionScaling.ts, e distâncias, colisão e ladrilhos livres em
@@ -56,12 +58,11 @@
  *   2. Funções públicas
  *   3. Passo da cena
  *   4. Personagem: movimento e passagem de volta
- *   5. Visagens: ondas e visagem nova (o resto em expeditionEnemies.ts)
- *   6. Golpes: automático e especial (os disparos e o dano na visagem)
+ *   5. Golpes: automático e especial (os disparos e o dano na visagem)
  */
 
 import { BALANCE } from '../data/balance';
-import { pickRandom, rollChance } from '../utils/random';
+import { rollChance } from '../utils/random';
 import type { RandomSource } from '../utils/random';
 import { getExpeditionMap } from './catalog';
 import {
@@ -74,16 +75,12 @@ import { hitWithAttack, launchAttack } from './expeditionAttacks';
 import { updateProjectiles } from './expeditionProjectiles';
 import { countBlessingKill } from './expeditionBlessings';
 import {
-  countRegularEnemies,
-  createSceneEnemy,
-  getEnemyCap,
   getTerrainSpeedMultiplier,
   updateBoss,
   updateEnemy,
   updateMudPools,
 } from './expeditionEnemies';
 import { createSceneForest, drawForestTurns, updateForest } from './expeditionForest';
-import { restoreHp } from './expeditionForestTurns';
 import {
   applyBurn,
   castSpecial,
@@ -96,11 +93,11 @@ import {
   getTeamContactHp,
 } from './expeditionScaling';
 import { createTeam, replaceFallen, swapTo, syncActiveMember, updateBench } from './expeditionTeam';
+import { pickSpawnSpot, spawnEnemy, updateWaves } from './expeditionWaves';
 import {
   getDistance,
   getPlayerPoint,
   isWalkablePosition,
-  listFreeTileCenters,
   SCENE_EPSILON,
   toTileCenter,
 } from './sceneGeometry';
@@ -122,9 +119,6 @@ import type {
 // =============================================================================
 // C O N S T A N T E S   E   T I P O S
 
-
-const SECONDS_PER_MINUTE = 60;
-
 // Tudo que um passo precisa. O draft é a cópia de trabalho da cena.
 interface StepContext {
   draft: ExpeditionScene;
@@ -139,8 +133,9 @@ interface StepContext {
   outcome: ExpeditionOutcome | null;
   isSpecialPending: boolean; // o pedido de golpe especial vale uma vez por chamada
   swapPending: number | null; // o pedido de troca vale uma vez por chamada
-  // Tira vida de uma visagem e cuida da derrota (para os golpes especiais e a queimadura)
+  // Todo golpe da comitiva passa por aqui: comum, extra, especial e queimadura
   damageEnemy: (enemy: SceneEnemy, damage: number, isCrit?: boolean, isExtra?: boolean) => void;
+  scorchEnemy: (enemy: SceneEnemy, damage: number) => void; // o fogo da Mula
 }
 
 
@@ -339,7 +334,8 @@ function createContext(
     isSpecialPending: false,
     swapPending: null,
     damageEnemy: (enemy, damage, isCrit = false, isExtra = false) =>
-      damageEnemy(context, enemy, damage, isCrit, isExtra),
+      damageEnemy(context, enemy, damage * getBossDamage(context, enemy), isCrit, isExtra),
+    scorchEnemy: (enemy, damage) => damageEnemy(context, enemy, damage, false),
   };
   return context;
 }
@@ -376,7 +372,7 @@ function runStep(context: StepContext, input: ExpeditionInput, seconds: number):
       hitWithAttack(context, enemy, projectile);
       return;
     }
-    damageEnemy(context, enemy, projectile.damage, projectile.isCrit);
+    context.damageEnemy(enemy, projectile.damage, projectile.isCrit);
     applyBurn(enemy, projectile.burnDps, projectile.burnSeconds);
   });
   updateWaves(context, seconds);
@@ -435,62 +431,6 @@ function isOnExit(context: StepContext): boolean {
   return Math.floor(draft.playerX) === map.exit.x && Math.floor(draft.playerY) === map.exit.y;
 }
 
-
-// =============================================================================
-// =============================================================================
-// V I S A G E N S :   O N D A S
-
-// Conta o tempo até a próxima visagem. Ela só entra se o mapa ainda não estiver cheio. No respiro
-// e na virada da mata, a onda para (src/domain/expeditionForest.ts).
-function updateWaves(context: StepContext, seconds: number): void {
-  const { draft } = context;
-  const minutes = draft.elapsedSeconds / SECONDS_PER_MINUTE;
-
-  if (draft.forest.phase !== 'none') {
-    return;
-  }
-
-  draft.spawnTimer = Math.max(0, draft.spawnTimer - seconds);
-
-  if (draft.spawnTimer > 0 || countRegularEnemies(draft) >= getEnemyCap(draft)) {
-    return;
-  }
-
-  spawnEnemy(context);
-  const interval = Math.max(
-    BALANCE.waveSpawnSecondsMin,
-    BALANCE.waveSpawnSecondsStart - minutes * BALANCE.waveSpawnSpeedupPerMinute,
-  );
-  draft.spawnTimer = interval / draft.modifiers.spawnRate;
-}
-
-// Põe uma visagem sorteada num lugar livre, longe da personagem. Sem lugar livre, não põe. Quem se
-// recolheu com o galo e não coube na virada volta primeiro, com a mesma parte da vida.
-function spawnEnemy(context: StepContext): void {
-  const { draft, map, random } = context;
-  const spot = pickSpawnSpot(context);
-
-  if (spot === null) {
-    return;
-  }
-
-  const enemyId = pickRandom(map.enemyIds, random);
-  const enemy = createSceneEnemy(draft, enemyId, spot, random);
-  restoreHp(draft, enemy);
-  draft.enemies.push(enemy);
-}
-
-// Centro de um ladrilho livre, de preferência a enemyMinSpawnDistance da personagem
-function pickSpawnSpot(context: StepContext): Point | null {
-  const { draft, map, random } = context;
-  const player = getPlayerPoint(draft);
-  const freeSpots = listFreeTileCenters(map);
-  const farSpots = freeSpots.filter(
-    (spot) => getDistance(spot, player) >= BALANCE.enemyMinSpawnDistance,
-  );
-  const options = farSpots.length > 0 ? farSpots : freeSpots;
-  return options.length > 0 ? pickRandom(options, random) : null;
-}
 
 // =============================================================================
 // =============================================================================
@@ -577,6 +517,12 @@ function findNearestEnemies(draft: ExpeditionScene, range: number, count: number
     .sort((first, second) => first.distance - second.distance)
     .slice(0, count)
     .map((entry) => entry.enemy);
+}
+
+// Quanto um golpe da comitiva vale nesta visagem: o dano contra chefes no Corpo-Seco, e 1 nas
+// comuns. O bônus é da comitiva inteira, então tanto faz quem bateu.
+function getBossDamage(context: StepContext, enemy: SceneEnemy): number {
+  return enemy.isBoss ? (context.fighters[0]?.bossDamage ?? 1) : 1;
 }
 
 // Tira vida da visagem. Se zerar, ela sai do mapa e vai para a lista de derrotas, enche a

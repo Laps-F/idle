@@ -231,7 +231,7 @@ function burn(context: EnemyContext, mule: SceneMule, stretch: Rect): void {
       continue;
     }
     mule.hitUids.push(enemy.uid);
-    context.damageEnemy(enemy, enemy.maxHp * (enemy.isBoss ? bossHpFraction : enemyHpFraction));
+    context.scorchEnemy(enemy, enemy.maxHp * (enemy.isBoss ? bossHpFraction : enemyHpFraction));
   }
 
   if (mule.hasHitPlayer || !isInRect(getPlayerPoint(draft), stretch)) {

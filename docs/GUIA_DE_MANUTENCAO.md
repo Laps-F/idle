@@ -224,8 +224,18 @@ some e não pode ser feita. As regras ficam em `src/domain/expeditionBlessings.t
 
 - A pista se espalha: a distância em que uma visagem comum persegue começa em `enemyAggroRange`
   (9 ladrilhos) e cresce `enemyAggroRangePerMinute` (4) por minuto de partida, sem degraus. A
-  conta é uma só, `getAggroRange(elapsedSeconds)`, usada pelo motor e pelo robô
-  (`tools/robo/sceneReader.ts`). O chefe persegue de qualquer distância.
+  conta é uma só, `getAggroRange(elapsedSeconds)`. Quem tem a pista sai de `hasTrail`, usada pelo motor e pelo robô
+  (`tools/robo/sceneReader.ts`). O chefe persegue de qualquer distância, e quem está chegando por uma beira da
+  tela (`isArriving`) também.
+- Caminho: com linha livre para o corpo inteiro (`hasClearWalk`), a visagem vai reto. Sem ela, `getChasePoint`
+  (`src/domain/expeditionPaths.ts`) dá o ponto para onde contornar. É uma busca em largura a partir do ladrilho da
+  personagem, a mesma para todas, guardada por mapa e ladrilho. Ela não entra na cena nem no salvamento, e o
+  resultado não depende de estar guardada. Mudou a forma de um mapa (`layout`) com o jogo aberto? Só vale recarregando.
+- Ondas (`src/domain/expeditionWaves.ts`): a de sempre põe uma visagem a cada intervalo, em qualquer lugar longe da
+  personagem. Com menos à vista que `getMinOnScreen`, a próxima vem em `waveThinSpawnSeconds`, por uma beira da tela.
+  Quem ainda vem de fora não conta como à vista, e nunca vem mais gente ao mesmo tempo que o próprio mínimo.
+  Isso vale na virada (com a visagem dela, `pickArrivalId`), e não vale no respiro nem com o Corpo-Seco já chegado.
+  Num teste que não quer ninguém nascendo, `spawnTimer` alto não basta: use `bossState: 'defeated'`.
 - `blink` (Visagem da Neblina): com a personagem até `triggerRange` (9 ladrilhos, que não
   cresce), sorteia o ponto de reaparecer perto de onde a personagem está naquele instante, guarda
   em `SceneEnemy.reappearAt` e some por um instante (desenhada transparente, sem bater). O ponto
@@ -238,7 +248,9 @@ some e não pode ser feita. As regras ficam em `src/domain/expeditionBlessings.t
   anda mais devagar (`getTerrainSpeedMultiplier`, lido por `movePlayer`).
 - Sem a pista (Pés virados), o aviso e a investida param. Lenta (Assobio), tudo fica mais lento.
 - Chefe: em `expeditionBossSeconds`, `updateBoss` põe o chefe da zona no mapa (`isBoss`), longe
-  da personagem. Ele persegue sempre, não conta no teto de visagens e, vencido, marca
+  da personagem. Todo golpe da comitiva nele leva o dano contra chefes (`ExpeditionFighter.bossDamage`, que vem de
+  `Modifiers.bossDamage`), num lugar só: `damageEnemy` do contexto da cena. A Mula usa `scorchEnemy`, sem o bônus.
+  Ele persegue sempre, não conta no teto de visagens e, vencido, marca
   `bossState` "defeated". Na bolsa, rende com as fórmulas de chefe, solta as quedas dele e um
   amuleto garantido (`grantExpeditionKill`, em `expeditionLoot.ts`). O relatório guarda
   `bossDefeated`.
@@ -253,7 +265,8 @@ números ficam em `src/data/forestTurns.ts`, e o estado, em `scene.forest`:
   passo (`update`) e o fim (`leave`). A Mula sem cabeça fica em `src/domain/expeditionMule.ts`: é um perigo do
   mapa, não uma visagem.
 - Prêmios: em toda virada, menos na Botija, acendem dois tocos (`src/domain/expeditionStumps.ts`,
-  `forest.stumps`). Na Botija, uma luz foge da personagem (`src/domain/expeditionBotija.ts`, `forest.botija`).
+  `forest.stumps`). O círculo (`reach`) pede chão livre (`minOpenShare`), e as folgas `exitGap`, `laneGap` e `pairGap`
+  contam da beira dele: mudou o alcance, elas acompanham. Na Botija, uma luz foge da personagem (`src/domain/expeditionBotija.ts`, `forest.botija`).
   `forest.prizes` conta os que foram pegos e vai para a linha do Diário.
 - A bênção de prêmio passa por `grantBlessingChoice` (`expeditionBlessings.ts`): abre a mesma escolha, mas
   `chooseBlessing` não desconta a barra (`forest.isGiftOffer`). Com outra escolha aberta, ela espera em
@@ -306,7 +319,7 @@ solta o projétil padrão, com `specialDamageMultiplier` e `specialCooldownSecon
 
 Para criar um efeito novo: some o tipo em `SpecialEffect`, o caso em `applyEffect`
 (`expeditionSpecials.ts`) e, se ele deixar um estado na visagem, o campo em `SceneEnemy`, o passo
-em `updateEnemyStatus`, o valor inicial em `spawnEnemy` (`expeditionScene.ts`) e o sinal na tela
+em `updateEnemyStatus`, o valor inicial em `createSceneEnemy` (`expeditionEnemies.ts`) e o sinal na tela
 (`SceneEnemyFrame` e, em `mapRenderer.ts`, `getEnemyTint` para cor ou `drawEnemySigns` para um sinal
 em cima).
 
@@ -333,6 +346,7 @@ em cima).
 | Visagens na expedição: perseguição, encostada, dano (fração da vida e crescimento), passeio, distância ao nascer | `src/data/balance.ts`, bloco "Expedições: visagens" |
 | Pegadas: intervalo, quantas no chão, chance na visagem derrotada, distância para pegar e para surgir; quanto a clareira ainda dá de Rastro (`clearingTrailMultiplier`) | `src/data/balance.ts`, bloco "Expedições: pegadas de Rastro" |
 | Ondas: visagens no começo, teto, ritmo de chegada, nível subindo com o tempo | `src/data/balance.ts`, bloco "Expedições: ondas" |
+| Mínimo de visagens na tela: quantas, quanto cresce, de quanto em quanto nascem e por onde entram | `src/data/balance.ts`, `waveMinOnScreen...`, `waveThinSpawnSeconds`, `waveEdgeDepth` e `waveAheadChance` |
 | Desenho de um mapa, bônus de nível (`levelBonus`), visagens que aparecem, início e passagem de volta | `src/data/world.ts`, `EXPEDITION_MAPS` |
 | Traço de um mapa: a frase da aba Expedições (`trait`) e o que ele muda em toda partida (`modifiers`, com os nomes de `RunModifiers`; a Beira tem `footprintRate`) | `src/data/world.ts`, `EXPEDITION_MAPS` |
 | Saque de um mapa: Patacas e XP por visagem, Oferendas que caem, chance de amuleto | `src/data/expeditionLoot.ts`, `EXPEDITION_LOOT` |
@@ -340,7 +354,7 @@ em cima).
 | Laços: custo por nível, dano por nível, marcos (título, bônus de origem), títulos no feminino e as quadras de cada marco | `src/data/bonds.ts` |
 | Jeito de cada visagem na expedição (sumir, investir, lama): tempos, distâncias, velocidade, poças | `src/data/enemyBehaviors.ts`, `ENEMY_BEHAVIORS` |
 | Viradas da mata: horas, respiro, duração, quantas chegam e os números de cada uma | `src/data/forestTurns.ts`, `FOREST_TURNS` |
-| Tocos (distância, tempo para encher, cura) e Botija (velocidade, distância para pegar) | `src/data/forestTurns.ts`, `stumps` e `botija` |
+| Tocos (distância, tamanho do círculo, chão livre, folgas, tempo para encher, cura) e Botija (velocidade, distância para pegar) | `src/data/forestTurns.ts`, `stumps` e `botija` |
 | Jeito do golpe comum de cada encantado na expedição: nome, frase, alcance e quanto vale o extra | `src/data/attacks.ts`, `ATTACKS` |
 | Chefe do fim da expedição: quando chega, vida, encostada, velocidade | `src/data/balance.ts`, bloco "Expedições: o chefe do fim" |
 | Promessas: âncora de nível de cada mapa, passo por Promessa, agravos (e a força de cada um), chegada do Corpo-Seco por Promessa, bônus de saque, Raízes da primeira vitória | `src/data/promises.ts`, `PROMISES` |
@@ -392,7 +406,9 @@ em cima).
 | Dia, noite e fases da lua | `src/domain/clock.ts` |
 | O que um pacto exige e o que acontece ao fechar | `src/domain/pact.ts` |
 | Laços: nível, marcos, quadras liberadas, bônus pessoal e de origem, entrega dos Rastros de laço | `src/domain/bonds.ts` |
-| Visagens na expedição: nascer, passear, perseguir, bater, jeito de cada uma, poças de lama e o chefe do fim | `src/domain/expeditionEnemies.ts` |
+| Visagens na expedição: passear, perseguir, bater, jeito de cada uma, poças de lama e o chefe do fim | `src/domain/expeditionEnemies.ts` |
+| Caminho das visagens até a personagem, contornando árvore e água | `src/domain/expeditionPaths.ts`, `getChasePoint` |
+| Ondas, mínimo de visagens na tela e onde cada uma nasce | `src/domain/expeditionWaves.ts` |
 | Viradas da mata: horas, respiro, quem se recolhe e quantas voltam | `src/domain/expeditionForest.ts` |
 | O que cada virada traz e o que acontece enquanto ela dura | `src/domain/expeditionForestTurns.ts`, `TURN_RULES` |
 | Mula sem cabeça: a faixa, as passadas e quem ela queima | `src/domain/expeditionMule.ts` |
@@ -410,10 +426,10 @@ em cima).
 | Teclas da troca (1, 2 e 3) | `src/components/hooks/useExpeditionKeyboard.ts`, `SWAP_KEYS` |
 | Faixa de baixo do mapa com quem saiu (vida, golpe, troca) | `src/components/expedition/mapRenderer.ts`, `drawTeamStrip` |
 | Movimento e colisão da personagem, passagem de volta | `src/domain/expeditionScene.ts`, bloco "Personagem" |
-| Ondas, passeio, perseguição e encostada das visagens | `src/domain/expeditionScene.ts`, bloco "Visagens" |
 | Quando o projétil comum e o especial saem, e para onde | `src/domain/expeditionScene.ts`, bloco "Golpes" |
 | O que cada efeito de golpe especial faz; lentidão, falta de pista e queimadura das visagens | `src/domain/expeditionSpecials.ts` |
 | O que acontece com a visagem acertada (dano, derrota, bolsa) | `src/domain/expeditionScene.ts`, `damageEnemy` |
+| Dano contra chefes no Corpo-Seco | `src/domain/expeditionScene.ts`, `getBossDamage`; o valor sai de `getExpeditionFighters` (`expedition.ts`) |
 | Voo do projétil, acerto, atravessar visagens e fim (parede ou distância) | `src/domain/expeditionProjectiles.ts` |
 | Colisão com árvore e água, distâncias, ladrilhos livres para nascer | `src/domain/sceneGeometry.ts` |
 | Pegadas de Rastro: quando surgem, onde, de quem, como são pegas, pegada da visagem derrotada | `src/domain/expeditionFootprints.ts` |

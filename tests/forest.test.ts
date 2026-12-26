@@ -757,7 +757,9 @@ describe('Mula sem cabeça', () => {
   it('a visagem que ela derruba conta como derrotada: bolsa, bênção e evento', () => {
     const scene = withMule(createMule(), { invulnerableSeconds: 99 });
     const weak = createEnemy(scene, { x: 25.5, y: 11.5 }, { uid: 1, hp: 500, ...still });
-    const { scene: after, events, kills } = run({ ...scene, enemies: [weak] }, 3);
+    // Vencido o Corpo-Seco, ninguém nasce para encher a tela
+    const alone = { ...scene, enemies: [weak], bossState: 'defeated' as const };
+    const { scene: after, events, kills } = run(alone, 3);
 
     expect(after.enemies).toEqual([]);
     expect(kills).toEqual([{ enemyId: MIST, stage: weak.level, zoneId: 'mata-atlantica' }]);
@@ -816,7 +818,9 @@ describe('o robô nas viradas', () => {
 
       for (const player of tiles) {
         const scene = beforeTurn('mula', { mapId: map.id, playerX: player.x, playerY: player.y });
-        const lit = { ...run(scene, STEP).scene, enemies: [], spawnTimer: 1e9 };
+        // Vencido o Corpo-Seco, o mínimo na tela não vale: só a Mula pega
+        const alone = { enemies: [], spawnTimer: 1e9, bossState: 'defeated' as const };
+        const lit = { ...run(scene, STEP).scene, ...alone };
         const seconds = FOREST_TURNS.mule.warnSeconds + 2.2;
         expect(run(lit, seconds).scene.stats.hitsTaken).toBe(1);
         expect(playTurn(lit, seconds).stats.hitsTaken).toBe(0);

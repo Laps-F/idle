@@ -21,7 +21,8 @@
  *
  * Quem chega vem com a fração de vida de quem se recolheu (restoreHp), nunca a menos de
  * minPlayerDistance da personagem nem em árvore ou água. Quem não couber fica recolhido e volta
- * com a onda de sempre.
+ * com a onda de sempre. Se a tela esvaziar durante a virada, chegam mais visagens dela
+ * (src/domain/expeditionWaves.ts).
  *
  * Para criar uma virada: o id em ForestTurnId (src/domain/types.ts), o nome em
  * FOREST_TURNS.turns e uma entrada em TURN_RULES.
@@ -70,16 +71,47 @@ interface TurnRule {
   // A virada acabou. As visagens que vieram com ela ficam no mapa.
   leave: (context: EnemyContext) => void;
   hasStumps: boolean; // acendem dois tocos com ela (src/domain/expeditionStumps.ts)
+  enemyId: string | null; // a visagem dela. Null: as de sempre do mapa
 }
 
 const doNothing = (): void => undefined;
 
 export const TURN_RULES: Record<ForestTurnId, TurnRule> = {
-  estouro: { arrive: arriveStampede, update: doNothing, leave: doNothing, hasStumps: true },
-  cerracao: { arrive: arriveFog, update: updateFog, leave: leaveFog, hasStumps: true },
-  atoleiro: { arrive: arriveMire, update: doNothing, leave: doNothing, hasStumps: true },
-  mula: { arrive: arriveMule, update: updateMule, leave: leaveMule, hasStumps: true },
-  botija: { arrive: arriveBotija, update: updateBotija, leave: hideBotija, hasStumps: false },
+  estouro: {
+    arrive: arriveStampede,
+    update: doNothing,
+    leave: doNothing,
+    hasStumps: true,
+    enemyId: FOREST_TURNS.stampede.enemyId,
+  },
+  cerracao: {
+    arrive: arriveFog,
+    update: updateFog,
+    leave: leaveFog,
+    hasStumps: true,
+    enemyId: FOREST_TURNS.fog.enemyId,
+  },
+  atoleiro: {
+    arrive: arriveMire,
+    update: doNothing,
+    leave: doNothing,
+    hasStumps: true,
+    enemyId: FOREST_TURNS.mire.enemyId,
+  },
+  mula: {
+    arrive: arriveMule,
+    update: updateMule,
+    leave: leaveMule,
+    hasStumps: true,
+    enemyId: null,
+  },
+  botija: {
+    arrive: arriveBotija,
+    update: updateBotija,
+    leave: hideBotija,
+    hasStumps: false,
+    enemyId: null,
+  },
 };
 
 
@@ -101,6 +133,13 @@ export function restoreHp(draft: ExpeditionScene, enemy: SceneEnemy): void {
   if (fraction !== undefined) {
     enemy.hp = Math.min(enemy.maxHp, Math.max(1, Math.ceil(enemy.maxHp * fraction)));
   }
+}
+
+// Que visagem nasce agora: a da virada, se ela tem uma, ou uma sorteada das de sempre do mapa
+export function pickArrivalId(context: EnemyContext): string {
+  const { phase, turnId } = context.draft.forest;
+  const own = phase === 'turn' && turnId !== null ? TURN_RULES[turnId].enemyId : null;
+  return own ?? pickRandom(context.map.enemyIds, context.random);
 }
 
 // Põe uma visagem da virada no ponto, no nível da hora, com a vida de quem se recolheu
@@ -150,7 +189,7 @@ function arriveMire(context: EnemyContext, count: number): void {
 // As visagens de sempre do mapa, espalhadas
 function arriveSpread(context: EnemyContext, count: number): void {
   for (const spot of pickSpreadSpots(context, count)) {
-    addArrival(context, pickRandom(context.map.enemyIds, context.random), spot);
+    addArrival(context, pickArrivalId(context), spot);
   }
 }
 

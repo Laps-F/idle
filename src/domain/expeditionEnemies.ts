@@ -9,7 +9,11 @@
  * Regras:
  *   - Perto da personagem e com a pista, a visagem persegue e bate ao encostar.
  *     Longe, ou sem a pista (Pés virados), passeia. A pista se espalha: o "perto"
- *     cresce com o tempo de partida (getAggroRange, a mesma conta que o robô lê).
+ *     cresce com o tempo de partida (getAggroRange). Quem o robô e o motor chamam de
+ *     perseguindo é a mesma conta (hasTrail).
+ *   - Perseguindo, vai reto com a linha livre e contorna árvore e água sem ela
+ *     (src/domain/expeditionPaths.ts). A investida do Vulto e a fila do Estouro
+ *     continuam retas e param em árvore: é o abrigo da pessoa.
  *   - Perseguindo, usa o jeito dela quando a recarga acaba:
  *       blink: some (aviso) e reaparece no ponto marcado (reappearAt), sorteado no
  *         começo do aviso perto de onde a personagem estava. O ponto não anda com
@@ -52,6 +56,7 @@ import { getEnemy, getExpeditionMap, getZone } from './catalog';
 import { getEnemyContactDamage, getWaveLevel } from './expeditionScaling';
 import { getSpeedMultiplier, isConfused, updateEnemyStatus } from './expeditionSpecials';
 import type { SpecialContext } from './expeditionSpecials';
+import { getChasePoint } from './expeditionPaths';
 import { getEnemyMaxHp } from './formulas';
 import {
   getDistance,
@@ -211,8 +216,7 @@ export function isTurnOn(scene: ExpeditionScene, turnId: ForestTurnId): boolean 
  * A que distância da personagem uma visagem comum começa a perseguir (a pista se espalha).
  *
  * Fórmula: enemyAggroRange + enemyAggroRangePerMinute × minutos de partida, sem degraus.
- * O motor e o robô (tools/robo/sceneReader.ts) usam esta mesma conta. O chefe não depende
- * dela: persegue sempre.
+ * O chefe não depende dela: persegue sempre (hasTrail).
  *
  * @param elapsedSeconds Tempo de partida, sem as pausas (scene.elapsedSeconds).
  * @returns Distância em ladrilhos: 9 no começo, 25 aos 4 minutos.
@@ -220,6 +224,22 @@ export function isTurnOn(scene: ExpeditionScene, turnId: ForestTurnId): boolean 
 export function getAggroRange(elapsedSeconds: number): number {
   const minutes = Math.max(0, elapsedSeconds) / SECONDS_PER_MINUTE;
   return BALANCE.enemyAggroRange + BALANCE.enemyAggroRangePerMinute * minutes;
+}
+
+/**
+ * Diz se a visagem está com a pista: é ela que persegue, em vez de passear. O motor e o robô
+ * (tools/robo/sceneReader.ts) usam esta mesma conta.
+ *
+ * @param scene Cena da expedição.
+ * @param enemy Visagem.
+ * @returns true com a personagem ao alcance (getAggroRange). O chefe e quem está chegando por uma
+ *          beira da tela (isArriving) têm a pista de qualquer distância. Pés virados tira a pista
+ *          de todos.
+ */
+export function hasTrail(scene: ExpeditionScene, enemy: SceneEnemy): boolean {
+  const distance = getDistance(enemy, getPlayerPoint(scene));
+  const isNear = distance <= getAggroRange(scene.elapsedSeconds);
+  return !isConfused(enemy) && (enemy.isBoss || enemy.isArriving === true || isNear);
 }
 
 /**
@@ -240,11 +260,9 @@ export function updateEnemy(context: EnemyContext, enemy: SceneEnemy, seconds: n
   }
 
   const movingSeconds = seconds * getSpeedMultiplier(enemy);
-  const hasTrail = !isConfused(enemy);
-  const aggroRange = getAggroRange(context.draft.elapsedSeconds);
-  const isChasing = hasTrail && (enemy.isBoss || distance <= aggroRange);
+  const isChasing = hasTrail(context.draft, enemy);
 
-  if (!hasTrail && enemy.behaviorPhase !== 'none') {
+  if (isConfused(enemy) && enemy.behaviorPhase !== 'none') {
     enemy.behaviorPhase = 'none'; // sem a pista, o aviso e a investida param
     enemy.reappearAt = null;
     enemy.fixedDash = null;
@@ -267,30 +285,37 @@ export function updateEnemy(context: EnemyContext, enemy: SceneEnemy, seconds: n
   }
 }
 
-// Anda em direção à personagem, até encostar. Encostada em árvore, desliza pelo eixo livre.
+// Anda até encostar na personagem: reto com a linha livre, ou pelo caminho que contorna árvore e
+// água (src/domain/expeditionPaths.ts)
 function chasePlayer(
   context: EnemyContext,
   enemy: SceneEnemy,
   distance: number,
   seconds: number,
 ): void {
-  const player = getPlayerPoint(context.draft);
+  const point = getChasePoint(context.map, enemy, getPlayerPoint(context.draft));
+  const pointDistance = getDistance(enemy, point);
   const stepLength = Math.min(
     BALANCE.enemyChaseSpeed * seconds,
     Math.max(0, distance - BALANCE.enemyContactRange * 0.8),
+    pointDistance,
   );
 
-  if (stepLength <= 0 || distance <= SCENE_EPSILON) {
-    return;
+  if (stepLength > 0 && pointDistance > SCENE_EPSILON) {
+    const nextX = enemy.x + ((point.x - enemy.x) / pointDistance) * stepLength;
+    const nextY = enemy.y + ((point.y - enemy.y) / pointDistance) * stepLength;
+    walkTo(context, enemy, nextX, nextY);
   }
+}
 
-  const nextX = enemy.x + ((player.x - enemy.x) / distance) * stepLength;
-  const nextY = enemy.y + ((player.y - enemy.y) / distance) * stepLength;
+// Um passo curto até o ponto. Encostada em árvore ou água, desliza pelo eixo livre.
+function walkTo(context: EnemyContext, enemy: SceneEnemy, nextX: number, nextY: number): void {
+  const isFree = isWalkablePosition(context.map, nextX, nextY);
 
-  if (isWalkablePosition(context.map, nextX, enemy.y)) {
+  if (isFree || isWalkablePosition(context.map, nextX, enemy.y)) {
     enemy.x = nextX;
   }
-  if (isWalkablePosition(context.map, enemy.x, nextY)) {
+  if (isFree || isWalkablePosition(context.map, enemy.x, nextY)) {
     enemy.y = nextY;
   }
 }

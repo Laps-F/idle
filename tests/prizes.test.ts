@@ -20,7 +20,7 @@ import { createSceneForest } from '../src/domain/expeditionForest';
 import { NEUTRAL_RUN_MODIFIERS } from '../src/domain/expeditionModifiers';
 import { getLaneRect } from '../src/domain/expeditionMule';
 import { advanceScene, createExpeditionScene } from '../src/domain/expeditionScene';
-import { pickStumpSpots } from '../src/domain/expeditionStumps';
+import { getOpenShare, pickStumpSpots } from '../src/domain/expeditionStumps';
 import {
   getDistance,
   getExitDistance,
@@ -162,8 +162,9 @@ describe('onde os tocos acendem', () => {
   };
 
   it('nos dois mapas, de todo ladrilho livre, com e sem a faixa da Mula, há um par', () => {
-    let cases = 0;
-    let narrow = 0;
+    const narrow = { withLane: 0, withoutLane: 0 };
+    let cases = 0; // sem a faixa. Com ela são o dobro: deitada e em pé
+    const far = { withLane: 0, withoutLane: 0 };
 
     for (const map of EXPEDITION_MAPS) {
       const grid = createNavGrid(map);
@@ -181,25 +182,54 @@ describe('onde os tocos acendem', () => {
           expect(spots).toHaveLength(2);
           const [first, second] = spots as [Point, Point];
           const angle = getAngle(player, first, second);
-          cases += 1;
-          narrow += angle < STUMPS.minAngleDegrees - 1e-6 ? 1 : 0;
-          expect(angle).toBeGreaterThan(30);
+          const isNarrow = angle < STUMPS.minAngleDegrees - 1e-6;
+          const distances = spots.map((spot) => getDistance(spot, player));
+          cases += lane === null ? 1 : 0;
+          const kind = lane === null ? 'withoutLane' : 'withLane';
+          narrow[kind] += isNarrow ? 1 : 0;
+          far[kind] += Math.max(...distances) > STUMPS.maxDistance ? 1 : 0;
+          expect(angle).toBeGreaterThan(45);
+          // Os dois círculos nunca se cobrem
+          const apart = 2 * STUMPS.reach + STUMPS.pairGap;
+          expect(getDistance(first, second)).toBeGreaterThanOrEqual(apart);
 
           for (const spot of spots) {
             expect(getDistance(spot, player)).toBeGreaterThanOrEqual(STUMPS.minDistance);
-            expect(getDistance(spot, player)).toBeLessThanOrEqual(STUMPS.maxDistance);
             const walk = getPathDistance(grid, field, spot.x, spot.y);
             expect(walk).toBeLessThanOrEqual(STUMPS.maxPath);
-            expect(getExitDistance(map, spot)).toBeGreaterThanOrEqual(STUMPS.exitGap);
             expect(isWalkablePosition(map, spot.x, spot.y)).toBe(true);
-            expect(lane !== null && isInRect(spot, lane)).toBe(false);
+            // Nem o centro nem a beira do círculo pegam a passagem de volta ou a faixa
+            const edge = STUMPS.reach + STUMPS.exitGap;
+            expect(getExitDistance(map, spot)).toBeGreaterThanOrEqual(edge);
+            expect(lane !== null && isInRect(spot, lane, STUMPS.reach)).toBe(false);
           }
         }
       }
     }
-    // Só nos cantos do mapa não cabe um par a 90 graus: vale o mais aberto
-    expect(narrow / cases).toBeLessThan(0.05);
+    // Um par a 90 graus quase sempre cabe perto. Nos cantos, os lugares ficam mais longe. Com a
+    // faixa da Mula acesa num canto, nem assim: vale o mais aberto
+    expect(narrow.withoutLane / cases).toBeLessThan(0.01);
+    expect(narrow.withLane / (2 * cases)).toBeLessThan(0.12);
+    expect(far.withoutLane / cases).toBeLessThan(0.03);
+    expect(far.withLane / (2 * cases)).toBeLessThan(0.2);
   }, 60_000);
+
+  it('o círculo tem chão livre para rodar dentro dele', () => {
+    const map = getExpeditionMap(BEIRA);
+    let shares = 0;
+    let count = 0;
+
+    for (const player of listFreeTileCenters(map)) {
+      for (const spot of pickStumpSpots(map, player, null, createSeededRandom(player.x * 97))) {
+        shares += getOpenShare(map, spot);
+        count += 1;
+      }
+    }
+    expect(shares / count).toBeGreaterThan(0.85);
+    // Campo aberto: tudo. No canto do mapa: pouco
+    expect(getOpenShare(map, { x: 28.5, y: 12.5 })).toBe(1);
+    expect(getOpenShare(map, { x: 1.5, y: 1.5 })).toBeLessThan(STUMPS.minOpenShare);
+  });
 
   it('no meio do mapa os dois ficam sempre a 90 graus ou mais', () => {
     const player = { x: 15.5, y: 11.5 };
@@ -245,7 +275,7 @@ describe('onde os tocos acendem', () => {
         expect(forest.stumps).toHaveLength(2);
 
         for (const stump of forest.stumps) {
-          expect(lane !== null && isInRect(stump, lane)).toBe(false);
+          expect(lane !== null && isInRect(stump, lane, STUMPS.reach)).toBe(false);
         }
       }
     }
@@ -263,7 +293,7 @@ describe('encher e pagar o toco', () => {
     expect(readForest(half).stumps[0]).toMatchObject({ isFilling: true });
     expect(readForest(half).stumps[0]?.progress).toBeCloseTo(0.5, 2);
 
-    const away = run({ ...half, playerY: 14.5 }, 40);
+    const away = run({ ...half, playerY: 11.5 + STUMPS.reach + 0.4 }, 40);
     expect(readForest(away.scene).stumps[0]).toMatchObject({ isFilling: false });
     expect(ofType(away.events, 'stumpPaid')).toEqual([]);
 
@@ -271,11 +301,13 @@ describe('encher e pagar o toco', () => {
     expect(ofType(back.events, 'stumpPaid')).toHaveLength(1);
   });
 
-  it('enche até 1,3 ladrilho, e não além', () => {
+  it('enche em todo o círculo, até 2,6 ladrilhos, e não além', () => {
     const progressAt = (distance: number) => {
       const { scene } = run(withStumps('cura', { playerX: 15.5 - distance }), 20);
       return readForest(scene).stumps[0]?.progress;
     };
+    expect(STUMPS.reach).toBe(2.6);
+    expect(progressAt(STUMPS.reach - 0.01)).toBe(progressAt(0));
     expect(progressAt(STUMPS.reach - 0.01)).toBeGreaterThan(0);
     expect(progressAt(STUMPS.reach + 0.01)).toBe(0);
   });

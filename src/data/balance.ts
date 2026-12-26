@@ -160,15 +160,19 @@ export const BALANCE = {
   // 24/12/2026 (docs/calibragem-v8.md): 3% e 18% -> 4% e 12%. A vida perdida ficava quase toda no
   // último minuto. Agora a encostada pesa mais até 5 níveis acima, e menos do sexto em diante (aos
   // 3:00 na Beira).
-  enemyContactHpFraction: 0.04, // uma encostada no nível de partida tira 4% da vida máxima...
+  // 26/12/2026: 4% -> 3%, junto do bônus por tamanho do time logo abaixo. O Curupira sozinho, no
+  // começo do jogo, chegava ao fim em 19 de cada 100 partidas.
+  enemyContactHpFraction: 0.03, // uma encostada no nível de partida tira 3% da vida máxima...
   enemyContactGrowth: 1.12, // ...e 12% a mais a cada nível acima dele (bônus do mapa e ondas)
   // Fatia 4 (07/12/2026): a encostada fica mais forte a cada encantado a mais que saiu. Três vidas
   // e o revezamento deixavam a Promessa 0 fácil demais para o trio (100% chegavam ao fim na
   // Beira). Sozinho, nada muda. Fator = 1 + bônus × (quem saiu − 1). Este é o bônus dos mapas
-  // sem contactTeamBonus próprio (src/data/world.ts); a Beira da Mata tem o dela (0,05).
+  // sem contactTeamBonus próprio (src/data/world.ts); a Beira da Mata tem o dela (0,2).
   // 24/12/2026: 0,05 -> 0. Com trios de verdade (um inicial, Caipora e Boitatá), só de 30% a 48%
   // chegavam ao fim no Brejo.
-  enemyContactTeamBonus: 0,
+  // 26/12/2026: 0 -> 0,15. Com a encostada de 3%, o trio volta a levar quase os 4% de antes (3,9%)
+  // e só quem sai com menos gente fica com a parte mais leve.
+  enemyContactTeamBonus: 0.15,
   enemyWanderRadius: 2.5, // até onde a visagem passeia a cada vez que anda
   enemyWaitSecondsMin: 1, // tempo parada entre dois passeios: de 1...
   enemyWaitSecondsMax: 3, // ...a 3 segundos
@@ -196,6 +200,14 @@ export const BALANCE = {
   waveSpawnSecondsStart: 2, // uma visagem nova a cada 2 segundos no começo...
   waveSpawnSecondsMin: 0.8, // ...até uma a cada 0,8 segundo
   waveSpawnSpeedupPerMinute: 0.5, // o intervalo cai 0,5 segundo por minuto
+  // Mínimo na tela (expeditionWaves.ts), 26/12/2026: comitiva forte derrubava mais rápido do que
+  // nascia, e a tela ficava com até 2 visagens em 40% do segundo minuto. Com menos que o mínimo à
+  // vista, a próxima vem logo por uma beira da tela. Vale até o Corpo-Seco chegar.
+  waveMinOnScreenStart: 3, // no começo...
+  waveMinOnScreenPerMinute: 1.5, // ...e mais 1,5 por minuto
+  waveThinSpawnSeconds: 0.4, // intervalo entre visagens novas enquanto falta gente na tela
+  waveEdgeDepth: 2, // nascem a até 2 ladrilhos da beira, do lado de fora
+  waveAheadChance: 0.5, // chance de vir do lado para onde a pessoa anda. Senão, qualquer lado
   // A cada 30 s, as visagens novas nascem um nível acima. Era 60 até as bênçãos (01/12/2026):
   // com a comitiva crescendo durante a partida, as visagens precisam crescer mais rápido.
   waveLevelUpSeconds: 30,

@@ -378,6 +378,33 @@ const BALANCE_FIELDS = {
     label: 'Quanto o intervalo encurta por minuto (s)',
     step: 0.1,
   },
+  waveMinOnScreenStart: {
+    group: GROUP.waves,
+    label: 'Visagens à vista, no mínimo, no começo (0 = sem mínimo)',
+    step: 1,
+  },
+  waveMinOnScreenPerMinute: {
+    group: GROUP.waves,
+    label: 'Aumento desse mínimo por minuto',
+    step: 0.5,
+  },
+  waveThinSpawnSeconds: {
+    group: GROUP.waves,
+    label: 'Segundos entre visagens novas com a tela abaixo do mínimo',
+    step: 0.1,
+    min: 0.1,
+  },
+  waveEdgeDepth: {
+    group: GROUP.waves,
+    label: 'Até quantos ladrilhos fora da tela elas nascem nesse caso',
+    step: 0.5,
+    min: 0.5,
+  },
+  waveAheadChance: {
+    group: GROUP.waves,
+    label: 'Chance de virem do lado para onde a pessoa anda (0 a 1)',
+    step: 0.1,
+  },
   waveLevelUpSeconds: {
     group: GROUP.waves,
     label: 'Segundos para as visagens novas subirem um nível',
@@ -754,8 +781,8 @@ const FOREST_INTEGERS: ReadonlySet<string> = new Set([
   'maxPath',
 ]);
 
-// As frações de vida andam de 1 em 1%, os ângulos de 5 em 5 graus, os alcances de 0,1 em 0,1, e
-// tempos, distâncias e velocidades, de 0,5 em 0,5
+// As frações de vida andam de 1 em 1%, os ângulos de 5 em 5 graus, os alcances, as folgas e as
+// partes de 0,1 em 0,1, e tempos, distâncias e velocidades, de 0,5 em 0,5
 function getForestStep(key: string): number {
   if (key.endsWith('Fraction')) {
     return 0.01;
@@ -763,7 +790,7 @@ function getForestStep(key: string): number {
   if (key.endsWith('Degrees')) {
     return 5;
   }
-  return key === 'reach' ? 0.1 : 0.5;
+  return key === 'reach' || key.endsWith('Gap') || key.endsWith('Share') ? 0.1 : 0.5;
 }
 
 // Números que valem para todas as viradas
@@ -834,9 +861,11 @@ const FOREST_PART_LABELS: Record<ForestPart, { name: string; labels: Record<stri
       maxDistance: 'distância máxima da personagem ao acender',
       maxPath: 'caminho máximo até cada um, andando',
       minAngleDegrees: 'separação entre os dois, vista da personagem (graus)',
-      exitGap: 'distância mínima da passagem de volta',
-      laneGap: 'distância mínima da faixa da Mula acesa',
-      reach: 'distância em que enche',
+      exitGap: 'distância mínima da beira do círculo até a passagem de volta',
+      laneGap: 'distância mínima da beira do círculo até a faixa da Mula acesa',
+      pairGap: 'distância mínima entre as beiras dos dois círculos',
+      minOpenShare: 'parte do círculo com chão livre, no mínimo (0 a 1)',
+      reach: 'raio do círculo em que enche',
       holdSeconds: 'tempo somado para pagar (s)',
       healFraction: 'vida que o de cura devolve (0 a 1)',
     },

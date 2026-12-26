@@ -25,10 +25,12 @@ import { BALANCE } from '../../src/data/balance';
 import { ENEMY_BEHAVIORS } from '../../src/data/enemyBehaviors';
 import { FOREST_TURNS } from '../../src/data/forestTurns';
 import { getExpeditionMap, getSpecial, hasSpecial } from '../../src/domain/catalog';
-import { getAggroRange, isTurnOn } from '../../src/domain/expeditionEnemies';
+import { hasTrail, isTurnOn } from '../../src/domain/expeditionEnemies';
 import { canSpawnFootprint } from '../../src/domain/expeditionFootprints';
 import { getFreeRun } from '../../src/domain/expeditionForestTurns';
 import { getLaneRect } from '../../src/domain/expeditionMule';
+import { getChasePoint } from '../../src/domain/expeditionPaths';
+import { getPlayerPoint } from '../../src/domain/sceneGeometry';
 import type { Rect } from '../../src/domain/sceneGeometry';
 import type {
   ExpeditionMapDef,
@@ -67,6 +69,9 @@ export interface Threat {
   hitFraction: number; // quanto de vida de quem está em campo uma encostada tira (0 a 1)
   hitCooldown: number; // segundos até poder bater de novo
   chaseSpeed: number; // ladrilhos por segundo enquanto persegue (já com lentidão e chefe)
+  // Perseguindo sem linha livre: o ponto para onde ela anda, contornando árvore e água (a mesma
+  // conta do motor). Null: vem reto, ou não está perseguindo.
+  detour: { x: number; y: number } | null;
   phase: ThreatPhase;
   phaseSeconds: number; // tempo que falta no aviso
   dashX: number; // direção da investida (só em dashing)
@@ -203,8 +208,8 @@ function readThreat(scene: ExpeditionScene, enemy: SceneEnemy): Threat {
   const behavior = ENEMY_BEHAVIORS[enemy.enemyId];
   const slow = enemy.slowSeconds > 0 ? enemy.slowMultiplier : 1;
   const bossSpeed = enemy.isBoss ? BALANCE.expeditionBossSpeedMultiplier : 1;
-  const isConfused = enemy.confusedSeconds > 0;
   const hitDamage = Math.max(1, Math.ceil(enemy.damage * scene.modifiers.damageTaken));
+  const phase = getPhase(scene, enemy, behavior?.kind);
 
   return {
     uid: enemy.uid,
@@ -217,7 +222,8 @@ function readThreat(scene: ExpeditionScene, enemy: SceneEnemy): Threat {
     hitFraction: scene.playerMaxHp > 0 ? hitDamage / scene.playerMaxHp : 1,
     hitCooldown: enemy.hitCooldown,
     chaseSpeed: BALANCE.enemyChaseSpeed * slow * bossSpeed,
-    phase: getPhase(scene, enemy, distance, isConfused, behavior?.kind),
+    detour: phase === 'chasing' ? readDetour(scene, enemy) : null,
+    phase,
     phaseSeconds: enemy.phaseSeconds / Math.max(0.05, slow),
     dashX: enemy.dashX,
     dashY: enemy.dashY,
@@ -228,12 +234,17 @@ function readThreat(scene: ExpeditionScene, enemy: SceneEnemy): Threat {
   };
 }
 
+// Por onde ela contorna para chegar à personagem, ou null se vem reto
+function readDetour(scene: ExpeditionScene, enemy: SceneEnemy): { x: number; y: number } | null {
+  const player = getPlayerPoint(scene);
+  const point = getChasePoint(getExpeditionMap(scene.mapId), enemy, player);
+  return point === player ? null : point;
+}
+
 // O que a visagem está fazendo agora (as regras do motor estão em expeditionEnemies.ts)
 function getPhase(
   scene: ExpeditionScene,
   enemy: SceneEnemy,
-  distance: number,
-  isConfused: boolean,
   kind: 'blink' | 'charge' | 'mud' | undefined,
 ): ThreatPhase {
   if (enemy.behaviorPhase === 'dash') {
@@ -242,11 +253,7 @@ function getPhase(
   if (enemy.behaviorPhase === 'windup') {
     return kind === 'blink' ? 'fading' : 'chargeWindup';
   }
-  if (isConfused) {
-    return 'wandering';
-  }
-  const aggroRange = getAggroRange(scene.elapsedSeconds);
-  return enemy.isBoss || distance <= aggroRange ? 'chasing' : 'wandering';
+  return hasTrail(scene, enemy) ? 'chasing' : 'wandering';
 }
 
 

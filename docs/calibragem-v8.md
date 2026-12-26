@@ -27,6 +27,8 @@ sozinhas, com a Caipora, e com a Caipora e o Boitatá, nos dois mapas, depois de
 
 ## Números que mudaram
 
+Os três da encostada mudaram de novo em 26/12 (veja o fim deste arquivo).
+
 | Número | Antes | Depois | Por quê |
 |---|---|---|---|
 | `contactTeamBonus` da Beira (`world.ts`) | 0,5 | 0,05 | Foi calibrado com um trio impossível. Numa rodada só com ele em zero, os trios da Beira foram de 3% para 62% |
@@ -182,3 +184,29 @@ npm run robo -- --promessa 5,6,7,8 --minutos 60 --mapas beira-da-mata --comitiva
 
 A vida perdida por fonte, o tamanho das filas e a escolha da cura saíram de um roteiro de medida que chama o mesmo
 robô, fora do repositório. Nas partidas do trio do Saci, ele deu os mesmos números do resumo oficial.
+
+## 26/12/2026: o ajuste depois dos consertos
+
+As visagens passaram a contornar os blocos, os tocos ficaram maiores e a tela ganhou um mínimo de visagens. Depois disso,
+o líder mexeu em três números para o começo pesar menos: `enemyContactHpFraction` de 0,04 para 0,03,
+`enemyContactTeamBonus` de 0 para 0,15 e o `contactTeamBonus` da Beira de 0,05 para 0,2. As tabelas acima são de
+**antes**. As novas estão em `docs/HISTORICO.md`.
+
+Tentativas com 32 partidas por número. O erro é grande (uma repetição do Curupira deu 57% e depois 31%): servem para ver o
+lado, não o ponto. Chega ao fim com 5 minutos, primeiro a Beira, depois o Brejo:
+
+| Tentativa | Curupira sozinho | Curupira, Caipora e Boitatá | Saci sozinho |
+|---|---|---|---|
+| Como estava (4%) | 19% e 19% | 38% e 51% | 91% e 57% |
+| 3,5% para todos | 28% e 16% | 69% e 57% | 94% e 60% |
+| 3% para todos | 57% e 31% | 72% e 76% | 100% e 66% |
+| **3%, com 0,2 na Beira e 0,15 no Brejo** | 57% e 31% | 60% e 57% | 100% e 66% |
+| 3%, com 0,15 na Beira e 0,1 no Brejo | 57% e 31% | 76% e 51% | 100% e 66% |
+| 4%, com o nível de partida contando a velocidade do golpe | 63% e 38% | 79% e 63% | 60% e 25% |
+
+A escolhida foi medida de novo com 100 partidas por número, na versão final: o Curupira sozinho fica em 35% e 25%, e o
+trio dele, em 62% e 51%.
+
+A última linha é a que mais aproxima as três iniciais: hoje o nível de partida olha só o dano, e o Saci, que bate a cada
+1 segundo, sai com visagens fracas para ele. É mudança de regra: "o nível acompanha a força de quem sai" passaria a
+contar a velocidade. Fica como proposta ao CEO.

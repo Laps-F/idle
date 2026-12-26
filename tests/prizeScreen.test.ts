@@ -36,7 +36,7 @@ import {
   STUMP_SHAPE,
 } from '../src/components/expedition/thingShapes';
 import type { ThingShape } from '../src/components/expedition/thingShapes';
-import { ENCANTADOS } from '../src/data';
+import { ENCANTADOS, FOREST_TURNS } from '../src/data';
 import { NEUTRAL_RUN_MODIFIERS } from '../src/domain/expeditionModifiers';
 import { createExpeditionScene } from '../src/domain/expeditionScene';
 import { readSceneFrame, selectExpeditionMapView } from '../src/store/expeditionSelectors';
@@ -57,6 +57,7 @@ import type { CanvasRecord } from './fakeCanvas';
 // M O N T A G E M
 
 const MAP_ID = 'beira-da-mata';
+const REACH = FOREST_TURNS.stumps.reach; // o raio de verdade: a roda tem de seguir o alcance
 const DANGER_RED = 'rgb(222, 30, 36)';
 const DANGER_EDGE = '#ffd84d';
 
@@ -91,7 +92,7 @@ function createForest(changes: Partial<SceneForestFrame>): SceneForestFrame {
 }
 
 function createStump(changes: Partial<SceneStumpFrame> = {}): SceneStumpFrame {
-  return { x: 6.5, y: 7.5, prize: 'cura', progress: 0, reach: 1.3, isFilling: false, ...changes };
+  return { x: 6.5, y: 7.5, prize: 'cura', progress: 0, reach: REACH, isFilling: false, ...changes };
 }
 
 function draw(
@@ -151,7 +152,8 @@ describe('tocos', () => {
   // Os círculos em volta do toco com o raio exato do alcance
   const listWheels = (record: CanvasRecord) =>
     record.painted.filter(
-      ({ x, radius }) => Math.abs(x - 6.5 * TILE_PX) < 1e-6 && Math.abs(radius - 1.3 * TILE_PX) < 1,
+      ({ x, radius }) =>
+        Math.abs(x - 6.5 * TILE_PX) < 1e-6 && Math.abs(radius - REACH * TILE_PX) < 1,
     );
 
   it('a roda no chão tem o tamanho do alcance, é verde e não usa as cores do perigo', () => {

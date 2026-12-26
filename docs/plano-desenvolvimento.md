@@ -25,12 +25,13 @@ diverte, depois calibrar tudo e empacotar. Os números das tarefas são os mesmo
 | 3 | 3. Promessa liberada pelo nível | motor | publicada (PR #12) |
 | 4 | 9. Tirar da tela o que não vale | interface | publicada (PR #12) |
 | feito | 16. Visagens que caem mais rápido | | sem prioridade: o CEO disse que o problema é a repetição |
-| **agora** | **17. Cara própria para visagens e encantados** | interface | pronta, falta juntar ao `main` |
-| **agora** | **18. Viradas da mata** | motor, interface | pronta, falta juntar ao `main` |
-| **agora** | **19. Tocos e Botija** | motor, interface | pronta, falta juntar ao `main` |
-| **agora** | **20. Cada encantado bate do seu jeito** | motor, interface | pronta, falta juntar ao `main` |
+| **agora** | **17. Cara própria para visagens e encantados** | interface | publicada (PR #13) |
+| **agora** | **18. Viradas da mata** | motor, interface | publicada (PR #13) |
+| **agora** | **19. Tocos e Botija** | motor, interface | publicada (PR #13) |
+| **agora** | **20. Cada encantado bate do seu jeito** | motor, interface | publicada (PR #13) |
 | feito | 15. Conferência com as comitivas reais, e calibragem das novidades | calibragem, robô | feita: `docs/calibragem-v8.md` |
-| 6 | 7. Sessão do CEO | CEO, designer prepara e analisa | a fazer |
+| 6 | 7. Sessão do CEO | CEO, gameplay e designer analisam | jogada em 25 e 26/12: `docs/leitura-26-12.md` |
+| **agora** | **21. Consertos da sessão: caminho, tocos, tela vazia, dano contra chefes** | motor, calibragem | pronta, no PR, esperando o CEO |
 | **PARADA** | **O CEO decide se segue ou se muda o jogo** | **CEO** | |
 | 7 | 6. Calibrar de novo, completo | calibragem | quase toda feita na v8. Falta o que a sessão mostrar |
 | 7 | 8. Proteger o salvamento | motor, interface | depois da parada |
@@ -213,6 +214,24 @@ O robô `--carreira` (Fatia 12 do roteiro) fica para depois da tarefa 12, como j
   saem cortados; na última linha do mapa, a faixa da comitiva cobre parte do nome da personagem.
 - **Primeira ideia da fila, se ainda cansar:** o Olé (a investida que bate na árvore deixa a visagem tonta). Outra é dar
   mais viradas às Promessas altas, que hoje só têm duas ou três.
+
+### 21. Consertos da sessão de 26/12
+
+- **Objetivo:** visagem que não fica presa, prêmio que não custa tanto dano, tela que não esvazia e "dano contra
+  chefes" valendo na expedição.
+- **Aceite:** visagem presa em menos de 1% do tempo de perseguição, e o chefe nunca. Encher um toco custa bem menos vida que
+  hoje. Tela com até 2 visagens em menos de 10% do tempo, fora do respiro. A Promessa 0 não fica mais difícil, e o
+  Curupira sozinho fica mais fácil. Testes, revisão e navegador.
+- **Risco:** médio. Visagem que acha o caminho aperta mais, e por isso a calibragem vem junto.
+- **Medido:** presa em 0,1% a 0,5% do tempo de perseguição (era perto de 20%). O Corpo-Seco nunca para, mas às vezes vai
+  e volta por 1 ou 2 segundos quando a pessoa troca de lado do obstáculo. Encher um toco custa 3,7% da vida, contra
+  7,0% com o círculo antigo. Tela com até 2 visagens em menos de 2% do tempo no jogo do CEO refeito (era 7% a 8%). O
+  Curupira sozinho com 5 minutos foi de 16% para 35% de chegada ao fim na Beira. No Brejo não mudou.
+- **Ficou de fora:** em janela de 800 pixels ou menos, a página não volta ao topo quando a expedição começa, e a partida
+  corre fora da tela. Já era assim. Entra na tarefa 11.
+- **Para a tarefa 10:** jogadores de mentira sem jeito nenhum (andam em quadrado, ao acaso ou fogem assustados) caem quase
+  sempre perto dos 52 segundos, na primeira virada da mata, antes e depois destes consertos. A primeira virada talvez
+  precise ser mansa em quem está começando.
 
 ## A equipe
 

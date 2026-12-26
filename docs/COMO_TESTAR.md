@@ -177,10 +177,23 @@ para 95 antes de partir. Saiu outra virada que não a que você quer ver? Volte 
 | V6 | **Mula sem cabeça**: ficar onde está e olhar a faixa | Uma faixa vermelha de 3 ladrilhos acende em cima de você. A Mula espera na beira da tela, com "!", batendo os cascos cada vez mais rápido. As setas mostram para onde ela vai, e o laranja enche até ela sair. |
 | V7 | Sair da faixa e deixar as visagens nela | A Mula atravessa correndo, com fogo no lugar da cabeça, e o chão queima atrás dela. As visagens da faixa perdem mais da metade da vida. São três passadas, e a faixa pode vir deitada ou em pé. |
 | V7a | Olhar o chão logo que uma virada chega (menos na Botija) | Dois tocos acendem, com dois sininhos. Cada um tem uma roda verde-clara em volta e o prêmio flutuando em cima: um coração com cruz (vida) ou uma estrela com fita (bênção). Fora da tela, uma medalha na borda mostra o mesmo símbolo. |
-| V7b | Ficar dentro da roda de um toco, sair e voltar | Um aro verde enche em volta, sobem faíscas e o prêmio cresce. Saindo, o aro fica onde estava. São 3 segundos somados. Cheio, o toco brilha com uma escadinha de notas, paga o prêmio, e o outro some. Sem ninguém encher, os dois somem quietos no fim da virada. |
+| V7b | Ficar dentro da roda de um toco, sair e voltar | Um aro verde enche em volta, sobem faíscas e o prêmio cresce. A roda é larga, com uns 5 ladrilhos de ponta a ponta: ande em volta dentro dela para desviar, e o aro continua enchendo. Saindo, ele fica onde estava. São 3 segundos somados. Cheio, o toco brilha com uma escadinha de notas, paga o prêmio, e o outro some. Sem ninguém encher, os dois somem quietos no fim da virada. |
 | V7c | Olhar um toco quando uma faixa vermelha ou uma marca de Neblina cai em cima dele | O vermelho aparece inteiro, por cima do verde. |
 | V7d | **Botija**: correr atrás | Um pote numa luz dourada foge de você aos pulinhos, com um rastro de faíscas. Fora da tela, a medalha com o pote mostra para onde. Encostou: brilho, som de moeda e uma escolha de bênção. Sem pegar em 20 segundos, a luz se apaga. |
 | V8 | Apertar P no meio de uma virada | A faixa, as setas, a névoa e a Mula param. Continuando, seguem de onde estavam. Só o som que já tinha começado vai até o fim. |
+
+### Visagens que contornam e tela cheia
+
+| # | O que fazer | O que deve acontecer |
+|---|---|---|
+| P1 | Pôr um bloco de árvores ou a lagoa entre você e as visagens, e esperar parado | Elas dão a volta pelo lado mais curto e chegam. Nenhuma fica parada na quina. Sem nada no meio, vêm em linha reta. |
+| P2 | O mesmo com o Corpo-Seco, depois dos 4 minutos | Ele também dá a volta. |
+| P3 | Ficar atrás de uma árvore quando um Vulto avisa com "!" | A investida continua reta e para na árvore. |
+| P4 | Com uma comitiva forte, derrubar tudo o que aparecer nos primeiros minutos | A tela não fica vazia por mais de alguns segundos. As novas entram andando por uma beira, muitas vezes do lado para onde você vai. Nenhuma aparece do nada na sua frente por causa disso. |
+| P5 | Derrubar tudo no meio de uma virada | Chegam mais visagens da virada: Neblinas na Cerração, Assombros no Atoleiro. No respiro do galo, ninguém chega. |
+
+Dano contra chefes: com o Boitatá na comitiva, cada golpe no Corpo-Seco mostra 20% a mais que o mesmo golpe numa visagem
+comum.
 
 ### Golpe de cada encantado
 

@@ -88,7 +88,7 @@ src/
     rebrota.ts         Rebrota: Raízes ganhas, quando libera, rebrotar, compra automática
     offline.ts         ganhos do tempo ausente
     expedition.ts      expedições: quem sai, partir, bolsa e a volta com o bônus
-    expeditionScene.ts expedições em tempo real: movimento, visagens, ondas, golpes e fim
+    expeditionScene.ts expedições em tempo real: movimento, golpes, a ordem do passo e fim
     expeditionProjectiles.ts  voo e acerto dos projéteis da expedição
     expeditionScaling.ts  escala da expedição: nível pelo poder de quem sai, dano da encostada
     expeditionTeam.ts  revezamento: trocar quem está em campo, quem cai e quem entra
@@ -98,6 +98,8 @@ src/
     expeditionModifiers.ts  o que muda numa partida (preparos) e o pagamento do preparo
     expeditionBlessings.ts  bênçãos: a barra que enche, a escolha e o efeito na partida
     expeditionEnemies.ts  visagens no mapa: perseguir, bater, o jeito de cada uma e o Corpo-Seco
+    expeditionPaths.ts  o caminho das visagens até a personagem, contornando árvore e água
+    expeditionWaves.ts  as ondas e o mínimo de visagens na tela
     expeditionForest.ts  viradas da mata: a hora do galo, o respiro e a virada
     expeditionForestTurns.ts  o que cada virada traz
     expeditionMule.ts  a Mula sem cabeça: a faixa, as passadas e quem ela queima

@@ -189,8 +189,8 @@ function HowToPlaySection() {
           prende os passos.
         </li>
         <li>
-          Verde no chão é prêmio: fique perto do toco até o aro encher. A Botija é a luz que foge:
-          corra e encoste nela.
+          Verde no chão é prêmio: ande dentro do círculo do toco até o aro encher. A Botija é a luz
+          que foge: corra e encoste nela.
         </li>
         <li>Quando o galo canta, a mata cala, e depois vem uma virada.</li>
         <li>Perto do fim chega o Corpo-Seco, o chefe. Vencer rende muito e deixa um amuleto.</li>

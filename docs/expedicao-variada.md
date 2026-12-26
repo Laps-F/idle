@@ -31,6 +31,9 @@ Nas Promessas altas o Corpo-Seco chega antes, e cabem menos: três na 4, e duas 
 2. **A virada chega** e dura uns 20 segundos. Quem se recolheu volta em formação, com a mesma parte da vida.
 3. As ondas de sempre recomeçam.
 
+Se a tela esvaziar durante a virada, chegam mais visagens dela por uma beira da tela (desde 26/12/2026). No respiro
+do galo, não.
+
 | Virada | O que vem | O que a pessoa faz |
 |---|---|---|
 | **Estouro** | uma fila de 5 Vultos ou mais avisa e investe junta, atravessando a tela | sai da linha ou se protege atrás de uma árvore |
@@ -49,7 +52,11 @@ corta a luta é o galo, que na tradição espanta assombração. A Botija é o t
 ### 3. Tocos
 
 Em toda virada, menos na Botija, acendem **dois tocos** no mapa: um com cura de 25%, outro com uma bênção. Ficar 3
-segundos somados perto de um deles paga o prêmio e apaga o outro. No fim da virada, os dois se apagam.
+segundos somados no círculo de um deles paga o prêmio e apaga o outro. No fim da virada, os dois se apagam.
+
+O círculo tem **2,6 ladrilhos** de raio, com chão livre. A pessoa roda dentro dele e desvia enquanto enche. Eram 1,3
+até 26/12/2026: o CEO achou pequeno demais, porque encher era ficar parado apanhando. Com 2,2, cada toco custava 5,5% da
+vida. Com 2,6, custa 3,7%, contra 7,0% do antigo.
 
 O prêmio depende dos pés, e nunca do dano: quem está fraco também consegue. Aqui os golpes que afastam
 visagens (Pés virados, Assobio, Redemoinho) ganham hora certa.
