@@ -11,9 +11,8 @@
  *   ExpeditionScreen
  *   ├─ cabeçalho
  *   │  ├─ ResourceBar            Patacas, Raízes, Cavacos e Oferendas
- *   │  ├─ SoundControl           ligar e desligar o som e barra de volume
  *   │  ├─ TuningButton           painel "Ajustes" (números de teste), só com ?ajustes
- *   │  └─ SaveMenu               Exportar, Importar e Apagar tudo
+ *   │  └─ GameMenu               botão "Menu": pausa a partida e abre as opções
  *   ├─ ExpeditionCanvas          mapa, efeitos e painel de vida (mapRenderer.ts)
  *   │  └─ BlessingChoice         escolha de bênção por cima do mapa
  *   ├─ ExpeditionSidePanel       bolsa, bênçãos, voltar agora e como jogar
@@ -23,12 +22,13 @@
  *   1. Tela
  */
 
+import { useState } from 'react';
+
 import { TuningButton } from '../debug/TuningPanel';
 import { isTuningEnabled } from '../../store/tuning';
 import { useExpeditionKeyboard } from '../hooks/useExpeditionKeyboard';
 import { ResourceBar } from '../header/ResourceBar';
-import { SaveMenu } from '../header/SaveMenu';
-import { SoundControl } from '../header/SoundControl';
+import { GameMenu } from '../menu/GameMenu';
 import { OtherTabNotice } from '../modals/OtherTabNotice';
 import { selectIsOpenInAnotherTab } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
@@ -48,7 +48,8 @@ const GRID_CLASS = 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] lg:i
 // Tela inteira da expedição
 export default function ExpeditionScreen() {
   const isOpenInAnotherTab = useGameStore(selectIsOpenInAnotherTab);
-  useExpeditionKeyboard();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  useExpeditionKeyboard(isMenuOpen);
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-7xl flex-col gap-3 p-3">
@@ -63,15 +64,14 @@ export default function ExpeditionScreen() {
         <div className={ROW_CLASS}>
           <ResourceBar />
           <div className="flex flex-wrap gap-2">
-            <SoundControl />
             {isTuningEnabled() && <TuningButton />}
-            <SaveMenu />
+            <GameMenu place="mata" isOpen={isMenuOpen} onChange={setIsMenuOpen} />
           </div>
         </div>
       </header>
 
       <main className={GRID_CLASS}>
-        <ExpeditionCanvas />
+        <ExpeditionCanvas isMenuOpen={isMenuOpen} />
         <ExpeditionSidePanel />
       </main>
 

@@ -111,7 +111,7 @@ import { drawEffects, drawGroundEffects } from './mapEffects';
 import type { MapEffect } from './mapEffects';
 import { drawGround, drawSolidTiles, prepareGround } from './mapGround';
 import type { Camera } from './mapGround';
-import { DUEL_PALETTE, FOREST_PALETTE } from './mapPalette';
+import { DUEL_PALETTE, FOREST_PALETTE, getPalette } from './mapPalette';
 import type { MapPalette } from './mapPalette';
 import { drawMudPools } from './mudDrawing';
 import { drawFireTrail, drawMule } from './muleDrawing';
@@ -225,6 +225,7 @@ type FigurePoses = ReadonlyMap<number, FigurePose>;
  * @param hasFileNames Escreve o nome de cada visagem e o arquivo de cada imagem. Padrão: não.
  * @param memory O que lembrar de um quadro para o outro (é alterada). Padrão: nada, e cada
  *   quadro começa do zero, com todo mundo parado.
+ * @param hasStrongWarnings Riscos de perigo mais escuros e mais grossos. Padrão: não.
  */
 export function drawExpedition(
   context: CanvasRenderingContext2D,
@@ -233,11 +234,12 @@ export function drawExpedition(
   effects: readonly MapEffect[],
   hasFileNames = false,
   memory: DrawMemory = createDrawMemory(),
+  hasStrongWarnings = false,
 ): void {
   const isSameMap = frame !== null && frame.mapId === map.id;
   const camera = getCamera(map, isSameMap ? frame : null);
   const floorShare = isSameMap ? (frame.duel?.floorShare ?? 0) : 0;
-  const palette = floorShare > 0.5 ? DUEL_PALETTE : FOREST_PALETTE;
+  const palette = getPalette(floorShare > 0.5 ? 'duelo' : 'mata', hasStrongWarnings);
 
   context.fillStyle = BACKGROUND_COLOR;
   context.fillRect(0, 0, VIEW_WIDTH_PX, VIEW_HEIGHT_PX);

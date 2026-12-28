@@ -9,12 +9,15 @@
  * perto de quem joga, quando a investida já vem (groundMarks.ts), na faixa da Mula e nos golpes do
  * Duelo. Quem avisa é a forma: aberta ainda mira, fechada já vem.
  *
+ * "Avisos fortes", em Configurações, troca só os riscos (getPalette): quase tinta, e mais grossos.
+ *
  * As duas folhas são do papel da Mata Atlântica, o único bioma que existe. A noite do mapa ainda
  * não foi feita (docs/direcao-arte/decisoes.md, decisão 7).
  *
  * Mapa:
  *   1. Tipos
  *   2. Folhas
+ *   3. Avisos fortes
  */
 
 // =============================================================================
@@ -28,6 +31,7 @@ export interface DangerInks {
   shallow: string; // terra rasa: ainda mira
   deep: string; // terra funda: já encheu, ou já vem
   ember: string; // brasa: só perto de quem joga
+  weight: number; // grossura dos talhos. 1 é o normal.
 }
 
 export interface MapPalette {
@@ -69,6 +73,7 @@ export const FOREST_PALETTE: MapPalette = {
     shallow: '#6a7253',
     deep: '#514d37',
     ember: '#8d2918',
+    weight: 1,
   },
 };
 
@@ -91,5 +96,46 @@ export const DUEL_PALETTE: MapPalette = {
     shallow: '#5a5f49',
     deep: '#403b2c',
     ember: '#6c2416',
+    weight: 1,
   },
 };
+
+
+// =============================================================================
+// =============================================================================
+// A V I S O S   F O R T E S
+
+const STRONG_WEIGHT = 1.55;
+
+// As mesmas folhas, com o risco pronto para quem enxerga pouco
+const STRONG_FOREST: MapPalette = {
+  ...FOREST_PALETTE,
+  danger: {
+    tint: '#86a876',
+    filled: '#6d8259',
+    shallow: '#3f4431',
+    deep: '#1b1612',
+    ember: '#8f1605',
+    weight: STRONG_WEIGHT,
+  },
+};
+
+const STRONG_DUEL: MapPalette = {
+  ...DUEL_PALETTE,
+  danger: {
+    tint: '#74916f',
+    filled: '#61735a',
+    shallow: '#373a2b',
+    deep: '#15110e',
+    ember: '#7d1204',
+    weight: STRONG_WEIGHT,
+  },
+};
+
+// A folha de agora
+export function getPalette(id: MapPalette['id'], hasStrongWarnings: boolean): MapPalette {
+  if (id === 'duelo') {
+    return hasStrongWarnings ? STRONG_DUEL : DUEL_PALETTE;
+  }
+  return hasStrongWarnings ? STRONG_FOREST : FOREST_PALETTE;
+}

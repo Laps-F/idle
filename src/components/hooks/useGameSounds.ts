@@ -21,7 +21,8 @@ import { useEffect } from 'react';
 
 import { playSound, unlockAudio } from '../audio/soundEngine';
 import type { PlayOptions } from '../audio/soundEngine';
-import { WARN_DURING_TURN } from '../audio/soundRecipes';
+import { STRONG_WARN_VOLUME, WARN_DURING_TURN } from '../audio/soundRecipes';
+import { getPreferences } from '../settings/preferences';
 import { getCombatSounds, getSceneSounds } from '../../store/soundCues';
 import type { SoundId } from '../../store/soundCues';
 import { useGameStore } from '../../store/useGameStore';
@@ -89,6 +90,10 @@ function getSceneOptions(soundId: SoundId, { sceneEvents, expeditionScene }: Sto
   }
   if (soundId === 'warn' && expeditionScene?.forest.phase === 'turn') {
     Object.assign(options, WARN_DURING_TURN);
+  }
+  // "Avisos fortes", em Configurações: o aviso soa mais alto, com virada ou sem
+  if (soundId === 'warn' && getPreferences().hasStrongWarnings) {
+    options.volume = STRONG_WARN_VOLUME;
   }
   return options;
 }

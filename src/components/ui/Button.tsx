@@ -6,7 +6,7 @@
  * Vem em dois tamanhos: "normal" e "small", para listas com muitos botões.
  */
 
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentProps } from 'react';
 
 // =============================================================================
 // =============================================================================
@@ -31,7 +31,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   danger: 'border-urucum bg-urucum text-jornal hover:bg-urucum/85',
 };
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends ComponentProps<'button'> {
   variant?: ButtonVariant;
   size?: ButtonSize;
 }

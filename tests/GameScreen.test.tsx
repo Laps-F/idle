@@ -57,6 +57,12 @@ async function typeInto(textarea: HTMLTextAreaElement, text: string): Promise<vo
   });
 }
 
+// "Guardar o jogo", dentro do Menu
+async function openSavePage(): Promise<void> {
+  await click('Menu');
+  await click('Guardar o jogo');
+}
+
 function getDialogTitle(): string | null {
   return document.querySelector('[role=dialog] h2')?.textContent ?? null;
 }
@@ -120,24 +126,25 @@ describe('cabeçalho', () => {
     useGameStore.getState().debugGrantGold(500);
     await mount();
 
-    await click('Exportar');
-    expect(getDialogTitle()).toBe('Exportar o jogo');
+    await openSavePage();
+    await click('Exportar cópia');
+    expect(getDialogTitle()).toBe('Exportar cópia');
     const code = document.querySelector<HTMLTextAreaElement>('[role=dialog] textarea')?.value ?? '';
     expect(code.length).toBeGreaterThan(100);
     await click('Fechar');
 
     await act(async () => useGameStore.getState().debugGrantGold(9_000));
-    await click('Importar');
+    await click('Trazer uma cópia');
     const textarea = document.querySelector<HTMLTextAreaElement>('[role=dialog] textarea');
-    expect(findButton('Importar', '[role=dialog]').disabled).toBe(true);
+    expect(findButton('Trazer uma cópia', '[role=dialog]').disabled).toBe(true);
 
     await typeInto(textarea as HTMLTextAreaElement, 'abc');
-    await click('Importar', '[role=dialog]');
+    await click('Trazer uma cópia', '[role=dialog]');
     expect(document.querySelector('[role=alert]')?.textContent).toContain('Não consegui ler');
     expect(useGameStore.getState().gold).toBe(9_500);
 
     await typeInto(textarea as HTMLTextAreaElement, code);
-    await click('Importar', '[role=dialog]');
+    await click('Trazer uma cópia', '[role=dialog]');
     expect(getDialogTitle()).toBeNull();
     expect(useGameStore.getState().gold).toBe(500);
   });
@@ -146,6 +153,7 @@ describe('cabeçalho', () => {
     useGameStore.getState().chooseStarter('saci');
     await mount();
 
+    await openSavePage();
     await click('Apagar tudo');
     expect(getDialogTitle()).toBe('Apagar todo o progresso?');
     await click('Cancelar');

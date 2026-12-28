@@ -29,6 +29,7 @@ import {
 } from '../../store/expeditionSelectors';
 import { isTuningEnabled } from '../../store/tuning';
 import { useGameStore } from '../../store/useGameStore';
+import { getPreferences } from '../settings/preferences';
 import { BlessingChoice } from './BlessingChoice';
 import { addEffects, ageEffects } from './mapEffects';
 import type { MapEffect } from './mapEffects';
@@ -40,8 +41,12 @@ import { createDrawMemory, drawExpedition, VIEW_HEIGHT_PX, VIEW_WIDTH_PX } from 
 
 const MS_PER_SECOND = 1000;
 
+interface ExpeditionCanvasProps {
+  isMenuOpen?: boolean; // com o Menu aberto, a pausa é dele, e o aviso não aparece
+}
+
 // Mapa da expedição, desenhado no canvas. Ocupa a largura toda e mantém a proporção.
-export function ExpeditionCanvas() {
+export function ExpeditionCanvas({ isMenuOpen = false }: ExpeditionCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -68,7 +73,9 @@ export function ExpeditionCanvas() {
       const map = selectExpeditionMapView(snapshot);
 
       if (map !== null) {
-        drawExpedition(context, map, readSceneFrame(snapshot), effects, hasFileNames, memory);
+        const frame = readSceneFrame(snapshot);
+        const { hasStrongWarnings } = getPreferences();
+        drawExpedition(context, map, frame, effects, hasFileNames, memory, hasStrongWarnings);
       }
     };
 
@@ -97,7 +104,7 @@ export function ExpeditionCanvas() {
         role="img"
       />
       <BlessingChoice />
-      <PauseNotice />
+      {!isMenuOpen && <PauseNotice />}
     </div>
   );
 }

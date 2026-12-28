@@ -2,6 +2,33 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: um botão "Menu" e as Configurações
+
+Entrega 4 de `docs/direcao-arte/partes/custo-2c.md`, pelas seções 2 e 3 de `01c-abertura.md`. `saveVersion` continua 7: as
+escolhas moram no navegador (`encantados-configuracoes`), fora do salvamento.
+
+- **Um botão "Menu"** no lugar de Som, volume, Exportar, Importar e Apagar tudo, nas duas telas. Abre também com Esc.
+- **Na clareira a luta segue. Na mata a partida pausa,** e só "Continuar" ou Esc voltam. P continua sendo a pausa rápida.
+- **Configurações:** som, volume, tamanho do texto, movimento, avisos fortes, tela cheia e "Abrir todos os lugares", que só
+  aparece para quem ainda tem lugar fechado.
+- **Avisos fortes** muda mesmo o mapa: o risco no chão fica quase tinta e 55% mais grosso, e o aviso soa mais alto.
+- **"Como jogar"** tem as teclas e uma frase por coisa da mata.
+- **"Guardar o jogo"** junta exportar, trazer e apagar. Não aparece na mata.
+
+**Ficou de fora:** texto grande e movimento reduzido dentro do mapa, trocar teclas (entrega 10) e "Dicas do guia"
+(entrega 8).
+
+**Testes antigos que mudaram de propósito:** os que achavam som, exportar, importar e apagar no cabeçalho
+(`tests/gameSounds.test.tsx`, `tests/GameScreen.test.tsx`).
+
+Arquivos alterados: `src/components/menu/GameMenu.tsx` e `HowToPlayPage.tsx`, `src/components/settings/SettingsPage.tsx`,
+`SettingRow.tsx`, `fullscreen.ts` e `usePageSettings.ts`, `src/components/ui/Choice.tsx` (novos); `settings/preferences.ts`,
+`header/AppHeader.tsx`, `SaveMenu.tsx` e `SoundControl.tsx`, `modals/Modal.tsx` e `SaveModals.tsx`, `ui/Button.tsx`,
+`expedition/ExpeditionScreen.tsx`, `ExpeditionCanvas.tsx`, `mapPalette.ts`, `mapRenderer.ts` e `groundMarks.ts`,
+`hooks/useExpeditionKeyboard.ts` e `useGameSounds.ts`, `audio/soundRecipes.ts`; `src/App.tsx`; `src/index.css`;
+`tests/menu.test.tsx` (novo), `tests/gameSounds.test.tsx`, `tests/GameScreen.test.tsx`, `tests/doors.test.tsx`; `README.md`,
+`docs/GUIA_DE_MANUTENCAO.md`, `docs/COMO_TESTAR.md`.
+
 ## 28/12/2026: os lugares da clareira nascem um a um
 
 O CEO achou que o jogo "tem MUITA informação logo após abrir". Entrega 3 de `docs/direcao-arte/partes/custo-2c.md`, pela

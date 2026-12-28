@@ -3,7 +3,7 @@
  * Arquivo: src/components/header/AppHeader.tsx
  * O que faz: o cabeçalho da tela. Junta o nome do jogo (com a edição do
  * folheto, depois da primeira Rebrota), os recursos, o lugar onde a comitiva
- * está, o botão dos ajustes de teste e os controles de salvamento.
+ * está, o botão dos ajustes de teste e o botão "Menu", com o resto.
  *
  * Para quem está começando, o lugar e a hora só aparecem depois da primeira expedição: o estágio
  * já está na capa.
@@ -12,14 +12,15 @@
  * quem joga não muda número sem querer nem suja o Diário de Expedições.
  */
 
+import { useState } from 'react';
+
 import { TuningButton } from '../debug/TuningPanel';
 import { isTuningEnabled } from '../../store/tuning';
 import { selectHasReturned } from '../../store/onboardingSelectors';
 import { useGameStore } from '../../store/useGameStore';
 import { useOpenDoors } from '../guide/guideProgress';
+import { GameMenu } from '../menu/GameMenu';
 import { ResourceBar } from './ResourceBar';
-import { SaveMenu } from './SaveMenu';
-import { SoundControl } from './SoundControl';
 import { StageBadge } from './StageBadge';
 
 // =============================================================================
@@ -29,13 +30,14 @@ import { StageBadge } from './StageBadge';
 const ROW_CLASS = 'flex flex-wrap items-center justify-between gap-x-5 gap-y-2';
 
 // Faixa do topo, em duas linhas: em cima o nome do jogo e onde a comitiva está,
-// embaixo os recursos e os controles de salvamento. Cada parte lê da store só o que mostra.
+// embaixo os recursos e o Menu. Cada parte lê da store só o que mostra.
 //
 // showTuning: mostra o botão "Ajustes". Padrão: só com "?ajustes" no endereço.
 export function AppHeader({ showTuning = isTuningEnabled() }: { showTuning?: boolean }) {
   const edition = useGameStore((store) => store.edition);
   const hasReturned = useGameStore(selectHasReturned);
   const { isGrowing } = useOpenDoors();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
     <header className="space-y-2 border-2 border-tinta bg-jornal px-3 py-2">
@@ -51,9 +53,8 @@ export function AppHeader({ showTuning = isTuningEnabled() }: { showTuning?: boo
       <div className={ROW_CLASS}>
         <ResourceBar />
         <div className="flex flex-wrap gap-2">
-          <SoundControl />
           {showTuning && <TuningButton />}
-          <SaveMenu />
+          <GameMenu place="clareira" isOpen={isMenuOpen} onChange={setIsMenuOpen} />
         </div>
       </div>
     </header>

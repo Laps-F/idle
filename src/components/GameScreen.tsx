@@ -19,9 +19,9 @@
  *   ├─ AppHeader
  *   │  ├─ ResourceBar            Patacas, Raízes, Cavacos e Oferendas
  *   │  ├─ StageBadge             zona, estágio e relógio do sertão
- *   │  ├─ SoundControl           ligar e desligar o som e barra de volume
  *   │  ├─ TuningButton           painel "Ajustes" (números de teste), só com ?ajustes
- *   │  └─ SaveMenu               Exportar, Importar e Apagar tudo
+ *   │  └─ GameMenu               botão "Menu"
+ *   │     ├─ HowToPlayPage, SettingsPage, SaveMenu
  *   │     └─ ExportModal, ImportModal, ResetModal
  *   ├─ ArenaPanel                centro
  *   │  ├─ EnemyCover             capa do folheto

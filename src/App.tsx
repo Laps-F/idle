@@ -25,6 +25,7 @@ import DebugView from './components/DebugView';
 import ExpeditionScreen from './components/expedition/ExpeditionScreen';
 import GameScreen from './components/GameScreen';
 import { useGameSounds } from './components/hooks/useGameSounds';
+import { usePageSettings } from './components/settings/usePageSettings';
 import { startGameLoop } from './store/gameLoop';
 import { selectIsOnExpedition } from './store/expeditionSelectors';
 import { useGameStore } from './store/useGameStore';
@@ -40,6 +41,7 @@ export default function App() {
   const isDebug = new URLSearchParams(window.location.search).has(DEBUG_PARAMETER);
 
   useEffect(() => startGameLoop(), []);
+  usePageSettings();
 
   return isDebug ? <DebugView /> : <PlayScreen />;
 }

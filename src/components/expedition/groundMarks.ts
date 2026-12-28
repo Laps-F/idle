@@ -95,9 +95,12 @@ export function fillMarkCuts(
   cuts: MarkCuts,
   inks: DangerInks,
 ): void {
-  fillCuts(context, cuts.shallow, inks.shallow);
-  fillCuts(context, cuts.deep, inks.deep);
-  fillCuts(context, cuts.ember, inks.ember);
+  const weigh = (list: readonly GroundCut[]) =>
+    inks.weight === 1 ? list : list.map((cut) => ({ ...cut, width: cut.width * inks.weight }));
+
+  fillCuts(context, weigh(cuts.shallow), inks.shallow);
+  fillCuts(context, weigh(cuts.deep), inks.deep);
+  fillCuts(context, weigh(cuts.ember), inks.ember);
 }
 
 
@@ -289,7 +292,8 @@ function drawPit(
     const x = center.x + Math.cos(angle) * outer;
     const y = center.y + Math.sin(angle) * outer * PIT_FLATNESS;
     const inward = Math.atan2(center.y - y, center.x - x);
-    return { x, y, angle: inward, length: isComing ? 24 : 15, width: isComing ? 5 : 4 };
+    const width = (isComing ? 5 : 4) * inks.weight;
+    return { x, y, angle: inward, length: isComing ? 24 : 15, width };
   });
   fillCuts(context, rays, isComing ? inks.deep : inks.shallow);
 

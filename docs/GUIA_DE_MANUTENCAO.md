@@ -572,7 +572,13 @@ em cima).
 | Carimbo de cada raridade, texto de cada bônus e opções do desmanche automático | `src/components/theme.ts`, bloco "Amuletos" |
 | Cores e fontes do tema, animações (número flutuante, tranco, carimbo, barras) | `src/index.css` |
 | O que aparece no cabeçalho | `src/components/header/AppHeader.tsx` |
-| Botão de som e barra de volume, no cabeçalho das duas telas | `src/components/header/SoundControl.tsx` |
+| Botão "Menu" das duas telas, atalho Esc e a ordem das páginas | `src/components/menu/GameMenu.tsx` |
+| Página "Como jogar" do Menu | `src/components/menu/HowToPlayPage.tsx` |
+| Página "Configurações" | `src/components/settings/SettingsPage.tsx` |
+| Som ligado e barra de volume, em Configurações | `src/components/header/SoundControl.tsx` |
+| Texto grande e movimento reduzido na página | `src/components/settings/usePageSettings.ts` e as marcas `data-texto` e `data-movimento` em `src/index.css` |
+| Tela cheia | `src/components/settings/fullscreen.ts` |
+| Avisos fortes: cor e grossura do risco, e volume do aviso | `getPalette`, em `src/components/expedition/mapPalette.ts`, e `STRONG_WARN_VOLUME`, em `src/components/audio/soundRecipes.ts` |
 | Como cada som soa (notas, timbre, duração, intervalo mínimo entre repetições) | `src/components/audio/soundRecipes.ts` |
 | Som da chegada de cada virada da mata, e quanto o aviso comum baixa durante uma virada | `src/components/audio/soundRecipes.ts`, `TURN_RECIPES` e `WARN_DURING_TURN` |
 | Timbre do golpe de cada encantado, e quantos tocam por segundo | `src/components/audio/soundRecipes.ts`, `ATTACK_RECIPES` |
@@ -581,7 +587,7 @@ em cima).
 | Onde os sons ouvem o jogo (bênção abrindo, janela da volta), e quais se calam quando um prêmio é pago | `src/components/hooks/useGameSounds.ts`, ligado uma vez só em `src/App.tsx`, `PlayScreen` |
 | Recursos do cabeçalho (Patacas, Raízes, Cavacos, Oferendas) | `src/components/header/ResourceBar.tsx` |
 | Zona, estágio e relógio no cabeçalho | `src/components/header/StageBadge.tsx` |
-| Botões de exportar, importar e apagar tudo | `src/components/header/SaveMenu.tsx` |
+| Página "Guardar o jogo": exportar, trazer e apagar tudo | `src/components/header/SaveMenu.tsx` |
 | Janelas de exportar, importar e apagar tudo (textos e confirmações) | `src/components/modals/SaveModals.tsx` |
 | O que o painel central reúne | `src/components/arena/ArenaPanel.tsx` |
 | Capa do folheto: inimigo, vida, tempo do chefe, caminho até o chefe | `src/components/arena/EnemyCover.tsx` |

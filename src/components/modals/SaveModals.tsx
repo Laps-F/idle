@@ -8,8 +8,8 @@
  *
  * Mapa:
  *   1. Constantes
- *   2. Exportar
- *   3. Importar
+ *   2. Exportar cópia
+ *   3. Trazer uma cópia
  *   4. Apagar tudo
  */
 
@@ -34,7 +34,11 @@ const COPY_MESSAGES = {
 } as const;
 
 interface ClosableProps {
-  onClose: () => void;
+  onClose: () => void; // desistir
+}
+
+interface FinishableProps extends ClosableProps {
+  onDone?: () => void; // deu certo. Padrão: o mesmo que onClose
 }
 
 
@@ -56,10 +60,10 @@ export function ExportModal({ code, onClose }: ExportModalProps) {
   };
 
   return (
-    <Modal title="Exportar o jogo" onClose={onClose}>
+    <Modal title="Exportar cópia" onClose={onClose}>
       <p className="mb-2 text-sm">
         Este código guarda o seu jogo inteiro. Copie e salve em um lugar seguro. Para voltar a
-        ele, use Importar.
+        ele, use Trazer uma cópia.
       </p>
       <textarea
         className={TEXTAREA_CLASS}
@@ -98,7 +102,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
 // I M P O R T A R
 
 // Recebe um código e troca o jogo atual por ele. Mostra o erro se o código não servir.
-export function ImportModal({ onClose }: ClosableProps) {
+export function ImportModal({ onClose, onDone = onClose }: FinishableProps) {
   const importSave = useGameStore((store) => store.importSave);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -109,24 +113,23 @@ export function ImportModal({ onClose }: ClosableProps) {
 
     if (result.ok) {
       clearGuide(); // jogo de outro lugar abre com tudo
-      onClose();
+      onDone();
     } else {
       setError(result.error);
     }
   };
 
   return (
-    <Modal title="Importar um jogo" onClose={onClose}>
+    <Modal title="Trazer um jogo" onClose={onClose}>
       <p className="mb-2 text-sm">
-        Cole aqui um código exportado. O jogo atual será trocado pelo do código, e essa troca
-        não tem volta.
+        Cole aqui a cópia que você guardou. O jogo atual será trocado pelo dela, e essa troca não
+        tem volta.
       </p>
       <textarea
         className={TEXTAREA_CLASS}
         value={code}
         onChange={(event) => setCode(event.target.value)}
-        aria-label="Código para importar"
-        placeholder="Cole o código aqui"
+        aria-label="Cópia para trazer"
       />
       <p className={`${MESSAGE_CLASS} text-urucum`} role="alert">
         {error}
@@ -134,7 +137,7 @@ export function ImportModal({ onClose }: ClosableProps) {
       <div className={ACTIONS_CLASS}>
         <Button onClick={onClose}>Cancelar</Button>
         <Button variant="solid" disabled={!hasCode} onClick={handleImport}>
-          Importar
+          Trazer uma cópia
         </Button>
       </div>
     </Modal>
@@ -147,14 +150,14 @@ export function ImportModal({ onClose }: ClosableProps) {
 // A P A G A R   T U D O
 
 // Apaga o jogo inteiro. Pede duas confirmações: a primeira explica, a segunda executa.
-export function ResetModal({ onClose }: ClosableProps) {
+export function ResetModal({ onClose, onDone = onClose }: FinishableProps) {
   const hardReset = useGameStore((store) => store.hardReset);
   const [isSecondStep, setIsSecondStep] = useState(false);
 
   const handleReset = (): void => {
     hardReset();
     clearGuide();
-    onClose();
+    onDone();
   };
 
   if (!isSecondStep) {
@@ -162,7 +165,7 @@ export function ResetModal({ onClose }: ClosableProps) {
       <Modal title="Apagar todo o progresso?" onClose={onClose}>
         <p className="text-sm">
           Isso apaga a comitiva, as Patacas, as melhorias e os estágios liberados. Se quiser
-          guardar uma cópia antes, feche esta janela e use Exportar.
+          guardar uma cópia antes, volte e use Exportar cópia.
         </p>
         <div className={ACTIONS_CLASS}>
           <Button onClick={onClose}>Cancelar</Button>

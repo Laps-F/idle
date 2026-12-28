@@ -46,6 +46,11 @@
 /* ============================================================================= */
 /* B A S E   D A   P Á G I N A */
 
+/* "Tamanho do texto: Grande", em Configurações. Quase tudo na tela é medido em rem. */
+:root[data-texto='grande'] {
+  font-size: 125%;
+}
+
 :root {
   /* Cor do papel da capa. O componente GameScreen troca conforme o bioma. */
   --capa: #a9d3a0;
@@ -224,7 +229,9 @@ body {
 /* ============================================================================= */
 /* M O V I M E N T O   R E D U Z I D O */
 
-@media (prefers-reduced-motion: reduce) {
+/* Quem decide é a pessoa, em Configurações, ou o computador dela. A marca na raiz é posta por
+   src/components/settings/usePageSettings.ts. */
+:root[data-movimento='reduzido'] {
   .float-text,
   .hit-shake,
   .stamp-in,

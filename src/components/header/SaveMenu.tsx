@@ -1,51 +1,43 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/header/SaveMenu.tsx
- * O que faz: os três controles de salvamento do cabeçalho (exportar, importar
- * e apagar tudo) e a janela que cada um abre. O jogo já grava sozinho no
- * navegador. Estes controles servem para guardar uma cópia fora dele, trazer
- * uma cópia de volta ou recomeçar.
+ * O que faz: a página "Guardar o jogo" do Menu: exportar uma cópia, trazer uma cópia e, separado
+ * por um filete, apagar tudo. O jogo já grava sozinho no navegador. Isto serve para levar o jogo a
+ * outro lugar ou recomeçar. Até 28/12/2026 os três botões ficavam no cabeçalho.
+ *
+ * Não aparece no Menu da mata, para ninguém apagar o jogo no meio da luta.
  */
 
-import { Download, Trash2, Upload } from 'lucide-react';
-import { useState } from 'react';
-
-import { useGameStore } from '../../store/useGameStore';
-import { ExportModal, ImportModal, ResetModal } from '../modals/SaveModals';
 import { Button } from '../ui/Button';
 
 // =============================================================================
 // =============================================================================
-// C O N T R O L E S   D E   S A L V A M E N T O
+// G U A R D A R   O   J O G O
 
-const ICON_SIZE = 16;
+const ROW_CLASS = 'w-full justify-start';
 
-type OpenModal = { kind: 'export'; code: string } | { kind: 'import' } | { kind: 'reset' } | null;
+interface SaveMenuProps {
+  onExport: () => void;
+  onImport: () => void;
+  onReset: () => void;
+}
 
-// Botões de salvamento e a janela aberta por eles, uma de cada vez
-export function SaveMenu() {
-  const exportSave = useGameStore((store) => store.exportSave);
-  const [openModal, setOpenModal] = useState<OpenModal>(null);
-  const closeModal = (): void => setOpenModal(null);
-
+export function SaveMenu({ onExport, onImport, onReset }: SaveMenuProps) {
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button onClick={() => setOpenModal({ kind: 'export', code: exportSave() })}>
-        <Download size={ICON_SIZE} aria-hidden="true" />
-        Exportar
+    <div className="space-y-3">
+      <p>
+        O jogo grava sozinho neste navegador. A cópia serve para levar a outro lugar.
+      </p>
+      <Button variant="solid" className={ROW_CLASS} onClick={onExport} data-autofocus>
+        Exportar cópia
       </Button>
-      <Button onClick={() => setOpenModal({ kind: 'import' })}>
-        <Upload size={ICON_SIZE} aria-hidden="true" />
-        Importar
+      <Button className={ROW_CLASS} onClick={onImport}>
+        Trazer uma cópia
       </Button>
-      <Button onClick={() => setOpenModal({ kind: 'reset' })}>
-        <Trash2 size={ICON_SIZE} aria-hidden="true" />
+      <hr className="border-t-2 border-tinta" />
+      <Button className={ROW_CLASS} onClick={onReset}>
         Apagar tudo
       </Button>
-
-      {openModal?.kind === 'export' && <ExportModal code={openModal.code} onClose={closeModal} />}
-      {openModal?.kind === 'import' && <ImportModal onClose={closeModal} />}
-      {openModal?.kind === 'reset' && <ResetModal onClose={closeModal} />}
     </div>
   );
 }

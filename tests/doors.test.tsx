@@ -339,7 +339,9 @@ describe('jogo de antes', () => {
     await mount();
     expect(listTabs()).toEqual([]);
 
-    await click('Importar');
+    await click('Menu');
+    await click('Guardar o jogo');
+    await click('Trazer uma cópia');
     const box = document.querySelector('[role=dialog] textarea') as HTMLTextAreaElement;
     await act(async () => {
       const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;

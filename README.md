@@ -66,7 +66,7 @@ aparece na aba Actions do repositório.
   `vite.config.ts`). Se o repositório mudar de nome, troque ali.
 - Configuração feita uma vez no GitHub: Settings, Pages, Source "GitHub Actions".
 - O salvamento fica no `localStorage` do endereço. Jogo salvo no `localhost` não aparece no site
-  e vice-versa. Para levar de um para o outro, use Exportar e Importar.
+  e vice-versa. Para levar de um para o outro, use Menu, "Guardar o jogo".
 
 ## Como o código está dividido
 
@@ -171,8 +171,9 @@ src/
     GameScreen.tsx     a clareira: cabeçalho, arena, abas laterais e janelas
     theme.ts           cor do papel de cada bioma e textos de origem, raridade e relógio
     guide/             lugares que nascem um a um: o papel com a frase e o que já nasceu
-    settings/          escolhas da pessoa guardadas no navegador
-    header/            cabeçalho: recursos, zona e estágio, som, controles de salvamento
+    menu/              botão "Menu" das duas telas, suas páginas e "Como jogar"
+    settings/          Configurações: a página, o que fica no navegador e o que muda na tela
+    header/            cabeçalho: recursos, zona e estágio. Também as páginas de som e de guardar
     audio/             sons feitos na hora pela Web Audio API (receitas e toque)
     arena/             capa com o inimigo, barras de ataque, números flutuantes e registro
     party/             comitiva, sinergias e Almanaque de pactos
@@ -334,7 +335,7 @@ As regras ficam em `src/domain/rebrota.ts` e `src/domain/juazeiro.ts`, os nós e
 ```
 App                          liga o laço do jogo e os sons e escolhe a tela
 ├─ ExpeditionScreen          expedição em andamento (fica no lugar da clareira)
-│  ├─ ResourceBar, SoundControl, SaveMenu  recursos, som e salvamento, como na clareira
+│  ├─ ResourceBar, GameMenu  recursos e o Menu, que aqui pausa a partida
 │  ├─ ExpeditionCanvas       mapa, efeitos, vida e tempo no canvas (mapRenderer.ts)
 │  │  └─ BlessingChoice     escolha de bênção por cima do mapa
 │  ├─ ExpeditionSidePanel    bolsa, bênçãos, voltar agora e como jogar
@@ -343,9 +344,10 @@ App                          liga o laço do jogo e os sons e escolhe a tela
 │  ├─ AppHeader
 │  │  ├─ ResourceBar         Patacas, Raízes, Cavacos e Oferendas
 │  │  ├─ StageBadge          zona, estágio e relógio do sertão
-│  │  ├─ SoundControl        ligar e desligar o som e barra de volume
-│  │  └─ SaveMenu            Exportar, Importar e Apagar tudo
-│  │     └─ ExportModal, ImportModal, ResetModal
+│  │  └─ GameMenu            botão "Menu", também com Esc
+│  │     ├─ HowToPlayPage    teclas e uma frase por coisa da mata
+│  │     ├─ SettingsPage     som, texto, movimento, avisos fortes, tela cheia, lugares
+│  │     └─ SaveMenu         guardar, trazer e apagar (ExportModal, ImportModal, ResetModal)
 │  ├─ ArenaPanel             centro
 │  │  ├─ EnemyCover          capa do folheto
 │  │  │  ├─ EnemyFigure      xilogravura e nome do inimigo

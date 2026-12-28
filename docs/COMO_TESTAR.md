@@ -245,7 +245,7 @@ depois do primeiro clique ou tecla na página.
 
 | # | O que fazer | O que deve acontecer |
 |---|---|---|
-| S1 | Olhar o cabeçalho, na clareira e durante uma expedição | Nas duas telas há o botão "Som" e uma barra de volume, antes de "Exportar" (e de "Ajustes", com `?ajustes`). |
+| S1 | Olhar o cabeçalho, na clareira e durante uma expedição | Nas duas telas há um botão só, "Menu" (e "Ajustes", com `?ajustes`). O som fica em Menu, "Configurações". |
 | S2 | Partir para uma expedição e lutar | Cada golpe faz um toque curto e baixo, com um timbre por encantado (vento no Saci, madeira no Curupira, pingo na Iara, patada na Caipora, brasa no Boitatá), o crítico é mais agudo, e cada visagem que cai faz um som que desce. Quando muitas caem juntas, o som não vira metralhadora. |
 | S3 | Pegar uma pegada, apanhar de uma visagem, usar o golpe especial | Pegada de pacto: duas notas que sobem. Pegada de laço: três notas. Apanhar: um baque grave. Golpe especial: um sopro que sobe. |
 | S4 | Encher a barra de bênção e esperar o chefe | Abrir a escolha toca um brilho. Pausar com P e continuar com a escolha aberta não toca de novo. Antes de investir, o Vulto faz dois bips. O Corpo-Seco chega com um ronco grave; vencido, toca quatro notas que sobem. |
@@ -253,9 +253,9 @@ depois do primeiro clique ou tecla na página.
 | S4b | Encher um toco, deixar outro apagar, pegar a Botija | Aceso: dois sininhos. Pago: escadinha que sobe até uma nota comprida. Apagado: um sopro que cai, quase nada. Botija pega: o pote abre, duas moedas e uma escadinha mais aguda. Perdida: três notas que descem. O som da cura e o da bênção não tocam por cima. |
 | S5 | Voltar da expedição | A janela da volta abre com três notas. |
 | S6 | Ficar na clareira | Golpes e quedas da clareira ficam em silêncio. Só tocam subir de nível, amuleto épico ou lendário que fica na mochila e a Rebrota. |
-| S7 | Clicar em "Som" duas vezes, sem mexer o mouse | No primeiro clique, o botão vira "Mudo" sem sair do lugar, a barra fica apagada e nada mais toca. No segundo, volta a "Som". Recarregar a página mantém o mudo. O mudo vale nas duas telas: escolha numa, troque de tela e confira na outra. |
+| S7 | Em Menu, "Configurações", clicar em "Desligado" e depois em "Ligado" | Desligado, a barra de volume fica apagada, no mesmo lugar, e nada mais toca. Ligado, volta. |
 | S8 | Ligar de novo e baixar a barra até o fim | Nada toca. Subir a barra volta o som no volume escolhido. |
-| S9 | Na expedição, clicar em "Som" duas vezes e, sem clicar em mais nada, apertar setas, W, A, S, D, espaço, 1, 2, 3 e P | A personagem anda, o golpe especial sai, a troca e a pausa funcionam. O espaço não liga nem desliga o som. |
+| S9 | Na expedição, abrir e fechar o Menu e, sem clicar em mais nada, apertar setas, W, A, S, D, espaço, 1, 2, 3 e P | A personagem anda, o golpe especial sai, a troca acontece e a pausa funciona. O Menu não abre de novo com o espaço. |
 | S10 | Na expedição, arrastar a barra de volume e repetir as teclas do S9 | O mesmo. As setas andam com a personagem e o volume fica onde estava. |
 | S11 | Na clareira, ir até o som com Tab, apertar espaço no botão e as setas na barra | O espaço liga e desliga o som e as setas mudam o volume. |
 
@@ -277,7 +277,7 @@ depois do primeiro clique ou tecla na página.
 
 Abra `http://localhost:5173/`. Faça na ordem. Cada linha diz o que fazer e o que deve acontecer.
 
-Para começar do zero, use "Apagar tudo" no cabeçalho.
+Para começar do zero, use Menu, "Guardar o jogo", "Apagar tudo".
 
 ### Jogo novo: os lugares nascem um a um (tabela AB)
 
@@ -294,6 +294,19 @@ Precisa de um jogo começado do zero nesta versão. Jogo de antes abre com tudo.
 | AB7 | Voltar da segunda e da terceira | Na 2ª, o preparo e o Brejo Escuro. Na 3ª, ou quando o Corpo-Seco chega, as Promessas. |
 | AB8 | Recarregar a página | O que nasceu continua ali. |
 | AB9 | Abrir um jogo salvo de antes desta versão, ou importar um | Todas as abas, sem frase e sem carimbo. |
+
+### Menu e Configurações (tabela ME)
+
+| # | O que fazer | O que deve acontecer |
+|---|---|---|
+| ME1 | Na clareira, clicar em "Menu" ou apertar Esc | Abre uma folha à esquerda, com "Continuar" em foco. A luta segue atrás. Esc fecha. |
+| ME2 | Na mata, clicar em "Menu" ou apertar Esc | A partida para. Setas, espaço, números e P não fazem nada. "Continuar" ou Esc voltam. Não há "Guardar o jogo" ali, e há "Voltar com a bolsa". |
+| ME3 | Configurações, "Tamanho do texto: Grande" | Tudo cresce, menos o texto desenhado dentro do mapa. |
+| ME4 | Configurações, "Movimento: Reduzido" | Na clareira, números não sobem mais e a figura não dá tranco. O mapa ainda não muda. |
+| ME5 | Configurações, "Avisos fortes: Sim", e entrar na mata | Os riscos no chão ficam quase pretos e mais grossos, e o aviso soa mais alto. |
+| ME6 | Configurações, "Tela cheia: Abrir" | O navegador some. Esc sai da tela cheia, e é do navegador. |
+| ME7 | Num jogo novo, "Abrir todos os lugares: Sim" | Todas as abas aparecem, sem frase. |
+| ME8 | Recarregar a página | As escolhas continuam. Exportar o jogo não leva nenhuma delas. |
 
 ### Começo e arena
 
@@ -333,10 +346,10 @@ Precisa de um jogo começado do zero nesta versão. Jogo de antes abre com tudo.
 | # | O que fazer | O que deve acontecer |
 |---|---|---|
 | 16 | Recarregar a página (F5) | O jogo volta igual: Patacas, estágio, comitiva e melhorias. |
-| 17 | Clicar em "Exportar" e depois em "Copiar código" | Abre uma janela com um código comprido e aparece "Código copiado." |
-| 18 | Clicar em "Importar", escrever `abc` e clicar em "Importar" | Aparece uma mensagem de erro em vermelho e o jogo não muda. |
-| 19 | Na mesma janela, colar o código copiado e clicar em "Importar" | A janela fecha e o jogo fica como estava na hora da exportação. |
-| 20 | Clicar em "Apagar tudo" e depois em "Cancelar" | Nada é apagado. |
+| 17 | Abrir Menu, "Guardar o jogo", "Exportar cópia" e clicar em "Copiar código" | Abre uma janela com um código comprido e aparece "Código copiado." |
+| 18 | Em "Guardar o jogo", clicar em "Trazer uma cópia", escrever `abc` e confirmar | Aparece uma mensagem de erro em vermelho e o jogo não muda. |
+| 19 | Na mesma janela, colar o código copiado e clicar em "Trazer uma cópia" | A janela fecha e o jogo fica como estava na hora da exportação. |
+| 20 | Em "Guardar o jogo", clicar em "Apagar tudo" e depois em "Cancelar" | Nada é apagado. |
 | 21 | Clicar em "Apagar tudo", "Quero apagar" e "Apagar tudo agora" | Só no terceiro clique o jogo zera e volta para a escolha do encantado inicial. |
 
 ### Ausência, relógio e abas

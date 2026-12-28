@@ -19,12 +19,26 @@ import { useSyncExternalStore } from 'react';
 // =============================================================================
 // E S C O L H A S
 
+// Movimento na tela: o que o computador pede, sempre, ou só o que precisa
+export type Movement = 'auto' | 'normal' | 'reduced';
+
 export interface Preferences {
+  movement: Movement;
+  hasBigText: boolean;
+  hasStrongWarnings: boolean; // risco no chão mais escuro e aviso mais alto
+  wantsFullscreen: boolean; // o navegador só deixa entrar num clique: volta em "Continuar"
   opensAllDoors: boolean; // mostra todos os lugares, sem esperar cada um nascer
 }
 
 const STORAGE_KEY = 'encantados-configuracoes';
-const DEFAULTS: Preferences = { opensAllDoors: false };
+const MOVEMENTS: readonly Movement[] = ['auto', 'normal', 'reduced'];
+const DEFAULTS: Preferences = {
+  movement: 'auto',
+  hasBigText: false,
+  hasStrongWarnings: false,
+  wantsFullscreen: false,
+  opensAllDoors: false,
+};
 
 
 // =============================================================================
@@ -37,6 +51,10 @@ const listeners = new Set<() => void>();
 function readPreferences(): Preferences {
   const raw = readStored(STORAGE_KEY);
   return {
+    movement: MOVEMENTS.find((movement) => movement === raw.movement) ?? DEFAULTS.movement,
+    hasBigText: readFlag(raw.hasBigText, DEFAULTS.hasBigText),
+    hasStrongWarnings: readFlag(raw.hasStrongWarnings, DEFAULTS.hasStrongWarnings),
+    wantsFullscreen: readFlag(raw.wantsFullscreen, DEFAULTS.wantsFullscreen),
     opensAllDoors: readFlag(raw.opensAllDoors, DEFAULTS.opensAllDoors),
   };
 }

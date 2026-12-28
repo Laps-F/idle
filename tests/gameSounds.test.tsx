@@ -18,8 +18,8 @@
  *   3. Sons nas duas telas
  *   4. Viradas da mata
  *   5. Prêmios e golpes
- *   6. Mudo e volume
- *   7. Teclas do jogo com o controle em foco
+ *   6. Som desligado e volume
+ *   7. Teclas do jogo e o Menu
  */
 
 import { StrictMode, act } from 'react';
@@ -30,6 +30,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import { getSoundSettings, playSound, setSoundSettings } from '../src/components/audio/soundEngine';
 import type { SoundId } from '../src/store/soundCues';
+import { setPreferences } from '../src/components/settings/preferences';
 import { useGameStore } from '../src/store/useGameStore';
 
 vi.mock('../src/components/audio/soundEngine', async (importOriginal) => {
@@ -314,6 +315,17 @@ describe('sons das viradas da mata', () => {
     expect(busy.volume).toBeGreaterThan(0);
     expect(busy.volume).toBeLessThan(0.6 * calm.volume);
   });
+
+  it('com "Avisos fortes", o aviso soa mais alto, também durante uma virada', async () => {
+    await mount();
+    await click('Partir para Beira da Mata');
+    const normal = await warn();
+    setPreferences({ hasStrongWarnings: true });
+    await putForest({ phase: 'turn', turnId: 'mula', secondsLeft: 12 });
+    const strong = await warn();
+    setPreferences({ hasStrongWarnings: false });
+    expect(strong.volume).toBeGreaterThan(1.4 * normal.volume);
+  });
 });
 
 
@@ -361,24 +373,33 @@ describe('sons dos prêmios e dos golpes', () => {
 
 // =============================================================================
 // =============================================================================
-// M U D O   E   V O L U M E
+// S O M   D E S L I G A D O   E   V O L U M E
+
+// Mudou de propósito em 28/12/2026: o som saiu do cabeçalho e foi para Menu, "Configurações"
+async function openSettings(): Promise<void> {
+  await click('Menu');
+  await click('Configurações');
+}
+
+async function closeSettings(): Promise<void> {
+  await click('Pronto');
+  await click('Continuar');
+}
 
 describe('controle de som nas duas telas', () => {
-  it('"Mudo" na expedição cala a expedição e continua valendo na clareira', async () => {
+  it('desligar o som na expedição cala a expedição e continua valendo na clareira', async () => {
     await mount();
     await click('Partir para Beira da Mata');
-    expect(getVolumeSlider().value).toBe('50');
-
-    // Mudo, a barra fica no lugar, apagada, e o botão tem largura fixa ("Som" e "Mudo" têm
-    // tamanhos diferentes): se um dos dois mudasse, o botão andaria e o segundo clique erraria
-    const button = findButton('Som');
-    expect(button.className).toMatch(/(^| )w-\d+( |$)/);
+    await openSettings();
     const slider = getVolumeSlider();
-    await click('Som');
-    expect(findButton('Mudo')).toBe(button);
-    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(slider.value).toBe('50');
+
+    // Desligado, a barra fica no lugar, apagada
+    await click('Desligado');
+    expect(findButton('Desligado').getAttribute('aria-pressed')).toBe('true');
     expect(getVolumeSlider()).toBe(slider);
     expect(slider.disabled).toBe(true);
+    await closeSettings();
 
     startedNotes = 0;
     await putFootprintUnderPlayer();
@@ -389,17 +410,19 @@ describe('controle de som nas duas telas', () => {
     expect(countRequests('expeditionEnd')).toBe(1);
     expect(startedNotes).toBe(0);
 
-    await click('Mudo');
+    await openSettings();
+    await click('Ligado');
     expect(getVolumeSlider().disabled).toBe(false);
     await levelUpInClearing();
     expect(startedNotes).toBeGreaterThan(0);
   });
 
-  it('"Mudo" na clareira continua valendo na expedição', async () => {
+  it('desligar o som na clareira continua valendo na expedição', async () => {
     await mount();
-    await click('Som');
+    await openSettings();
+    await click('Desligado');
+    await closeSettings();
     await click('Partir para Beira da Mata');
-    expect(findButton('Mudo')).toBeDefined();
 
     await putFootprintUnderPlayer();
     await runTick();
@@ -410,10 +433,10 @@ describe('controle de som nas duas telas', () => {
 
 // =============================================================================
 // =============================================================================
-// T E C L A S   D O   J O G O   C O M   O   C O N T R O L E   E M   F O C O
+// T E C L A S   D O   J O G O   E   O   M E N U
 
-describe('teclas da expedição com o controle de som em foco', () => {
-  // As teclas do jogo, apertadas com um dos dois controles em foco
+describe('teclas da expedição e o Menu', () => {
+  // As teclas do jogo, apertadas com um botão do cabeçalho em foco
   async function expectGameKeysOn(target: HTMLElement): Promise<void> {
     expect(await pressOn(target, 'ArrowRight')).toBe(true);
     expect(await pressOn(target, 'KeyW')).toBe(true);
@@ -435,31 +458,30 @@ describe('teclas da expedição com o controle de som em foco', () => {
     expect(getSoundSettings()).toEqual({ isEnabled: true, volume: 0.5 });
   }
 
-  it('depois de clicar em Som ou de mexer no volume, as teclas são do jogo', async () => {
+  it('depois de fechar o Menu, as teclas são do jogo, mesmo com o botão em foco', async () => {
     await mount();
     await click('Partir para Beira da Mata');
-    await click('Som');
-    await click('Mudo');
-    expect(document.activeElement).toBe(findButton('Som'));
-
-    await expectGameKeysOn(findButton('Som'));
-    await expectGameKeysOn(getVolumeSlider());
+    await openSettings();
+    await closeSettings();
+    await expectGameKeysOn(document.body);
+    await expectGameKeysOn(findButton('Menu'));
   });
 
-  it('na clareira, o teclado continua mexendo no botão e na barra', async () => {
+  it('com o Menu aberto, o teclado mexe no botão e na barra, e não no jogo', async () => {
     await mount();
-    expect(await pressOn(findButton('Som'), 'Space')).toBe(false);
+    await click('Partir para Beira da Mata');
+    await openSettings();
+    expect(await pressOn(findButton('Desligado'), 'Space')).toBe(false);
     expect(await pressOn(getVolumeSlider(), 'ArrowRight')).toBe(false);
+    expect(useGameStore.getState().isExpeditionPaused).toBe(true);
+    expect(useGameStore.getState().moveInput).toEqual({ moveX: 0, moveY: 0 });
+    expect(useGameStore.getState().isSpecialPending).toBe(false);
   });
 
-  it('escrever em Importar e nos números de Ajustes não mexe com o jogo', async () => {
+  it('escrever nos números de Ajustes não mexe com o jogo', async () => {
     window.history.replaceState(null, '', '/?ajustes');
     await mount();
     await click('Partir para Beira da Mata');
-
-    await click('Importar');
-    const textarea = document.querySelector('textarea');
-    expect(await pressOn(textarea as HTMLElement, 'KeyD')).toBe(false);
 
     await click('Ajustes');
     const search = document.querySelector<HTMLElement>('input[type=search]');
