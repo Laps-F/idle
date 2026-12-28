@@ -183,12 +183,20 @@ export interface TeamKeyView {
   specialName: string;
 }
 
+// Um de quem saiu, para os detalhes da partida
+export interface TeamPageView extends TeamKeyView {
+  encantadoId: string;
+  attack: AttackView | null; // null: golpe simples
+  special: SpecialView;
+}
+
 // Uma bênção escolhida nesta partida, ou oferecida na escolha aberta
 export interface BlessingView {
   id: string;
   name: string;
   description: string;
-  ownerName: string | null; // dono da bênção de encantado; null na da comitiva
+  ownerId: string | null; // dono da bênção de encantado; null na da comitiva
+  ownerName: string | null;
   stacks: number; // vezes já escolhida nesta partida
   maxStacks: number;
 }
@@ -199,13 +207,15 @@ export interface BlessingOfferView {
   options: (BlessingView & { key: string })[]; // key: tecla que escolhe ('1', '2' ou '3')
 }
 
-// Painel ao lado do mapa durante a expedição
+// Os detalhes da partida: a tela que abre na pausa
 export interface ExpeditionHudView {
   mapName: string;
-  activeName: string; // quem está em campo agora
+  secondsLeft: number; // até o fim da partida, em segundos inteiros
+  activeIndex: number; // quem está em campo agora, na lista de quem saiu
+  activeName: string;
   special: SpecialView; // golpe de quem está em campo
   attack: AttackView | null; // jeito do golpe comum de quem está em campo; null: golpe simples
-  team: TeamKeyView[]; // quem saiu, na ordem das teclas
+  team: TeamPageView[]; // quem saiu, na ordem das teclas
   lootCount: number; // visagens na bolsa
   trailCount: number; // Rastros das pegadas na bolsa
   bonds: NamedAmount[]; // Rastros de laço na bolsa, por encantado
@@ -220,7 +230,7 @@ export interface ExpeditionHudView {
   blessingKillsNeeded: number; // visagens que enchem a barra
 }
 
-// Um de quem saiu, no quadro atual (faixa de baixo do mapa)
+// Um de quem saiu, no quadro atual
 export interface SceneTeamFrame {
   encantadoId: string;
   key: string; // tecla que põe em campo
@@ -611,7 +621,7 @@ function countAggravations(promise: number): PromiseAggravationView[] {
   return views;
 }
 
-// Painel ao lado do mapa: onde, quem e quanto já está na bolsa
+// Os detalhes: onde, quem e quanto já está na bolsa
 function buildExpeditionHud(snapshot: GameSnapshot): ExpeditionHudView | null {
   const { expedition } = snapshot;
 
@@ -621,13 +631,16 @@ function buildExpeditionHud(snapshot: GameSnapshot): ExpeditionHudView | null {
 
   const scene = snapshot.expeditionScene;
   const activeId = scene?.team[scene.activeIndex]?.encantadoId ?? expedition.encantadoId;
+  const secondsLeft = BALANCE.expeditionDurationSeconds - (scene?.elapsedSeconds ?? 0);
 
   return {
     mapName: getExpeditionMap(expedition.mapId).name,
+    secondsLeft: Math.max(0, Math.ceil(secondsLeft)),
+    activeIndex: scene?.activeIndex ?? 0,
     activeName: getEncantado(activeId).name,
     special: buildSpecialView(activeId),
     attack: buildAttackView(activeId),
-    team: buildTeamKeys(expedition.team),
+    team: buildTeamPages(expedition.team),
     lootCount: countLoot(expedition.loot),
     trailCount: countTrails(expedition.trails),
     bonds: toNamedAmounts(expedition.bonds, (id) => getEncantado(id).name),
@@ -687,6 +700,7 @@ function buildBlessingView(scene: ExpeditionScene, id: string): BlessingView {
     id,
     name: blessing.name,
     description: blessing.description,
+    ownerId: blessing.encantadoId,
     ownerName: blessing.encantadoId === null ? null : getEncantado(blessing.encantadoId).name,
     stacks: scene.blessings[id] ?? 0,
     maxStacks: blessing.maxStacks,
@@ -751,6 +765,19 @@ function buildTeamKeys(ids: readonly string[]): TeamKeyView[] {
     name: getEncantado(id).name,
     specialName: buildSpecialView(id).name,
   }));
+}
+
+// Cada um de quem saiu, com os golpes por extenso
+function buildTeamPages(ids: readonly string[]): TeamPageView[] {
+  return buildTeamKeys(ids).map((member, index) => {
+    const encantadoId = ids[index] ?? '';
+    return {
+      ...member,
+      encantadoId,
+      attack: buildAttackView(encantadoId),
+      special: buildSpecialView(encantadoId),
+    };
+  });
 }
 
 // Quanto o golpe especial de quem está em campo já recarregou: 0 (acabou de sair) a 1 (pronto)

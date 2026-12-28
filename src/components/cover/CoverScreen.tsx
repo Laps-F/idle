@@ -68,7 +68,7 @@ export function CoverScreen({ onEnter }: CoverScreenProps) {
       </div>
       {page === 'volta' && <OfflineModal onClosed={() => setPage(null)} />}
       {page !== null && page !== 'volta' && (
-        <MenuPages key={page} place="capa" firstPage={page} onClose={() => setPage(null)} />
+        <MenuPages key={page} firstPage={page} onClose={() => setPage(null)} />
       )}
     </main>
   );

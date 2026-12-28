@@ -294,7 +294,8 @@ export function drawEmber(
     context.fill();
   } else {
     const left = Math.round(x - EMBER_WIDTH_PX / 2);
-    context.drawImage(layer, left, Math.round(y - EMBER_HEIGHT_PX / 2));
+    const top = Math.round(y - EMBER_HEIGHT_PX / 2);
+    context.drawImage(layer, left, top, EMBER_WIDTH_PX, EMBER_HEIGHT_PX);
   }
   context.globalAlpha = 1;
 }

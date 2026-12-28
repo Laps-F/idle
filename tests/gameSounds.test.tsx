@@ -19,7 +19,7 @@
  *   4. Viradas da mata
  *   5. Prêmios e golpes
  *   6. Som desligado e volume
- *   7. Teclas do jogo e o Menu
+ *   7. Teclas do jogo e os detalhes
  */
 
 import { StrictMode, act } from 'react';
@@ -140,6 +140,16 @@ async function click(labelStart: string): Promise<void> {
 async function depart(): Promise<void> {
   await click('Porteira');
   await click('Partir para Beira da Mata');
+}
+
+// Os detalhes da mata: a pausa, a volta e as Configurações
+async function openDetails(): Promise<void> {
+  await pressOn(document.body, 'KeyP');
+}
+
+async function goBack(): Promise<void> {
+  await openDetails();
+  await click('Voltar com a bolsa');
 }
 
 function getVolumeSlider(): HTMLInputElement {
@@ -265,7 +275,7 @@ describe('sons na troca de tela', () => {
     await act(async () => useGameStore.getState().resumeExpedition());
     expect(countRequests('blessing')).toBe(1);
 
-    await click('Voltar para a clareira agora');
+    await goBack();
     expect(document.querySelector('[role=dialog] h2')?.textContent).toBe('De volta à clareira');
     expect(countRequests('expeditionEnd')).toBe(1);
   });
@@ -276,7 +286,7 @@ describe('sons na troca de tela', () => {
     expect(countRequests('levelUp')).toBe(1);
 
     await depart();
-    await click('Voltar para a clareira agora');
+    await goBack();
     await levelUpInClearing();
     expect(countRequests('levelUp')).toBe(2);
   });
@@ -389,9 +399,14 @@ describe('sons dos prêmios e dos golpes', () => {
 // =============================================================================
 // S O M   D E S L I G A D O   E   V O L U M E
 
-// Mudou de propósito em 28/12/2026: o som saiu do cabeçalho e foi para Menu, "Configurações"
+// Mudou de propósito em 28/12/2026: o som saiu do cabeçalho e foi para "Configurações", que na mata
+// abre pelos detalhes
 async function openSettings(): Promise<void> {
-  await click('Menu');
+  if (useGameStore.getState().expedition === null) {
+    await click('Menu');
+  } else {
+    await openDetails();
+  }
   await click('Configurações');
 }
 
@@ -418,7 +433,7 @@ describe('controle de som nas duas telas', () => {
     startedNotes = 0;
     await putFootprintUnderPlayer();
     await runTick();
-    await click('Voltar para a clareira agora');
+    await goBack();
     await levelUpInClearing();
     expect(countRequests('bond')).toBe(1);
     expect(countRequests('expeditionEnd')).toBe(1);
@@ -457,10 +472,10 @@ describe('controle de som nas duas telas', () => {
 
 // =============================================================================
 // =============================================================================
-// T E C L A S   D O   J O G O   E   O   M E N U
+// T E C L A S   D O   J O G O   E   O S   D E T A L H E S
 
-describe('teclas da expedição e o Menu', () => {
-  // As teclas do jogo, apertadas com um botão do cabeçalho em foco
+describe('teclas da expedição e os detalhes', () => {
+  // As teclas do jogo, apertadas com um botão da tela em foco
   async function expectGameKeysOn(target: HTMLElement): Promise<void> {
     expect(await pressOn(target, 'ArrowRight')).toBe(true);
     expect(await pressOn(target, 'KeyW')).toBe(true);
@@ -477,24 +492,28 @@ describe('teclas da expedição e o Menu', () => {
 
     await pressOn(target, 'KeyP');
     expect(useGameStore.getState().isExpeditionPaused).toBe(true);
-    expect(await pressOn(target, 'ArrowLeft')).toBe(true);
+    await pressOn(document.body, 'KeyP');
     expect(useGameStore.getState().isExpeditionPaused).toBe(false);
     expect(getSoundSettings()).toEqual({ isEnabled: true, volume: 0.5 });
   }
 
-  it('depois de fechar o Menu, as teclas são do jogo, mesmo com o botão em foco', async () => {
+  it('depois de fechar os detalhes, as teclas são do jogo, mesmo com o botão em foco', async () => {
     await mount();
     await depart();
     await openSettings();
     await closeSettings();
     await expectGameKeysOn(document.body);
-    await expectGameKeysOn(findButton('Menu'));
+    const pause = document.querySelector<HTMLElement>('.mata-pausa');
+    await expectGameKeysOn(pause ?? document.body);
+    expect(pause).not.toBeNull();
   });
 
-  it('com o Menu aberto, o teclado mexe no botão e na barra, e não no jogo', async () => {
+  it('com as Configurações abertas, o teclado mexe na tela, e não no jogo', async () => {
     await mount();
     await depart();
     await openSettings();
+    // Recém-aberta, a tela segura o espaço de quem vinha batendo (hooks/useSpaceGuard.ts)
+    vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 700);
     expect(await pressOn(findButton('Desligado'), 'Space')).toBe(false);
     expect(await pressOn(getVolumeSlider(), 'ArrowRight')).toBe(false);
     expect(useGameStore.getState().isExpeditionPaused).toBe(true);

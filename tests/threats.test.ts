@@ -332,7 +332,7 @@ describe('quadro do canvas', () => {
     expect(getEdgeArrow(player, { x: 480, y: 20 })).not.toBeNull();
   });
 
-  it('o quadro com os avisos é desenhado (faixa e seta do Corpo-Seco)', () => {
+  it('o quadro com os avisos é desenhado (a seta do Corpo-Seco)', () => {
     const boss = createEnemy('corpo-seco', 29.5, { isBoss: true, uid: 9 });
     const vulto = createEnemy('vulto-da-capoeira', 12.5, { behaviorPhase: 'windup', uid: 2 });
     const mist = createFadingMist(3, 20.5, { x: 17.5, y: ROW }, 0.5);
@@ -341,7 +341,9 @@ describe('quadro do canvas', () => {
       createScene({ enemies: [boss], bossState: 'present', playerX: 1.5 }),
     );
 
-    expect(waiting.texts).toContain('Corpo-Seco chega em 5 s');
+    // A espera por ele saiu do canvas em 28/12/2026: é a caveira no cordel (forestSigns.test.tsx)
+    expect(waiting.texts.some((text) => text.includes('Corpo-Seco'))).toBe(false);
+    expect(waiting.lines.length).toBeGreaterThan(0); // a investida e a marca da Neblina
     expect(present.texts.some((text) => /^Corpo-Seco \d+$/.test(text))).toBe(true); // a seta
   });
 
@@ -428,15 +430,17 @@ describe('quadro do canvas', () => {
       playerX: 5.5,
       enemies: [createEnemy('vulto-da-capoeira', 9.5)],
       footprints: [{ uid: 1, encantadoId: 'caipora', x: 7.5, y: ROW }],
+      elapsedSeconds: 2, // "Clareira" some depois dos primeiros segundos
     });
     const playing = drawScene(scene).texts;
     const tuning = drawScene(scene, true).texts;
 
     expect(playing.filter((text) => text.endsWith('.png'))).toEqual([]);
     expect(playing).not.toContain('Vulto da Capoeira 1');
-    for (const text of ['Saci', 'Pegada: Caipora', '← Clareira']) {
+    for (const text of ['Pegada: Caipora', '← Clareira']) {
       expect(playing).toContain(text);
     }
+    expect(playing).not.toContain('Saci'); // de quem está em campo, só ao trocar
     const names = ['Vulto da Capoeira 1', 'saci.png', 'vulto-da-capoeira.png', 'tree.png'];
     for (const text of [...names, 'portal.png']) {
       expect(tuning).toContain(text);

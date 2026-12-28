@@ -16,8 +16,8 @@ const KEYS = [
   ['Setas ou W, A, S, D', 'Andar'],
   ['Espaço', 'Golpe especial'],
   ['1, 2, 3', 'Trocar de pessoa ou escolher bênção'],
-  ['P', 'Pausa'],
-  ['Esc', 'Menu. Na mata, também para'],
+  ['P', 'Na mata, para e mostra os detalhes'],
+  ['Esc', 'Menu. Na mata, os detalhes'],
 ] as const;
 
 const LESSONS = [

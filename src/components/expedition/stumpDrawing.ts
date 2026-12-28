@@ -165,7 +165,8 @@ function drawFloor(context: CanvasRenderingContext2D, stump: SceneStumpFrame, ca
   });
 
   if (layer !== null) {
-    context.drawImage(layer, Math.round(x) - radius, Math.round(y) - radius);
+    const [left, top] = [Math.round(x) - radius, Math.round(y) - radius];
+    context.drawImage(layer, left, top, 2 * radius, 2 * radius);
     return;
   }
   context.fillStyle = `rgba(${PRIZE_RGB}, 0.4)`;

@@ -1,86 +1,85 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/expedition/ExpeditionScreen.tsx
- * O que faz: a tela da expedição, que fica no lugar da clareira enquanto há
- * uma expedição em andamento (src/App.tsx decide). Monta o cabeçalho, o mapa
- * no canvas e o painel do lado, e liga o teclado. A clareira fica parada
- * enquanto isso: o que ela teria rendido volta como garantia, na volta.
+ * O que faz: a tela da expedição, que fica no lugar da clareira enquanto há uma expedição em
+ * andamento (src/App.tsx decide). A janela inteira é o mapa: em volta só há os sinais que servem
+ * para não cair. O resto fica nos detalhes, que abrem com P, com Esc, no botão de pausa ou quando a
+ * janela perde o foco (docs/direcao-arte/01d-mata.md). A clareira fica parada enquanto isso: o que
+ * ela teria rendido volta como garantia, na volta.
  *
  * Árvore de componentes:
  *
  *   ExpeditionScreen
- *   ├─ cabeçalho
- *   │  ├─ ResourceBar            Patacas, Raízes, Cavacos e Oferendas
- *   │  ├─ TuningButton           painel "Ajustes" (números de teste), só com ?ajustes
- *   │  └─ GameMenu               botão "Menu": pausa a partida e abre as opções
- *   ├─ ExpeditionCanvas          mapa, efeitos e painel de vida (mapRenderer.ts)
- *   │  └─ BlessingChoice         escolha de bênção por cima do mapa
- *   ├─ ExpeditionSidePanel       bolsa, bênçãos, voltar agora e como jogar
- *   └─ OtherTabNotice            aviso de jogo aberto em outra aba
+ *   ├─ ExpeditionCanvas    mapa, efeitos e o mato da sobra (mapRenderer.ts e forestBorder.ts)
+ *   ├─ ForestSigns         sinais por cima do mapa
+ *   │  ├─ BodySigns        rosto, vida e golpe especial, e quem espera a vez
+ *   │  ├─ ClockSigns       cordel do tempo ou, no Duelo, a vida do Corpo-Seco
+ *   │  ├─ BagNews          a conta da bolsa, por um instante
+ *   │  └─ KeyHints         teclas, nas primeiras partidas
+ *   ├─ BlessingChoice      cartas de bênção
+ *   ├─ DetailsSheet        a mata parada: detalhes, Configurações e Como jogar
+ *   ├─ TuningCorner        "Ajustes" e a lista de imagens, só com ?ajustes
+ *   └─ OtherTabNotice      aviso de jogo aberto em outra aba
  *
  * Mapa:
  *   1. Tela
  */
 
-import { useLayoutEffect, useState } from 'react';
+import { useCallback, useLayoutEffect } from 'react';
 
-import { TuningButton } from '../debug/TuningPanel';
-import { isTuningEnabled } from '../../store/tuning';
-import { useExpeditionKeyboard } from '../hooks/useExpeditionKeyboard';
-import { ResourceBar } from '../header/ResourceBar';
-import { GameMenu } from '../menu/GameMenu';
-import { OtherTabNotice } from '../modals/OtherTabNotice';
+import { selectIsExpeditionPaused } from '../../store/expeditionSelectors';
 import { selectIsOpenInAnotherTab } from '../../store/selectors';
+import { isTuningEnabled } from '../../store/tuning';
 import { useGameStore } from '../../store/useGameStore';
+import { DetailsSheet } from '../forest/DetailsSheet';
+import { ForestSigns } from '../forest/ForestSigns';
+import { useKeyHints } from '../forest/useKeyHints';
+import { useExpeditionKeyboard } from '../hooks/useExpeditionKeyboard';
+import { useForestView } from '../hooks/useForestView';
+import { OtherTabNotice } from '../modals/OtherTabNotice';
+import { usePreferences } from '../settings/preferences';
 import { XiloFilter } from '../ui/Figure';
+import { BlessingChoice } from './BlessingChoice';
 import { ExpeditionCanvas } from './ExpeditionCanvas';
-import { ExpeditionSidePanel } from './ExpeditionSidePanel';
+import { TuningCorner } from './TuningCorner';
+import '../forest/forest.css';
 
 // =============================================================================
 // =============================================================================
 // T E L A
 
-const ROW_CLASS = 'flex flex-wrap items-center justify-between gap-x-5 gap-y-2';
+const BIG_TEXT_SCALE = 1.2; // "Tamanho do texto: Grande", nos sinais e nos detalhes
 
-// Em telas largas: mapa à esquerda e painel à direita. Em telas estreitas, empilha.
-const GRID_CLASS = 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] lg:items-start';
-
-// Tela inteira da expedição
 export default function ExpeditionScreen() {
   const isOpenInAnotherTab = useGameStore(selectIsOpenInAnotherTab);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  useExpeditionKeyboard(isMenuOpen);
+  const isPaused = useGameStore(selectIsExpeditionPaused);
+  const pauseExpedition = useGameStore((store) => store.pauseExpedition);
+  const resumeExpedition = useGameStore((store) => store.resumeExpedition);
+  const { hasBigText } = usePreferences();
+  const { view: hints, seeDetails } = useKeyHints();
+  const size = useForestView();
+
+  const openDetails = useCallback((): void => {
+    seeDetails();
+    pauseExpedition();
+  }, [seeDetails, pauseExpedition]);
+  useExpeditionKeyboard(openDetails);
 
   // Quem rolou a página até o botão de partir começaria com o mapa fora da tela
   useLayoutEffect(() => {
     document.documentElement.scrollTop = 0;
   }, []);
 
+  const fontSize = size.fontPx * (hasBigText ? BIG_TEXT_SCALE : 1);
   return (
-    <div className="mx-auto flex min-h-dvh max-w-7xl flex-col gap-3 p-3">
+    <main className="mata-tela" style={{ fontSize }}>
       <XiloFilter />
-      <header className="space-y-2 border-2 border-tinta bg-jornal px-3 py-2">
-        <p className="font-display text-2xl leading-none">
-          Encantados
-          <span className="ml-2 align-middle font-sans text-sm font-bold">
-            em expedição (a clareira está parada)
-          </span>
-        </p>
-        <div className={ROW_CLASS}>
-          <ResourceBar />
-          <div className="flex flex-wrap gap-2">
-            {isTuningEnabled() && <TuningButton />}
-            <GameMenu place="mata" isOpen={isMenuOpen} onChange={setIsMenuOpen} />
-          </div>
-        </div>
-      </header>
-
-      <main className={GRID_CLASS}>
-        <ExpeditionCanvas isMenuOpen={isMenuOpen} />
-        <ExpeditionSidePanel />
-      </main>
-
+      <ExpeditionCanvas size={size} />
+      {!isPaused && <ForestSigns view={size.view} hints={hints} onOpenDetails={openDetails} />}
+      <BlessingChoice />
+      {isTuningEnabled() && <TuningCorner />}
+      {isPaused && !isOpenInAnotherTab && <DetailsSheet onClose={resumeExpedition} />}
       {isOpenInAnotherTab && <OtherTabNotice />}
-    </div>
+    </main>
   );
 }

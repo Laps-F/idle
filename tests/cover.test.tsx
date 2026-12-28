@@ -241,7 +241,9 @@ describe('capa de quem volta', () => {
     expect(host.querySelector('h1')?.textContent).toBe('Encantados');
     await click('Continuar');
     await depart();
-    await click('Voltar para a clareira agora');
+    const event = new KeyboardEvent('keydown', { code: 'KeyP', bubbles: true });
+    await act(async () => void window.dispatchEvent(event));
+    await click('Voltar com a bolsa');
     expect(host.querySelector('[aria-label="Arena"]')).not.toBeNull();
   });
 });

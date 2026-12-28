@@ -19,7 +19,7 @@
  */
 
 import type { SceneMudFrame } from '../../store/expeditionSelectors';
-import { getGrain, TILE_PX, toScreen } from './drawingTools';
+import { getGrain, getSharpness, snap, TILE_PX, toScreen } from './drawingTools';
 import type { Camera } from './mapGround';
 import { createLayer } from './spriteImages';
 
@@ -84,11 +84,11 @@ function drawPool(
   variant: number,
 ): void {
   const reach = Math.ceil(radius);
-  const key = `${part}|${variant}|${reach}`;
+  const key = `${part}|${variant}|${reach}|${getSharpness()}`;
   const canvas = stamps.get(key) ?? createStamp(key, part, reach, variant);
 
   if (canvas !== null) {
-    context.drawImage(canvas, Math.round(x) - reach, Math.round(y) - reach);
+    context.drawImage(canvas, snap(x) - reach, snap(y) - reach, 2 * reach, 2 * reach);
     return;
   }
 

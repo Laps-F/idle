@@ -46,7 +46,6 @@ const MAP_ID = 'beira-da-mata';
 const INKS = DUEL_PALETTE.danger;
 const PLAYER = { x: 9.5, y: 5.5 }; // perto do canto: a câmera fica em 0 e 0
 const BOSS = { x: 6.5, y: 5.5 };
-const BONE = '#ead9ab';
 
 const NO_BLOWS: SceneDuel['blows'] = {
   charge: { made: 0, hit: 0 },
@@ -313,19 +312,14 @@ describe('o Corpo-Seco na tela', () => {
     expect(draw(createSnapshot()).texts).not.toContain('Tonto!');
   });
 
-  it('na luta, a faixa de cima diz quanto falta para ele ir, no lugar da bolsa', () => {
+  // Mudou de propósito em 28/12/2026: a bolsa, o tempo e a vida dele saíram do canvas. Os sinais
+  // são de HTML, por cima do mapa (tests/forestSigns.test.tsx)
+  it('na luta, nada de tempo, bolsa ou vida escritos no mapa', () => {
     const { texts } = draw(createSnapshot({ secondsLeft: 41.2 }));
-    expect(texts).toContain('Vai embora em 42 s');
-    expect(texts.some((text) => text.startsWith('Bolsa'))).toBe(false);
-
-    const after = draw(createSnapshot({ phase: 'over', secondsLeft: 0 })).texts;
-    expect(after.some((text) => text.startsWith('Bolsa'))).toBe(true);
-    expect(after.some((text) => text.startsWith('Vai embora'))).toBe(false);
+    expect(texts.some((text) => /Bolsa|Vai embora|Vida|\d/.test(text))).toBe(false);
   });
 
-  it('a barra dele é cor de osso, e a leitura acompanha a vida', () => {
-    const { steps } = draw(createSnapshot());
-    expect(steps.some(({ kind, color }) => kind === 'rect' && color === BONE)).toBe(true);
+  it('a leitura da barra acompanha a vida dele', () => {
     expect(readFrame({}, { hp: 25, maxHp: 100 }).duel.bossHpFraction).toBeCloseTo(0.25);
   });
 });

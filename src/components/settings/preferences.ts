@@ -22,22 +22,50 @@ import { useSyncExternalStore } from 'react';
 // Movimento na tela: o que o computador pede, sempre, ou só o que precisa
 export type Movement = 'auto' | 'normal' | 'reduced';
 
+// Quando a caixa das teclas aparece na mata
+export type KeyHints = 'start' | 'always' | 'never';
+
+// O que a pessoa já fez na mata, para a caixa das teclas parar de ensinar (forest/keyLessons.ts)
+export interface KeyLessons {
+  games: number; // partidas na mata
+  move: number; // partidas em que usou cada coisa
+  special: number;
+  details: number;
+  swap: number;
+  detailsShown: number; // partidas em que a linha apareceu
+  swapShown: number;
+}
+
 export interface Preferences {
   movement: Movement;
   hasBigText: boolean;
   hasStrongWarnings: boolean; // risco no chão mais escuro e aviso mais alto
   wantsFullscreen: boolean; // o navegador só deixa entrar num clique: volta em "Continuar"
   opensAllDoors: boolean; // mostra todos os lugares, sem esperar cada um nascer
+  keyHints: KeyHints;
+  keyLessons: KeyLessons;
 }
 
 const STORAGE_KEY = 'encantados-configuracoes';
 const MOVEMENTS: readonly Movement[] = ['auto', 'normal', 'reduced'];
+const KEY_HINTS: readonly KeyHints[] = ['start', 'always', 'never'];
+const NO_LESSONS: KeyLessons = {
+  games: 0,
+  move: 0,
+  special: 0,
+  details: 0,
+  swap: 0,
+  detailsShown: 0,
+  swapShown: 0,
+};
 const DEFAULTS: Preferences = {
   movement: 'auto',
   hasBigText: false,
   hasStrongWarnings: false,
   wantsFullscreen: false,
   opensAllDoors: false,
+  keyHints: 'start',
+  keyLessons: NO_LESSONS,
 };
 
 
@@ -56,6 +84,26 @@ function readPreferences(): Preferences {
     hasStrongWarnings: readFlag(raw.hasStrongWarnings, DEFAULTS.hasStrongWarnings),
     wantsFullscreen: readFlag(raw.wantsFullscreen, DEFAULTS.wantsFullscreen),
     opensAllDoors: readFlag(raw.opensAllDoors, DEFAULTS.opensAllDoors),
+    keyHints: KEY_HINTS.find((mode) => mode === raw.keyHints) ?? DEFAULTS.keyHints,
+    keyLessons: readLessons(raw.keyLessons),
+  };
+}
+
+// Cada contagem é um número inteiro de zero para cima. Estranha, volta a zero.
+function readLessons(value: unknown): KeyLessons {
+  const raw = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
+  const read = (name: keyof KeyLessons): number => {
+    const count = raw[name];
+    return typeof count === 'number' && Number.isInteger(count) && count > 0 ? count : 0;
+  };
+  return {
+    games: read('games'),
+    move: read('move'),
+    special: read('special'),
+    details: read('details'),
+    swap: read('swap'),
+    detailsShown: read('detailsShown'),
+    swapShown: read('swapShown'),
   };
 }
 
