@@ -5,7 +5,8 @@
  * 28/12/2026. Os arquivos .svg saem de docs/direcao-arte/abertura-fonte/exportar-capa.py: não se
  * editam à mão. São nossos e fixos, por isso podem entrar direto na página.
  *
- * O papel dos cortes é "currentColor": quem mostra a figura escolhe a cor do texto igual à do fundo.
+ * O papel dos cortes é "currentColor": quem mostra a figura escolhe a cor do texto igual à do
+ * fundo.
  */
 
 import boitata from './cover/boitata.svg?raw';

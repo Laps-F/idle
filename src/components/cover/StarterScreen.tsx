@@ -95,7 +95,8 @@ function useEscape(onEscape: () => void): void {
 // Em tela larga, a figura em cima do nome. Em tela estreita, ao lado.
 const CARD_CLASS =
   'grid h-full min-h-0 w-full grid-cols-[7rem_1fr] items-center gap-x-3 border-4 ' +
-  'border-tinta p-2 text-left sm:grid-cols-1 sm:grid-rows-[minmax(0,1fr)_auto] sm:p-4 sm:text-center';
+  'border-tinta p-2 text-left sm:grid-cols-1 sm:grid-rows-[minmax(0,1fr)_auto] sm:p-4 ' +
+  'sm:text-center';
 const CHOSEN_CARD_CLASS = `${CARD_CLASS} bg-[#a9d3a0] text-[#a9d3a0] ring-4 ring-tinta`;
 const OTHER_CARD_CLASS = `${CARD_CLASS} bg-[#bdd3ad] text-[#bdd3ad]`;
 
