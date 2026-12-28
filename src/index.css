@@ -37,6 +37,9 @@
   /* Ouro velho, só para marcar o que é lendário */
   --color-ouro: #e8b93a;
 
+  /* Papel amarelo, de "olhe aqui": quem está em campo na mata e a porta que chama na clareira */
+  --color-milho: #f0cf6a;
+
   --font-display: 'Bowlby One', 'Arial Black', sans-serif;
   --font-body: 'Bitter Variable', 'Bitter', Georgia, serif;
 }
@@ -165,6 +168,21 @@ body {
   }
 }
 
+/* A porta que chama, na clareira: dois saltos curtos, e para */
+.door-hop {
+  animation: door-hop 420ms steps(1, end) 2;
+}
+
+@keyframes door-hop {
+  0%,
+  60% {
+    transform: none;
+  }
+  20% {
+    transform: translateY(-0.5rem) rotate(-1.4deg);
+  }
+}
+
 /* Tranco curto no inimigo quando leva um golpe */
 .hit-shake {
   animation: hit-shake 140ms ease-out;
@@ -275,6 +293,7 @@ body {
    src/components/settings/usePageSettings.ts. */
 :root[data-movimento='reduzido'] {
   .float-text,
+  .door-hop,
   .hit-shake,
   .stamp-in,
   .page-turn,

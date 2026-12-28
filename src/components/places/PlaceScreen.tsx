@@ -91,7 +91,7 @@ export function PlaceScreen({ place, onBack }: PlaceScreenProps) {
           Voltar
         </Button>
         <div className="relative w-14 lg:w-64 lg:max-w-[92%]">
-          <PlaceDrawing id={place} isCalling />
+          <PlaceDrawing id={place} look="ink" />
         </div>
         <h1 className={TITLE_CLASS}>
           {PLACE_NAMES[place]}

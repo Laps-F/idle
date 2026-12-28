@@ -43,10 +43,17 @@ export const COVER_PAPER: Record<Biome, string> = {
   pampa: '#cdbbe3',
 };
 
+interface ClearingTones extends SceneTones {
+  lugar: string; // o que faz parte do chão: a porta que ainda não abriu
+  sobra: string; // o papel em volta das figuras
+  porta: string; // o recorte da porta aberta. À noite escurece: ela não pode chamar mais que a luta
+}
+
 // A clareira de dia e à noite: papel, chão batido, capim, mato da frente e mato de trás, a cor dos
-// lugares que não chamam e a sobra de papel em volta das figuras. São os tons da Mata Atlântica, o
-// único bioma que existe. Bioma novo pede os dele (exportar-lugares.py, em docs/direcao-arte).
-export const CLEARING_TONES: Record<DayPhase, SceneTones & { lugar: string; sobra: string }> = {
+// lugares fechados, a sobra de papel em volta das figuras e o papel das portas abertas. São os tons
+// da Mata Atlântica, o único bioma que existe. Bioma novo pede os dele (exportar-lugares.py, em
+// docs/direcao-arte).
+export const CLEARING_TONES: Record<DayPhase, ClearingTones> = {
   dia: {
     papel: '#a9d3a0',
     clarao: '#bdd9b0',
@@ -55,6 +62,7 @@ export const CLEARING_TONES: Record<DayPhase, SceneTones & { lugar: string; sobr
     folha: '#699d5d',
     lugar: '#3f7233',
     sobra: '#f1ead8',
+    porta: '#f1ead8',
   },
   noite: {
     papel: '#7a9a8c',
@@ -64,6 +72,7 @@ export const CLEARING_TONES: Record<DayPhase, SceneTones & { lugar: string; sobr
     folha: '#5e7b6e',
     lugar: '#36423a',
     sobra: '#c3c4c0',
+    porta: '#b9b5a2',
   },
 };
 

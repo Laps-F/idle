@@ -1,15 +1,18 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/clearing/Doors.tsx
- * O que faz: as quatro portas da clareira, desenhadas na cena. Porta em tom do papel está ali, sem
- * pressa. Porta em tinta, com um carimbo, tem algo a fazer: a novidade, o pacto pronto, o amuleto
- * para vestir, a Rebrota ou as Patacas que vieram da mata. Porta que ainda não nasceu aparece
- * fechada e não se clica: a lenha apagada, o broto, a porteira com a tábua. A Venda nem isso.
+ * O que faz: as quatro portas da clareira, desenhadas na cena. A que ainda não nasceu é chão: a
+ * lenha apagada, o broto, a porteira com a tábua, no tom do mato, e não se clica. A Venda nem isso.
+ * A aberta é uma peça de papel claro com contorno de tinta e sombra dura: lê-se como coisa solta,
+ * que se aperta, sem precisar do mouse. A que chama é de tinta, num recorte amarelo, com o carimbo
+ * do que há para fazer. Só uma chama por vez: se há mais novidades, as outras ficam em papel, com o
+ * carimbo (docs/direcao-arte/01d-mata.md, seção 5).
  *
  * Mapa:
  *   1. As quatro
  *   2. Uma porta
- *   3. Carimbo
+ *   3. Desenho de um lugar
+ *   4. Carimbos
  */
 
 import { useEffect, useRef } from 'react';
@@ -18,7 +21,7 @@ import { getDoorPlace } from '../../store/onboardingSelectors';
 import type { DoorId, PlaceId } from '../../store/onboardingSelectors';
 import { selectBadges, selectIsJuazeiroRevealed } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
-import { getPlaceArtName } from '../art/placeArt';
+import { getDrawing, getDrawingEdge, getPlaceArtName } from '../art/placeArt';
 import { hasTripSinceVisit, useGuideProgress, useOpenDoors } from '../guide/guideProgress';
 import { usePreferences } from '../settings/preferences';
 import { PLACE_NAMES } from '../theme';
@@ -28,8 +31,15 @@ import { Drawing } from '../ui/Drawing';
 // =============================================================================
 // A S   Q U A T R O
 
-// Na ordem do Tab, e as novidades que levam a cada uma (src/store/onboardingSelectors.ts)
-const PLACES: readonly { id: PlaceId; doors: readonly DoorId[]; className: string }[] = [
+// As novidades que levam a cada porta estão em src/store/onboardingSelectors.ts
+interface PlaceDoor {
+  id: PlaceId;
+  doors: readonly DoorId[];
+  className: string; // onde ela fica na cena
+}
+
+// Na ordem do Tab
+const PLACES: readonly PlaceDoor[] = [
   { id: 'venda', doors: ['venda'], className: 'lg:left-[4.2%] lg:top-[23%]' },
   { id: 'juazeiro', doors: ['juazeiro'], className: 'lg:right-[4.6%] lg:top-[21%]' },
   {
@@ -54,24 +64,30 @@ export function Doors({ cameFrom, onEnter }: DoorsProps) {
   const { opensAllDoors } = usePreferences();
   // Em jogo de antes, o juazeiro só acorda depois do primeiro muro
   const isTreeAwake = useGameStore(selectIsJuazeiroRevealed) || opensAllDoors;
-  const isOpen = (id: PlaceId, doors: readonly DoorId[]) =>
+  const isOpen = ({ id, doors }: PlaceDoor) =>
     doors.some(has) && (id !== 'juazeiro' || isTreeAwake);
+
+  const stamps = useStamps();
+  const callingId = findCalling(stamps, isOpen);
 
   return (
     <nav className={GRID_CLASS} aria-label="Lugares da clareira">
-      {PLACES.map(({ id, doors, className }) =>
-        isOpen(id, doors) ? (
+      {PLACES.map((place) => {
+        const { id, className } = place;
+        return isOpen(place) ? (
           <Door
             key={id}
             id={id}
             className={className}
+            stamp={stamps[id]}
+            isCalling={id === callingId}
             hasFocus={cameFrom === id}
             onEnter={() => onEnter(id)}
           />
         ) : (
           <ClosedDoor key={id} id={id} className={className} />
-        ),
-      )}
+        );
+      })}
     </nav>
   );
 }
@@ -84,11 +100,19 @@ export function Doors({ cameFrom, onEnter }: DoorsProps) {
 const DOOR_CLASS =
   'relative w-32 lg:absolute lg:z-10 lg:w-44 xl:w-54 lg:[[data-texto=grande]_&]:w-40';
 
+// A sombra dura diz "sou uma peça solta", com o mouse em cima ou não. Com ele a peça inteira sobe,
+// e apertada ela afunda.
+const PIECE_CLASS =
+  'relative flex w-full flex-col items-center transition-transform group-hover:-translate-x-0.5 ' +
+  'group-hover:-translate-y-1 group-active:translate-y-0.5';
+
 const NAME_CLASS =
-  'relative -mt-2 border-2 border-tinta bg-jornal px-2.5 py-0.5 font-display text-lg ' +
-  'leading-tight transition-transform group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 ' +
-  'group-hover:shadow-[4px_5px_0_var(--color-tinta)] group-active:translate-x-0 ' +
-  'group-active:translate-y-0.5 group-active:shadow-none lg:text-xl';
+  'relative -mt-2 border-2 border-tinta px-2.5 py-0.5 font-display text-lg leading-tight ' +
+  'group-active:shadow-none lg:text-xl';
+const OPEN_NAME_CLASS = `${NAME_CLASS} bg-jornal shadow-[4px_5px_0_var(--color-tinta)]`;
+const CALLING_NAME_CLASS =
+  `${NAME_CLASS} bg-tinta text-jornal shadow-[4px_5px_0_var(--color-jornal),` +
+  '4px_5px_0_2px_var(--color-tinta)]';
 
 const STAMP_CLASS =
   'stamp-in absolute -right-1 top-0 z-10 -rotate-6 bg-tinta px-2 py-0.5 font-bold text-jornal';
@@ -96,12 +120,13 @@ const STAMP_CLASS =
 interface DoorProps {
   id: PlaceId;
   className: string;
+  stamp: string | null; // o que há para fazer, numa palavra
+  isCalling: boolean;
   hasFocus: boolean;
   onEnter: () => void;
 }
 
-function Door({ id, className, hasFocus, onEnter }: DoorProps) {
-  const stamp = useStamp(id);
+function Door({ id, className, stamp, isCalling, hasFocus, onEnter }: DoorProps) {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -117,9 +142,15 @@ function Door({ id, className, hasFocus, onEnter }: DoorProps) {
       className={`group flex cursor-pointer flex-col items-center ${DOOR_CLASS} ${className}`}
       onClick={onEnter}
     >
-      <PlaceDrawing id={id} isCalling={stamp !== null} />
-      <span className={NAME_CLASS}>{PLACE_NAMES[id]}</span>
-      {stamp !== null && <span className={STAMP_CLASS}>{stamp}</span>}
+      {/* Dois saltos curtos quando a novidade nasce e quando a pessoa volta à clareira */}
+      <span
+        key={isCalling ? stamp : ''}
+        className={`${PIECE_CLASS} ${isCalling ? 'door-hop' : ''}`}
+      >
+        <PlaceDrawing id={id} look={isCalling ? 'calling' : 'open'} />
+        <span className={isCalling ? CALLING_NAME_CLASS : OPEN_NAME_CLASS}>{PLACE_NAMES[id]}</span>
+        {stamp !== null && <span className={STAMP_CLASS}>{stamp}</span>}
+      </span>
     </button>
   );
 }
@@ -131,60 +162,97 @@ function ClosedDoor({ id, className }: { id: PlaceId; className: string }) {
   }
   return (
     <div className={`pointer-events-none ${DOOR_CLASS} ${className}`} aria-hidden="true">
-      <PlaceDrawing id={id} isCalling={false} isClosed />
+      <PlaceDrawing id={id} look="closed" />
     </div>
   );
 }
 
-interface PlaceDrawingProps {
-  id: PlaceId;
-  isCalling: boolean; // em tinta. Senão, em tom do papel
-  isClosed?: boolean;
+
+// =============================================================================
+// =============================================================================
+// D E S E N H O   D E   U M   L U G A R
+
+// closed: no tom do chão. open: papel com contorno. calling: tinta no recorte amarelo. ink: tinta,
+// dentro do próprio lugar
+type PlaceLook = 'closed' | 'open' | 'calling' | 'ink';
+
+const LOOK_CLASSES: Record<PlaceLook, string> = {
+  closed: 'text-[var(--lugar)] [--papel:var(--cena)] [--sobra:transparent]',
+  open:
+    'text-[var(--porta)] [--papel:var(--color-tinta)] [--sobra:var(--color-tinta)] ' +
+    '[filter:drop-shadow(4px_5px_0_var(--color-tinta))]',
+  calling: 'text-tinta [--papel:var(--cena)] [--sobra:var(--color-milho)]',
+  ink: 'text-tinta [--papel:var(--cena)] [--sobra:var(--sobra-cena)]',
+};
+
+export function PlaceDrawing({ id, look }: { id: PlaceId; look: PlaceLook }) {
+  const name = getPlaceArtName(id, look === 'closed');
+  const className = `block h-auto w-full overflow-visible ${LOOK_CLASSES[look]}`;
+
+  if (look !== 'calling') {
+    return <Drawing name={name} className={className} />;
+  }
+  const art = getDrawing(name);
+  return (
+    <svg viewBox={art?.viewBox} aria-hidden="true" className={className}>
+      <Edge paths={getDrawingEdge(name)} color="var(--color-tinta)" width={27} />
+      <Edge paths={getDrawingEdge(name)} color="var(--color-milho)" width={19} />
+      <g dangerouslySetInnerHTML={{ __html: art?.inside ?? '' }} />
+    </svg>
+  );
 }
 
-export function PlaceDrawing({ id, isCalling, isClosed = false }: PlaceDrawingProps) {
-  const inkClass = isCalling
-    ? 'text-tinta [--sobra:var(--sobra-cena)]'
-    : 'text-[var(--lugar)] [--sobra:transparent]';
+// O contorno do desenho, alargado: o recorte de papel atrás dele
+function Edge({ paths, color, width }: { paths: string[]; color: string; width: number }) {
   return (
-    <Drawing
-      name={getPlaceArtName(id, isClosed)}
-      className={`block h-auto w-full overflow-visible [--papel:var(--cena)] ${inkClass}`}
-    />
+    <g fill={color} stroke={color} strokeWidth={width} strokeMiterlimit={2}>
+      {paths.map((path) => (
+        <path key={path} d={path} />
+      ))}
+    </g>
   );
 }
 
 
 // =============================================================================
 // =============================================================================
-// C A R I M B O
+// C A R I M B O S
 
-// O que há para fazer ali, numa palavra. Null: nada. Carimbo que vive aceso deixa de chamar.
-function useStamp(id: PlaceId): string | null {
+// Do que mais importa ao que menos importa: com várias novidades, só a primeira chama
+const STAMP_ORDER = ['Novo', 'Pacto', 'Vestir', 'Rebrotar', 'Fincar', 'Gastar'] as const;
+type Stamp = (typeof STAMP_ORDER)[number];
+type Stamps = Record<PlaceId, Stamp | null>;
+
+function findCalling(stamps: Stamps, isOpen: (place: PlaceDoor) => boolean): PlaceId | null {
+  for (const stamp of STAMP_ORDER) {
+    const place = PLACES.find((door) => stamps[door.id] === stamp && isOpen(door));
+    if (place !== undefined) {
+      return place.id;
+    }
+  }
+  return null;
+}
+
+// O que há para fazer em cada lugar, numa palavra. Null: nada. Carimbo que vive aceso deixa de
+// chamar.
+function useStamps(): Stamps {
   const badges = useGameStore(selectBadges);
   const trips = useGameStore((store) => store.expeditionLog.length);
   const { isGrowing } = useOpenDoors();
   const { opened, seen, seenPacts } = useGuideProgress();
   // Também quando nasce algo dentro de um lugar que já existe, como o preparo na Porteira
-  const isNew = opened.some((door) => getDoorPlace(door) === id && !seen.includes(door));
+  const isNew = (id: PlaceId) =>
+    isGrowing && opened.some((door) => getDoorPlace(door) === id && !seen.includes(door));
+  const hasNewPact = badges.sealablePactIds.some((pactId) => !seenPacts.includes(pactId));
 
-  if (isGrowing && isNew) {
-    return 'Novo';
+  const stamps: Stamps = {
+    venda: badges.buyableUpgrades > 0 && hasTripSinceVisit('venda', trips) ? 'Gastar' : null,
+    fogueira: hasNewPact ? 'Pacto' : badges.wearableAmulets > 0 ? 'Vestir' : null,
+    juazeiro: badges.isRebrotaWorth ? 'Rebrotar' : badges.canGrowTree ? 'Fincar' : null,
+    porteira: null,
+  };
+  for (const { id } of PLACES) {
+    stamps[id] = isNew(id) ? 'Novo' : stamps[id];
   }
-  switch (id) {
-    case 'venda':
-      return badges.buyableUpgrades > 0 && hasTripSinceVisit(id, trips) ? 'Gastar' : null;
-    case 'fogueira':
-      if (badges.sealablePactIds.some((pactId) => !seenPacts.includes(pactId))) {
-        return 'Pacto';
-      }
-      return badges.wearableAmulets > 0 ? 'Vestir' : null;
-    case 'juazeiro':
-      if (badges.isRebrotaWorth) {
-        return 'Rebrotar';
-      }
-      return badges.canGrowTree ? 'Fincar' : null;
-    case 'porteira':
-      return null;
-  }
+  return stamps;
 }

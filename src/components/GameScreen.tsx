@@ -106,11 +106,12 @@ export default function GameScreen({ onShowCover }: { onShowCover?: () => void }
 // O papel, de dia ou à noite, em variáveis de CSS que a cena, as figuras e os números usam
 function useSceneStyle(): CSSProperties {
   const { dayPhase } = useGameStore(selectClockView);
-  const { papel, lugar, sobra } = CLEARING_TONES[dayPhase];
+  const { papel, lugar, sobra, porta } = CLEARING_TONES[dayPhase];
   return {
     '--capa': papel,
     '--cena': papel,
     '--lugar': lugar,
     '--sobra-cena': sobra,
+    '--porta': porta,
   } as CSSProperties;
 }
