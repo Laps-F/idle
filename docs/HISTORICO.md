@@ -2,6 +2,27 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: consertos do teste e da revisão da mata limpa
+
+Achados do `testador-jogo` e do `revisor`. `saveVersion` continua 7, e as tabelas do robô saíram iguais.
+
+- **Os rostos não tapam mais a porteira nem os prêmios:** a peça que está em cima deles fica quase transparente.
+- **Detalhes:** cada bênção tem o nome embaixo da figura. Com 5 ou mais, a vaga da próxima passa para um segundo varal. A
+  folha abre sempre no título e cabe na largura com texto grande em 1024.
+- **Ao fechar a janela da volta,** o foco cai na porta que chama ou na Porteira. A batida que fechou não entra nela.
+- **À noite, as portas quietas ficaram mais claras** (#d6d3c1). Contraste com a cena: Venda 24,1, a mais forte delas; a
+  visagem inteira, de 24,3 a 26,1. Ferida, ela desce até 22,6.
+- **Entre dois "Novo", chama o lugar da frase,** que é o que abriu por último.
+- **Desempenho:** a sobra da janela virou faixas soltas, e as camadas de tamanhos antigos são soltas ao redimensionar.
+- **Leitor de tela:** diz a virada da mata que vem e a que está, a porcentagem de cada vida e se o golpe está pronto.
+- **Segurar 1, 2 ou 3** desde a troca não escolhe mais a bênção que abriu.
+
+Arquivos alterados: `src/components/forest/` (`LifeBar.tsx` é novo), `expedition/ExpeditionCanvas.tsx`,
+`ExpeditionScreen.tsx`, `forestBorder.ts`, `drawingTools.ts`, `spriteImages.ts`, `mudDrawing.ts`, `figurePainter.ts` e
+`mapRenderer.ts`, `clearing/Doors.tsx`, `modals/Modal.tsx`, `theme.ts`, `hooks/useExpeditionKeyboard.ts`,
+`src/store/signSelectors.ts` e `onboardingSelectors.ts`; os testes `forestSigns`, `forestDetails`, `threats`, `clearing`
+e `doors`; `docs/COMO_TESTAR.md` e o guia.
+
 ## 28/12/2026: mata limpa e portas de papel
 
 Pedido do CEO de 28/12 (`docs/DIRECAO.md`): o mapa sozinho na tela, os controles só nas primeiras vezes, o resto na
@@ -26,8 +47,9 @@ pausa ou numa tecla, e portas que parecem clicáveis sem o mouse. A regra está 
 - **Saíram da tela:** a linha "Mata: calma" (o nome da virada continua no mapa) e "Qualquer tecla continua".
 
 Medidas, num computador sem placa de vídeo, com 32 visagens: 60 quadros por segundo em 1366 por 768 e em 1920 por 1080,
-antes e depois. Pintar um quadro foi de 2,2 para 3,4 ms em 1366 e de 2,0 para 5,3 ms em 1920. Em 2560 por 1440, de 60 para
-cerca de 40.
+antes e depois. Em 2560 por 1440, 58 a 59; em 1440 por 900 com tela de dois pontos por pixel, 60. Pintar um quadro leva 2,1
+ms em 1366 e 3,8 ms em 1920. Uma primeira versão pintava a sobra numa tela por cima do mapa inteiro, e caía para 36 a 40 em
+2560: agora são faixas soltas nos lados.
 
 Arquivos novos: `src/components/forest/` (sinais, caixa das teclas, detalhes, varal e `forest.css`),
 `expedition/forestBorder.ts` e `TuningCorner.tsx`, `hooks/useFocusInside.ts`, `useForestView.ts`, `useSpaceGuard.ts` e

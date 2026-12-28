@@ -546,6 +546,8 @@ em cima).
 | Tamanho do mapa na janela, nitidez (`MAX_SHARPNESS`) e o mato da sobra | `src/components/expedition/forestBorder.ts` |
 | Tamanho da letra dos sinais, que cresce com a janela | `src/components/hooks/useForestView.ts` |
 | Cordel do tempo e a vida do Corpo-Seco no Duelo | `src/components/forest/ClockSigns.tsx` |
+| Barra de vida da mata, com valor para o leitor de tela | `src/components/forest/LifeBar.tsx` |
+| Virada da mata dita ao leitor de tela | `src/store/signSelectors.ts`, `selectForestNews`; `ExpeditionScreen.tsx`, `ForestNews` |
 | Conta da bolsa que aparece por um instante | `src/components/forest/BagNews.tsx` |
 | Sinal que fica transparente com a personagem embaixo | `src/components/forest/useGiveWay.ts` |
 | Caixa das teclas: o que ensina e quando some | `src/components/forest/keyLessons.ts`. As palavras: `KeyHints.tsx` |
@@ -560,7 +562,7 @@ em cima).
 | Para que lado cada figura olha, quando balança e quanto tempo clareia ao levar golpe | `src/components/expedition/figureMotion.ts` |
 | Papel, trilha, água e mato do mapa | `src/components/expedition/mapGround.ts` |
 | Cores do chão e dos riscos de perigo, na mata e no Duelo | `src/components/expedition/mapPalette.ts` |
-| Duelo na tela: a roda da varrida, as raízes, o tonto, a vida dele na faixa de cima e a frase dos 10 segundos | `src/components/expedition/duelDrawing.ts` |
+| Duelo na tela: a roda da varrida, as raízes, o tonto, a frase dos 10 segundos | `src/components/expedition/duelDrawing.ts` |
 | Leitura do Duelo para o mapa (`frame.duel`), quanto o chão leva para trocar de folha e a conta dos golpes do painel "Ajustes" | `src/store/duelSelectors.ts` |
 | Forma do talho, a peça de todo risco no chão e das feridas das visagens | `src/components/expedition/groundCuts.ts` |
 | Caminho da investida e cova da Neblina no chão: tamanho, quando se fecham, onde fica o vermelho | `src/components/expedition/groundMarks.ts` |
@@ -603,7 +605,6 @@ em cima).
 | Qual evento toca qual som, e quais ficam em silêncio | `src/store/soundCues.ts` |
 | Como o som é tocado, liberado no primeiro clique e guardado (ligado, volume) | `src/components/audio/soundEngine.ts` |
 | Onde os sons ouvem o jogo (bênção abrindo, janela da volta), e quais se calam quando um prêmio é pago | `src/components/hooks/useGameSounds.ts`, ligado uma vez só em `src/App.tsx`, `PlayScreen` |
-| Recursos no alto da expedição | `src/components/header/ResourceBar.tsx` |
 | Página "Guardar o jogo": exportar, trazer e apagar tudo | `src/components/header/SaveMenu.tsx` |
 | Janelas de exportar, importar e apagar tudo (textos e confirmações) | `src/components/modals/SaveModals.tsx` |
 | O que a cena da clareira reúne | `src/components/clearing/Clearing.tsx` |
