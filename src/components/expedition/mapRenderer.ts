@@ -20,6 +20,7 @@
  *   - mudDrawing.ts       as poças de lama
  *   - forestDrawing.ts    as viradas da mata: luz, nome e névoa
  *   - dangerLanes.ts      as faixas de perigo no chão: a fila do Estouro e a da Mula
+ *   - duelDrawing.ts      o Duelo: a roda e as raízes no chão, o tonto e a vida dele
  *   - muleDrawing.ts      a Mula sem cabeça, o fogo atrás dela e as brasas
  *   - stumpDrawing.ts     os tocos: roda no chão, aro que enche e prêmio
  *   - botijaDrawing.ts    a Botija: luz, pote e rastro
@@ -71,6 +72,14 @@ import {
   getStampedeLane,
   listStampede,
 } from './dangerLanes';
+import {
+  createDuelMemory,
+  drawDuelHud,
+  drawDuelMarks,
+  drawFarewell,
+  drawStunned,
+} from './duelDrawing';
+import type { DuelMemory } from './duelDrawing';
 import { drawArrowHead, getEdgeArrow } from './edgeArrows';
 import { createNameMemory, pickShownNames } from './enemyNames';
 import type { NameMemory, NameTag } from './enemyNames';
@@ -79,7 +88,6 @@ import type { FigurePoint, FigurePose, MotionMemory } from './figureMotion';
 import {
   drawCenteredText,
   HUD_HEIGHT,
-  INK_COLOR,
   PAPER_COLOR,
   strokeOutlined,
   TEAM_STRIP_HEIGHT,
@@ -101,9 +109,9 @@ import type { ForestMemory } from './forestDrawing';
 import { drawChargePaths, drawReappearPits, drawReappearThreads } from './groundMarks';
 import { drawEffects, drawGroundEffects } from './mapEffects';
 import type { MapEffect } from './mapEffects';
-import { drawGround, drawSolidTiles } from './mapGround';
+import { drawGround, drawSolidTiles, prepareGround } from './mapGround';
 import type { Camera } from './mapGround';
-import { FOREST_PALETTE } from './mapPalette';
+import { DUEL_PALETTE, FOREST_PALETTE } from './mapPalette';
 import type { MapPalette } from './mapPalette';
 import { drawMudPools } from './mudDrawing';
 import { drawFireTrail, drawMule } from './muleDrawing';
@@ -145,6 +153,8 @@ const BOND_FOOTPRINT_SHAPE = createFootprintShape(BOND_FOOTPRINT_SPRITE.color);
 const WARNING_SHAKE_PX = 1.5;
 const WARNING_SHAKES_PER_SECOND = 14;
 const DASH_LEAN_DEGREES = 16;
+const STUNNED_LEAN_DEGREES = 24; // o Corpo-Seco tonto, tombado para a frente
+const STUNNED_MARGIN = 44; // folga do carimbo: tombado, ele passa da prancha
 
 const BACKGROUND_COLOR = '#1b1612';
 const HP_COLOR = '#b3301a'; // a vida da comitiva. A de quem é contra ela nunca é vermelha.
@@ -182,6 +192,7 @@ export interface DrawMemory {
   stumps: StumpMemory;
   botija: BotijaMemory;
   shots: ShotMemory;
+  duel: DuelMemory;
 }
 
 // Memória vazia, para o começo de uma partida
@@ -193,6 +204,7 @@ export function createDrawMemory(): DrawMemory {
     stumps: createStumpMemory(),
     botija: createBotijaMemory(),
     shots: createShotMemory(),
+    duel: createDuelMemory(),
   };
 }
 
@@ -224,11 +236,21 @@ export function drawExpedition(
 ): void {
   const isSameMap = frame !== null && frame.mapId === map.id;
   const camera = getCamera(map, isSameMap ? frame : null);
-  const palette = FOREST_PALETTE;
+  const floorShare = isSameMap ? (frame.duel?.floorShare ?? 0) : 0;
+  const palette = floorShare > 0.5 ? DUEL_PALETTE : FOREST_PALETTE;
 
   context.fillStyle = BACKGROUND_COLOR;
   context.fillRect(0, 0, VIEW_WIDTH_PX, VIEW_HEIGHT_PX);
-  drawGround(context, map, camera, TILE_PX, palette);
+  if (floorShare < 1) {
+    drawGround(context, map, camera, TILE_PX, FOREST_PALETTE);
+  }
+  if (floorShare > 0) {
+    context.globalAlpha = floorShare;
+    drawGround(context, map, camera, TILE_PX, DUEL_PALETTE);
+    context.globalAlpha = 1;
+  } else if (isSameMap && frame.threats.isBossArrivalSoon) {
+    prepareGround(map, TILE_PX, DUEL_PALETTE); // antes do galo, para a troca não engasgar
+  }
   drawExit(context, map, camera);
   if (hasFileNames) {
     drawTileFileNames(context, map, camera);
@@ -285,8 +307,11 @@ export function drawExpedition(
   drawEffects(context, effects, camera);
 
   if (isSameMap) {
-    drawHud(context, frame);
     const player = getPlayerPlace(frame, camera);
+    if (frame.duel !== null) {
+      drawFarewell(context, frame.duel, memory.duel, player, hasDuelWarning(frame));
+    }
+    drawHud(context, frame);
     drawTurnTitle(context, frame.forest, memory.forest, frame.secondsLeft, player.y);
     drawStumpArrows(context, frame.forest.stumps, camera, player);
     drawBotijaArrow(context, frame.forest.botija, camera, player);
@@ -397,8 +422,8 @@ function listFigurePoints(frame: SceneFrame): FigurePoint[] {
   return [player, ...enemies];
 }
 
-// Cada visagem: figura e estado. O chefe é maior e tem barra de vida, e quem some vira só contorno.
-// Quem está mais embaixo na tela passa na frente.
+// Cada visagem: figura e estado. O chefe é maior, e a vida dele fica na faixa de cima. Quem some
+// vira só contorno. Quem está mais embaixo na tela passa na frente.
 function drawEnemies(
   context: CanvasRenderingContext2D,
   frame: SceneFrame,
@@ -416,6 +441,7 @@ function drawEnemies(
     const x = toScreen(enemy.x, camera.left) + (enemy.isWarning ? shake * WARNING_SHAKE_PX : 0);
     const y = toScreen(enemy.y, camera.top);
     const pose = poses.get(enemy.uid) ?? STILL_POSE;
+    const isStunned = enemy.isBoss && (frame.duel?.stunnedSeconds ?? 0) > 0;
 
     drawFigure(context, {
       slot: getEnemySprite(enemy.enemyId),
@@ -426,15 +452,12 @@ function drawEnemies(
       pose,
       seconds: -frame.secondsLeft + enemy.uid * 0.37, // cada uma balança no próprio tempo
       tint: getEnemyTint(enemy, pose),
-      lean: dashing.has(enemy.uid) ? DASH_LEAN_DEGREES : 0,
+      lean: isStunned ? STUNNED_LEAN_DEGREES : dashing.has(enemy.uid) ? DASH_LEAN_DEGREES : 0,
+      margin: isStunned ? STUNNED_MARGIN : undefined,
       isWounded: enemy.hpFraction <= WOUNDED_SHARE,
     });
     if (enemy.isBurning) {
       drawFlames(context, x, y, size, -frame.secondsLeft + enemy.uid);
-    }
-    if (enemy.isBoss) {
-      const width = size * BAR_WIDTH;
-      drawBar(context, x - width / 2, y - size / 2 - 7, width, enemy.hpFraction, INK_COLOR);
     }
   }
 }
@@ -475,11 +498,18 @@ function drawEnemySigns(context: CanvasRenderingContext2D, frame: SceneFrame, ca
     const x = toScreen(enemy.x, camera.left);
     const top = toScreen(enemy.y, camera.top) - getEnemySize(enemy) / 2 - 10;
 
+    if (enemy.isBoss && frame.duel !== null && frame.duel.stunnedSeconds > 0) {
+      const place = { x, y: toScreen(enemy.y, camera.top) };
+      drawStunned(context, frame.duel, place, getEnemySize(enemy));
+      continue;
+    }
     if (enemy.isBoss) {
       drawCenteredText(context, enemy.name, x, top, NAME_FONT);
     }
 
-    const sign = enemy.isWarning ? '!' : enemy.isConfused ? '?' : null;
+    // Quem foge do galo do Duelo não perdeu a pista: vai embora
+    const isLost = enemy.isConfused && frame.duel?.phase !== 'rooster';
+    const sign = enemy.isWarning ? '!' : isLost ? '?' : null;
     const y = top - (enemy.isBoss ? 12 : 0);
     const isRepeated = written.some(
       (other) => other.sign === sign && Math.hypot(other.x - x, other.y - y) < SIGN_GAP_PX,
@@ -576,7 +606,18 @@ function drawGroundWarnings(
     drawReappearThreads(context, frame, camera); // com todas sumindo juntas, só atrapalham
   }
   drawReappearPits(context, threats.reappearMarks, camera, palette.danger);
+  if (frame.duel !== null) {
+    drawDuelMarks(context, frame.duel, camera, palette.danger);
+  }
   drawChargePaths(context, charges, camera, getPlayerPlace(frame, camera), palette.danger);
+}
+
+// Se há golpe do Corpo-Seco avisado agora
+function hasDuelWarning({ duel, threats }: SceneFrame): boolean {
+  return (
+    duel !== null &&
+    (duel.sweep !== null || duel.roots.length > 0 || threats.charges.some(({ isBoss }) => isBoss))
+  );
 }
 
 // Se um prêmio está em cima de uma cova ou de um caminho de investida
@@ -651,14 +692,23 @@ function drawHud(context: CanvasRenderingContext2D, frame: SceneFrame): void {
   drawHudText(context, specialLabel, 260, 18);
   drawBar(context, 260, 26, 200, frame.specialReadiness, SPECIAL_COLOR, 8);
 
-  drawHudText(context, `Falta ${formatDuration(Math.ceil(frame.secondsLeft))}`, 640, 30, 'center');
-  const loot = formatNumber(frame.lootCount);
-  const bagText = `Bolsa: ${loot} · Rastros: ${formatNumber(frame.trailCount)}`;
-  drawHudText(context, bagText, VIEW_WIDTH_PX - 12, 30, 'right');
+  if (frame.duel?.phase === 'fight') {
+    drawDuelHud(context, frame.duel);
+  } else {
+    drawTimeAndBag(context, frame);
+  }
 
   if (frame.team.length > 1) {
     drawTeamStrip(context, frame);
   }
+}
+
+// O tempo da partida, a bolsa e os Rastros. No Duelo, o lugar é da vida dele (duelDrawing.ts).
+function drawTimeAndBag(context: CanvasRenderingContext2D, frame: SceneFrame): void {
+  drawHudText(context, `Falta ${formatDuration(Math.ceil(frame.secondsLeft))}`, 640, 30, 'center');
+  const loot = formatNumber(frame.lootCount);
+  const bagText = `Bolsa: ${loot} · Rastros: ${formatNumber(frame.trailCount)}`;
+  drawHudText(context, bagText, VIEW_WIDTH_PX - 12, 30, 'right');
 }
 
 // Faixa de baixo: quem saiu, com a tecla, a vida e a recarga do golpe de cada um

@@ -122,6 +122,7 @@ const SESSION_DEFAULTS: SessionState = {
   expeditionTuning: null,
   sceneEvents: NO_SCENE_EVENTS,
   expeditionReport: null,
+  lastDuelBlows: null,
   offlineReport: null,
   combatEvents: NO_EVENTS,
   isOpenInAnotherTab: false,
@@ -476,6 +477,7 @@ function replaceGame(set: SetStore, state: GameState): void {
     expeditionTuning: null,
     sceneEvents: NO_SCENE_EVENTS,
     expeditionReport: null,
+    lastDuelBlows: null,
   });
   saveStorage.flush();
 }

@@ -145,6 +145,7 @@ src/
     expeditionSelectors.ts  dados prontos da expedição (aba, painel, volta, cada quadro)
     expeditionLogSelectors.ts  Diário de Expedições pronto para a tela e para baixar
     threatSelectors.ts perigos que o mapa mostra a tempo (investida, sumiço e Corpo-Seco)
+    duelSelectors.ts   o Duelo com o Corpo-Seco pronto para o mapa, e a conta dos golpes dele
     forestSelectors.ts viradas da mata prontas para o mapa
     attackSelectors.ts nome e frase do jeito do golpe de cada encantado
     bondSelectors.ts   laços prontos para a tela
@@ -161,7 +162,7 @@ src/
     expedition/        expedições: aba da clareira, tela, painel e canvas do mapa (mapRenderer.ts), com
                        as figuras (creatureShapes, figurePainter, figureMotion), o chão (mapGround), as
                        cores dele (mapPalette), os riscos de perigo (groundCuts, groundMarks), a
-                       lama (mudDrawing), as viradas da mata (forestDrawing, dangerLanes, muleDrawing),
+                       lama (mudDrawing), o Duelo (duelDrawing), as viradas da mata (forestDrawing, dangerLanes, muleDrawing),
                        os prêmios (stumpDrawing, botijaDrawing, edgeArrows), os golpes (attackDrawing), a
                        forma das coisas (thingShapes), os efeitos curtos (mapEffects) e as vagas de
                        imagem (sprites, spriteImages)
@@ -386,7 +387,8 @@ de balanceamento: vida, dano e recompensas das visagens, vida e dano da personag
 projéteis, nível dos mapas, chances de queda, melhorias, amuletos, Rebrota e mais. Cada número
 muda na hora, fica guardado no navegador (chave `encantados-ajustes`, separada do salvamento) e
 volta ao valor do código com "Voltar" ou "Desfazer tudo". O painel também lista as mudanças com
-o arquivo onde mudar de vez, para um ajuste bom virar permanente.
+o arquivo onde mudar de vez, para um ajuste bom virar permanente. Depois de um Duelo, mostra
+quantos golpes do Corpo-Seco acertaram.
 
 - Lista de campos e como cada um é lido e escrito: `src/store/tuning.ts`. Constante nova em
   `src/data/balance.ts` precisa de um campo em `BALANCE_FIELDS` (o TypeScript acusa se faltar).

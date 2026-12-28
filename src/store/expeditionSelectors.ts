@@ -78,6 +78,8 @@ import { buildBondGains } from './bondSelectors';
 import type { BondGainView } from './bondSelectors';
 import { readForest } from './forestSelectors';
 import type { SceneForestFrame } from './forestSelectors';
+import { readDuel } from './duelSelectors';
+import type { SceneDuelFrame } from './duelSelectors';
 import { createStableSelector, toNamedAmounts } from './selectorTools';
 import type { NamedAmount } from './selectorTools';
 import { readThreats } from './threatSelectors';
@@ -300,6 +302,7 @@ export interface SceneFrame {
   threats: SceneThreatsFrame;
   // Viradas da mata: fase, nome, faixa da Mula e névoa (src/store/forestSelectors.ts)
   forest: SceneForestFrame;
+  duel: SceneDuelFrame | null; // o Duelo com o Corpo-Seco. Null: ainda não começou.
 }
 
 // Janela da volta: como terminou e o que a bolsa rendeu
@@ -492,6 +495,7 @@ export function readSceneFrame(snapshot: GameSnapshot): SceneFrame | null {
     mudPools: scene.mudPools.map(({ uid, x, y, radius }) => ({ uid, x, y, radius })),
     threats: readThreats(scene),
     forest: readForest(scene),
+    duel: readDuel(scene),
   };
 }
 

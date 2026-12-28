@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TuningButton } from '../src/components/debug/TuningPanel';
 import { AppHeader } from '../src/components/header/AppHeader';
 import { BALANCE } from '../src/data';
+import type { SceneDuel } from '../src/domain/types';
 import { isTuningEnabled, resetTuning, TUNING_STORAGE_KEY } from '../src/store/tuning';
 import { useGameStore } from '../src/store/useGameStore';
 
@@ -129,6 +130,41 @@ describe('painel Ajustes', () => {
     await click('Ajustes');
     await typeAndLeave('Nível do primeiro da comitiva', '15');
     expect(useGameStore.getState().roster.saci?.level).toBe(15);
+  });
+
+  it('a conta dos golpes fica depois da volta e some ao apagar o jogo', async () => {
+    const blow = { made: 2, hit: 1 };
+    const blows = { charge: blow, sweep: blow, arc: blow, roots: blow };
+    useGameStore.getState().startExpedition('beira-da-mata');
+    useGameStore.setState(({ expeditionScene: scene }) => ({
+      expeditionScene:
+        scene === null ? null : { ...scene, duel: { blows } as unknown as SceneDuel },
+    }));
+    useGameStore.getState().leaveExpedition();
+    expect(useGameStore.getState().expeditionScene).toBeNull();
+    expect(useGameStore.getState().lastDuelBlows).toEqual(blows);
+
+    useGameStore.getState().hardReset();
+    expect(useGameStore.getState().lastDuelBlows).toBeNull();
+  });
+
+  it('conta os golpes do Corpo-Seco que acertaram. Sem Duelo, não aparece', async () => {
+    await click('Ajustes');
+    expect(document.body.textContent).not.toContain('Golpes do Corpo-Seco');
+
+    await act(async () =>
+      useGameStore.setState({
+        lastDuelBlows: {
+          charge: { made: 6, hit: 2 },
+          sweep: { made: 3, hit: 1 },
+          arc: { made: 9, hit: 0 },
+          roots: { made: 6, hit: 1 },
+        },
+      }),
+    );
+    expect(document.body.textContent).toContain('Golpes do Corpo-Seco que acertaram: 4 de 24');
+    expect(document.body.textContent).toContain('Investida: 2 de 6');
+    expect(document.body.textContent).toContain('Raízes de fora: 0 de 9');
   });
 });
 

@@ -2,6 +2,34 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: o Duelo com o Corpo-Seco aparece na tela
+
+A regra do Duelo já valia, mas a tela não mostrava nem a roda nem as raízes. Entrega 2 de
+`docs/direcao-arte/partes/custo-2c.md`, só o mínimo para jogar. `saveVersion` continua 7.
+
+- **Golpes no chão, por baixo das figuras:** a varrida é uma roda de lâminas em volta dele, que enche como ponteiro. As
+  raízes são galhos que crescem do meio. Na metade do aviso a roda fecha o anel, os galhos buscam o vizinho, e só então
+  aparece o vermelho, nas pontas. A beira de fora é a de verdade.
+- **A linha da investida dele** muda de forma quando trava, e não na metade do aviso. O par vermelho fica no trecho que
+  está na tela, perto de quem joga, mesmo com a linha de 11 ladrilhos.
+- **Tonto:** ele tomba para a frente, com "Tonto!" em cima e cinco marcas que se apagam.
+- **Faixa de cima:** na luta, a vida dele, em cor de osso, e quanto falta para ele ir embora, no lugar do tempo da partida
+  e da bolsa. A barra sai de cima da cabeça dele. Faltando 10 segundos, a frase aparece uma vez em cima de quem joga, por
+  1,5 segundo. Se há golpe avisado, ela espera.
+- **Outra folha de chão** do galo ao silêncio, apagada, para só os dois terem cor.
+- **Painel "Ajustes":** quantos golpes do Corpo-Seco saíram e quantos acertaram, na partida ou no último Duelo.
+- **Consertos:** o painel dizia "Corpo-Seco chega em 0 s" depois que ele ia embora. O aviso da investida dele era medido
+  com o tempo do Estouro. Quem fugia do galo ganhava um "?".
+
+**Ficou para a entrega 6:** o varal, a folha que cai, o cartaz, as lições, a casca que racha e a sombra. O mapa continua sem
+noite própria (decisão 7).
+
+Arquivos alterados: `src/store/duelSelectors.ts` e `src/components/expedition/duelDrawing.ts` (novos); `src/store/types.ts`,
+`useGameStore.ts`, `expeditionSession.ts`, `expeditionSelectors.ts`; `src/components/expedition/mapRenderer.ts`,
+`ExpeditionSidePanel.tsx`; `src/components/debug/TuningPanel.tsx`; `tests/duelScreen.test.ts` (novo),
+`tests/ExpeditionScreen.test.tsx`, `tests/TuningPanel.test.tsx`; `README.md`, `docs/GUIA_DE_MANUTENCAO.md`,
+`docs/COMO_TESTAR.md`.
+
 ## 28/12/2026: o golpe de trás do Curupira volta, no Duelo
 
 No Duelo não há ninguém atrás, e o segundo golpe do Curupira ia embora sem acertar. Agora ele dá a volta e vai no
@@ -67,7 +95,7 @@ a cena não é salva.
 - **Vida dele:** de 0,6 para 1,3 vez a de chefe da clareira, agora em `DUEL.hpMultiplier`.
 - **Especiais nele:** Pés virados e Assobio duram metade, e o Redemoinho não o tira do lugar.
 - **Robô:** vê a roda, as marcas e a linha travada como perigo no chão, e sabe que ele tonto não é perigo.
-- **A tela ainda não mostra** a roda, as marcas nem o tonto. É tarefa da `interface-jogo`, com `scene.duel`.
+- **A tela** entrou em 28/12, na entrada mais acima.
 
 Medido com o robô, já com a corrida de 11, 48 partidas por perfil, reação 0,3, na diferença de nível 0: o cauteloso foi de
 2% para 48% de vitórias, e o agressivo, de 81% para 94%. **O robô quase nunca cai no Duelo:** 0 de 257, e 1 de 257 vendo os

@@ -543,6 +543,8 @@ em cima).
 | Para que lado cada figura olha, quando balança e quanto tempo clareia ao levar golpe | `src/components/expedition/figureMotion.ts` |
 | Papel, trilha, água e mato do mapa | `src/components/expedition/mapGround.ts` |
 | Cores do chão e dos riscos de perigo, na mata e no Duelo | `src/components/expedition/mapPalette.ts` |
+| Duelo na tela: a roda da varrida, as raízes, o tonto, a vida dele na faixa de cima e a frase dos 10 segundos | `src/components/expedition/duelDrawing.ts` |
+| Leitura do Duelo para o mapa (`frame.duel`), quanto o chão leva para trocar de folha e a conta dos golpes do painel "Ajustes" | `src/store/duelSelectors.ts` |
 | Forma do talho, a peça de todo risco no chão e das feridas das visagens | `src/components/expedition/groundCuts.ts` |
 | Caminho da investida e cova da Neblina no chão: tamanho, quando se fecham, onde fica o vermelho | `src/components/expedition/groundMarks.ts` |
 | Talhos de quem está quase caindo | onde: `wounds`, em `creatureShapes.ts`. A partir de quanta vida: `WOUNDED_SHARE`, em `mapRenderer.ts` |

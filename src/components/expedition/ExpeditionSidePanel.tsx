@@ -126,15 +126,18 @@ function describePromise(hud: ExpeditionHudView): string {
   return `Promessa ${hud.promise} (recorde: ${record}).${roots}${saved}`;
 }
 
-// "Corpo-Seco chega em 1min 20s", "Corpo-Seco está no mapa!" ou "Corpo-Seco vencido"
+// "Corpo-Seco chega em 1min 20s", o Duelo, "Corpo-Seco vencido" ou ele que foi embora
 function describeBoss(boss: NonNullable<ExpeditionHudView['boss']>): string {
-  if (boss.state === 'defeated') {
-    return `${boss.name} vencido.`;
+  switch (boss.state) {
+    case 'defeated':
+      return `${boss.name} vencido.`;
+    case 'present':
+      return 'Só você e ele. Vencer cumpre a Promessa.';
+    case 'gone':
+      return 'Ele voltou para a terra. Fica para a próxima.';
+    case 'waiting':
+      return `${boss.name} chega em ${formatDuration(boss.arrivesInSeconds)}.`;
   }
-  if (boss.state === 'present') {
-    return `${boss.name} está no mapa! Vencer rende muito e deixa um amuleto.`;
-  }
-  return `${boss.name} chega em ${formatDuration(boss.arrivesInSeconds)}.`;
 }
 
 // Bênçãos escolhidas nesta partida e a barra da próxima

@@ -407,6 +407,24 @@ describe('tela da expedição', () => {
     expect(document.querySelector('[role=dialog]')?.textContent).toContain('Chefe vencido');
   });
 
+  it('o painel diz que é só você e ele e, se ele foi embora, não diz que ele chega', async () => {
+    useGameStore.getState().startExpedition('beira-da-mata');
+    await mount();
+    const setBoss = async (bossState: 'present' | 'gone') =>
+      act(async () =>
+        useGameStore.setState(({ expeditionScene }) => ({
+          expeditionScene: expeditionScene === null ? null : { ...expeditionScene, bossState },
+        })),
+      );
+
+    await setBoss('present');
+    expect(host.textContent).toContain('Só você e ele. Vencer cumpre a Promessa.');
+
+    await setBoss('gone');
+    expect(host.textContent).toContain('Ele voltou para a terra. Fica para a próxima.');
+    expect(host.textContent).not.toContain('Corpo-Seco chega em');
+  });
+
   it('a bênção também se escolhe com um clique no cartão', async () => {
     useGameStore.getState().startExpedition('beira-da-mata');
     const scene = useGameStore.getState().expeditionScene;
