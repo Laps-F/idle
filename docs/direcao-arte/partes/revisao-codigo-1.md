@@ -3,7 +3,28 @@
 Escrita pelo `revisor` em 28/12/2026, sobre `0893e3f..b272e5a`, na branch `direcao-de-arte-e-duelo`. São as entregas 1 a 5 de
 `custo-2c.md`. Só aponto. Quem conserta é quem fez.
 
-## Veredito
+## Conferência do commit 56a9d63, 28/12/2026
+
+**Pode ir para o CEO jogar.** 928 de 928 testes, `typecheck`, `lint` e `build` sem erro. Das sete médias, cinco estão resolvidas, uma em
+parte e uma aberta. O que vem depois desta seção é da revisão anterior.
+
+| Nº | Situação | Prova |
+|---|---|---|
+| 1, dois Sacis | Resolvida | Rostos aprovados nas barras, na Comitiva e no Almanaque. **Sobrou um defeito novo, leve:** o quadro do Boitatá corta o focinho e parte do olho (`src/components/art/coverFigures.ts`, `FACE_FRAMES`). Dono: `interface-jogo` |
+| 2, "Partir" abaixo da dobra | Resolvida | Em 1366 x 768, o primeiro botão acaba em 616 px. O do Brejo fica em 970, e pede rolar |
+| 3, decisão 4 | Resolvida | Abas, épico e Rebrota em tinta |
+| 4, números na store | Resolvida | `src/data/doors.ts` |
+| 5, "Apagar tudo" | Resolvida | Cita laços, Raízes e amuletos, e diz que não tem volta |
+| 6, documentos | Em parte | O guia foi corrigido. O `CLAUDE.md:50` ainda diz que o `App` mostra a clareira ou a expedição, sem a capa. Dono: líder |
+| 7, 39 MB no Git | Aberta | Decidir antes de juntar ao `main`. Dono: líder, com o CEO |
+
+- **Novidade por volta:** ninguém perde acesso. O que já nasceu fica guardado, e jogo sem a marca do guia abre com tudo. O preço: quem está
+  com o guia espera mais, uma novidade por minuto na clareira ou por volta.
+- **Tab e Enter:** testei no navegador sete janelas, e o foco não saiu de nenhuma. Na volta da expedição, o espaço segurado não fecha, o Enter
+  fecha, e nada é apertado por trás.
+- **Leves que também saíram:** 8 (só o texto), 9, 10, 12, 13 e 14. Continuam a 11 e a 15.
+
+## Veredito da revisão, em b272e5a
 
 - **Serve para o CEO jogar? Sim.** Não achei nada que trave, perca bolsa ou estrague salvamento.
 - **Serve para juntar ao `main`? Ainda não.** Não há pendência grave, mas faltam a partida do CEO (D7), o sim dele e as pendências médias
