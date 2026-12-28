@@ -1,0 +1,122 @@
+/*
+ * Encantados - idle de coleção com folclore brasileiro
+ * Arquivo: src/components/guide/guideProgress.ts
+ * O que faz: lembra, no navegador, se este jogo começou com os lugares nascendo um a um, quais já
+ * nasceram e quais a pessoa já abriu. A regra de quem nasce quando é de
+ * src/store/onboardingSelectors.ts.
+ *
+ * Jogo de antes: a marca (isGuided) só é gravada quando alguém escolhe quem começa. Se há jogo e
+ * não há marca, ele é antigo ou veio de outro computador, e abre com tudo, sem frase.
+ *
+ * Lugar que nasceu não fecha mais, nem na Rebrota. Só "Apagar tudo" e trazer outro jogo zeram.
+ *
+ * Mapa:
+ *   1. O que é lembrado
+ *   2. Começar, zerar e andar
+ *   3. Para os componentes
+ */
+
+import { useSyncExternalStore } from 'react';
+
+import { isDoorId } from '../../store/onboardingSelectors';
+import type { DoorId, DoorProgress } from '../../store/onboardingSelectors';
+import { getPreferences, readStored, usePreferences, writeStored } from '../settings/preferences';
+
+// =============================================================================
+// =============================================================================
+// O   Q U E   É   L E M B R A D O
+
+export interface GuideProgress extends DoorProgress {
+  isGuided: boolean; // os lugares deste jogo nascem um a um
+}
+
+const STORAGE_KEY = 'encantados-guia';
+const NOT_GUIDED: GuideProgress = { isGuided: false, opened: [], seen: [] };
+
+let progress = readProgress();
+const listeners = new Set<() => void>();
+
+function readProgress(): GuideProgress {
+  const raw = readStored(STORAGE_KEY);
+  return {
+    isGuided: raw.isGuided === true,
+    opened: readDoors(raw.opened),
+    seen: readDoors(raw.seen),
+  };
+}
+
+function readDoors(value: unknown): DoorId[] {
+  return Array.isArray(value) ? [...new Set(value.filter(isDoorId))] : [];
+}
+
+function write(next: GuideProgress): void {
+  progress = next;
+  writeStored(STORAGE_KEY, next);
+  listeners.forEach((listener) => listener());
+}
+
+
+// =============================================================================
+// =============================================================================
+// C O M E Ç A R ,   Z E R A R   E   A N D A R
+
+// Jogo novo: só a luta, e o resto nasce aos poucos
+export function startGuide(): void {
+  write({ ...NOT_GUIDED, isGuided: true });
+}
+
+// Jogo apagado ou trazido de fora
+export function clearGuide(): void {
+  write(NOT_GUIDED);
+}
+
+// A porta nasceu
+export function openDoor(id: DoorId): void {
+  if (!progress.opened.includes(id)) {
+    write({ ...progress, opened: [...progress.opened, id] });
+  }
+}
+
+// A pessoa viu estas portas
+export function seeDoors(ids: readonly DoorId[]): void {
+  const fresh = ids.filter((id) => !progress.seen.includes(id));
+  if (fresh.length > 0) {
+    write({ ...progress, seen: [...progress.seen, ...fresh] });
+  }
+}
+
+export function getGuideProgress(): GuideProgress {
+  return progress;
+}
+
+
+// =============================================================================
+// =============================================================================
+// P A R A   O S   C O M P O N E N T E S
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function useGuideProgress(): GuideProgress {
+  return useSyncExternalStore(subscribe, getGuideProgress);
+}
+
+export interface OpenDoors {
+  isGrowing: boolean; // os lugares ainda nascem um a um. false: tudo aberto
+  has: (id: DoorId) => boolean;
+}
+
+// O que mostrar agora. Em jogo de antes, ou com "Abrir todos os lugares", tudo.
+export function useOpenDoors(): OpenDoors {
+  const { isGuided, opened } = useGuideProgress();
+  const { opensAllDoors } = usePreferences();
+  const isGrowing = isGuided && !opensAllDoors;
+  return { isGrowing, has: (id) => !isGrowing || opened.includes(id) };
+}
+
+// O mesmo, fora do React
+export function isGuideGrowing(): boolean {
+  return progress.isGuided && !getPreferences().opensAllDoors;
+}

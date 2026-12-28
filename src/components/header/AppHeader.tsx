@@ -5,13 +5,18 @@
  * folheto, depois da primeira Rebrota), os recursos, o lugar onde a comitiva
  * está, o botão dos ajustes de teste e os controles de salvamento.
  *
+ * Para quem está começando, o lugar e a hora só aparecem depois da primeira expedição: o estágio
+ * já está na capa.
+ *
  * O botão "Ajustes" só aparece com "?ajustes" no endereço (Fatia 6): sem ele,
  * quem joga não muda número sem querer nem suja o Diário de Expedições.
  */
 
 import { TuningButton } from '../debug/TuningPanel';
 import { isTuningEnabled } from '../../store/tuning';
+import { selectHasReturned } from '../../store/onboardingSelectors';
 import { useGameStore } from '../../store/useGameStore';
+import { useOpenDoors } from '../guide/guideProgress';
 import { ResourceBar } from './ResourceBar';
 import { SaveMenu } from './SaveMenu';
 import { SoundControl } from './SoundControl';
@@ -29,6 +34,8 @@ const ROW_CLASS = 'flex flex-wrap items-center justify-between gap-x-5 gap-y-2';
 // showTuning: mostra o botão "Ajustes". Padrão: só com "?ajustes" no endereço.
 export function AppHeader({ showTuning = isTuningEnabled() }: { showTuning?: boolean }) {
   const edition = useGameStore((store) => store.edition);
+  const hasReturned = useGameStore(selectHasReturned);
+  const { isGrowing } = useOpenDoors();
 
   return (
     <header className="space-y-2 border-2 border-tinta bg-jornal px-3 py-2">
@@ -39,7 +46,7 @@ export function AppHeader({ showTuning = isTuningEnabled() }: { showTuning?: boo
             <span className="ml-2 align-middle font-sans text-sm font-bold">Edição {edition}</span>
           )}
         </p>
-        <StageBadge />
+        {(!isGrowing || hasReturned) && <StageBadge />}
       </div>
       <div className={ROW_CLASS}>
         <ResourceBar />

@@ -19,6 +19,7 @@ import { selectPacts } from '../../store/selectors';
 import type { PactView } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
 import { DAY_PHASE_LABELS, MOON_PHASE_LABELS, ORIGIN_LABELS, RARITY_LABELS } from '../theme';
+import { useOpenDoors } from '../guide/guideProgress';
 import { Button } from '../ui/Button';
 import { Figure } from '../ui/Figure';
 import { BondsSection } from './BondsSection';
@@ -37,6 +38,7 @@ interface Requirement {
 // Uma folha por encantado de pacto e, embaixo, os laços
 export function AlmanacPanel() {
   const pacts = useGameStore(selectPacts);
+  const { has } = useOpenDoors();
 
   return (
     <div className="space-y-4">
@@ -45,7 +47,7 @@ export function AlmanacPanel() {
           <PactSheet key={pact.id} pact={pact} />
         ))}
       </ul>
-      <BondsSection />
+      {has('lacos') && <BondsSection />}
     </div>
   );
 }

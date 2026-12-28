@@ -5,7 +5,10 @@
  * no centro e os dois painéis de abas nas laterais, e abre as janelas que
  * dependem do estado: escolha inicial, boas-vindas de volta, volta de
  * expedição, cerimônia da Rebrota e aviso de outra aba. A partida para uma
- * expedição fica na aba "Expedições".
+ * expedição fica na aba "Porteira".
+ *
+ * Jogo novo abre só com a luta: cada aba nasce quando passa a servir (src/components/guide/).
+ * Jogo de antes disso abre com todas.
  *
  * Este componente lê pouco da store (bioma, fase do dia e três sinais de sim
  * ou não), então quase nunca redesenha. Cada painel cuida da própria leitura.
@@ -30,16 +33,17 @@
  *   │  ├─ AttackBars             barras de ataque (por ref)
  *   │  └─ EventLog               registro compacto
  *   ├─ Tabs "Comitiva"           lateral esquerda
- *   │  ├─ ExpeditionsPanel       mapas e o botão de partir em expedição
+ *   │  ├─ ExpeditionsPanel       "Porteira": mapas e o botão de partir em expedição
  *   │  ├─ PartyPanel             elenco e sinergias
  *   │  ├─ AlmanacPanel           pactos
  *   │  └─ JuazeiroPanel          Rebrota e juazeiro (aparece no primeiro muro)
  *   │     ├─ JuazeiroTree        desenho da árvore, que cresce com os nós
  *   │     └─ RebrotaConfirmModal o que fica e o que recomeça
  *   ├─ Tabs "Progresso"          lateral direita
- *   │  ├─ UpgradesPanel          melhorias
+ *   │  ├─ UpgradesPanel          "Venda": melhorias
  *   │  ├─ StagesPanel            estágios e chefe
  *   │  └─ AmuletsPanel           quem veste, mochila, entalhe e desmanche
+ *   ├─ GuidePaper                frase que apresenta cada aba nova, só em jogo começado do zero
  *   └─ janelas: StarterModal, OfflineModal, ExpeditionReportModal, RebrotaCeremony,
  *      OtherTabNotice
  *
@@ -49,6 +53,7 @@
  *   3. Papel da capa
  */
 
+import { useState } from 'react';
 import type { CSSProperties } from 'react';
 
 import {
@@ -59,9 +64,12 @@ import {
   selectIsOpenInAnotherTab,
   selectStageView,
 } from '../store/selectors';
+import type { DoorId } from '../store/onboardingSelectors';
 import { useGameStore } from '../store/useGameStore';
 import { ArenaPanel } from './arena/ArenaPanel';
 import { ExpeditionsPanel } from './expedition/ExpeditionsPanel';
+import { GuidePaper } from './guide/GuidePaper';
+import { useGuideProgress, useOpenDoors } from './guide/guideProgress';
 import { AppHeader } from './header/AppHeader';
 import { ExpeditionReportModal } from './modals/ExpeditionReportModal';
 import { OfflineModal } from './modals/OfflineModal';
@@ -74,9 +82,11 @@ import { StagesPanel } from './progress/StagesPanel';
 import { UpgradesPanel } from './progress/UpgradesPanel';
 import { JuazeiroPanel } from './rebrota/JuazeiroPanel';
 import { RebrotaCeremony } from './rebrota/RebrotaCeremony';
+import { usePreferences } from './settings/preferences';
 import { COVER_PAPER, NIGHT_COVER_MIX } from './theme';
 import { XiloFilter } from './ui/Figure';
 import { Tabs } from './ui/Tabs';
+import type { TabDef } from './ui/Tabs';
 
 // =============================================================================
 // =============================================================================
@@ -91,21 +101,29 @@ const GRID_CLASS =
 // Em telas largas a tela ocupa exatamente a altura da janela e cada painel rola por dentro
 const SCREEN_CLASS = 'mx-auto flex min-h-dvh max-w-7xl flex-col gap-3 p-3 lg:h-dvh';
 
+// Enquanto os lugares nascem, o pé da tela é do papel do guia, para ele não cobrir nada
+const GUIDED_SCREEN_CLASS = `${SCREEN_CLASS} pb-20 lg:pb-16`;
+
 // Tela inteira do jogo
 export default function GameScreen() {
   const coverStyle = useCoverStyle();
   const hasStarter = useGameStore(selectHasStarter);
   const isOpenInAnotherTab = useGameStore(selectIsOpenInAnotherTab);
+  const { isGrowing } = useOpenDoors();
+  const [leftTab, setLeftTab] = useState<string | null>(null);
+  const [rightTab, setRightTab] = useState<string | null>(null);
+  const shownTabs = [leftTab, rightTab].filter((id) => id !== null);
 
   return (
-    <div className={SCREEN_CLASS} style={coverStyle}>
+    <div className={isGrowing ? GUIDED_SCREEN_CLASS : SCREEN_CLASS} style={coverStyle}>
       <XiloFilter />
       <AppHeader />
       <main className={GRID_CLASS}>
         <ArenaPanel className="lg:order-2" />
-        <PartyTabs />
-        <ProgressTabs />
+        <PartyTabs onShow={setLeftTab} />
+        <ProgressTabs onShow={setRightTab} />
       </main>
+      {hasStarter && <GuidePaper shownTabs={shownTabs} />}
 
       {!hasStarter && !isOpenInAnotherTab && <StarterModal />}
       {hasStarter && !isOpenInAnotherTab && <OfflineModal />}
@@ -121,67 +139,91 @@ export default function GameScreen() {
 // =============================================================================
 // P A I N É I S   D E   A B A S
 
-// Lateral esquerda: expedições, quem luta, quem ainda pode ser conquistado e o que fica
-// entre edições.
-// A aba do juazeiro só entra depois do primeiro muro (selectIsJuazeiroRevealed).
-function PartyTabs() {
+interface SideTabsProps {
+  onShow: (id: string | null) => void; // avisa que aba está aberta
+}
+
+// Uma aba e as portas que a trazem (src/store/onboardingSelectors.ts). Sem porta: sempre ali.
+type GrowingTab = TabDef & { doors: readonly DoorId[] };
+
+// As abas que já nasceram. Nova é a que a pessoa ainda não abriu.
+function useGrownTabs(tabs: readonly GrowingTab[]): TabDef[] {
+  const { isGrowing, has } = useOpenDoors();
+  const { seen } = useGuideProgress();
+  const isNew = ({ doors }: GrowingTab) => isGrowing && !doors.some((id) => seen.includes(id));
+
+  return tabs
+    .filter(({ doors }) => doors.some(has))
+    .map(({ doors, ...tab }) => ({ ...tab, isNew: isNew({ doors, ...tab }) }));
+}
+
+// Lateral esquerda: a saída para a mata, quem luta, quem ainda pode ser conquistado e o que
+// fica entre edições.
+// Em jogo de antes, a aba do juazeiro só entra depois do primeiro muro
+// (selectIsJuazeiroRevealed).
+function PartyTabs({ onShow }: SideTabsProps) {
   const badges = useGameStore(selectBadges);
   const isJuazeiroRevealed = useGameStore(selectIsJuazeiroRevealed);
-  const juazeiroTab = {
+  const { opensAllDoors } = usePreferences();
+  const juazeiroTab: GrowingTab = {
     id: 'juazeiro',
     title: 'Juazeiro',
     badge: badges.juazeiro,
     badgeLabel: 'novidades no juazeiro',
     content: <JuazeiroPanel />,
+    doors: ['juazeiro'],
   };
+  const tabs = useGrownTabs([
+    {
+      id: 'expedicoes',
+      title: 'Porteira',
+      content: <ExpeditionsPanel />,
+      doors: ['porteira'],
+    },
+    {
+      id: 'comitiva',
+      title: 'Comitiva',
+      content: <PartyPanel />,
+      doors: ['fogueira', 'lacos'],
+    },
+    {
+      id: 'almanaque',
+      title: 'Almanaque',
+      badge: badges.sealablePacts,
+      badgeLabel: 'pactos prontos para fechar',
+      content: <AlmanacPanel />,
+      doors: ['fogueira', 'lacos'],
+    },
+    ...(isJuazeiroRevealed || opensAllDoors ? [juazeiroTab] : []),
+  ]);
 
-  return (
-    <Tabs
-      label="Comitiva"
-      className="lg:order-1"
-      tabs={[
-        { id: 'expedicoes', title: 'Expedições', content: <ExpeditionsPanel /> },
-        { id: 'comitiva', title: 'Comitiva', content: <PartyPanel /> },
-        {
-          id: 'almanaque',
-          title: 'Almanaque',
-          badge: badges.sealablePacts,
-          badgeLabel: 'pactos prontos para fechar',
-          content: <AlmanacPanel />,
-        },
-        ...(isJuazeiroRevealed ? [juazeiroTab] : []),
-      ]}
-    />
-  );
+  return <Tabs label="Comitiva" className="lg:order-1" tabs={tabs} onShow={onShow} />;
 }
 
 // Lateral direita: onde gastar as Patacas e para onde ir
-function ProgressTabs() {
+function ProgressTabs({ onShow }: SideTabsProps) {
   const badges = useGameStore(selectBadges);
+  const tabs = useGrownTabs([
+    {
+      id: 'melhorias',
+      title: 'Venda',
+      badge: badges.buyableUpgrades,
+      badgeLabel: 'melhorias que dá para comprar',
+      content: <UpgradesPanel />,
+      doors: ['venda'],
+    },
+    { id: 'estagios', title: 'Estágios', content: <StagesPanel />, doors: ['estagios'] },
+    {
+      id: 'amuletos',
+      title: 'Amuletos',
+      badge: badges.wearableAmulets,
+      badgeLabel: 'amuletos que dá para vestir',
+      content: <AmuletsPanel />,
+      doors: ['amuletos'],
+    },
+  ]);
 
-  return (
-    <Tabs
-      label="Progresso"
-      className="lg:order-3"
-      tabs={[
-        {
-          id: 'melhorias',
-          title: 'Melhorias',
-          badge: badges.buyableUpgrades,
-          badgeLabel: 'melhorias que dá para comprar',
-          content: <UpgradesPanel />,
-        },
-        { id: 'estagios', title: 'Estágios', content: <StagesPanel /> },
-        {
-          id: 'amuletos',
-          title: 'Amuletos',
-          badge: badges.wearableAmulets,
-          badgeLabel: 'amuletos que dá para vestir',
-          content: <AmuletsPanel />,
-        },
-      ]}
-    />
-  );
+  return <Tabs label="Progresso" className="lg:order-3" tabs={tabs} onShow={onShow} />;
 }
 
 

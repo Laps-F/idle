@@ -2,6 +2,31 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: os lugares da clareira nascem um a um
+
+O CEO achou que o jogo "tem MUITA informação logo após abrir". Entrega 3 de `docs/direcao-arte/partes/custo-2c.md`, pela
+tabela da seção 6 de `01c-abertura.md`. `saveVersion` continua 7: nada novo é salvo.
+
+- **Jogo novo abre só com a luta.** Cada aba nasce quando passa a servir, uma novidade por vez, com um carimbo "Novo" e uma
+  frase curta no pé da tela. A próxima espera a pessoa abrir a anterior, ou 60 segundos.
+- **Dentro das abas também:** as melhorias aparecem conforme as Patacas ganhas; o preparo e o Brejo Escuro, na 2ª saída; as
+  Promessas, na 3ª ou quando o Corpo-Seco chega. Antes disso a saída é na Promessa 0, sem dizer.
+- **O gatilho só lê dado que nunca volta atrás,** e o que nasceu não fecha, nem na Rebrota.
+- **Jogo de antes abre com tudo,** sem frase. A marca de jogo novo fica no navegador, gravada na escolha de quem começa.
+  Jogo trazido de fora também abre com tudo.
+- **Nomes:** "Melhorias" virou "Venda", e "Expedições" virou "Porteira" (decisão A9).
+- **A Porteira abre com uma frase.** O texto longo foi para "Como funciona", fechado (decisão T3).
+- **Cabeçalho:** "Patacas" ganhou o nome por extenso.
+
+A frase do amuleto perdeu o fim ("na Fogueira"), porque a Fogueira ainda não existe.
+
+Arquivos alterados: `src/store/onboardingSelectors.ts`, `src/components/guide/GuidePaper.tsx`, `guideProgress.ts` e
+`src/components/settings/preferences.ts` (novos); `src/components/GameScreen.tsx`, `ui/Tabs.tsx`,
+`expedition/ExpeditionsPanel.tsx`, `progress/UpgradesPanel.tsx`, `party/AlmanacPanel.tsx`, `arena/ArenaPanel.tsx`,
+`arena/EnemyCover.tsx`, `header/AppHeader.tsx`, `header/ResourceBar.tsx`, `modals/StarterModal.tsx`,
+`modals/SaveModals.tsx`; `tests/doors.test.tsx` (novo), `tests/GameScreen.test.tsx`; `README.md`,
+`docs/GUIA_DE_MANUTENCAO.md`, `docs/COMO_TESTAR.md`.
+
 ## 28/12/2026: o Duelo com o Corpo-Seco aparece na tela
 
 A regra do Duelo já valia, mas a tela não mostrava nem a roda nem as raízes. Entrega 2 de

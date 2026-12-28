@@ -16,6 +16,7 @@
 import { useState } from 'react';
 
 import { useGameStore } from '../../store/useGameStore';
+import { clearGuide } from '../guide/guideProgress';
 import { Button } from '../ui/Button';
 import { Modal } from './Modal';
 
@@ -107,6 +108,7 @@ export function ImportModal({ onClose }: ClosableProps) {
     const result = importSave(code);
 
     if (result.ok) {
+      clearGuide(); // jogo de outro lugar abre com tudo
       onClose();
     } else {
       setError(result.error);
@@ -151,6 +153,7 @@ export function ResetModal({ onClose }: ClosableProps) {
 
   const handleReset = (): void => {
     hardReset();
+    clearGuide();
     onClose();
   };
 

@@ -1,27 +1,32 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/expedition/ExpeditionsPanel.tsx
- * O que faz: a aba "Expedições" da clareira. Explica como a expedição
- * funciona, mostra quem sairia e com quanta vida, e lista os mapas com o
- * nível, o traço do mapa, as visagens, de quem são as pegadas que podem surgir e o botão de
- * partir. Antes de partir dá para escolher um preparo pago com Oferendas e,
- * em cada mapa, a Promessa (nível das visagens, agravos, bônus, Raízes da
- * primeira vez e o recorde do mapa). No fim fica o Diário de Expedições
- * (ExpeditionLogPanel.tsx). Só formata o que recebe do seletor. As escolhas de
- * preparo e de Promessa são estado só da tela: quem confere e paga é a store
- * (startExpedition).
+ * O que faz: a aba "Porteira" da clareira, de onde se parte em expedição. Abre com uma frase, e o
+ * resto da explicação fica em "Como funciona", que a pessoa abre se quiser. Mostra quem sairia e
+ * com quanta vida, e lista os mapas com o nível, o traço do mapa, as visagens, de quem são as
+ * pegadas que podem surgir e o botão de partir. Antes de partir dá para escolher um preparo pago
+ * com Oferendas e, em cada mapa, a Promessa (nível das visagens, agravos, bônus, Raízes da
+ * primeira vez e o recorde do mapa). No fim fica o Diário de Expedições (ExpeditionLogPanel.tsx).
+ * Só formata o que recebe do seletor. As escolhas de preparo e de Promessa são estado só da tela:
+ * quem confere e paga é a store (startExpedition).
+ *
+ * Em jogo começado do zero, o preparo, o segundo mapa e as Promessas aparecem depois de algumas
+ * saídas (src/store/onboardingSelectors.ts). Antes das Promessas, a saída é sempre na 0.
  *
  * Mapa:
  *   1. Aba
- *   2. Quem sai
- *   3. Preparos
- *   4. Promessas
- *   5. Textos
+ *   2. Como funciona
+ *   3. Quem sai
+ *   4. Preparos
+ *   5. Promessas
+ *   6. Textos
  */
 
 import { useState } from 'react';
 import { selectExpeditionList } from '../../store/expeditionSelectors';
+import { isFirstMap, selectHasReturned } from '../../store/onboardingSelectors';
 import type {
+  ExpeditionListView,
   ExpeditionOptionView,
   ExpeditionPreparationView,
   PartyLeaderOptionView,
@@ -30,6 +35,7 @@ import type {
 import type { NamedAmount } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
 import { formatCount, formatDuration, formatNumber, formatPercent } from '../../utils/format';
+import { useOpenDoors } from '../guide/guideProgress';
 import { Button } from '../ui/Button';
 import { ExpeditionLogPanel } from './ExpeditionLogPanel';
 
@@ -50,57 +56,31 @@ export function ExpeditionsPanel() {
   const chosen = list.preparations.find((item) => item.id === chosenId && item.canAfford) ?? null;
   // Promessa escolhida em cada mapa. Sem escolha: a de abertura (openingPromise).
   const [chosenPromises, setChosenPromises] = useState<Record<string, number>>({});
+  const hasReturned = useGameStore(selectHasReturned);
+  const { isGrowing, has } = useOpenDoors();
+  const hasPromises = has('promessas');
+  const options = list.options.filter(({ id }) => has('brejo') || isFirstMap(id));
 
   return (
     <div className="space-y-3">
+      <p className="text-base font-bold">Leve a bolsa. Ela sempre volta inteira.</p>
       <p className="text-sm">
-        A comitiva sai junta e reveza no mapa: um em campo por vez, e as teclas 1, 2 e 3 trocam.
-        Quem cai fica fora, e a expedição só acaba quando todos caem. As visagens perseguem e
-        batem, e as
-        ondas ficam mais fortes com o tempo. Volte pela passagem quando quiser: a bolsa vem
-        inteira, mesmo se você cair. Quem aguenta {formatDuration(list.durationSeconds)} ganha{' '}
-        {formatPercent(list.completionBonus)} a mais.
-      </p>
-      <p className="text-sm">
-        Enquanto a comitiva está fora, a clareira para. Na volta, a bolsa rende pelo menos as
-        Patacas e o XP que a clareira teria rendido no mesmo tempo, mesmo se você cair.
-      </p>
-      <p className="text-sm">
-        O nível das visagens acompanha a força média de quem sai. Quanto mais forte a comitiva fica
-        na clareira, mais fortes são as visagens e mais a bolsa rende. Levar alguém fraco para
-        treinar deixa as visagens mais duras para ele.
-      </p>
-      <p className="text-sm font-bold">
         {canStart
           ? `Entra em campo primeiro: ${list.leaderName}, com ${formatNumber(list.leaderMaxHp)}` +
             ' de vida.'
           : 'Escolha um encantado para começar antes de sair.'}
       </p>
-      {list.relayMembers.length > 0 && (
-        <p className="text-xs">
-          Revezam com ele:{' '}
-          {list.relayMembers
-            .map((member) => `${member.name} (tecla ${member.key}, ${member.specialName})`)
-            .join(' e ')}
-          .
-        </p>
-      )}
-      {list.leaderSpecial !== null && (
-        <p className="text-xs">
-          Golpe especial (espaço): <strong>{list.leaderSpecial.name}</strong>.{' '}
-          {list.leaderSpecial.description} Recarrega em{' '}
-          {formatDuration(list.leaderSpecial.cooldownSeconds)}.
-        </p>
-      )}
       <LeaderPicker members={list.partyMembers} onChoose={setPartyLeader} />
-      <PreparationPicker
-        preparations={list.preparations}
-        chosenId={chosen?.id ?? null}
-        onChoose={setChosenId}
-      />
+      {has('preparo') && (
+        <PreparationPicker
+          preparations={list.preparations}
+          chosenId={chosen?.id ?? null}
+          onChoose={setChosenId}
+        />
+      )}
       <ul className="space-y-2">
-        {list.options.map((option) => {
-          const promise = pickPromise(option, chosenPromises[option.id]);
+        {options.map((option) => {
+          const promise = pickPromise(option, hasPromises ? chosenPromises[option.id] : 0);
           return (
             <li key={option.id} className={CARD_CLASS}>
               <div className="flex items-center justify-between gap-2">
@@ -110,13 +90,15 @@ export function ExpeditionsPanel() {
               <p className="text-xs font-bold">{option.trait}</p>
               <p className="text-xs">{option.enemyNames.join(', ')}</p>
               <p className="text-xs">{describeFootprints(option.footprints)}</p>
-              <PromisePicker
-                option={option}
-                chosen={promise}
-                onChoose={(value) =>
-                  setChosenPromises((current) => ({ ...current, [option.id]: value }))
-                }
-              />
+              {hasPromises && (
+                <PromisePicker
+                  option={option}
+                  chosen={promise}
+                  onChoose={(value) =>
+                    setChosenPromises((current) => ({ ...current, [option.id]: value }))
+                  }
+                />
+              )}
               <Button
                 size="small"
                 variant="solid"
@@ -128,14 +110,62 @@ export function ExpeditionsPanel() {
                 }}
               >
                 Partir para {option.name}
-                {chosen === null ? '' : ` com ${chosen.name}`} (Promessa {promise.promise})
+                {chosen === null ? '' : ` com ${chosen.name}`}
+                {hasPromises && ` (Promessa ${promise.promise})`}
               </Button>
             </li>
           );
         })}
       </ul>
-      <ExpeditionLogPanel />
+      <HowItWorks list={list} />
+      {(!isGrowing || hasReturned) && <ExpeditionLogPanel />}
     </div>
+  );
+}
+
+
+// =============================================================================
+// =============================================================================
+// C O M O   F U N C I O N A
+
+// A explicação inteira, fechada até a pessoa pedir
+function HowItWorks({ list }: { list: ExpeditionListView }) {
+  return (
+    <details className={CARD_CLASS}>
+      <summary className="cursor-pointer text-sm font-bold">Como funciona</summary>
+      <p className="text-sm">
+        A comitiva sai junta e reveza no mapa: um em campo por vez, e as teclas 1, 2 e 3 trocam.
+        Quem cai fica fora, e a expedição só acaba quando todos caem. As visagens perseguem e
+        batem, e as ondas ficam mais fortes com o tempo. Volte pela passagem quando quiser: a bolsa
+        vem inteira, mesmo se você cair. Quem aguenta {formatDuration(list.durationSeconds)}{' '}
+        ganha {formatPercent(list.completionBonus)} a mais.
+      </p>
+      <p className="text-sm">
+        Enquanto a comitiva está fora, a clareira para. Na volta, a bolsa rende pelo menos as
+        Patacas e o XP que a clareira teria rendido no mesmo tempo, mesmo se você cair.
+      </p>
+      <p className="text-sm">
+        O nível das visagens acompanha a força média de quem sai. Quanto mais forte a comitiva fica
+        na clareira, mais fortes são as visagens e mais a bolsa rende. Levar alguém fraco para
+        treinar deixa as visagens mais duras para ele.
+      </p>
+      {list.relayMembers.length > 0 && (
+        <p className="text-sm">
+          Revezam com ele:{' '}
+          {list.relayMembers
+            .map((member) => `${member.name} (tecla ${member.key}, ${member.specialName})`)
+            .join(' e ')}
+          .
+        </p>
+      )}
+      {list.leaderSpecial !== null && (
+        <p className="text-sm">
+          Golpe especial (espaço): <strong>{list.leaderSpecial.name}</strong>.{' '}
+          {list.leaderSpecial.description} Recarrega em{' '}
+          {formatDuration(list.leaderSpecial.cooldownSeconds)}.
+        </p>
+      )}
+    </details>
   );
 }
 

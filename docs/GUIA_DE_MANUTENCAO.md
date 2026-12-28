@@ -143,7 +143,7 @@ o estado que ela devolveu.
 As ações e o passo do mapa ficam em `src/store/expeditionSession.ts`. `useGameStore.ts` só junta
 essas ações às outras e chama o passo dentro do `tick`.
 
-1. A pessoa parte pela aba "Expedições" (`startExpedition`): o estado ganha `expedition` (mapa,
+1. A pessoa parte pela aba "Porteira" (`startExpedition`): o estado ganha `expedition` (mapa,
    quem saiu, `team` com a comitiva inteira, e a bolsa vazia) e a sessão ganha a cena (`createExpeditionScene`, em
    `src/domain/expeditionScene.ts`). `src/App.tsx` troca a clareira pela tela da expedição.
 2. O teclado (`src/components/hooks/useExpeditionKeyboard.ts`) grava a direção em `moveInput`
@@ -530,7 +530,7 @@ em cima).
 | Qual tela abre (clareira, expedição ou painel de debug) | `src/App.tsx` |
 | A disposição dos painéis da clareira, as abas de cada lateral, as janelas automáticas | `src/components/GameScreen.tsx` |
 | Como as abas cabem na coluna (uma linha até três, duas linhas com quatro) | `src/components/ui/Tabs.tsx`, `TABS_PER_ROW` |
-| Aba "Expedições" da clareira: texto, mapas e botão de partir | `src/components/expedition/ExpeditionsPanel.tsx` |
+| Aba "Porteira" da clareira: texto, mapas e botão de partir | `src/components/expedition/ExpeditionsPanel.tsx` |
 | Diário de Expedições no fim da aba: linhas, textos, quantas aparecem, botões de baixar | `src/components/expedition/ExpeditionLogPanel.tsx` (quantas: `EXPEDITION_LOG_VISIBLE_ENTRIES`, em `src/store/expeditionLogSelectors.ts`) |
 | Janela da volta de uma expedição | `src/components/modals/ExpeditionReportModal.tsx` |
 | A disposição da tela da expedição | `src/components/expedition/ExpeditionScreen.tsx` |
@@ -598,7 +598,11 @@ em cima).
 | Desenho do juazeiro e como os galhos e as raízes crescem | `src/components/rebrota/JuazeiroTree.tsx` |
 | Janela de confirmação da Rebrota (o que fica e o que recomeça) | `src/components/rebrota/RebrotaConfirmModal.tsx` |
 | Cerimônia da edição nova | `src/components/rebrota/RebrotaCeremony.tsx` e as animações `.page-turn` e `.stamp-late` em `src/index.css` |
-| Quando a aba do juazeiro aparece na lateral | `src/components/GameScreen.tsx`, `PartyTabs` |
+| Quando cada aba, o preparo, o segundo mapa e as Promessas aparecem para quem começa, a ordem e a frase de cada um | `src/store/onboardingSelectors.ts`, tabela `DOORS` |
+| O que já nasceu e o que a pessoa já viu (navegador, `encantados-guia`), e quem abre com tudo | `src/components/guide/guideProgress.ts` |
+| O papel com a frase, no pé da tela, e quanto ele espera | `src/components/guide/GuidePaper.tsx` |
+| Escolhas da pessoa guardadas no navegador (`encantados-configuracoes`) | `src/components/settings/preferences.ts` |
+| Quando a aba do juazeiro aparece na lateral, em jogo de antes | `src/components/GameScreen.tsx`, `PartyTabs` |
 | Janela de boas-vindas de volta | `src/components/modals/OfflineModal.tsx` |
 | Janela de escolha do encantado inicial | `src/components/modals/StarterModal.tsx` |
 | Aviso de jogo aberto em outra aba | `src/components/modals/OtherTabNotice.tsx` |
@@ -780,7 +784,7 @@ atributo em `src/domain/modifiers.ts`, usá-lo na conta certa do domínio e dar 
 1. Acrescente uma entrada em `src/data/expeditionPreparations.ts`: `id`, `name`, `description`,
    `cost` (Oferendas de `src/data/items.ts`) e `modifiers` (só o que muda; o resto vale 1).
 2. Os efeitos possíveis são os campos de `RunModifiers` (`src/domain/types.ts`). A aba
-   "Expedições" e o painel "Ajustes" mostram o preparo sozinhos.
+   "Porteira" e o painel "Ajustes" mostram o preparo sozinhos.
 3. Rode `npm test`. O teste de dados confere ids, Oferendas e efeitos.
 
 ### Dar um jeito a uma visagem
@@ -849,7 +853,7 @@ atributo em `src/domain/modifiers.ts`, usá-lo na conta certa do domínio e dar 
 4. Dê a âncora de nível das Promessas do mapa em `src/data/promises.ts` (`mapAnchors`). Sem
    âncora, `tests/promises.test.ts` falha. O recorde do mapa nasce sozinho (-1) no salvamento.
 5. Rode `npm test`. O teste de dados confere o desenho, os ids, o início, a passagem e o saque. A
-   aba "Expedições" mostra o mapa sozinha.
+   aba "Porteira" mostra o mapa sozinha.
 
 ### Acrescentar um tipo de ladrilho
 

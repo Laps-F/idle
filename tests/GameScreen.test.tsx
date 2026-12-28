@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import GameScreen from '../src/components/GameScreen';
 import { AttackBars } from '../src/components/arena/AttackBars';
+import { clearGuide } from '../src/components/guide/guideProgress';
 import { useGameStore } from '../src/store/useGameStore';
 
 const ONE_HOUR_MS = 3600 * 1000;
@@ -67,6 +68,7 @@ async function mount(): Promise<void> {
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   localStorage.clear();
+  clearGuide(); // jogo de antes: todas as abas abertas. O jogo novo está em doors.test.tsx
   useGameStore.getState().hardReset();
   useGameStore.getState().dismissOfflineReport();
   host = document.createElement('div');

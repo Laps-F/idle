@@ -13,7 +13,7 @@ Estado atual: o jogo tem duas partes.
   Atlântica), cinco encantados, melhorias, pactos, amuletos, Rebrota com o juazeiro, salvamento e
   progresso offline. Ela rende com o jogo aberto ou fechado, mas só com a comitiva na clareira:
   durante uma expedição, ela para.
-- **Expedições** (a parte ativa, em protótipo): da aba "Expedições", a comitiva sai por um mapa
+- **Expedições** (a parte ativa, em protótipo): da aba "Porteira", a comitiva sai por um mapa
   visto de cima, um encantado em campo por vez (as teclas 1, 2 e 3 trocam, e quem cai fica fora). As visagens perseguem e batem, e as ondas ficam mais fortes com o tempo. O
   golpe comum é um projétil que sai sozinho na visagem mais perto. Na tecla espaço sai o golpe
   especial, um para cada encantado: o Redemoinho do Saci, os Pés virados do Curupira, o Canto da
@@ -145,6 +145,7 @@ src/
     expeditionSelectors.ts  dados prontos da expedição (aba, painel, volta, cada quadro)
     expeditionLogSelectors.ts  Diário de Expedições pronto para a tela e para baixar
     threatSelectors.ts perigos que o mapa mostra a tempo (investida, sumiço e Corpo-Seco)
+    onboardingSelectors.ts  quando cada lugar da clareira aparece para quem começa, e a frase
     duelSelectors.ts   o Duelo com o Corpo-Seco pronto para o mapa, e a conta dos golpes dele
     forestSelectors.ts viradas da mata prontas para o mapa
     attackSelectors.ts nome e frase do jeito do golpe de cada encantado
@@ -162,12 +163,15 @@ src/
     expedition/        expedições: aba da clareira, tela, painel e canvas do mapa (mapRenderer.ts), com
                        as figuras (creatureShapes, figurePainter, figureMotion), o chão (mapGround), as
                        cores dele (mapPalette), os riscos de perigo (groundCuts, groundMarks), a
-                       lama (mudDrawing), o Duelo (duelDrawing), as viradas da mata (forestDrawing, dangerLanes, muleDrawing),
+                       lama (mudDrawing), o Duelo (duelDrawing), as viradas da mata
+                       (forestDrawing, dangerLanes, muleDrawing),
                        os prêmios (stumpDrawing, botijaDrawing, edgeArrows), os golpes (attackDrawing), a
                        forma das coisas (thingShapes), os efeitos curtos (mapEffects) e as vagas de
                        imagem (sprites, spriteImages)
     GameScreen.tsx     a clareira: cabeçalho, arena, abas laterais e janelas
     theme.ts           cor do papel de cada bioma e textos de origem, raridade e relógio
+    guide/             lugares que nascem um a um: o papel com a frase e o que já nasceu
+    settings/          escolhas da pessoa guardadas no navegador
     header/            cabeçalho: recursos, zona e estágio, som, controles de salvamento
     audio/             sons feitos na hora pela Web Audio API (receitas e toque)
     arena/             capa com o inimigo, barras de ataque, números flutuantes e registro
@@ -239,7 +243,7 @@ rendido no tempo andado.
   velocidade, Patacas, chance de Oferenda, de Rastro ou dano contra chefes. Os dons entram na conta
   dos multiplicadores (`src/domain/modifiers.ts`), na clareira e na expedição.
 - Cada encantado tem um golpe especial próprio na expedição (`src/data/specials.ts`, aplicado por
-  `src/domain/expeditionSpecials.ts`). O golpe de quem sai aparece na aba "Expedições".
+  `src/domain/expeditionSpecials.ts`). O golpe de quem sai aparece na aba "Porteira".
 - O golpe comum também muda com quem bate (`src/data/attacks.ts`): o do Saci atravessa, o do Curupira sai também
   para trás de quem anda, o da Iara respinga, o da Caipora pula e o do Boitatá queima.
 - Até quatro vezes por partida a mata muda (`src/data/forestTurns.ts`, regras em `src/domain/expeditionForest.ts`). Em
@@ -352,7 +356,7 @@ App                          liga o laço do jogo e os sons e escolhe a tela
 │  │  ├─ AttackBars          barras de ataque (por ref)
 │  │  └─ EventLog            registro compacto
 │  ├─ Tabs "Comitiva"        lateral esquerda
-│  │  ├─ ExpeditionsPanel    mapas e o botão de partir em expedição
+│  │  ├─ ExpeditionsPanel    "Porteira": mapas e o botão de partir em expedição
 │  │  │  └─ ExpeditionLogPanel  Diário de Expedições e os botões de baixar
 │  │  ├─ PartyPanel          elenco e sinergias
 │  │  ├─ AlmanacPanel        pactos
@@ -360,9 +364,10 @@ App                          liga o laço do jogo e os sons e escolhe a tela
 │  │     ├─ JuazeiroTree     desenho da árvore
 │  │     └─ RebrotaConfirmModal
 │  ├─ Tabs "Progresso"       lateral direita
-│  │  ├─ UpgradesPanel       melhorias
+│  │  ├─ UpgradesPanel       "Venda": melhorias
 │  │  ├─ StagesPanel         estágios e chefe
 │  │  └─ AmuletsPanel        amuletos: quem veste, mochila, entalhe e desmanche
+│  ├─ GuidePaper             frase de cada lugar novo, só em jogo começado do zero
 │  └─ StarterModal, OfflineModal, ExpeditionReportModal, RebrotaCeremony, OtherTabNotice
 └─ DebugView                 painel de debug, em /?debug
 ```

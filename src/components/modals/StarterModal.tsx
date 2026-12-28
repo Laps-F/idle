@@ -11,6 +11,7 @@ import { selectStarterOptions } from '../../store/selectors';
 import type { StarterOptionView } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
 import { formatDecimal } from '../../utils/format';
+import { startGuide } from '../guide/guideProgress';
 import { ORIGIN_LABELS } from '../theme';
 import { Button } from '../ui/Button';
 import { Figure } from '../ui/Figure';
@@ -50,6 +51,12 @@ function describeFightingStyle(starter: StarterOptionView): string {
 function StarterOption({ starter }: { starter: StarterOptionView }) {
   const chooseStarter = useGameStore((store) => store.chooseStarter);
 
+  // A partir daqui, os lugares deste jogo nascem um a um
+  const handleChoose = (): void => {
+    startGuide();
+    chooseStarter(starter.id);
+  };
+
   return (
     <li className="flex flex-col border-2 border-tinta bg-[var(--capa)] p-3 text-center">
       <Figure
@@ -62,7 +69,7 @@ function StarterOption({ starter }: { starter: StarterOptionView }) {
       <p className="text-xs font-semibold">{ORIGIN_LABELS[starter.origin]}</p>
       <p className="my-2 flex-1 whitespace-pre-line text-xs italic leading-snug">{starter.verse}</p>
       <p className="text-xs">{describeFightingStyle(starter)}</p>
-      <Button variant="solid" className="mt-2" onClick={() => chooseStarter(starter.id)}>
+      <Button variant="solid" className="mt-2" onClick={handleChoose}>
         Começar com {starter.name}
       </Button>
     </li>

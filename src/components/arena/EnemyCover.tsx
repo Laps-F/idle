@@ -28,6 +28,7 @@ import {
 } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
 import { formatNumber } from '../../utils/format';
+import { useOpenDoors } from '../guide/guideProgress';
 import { useCombatFeed } from '../hooks/useCombatFeed';
 import { Figure } from '../ui/Figure';
 import { LiveMeter, Meter } from '../ui/Meter';
@@ -127,17 +128,20 @@ function restartAnimation(element: HTMLElement | null, className: string): void 
 // =============================================================================
 // V I D A   E   T E M P O   D O   C H E F E
 
-// Barra de vida e os números por extenso
+// Barra de vida e os números por extenso. No começo do jogo, só a barra.
 function EnemyHealth() {
   const health = useGameStore(selectEnemyHealth);
   const current = formatNumber(Math.ceil(health.hp));
+  const { has } = useOpenDoors();
 
   return (
     <div className="mx-auto mt-2 max-w-sm">
       <Meter fraction={health.hpFraction} label="Vida do inimigo" className="h-4" />
-      <p className="mt-1 text-sm font-semibold">
-        Vida: {current} de {formatNumber(health.maxHp)}
-      </p>
+      {has('porteira') && (
+        <p className="mt-1 text-sm font-semibold">
+          Vida: {current} de {formatNumber(health.maxHp)}
+        </p>
+      )}
     </div>
   );
 }
