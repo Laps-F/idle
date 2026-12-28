@@ -13,6 +13,11 @@ ARTE = pathlib.Path(__file__).resolve().parent.parent
 SAIDA = ARTE.parent.parent / 'src/components/art/places'
 NOTA = '<!-- Encantados: gerado por docs/direcao-arte/abertura-fonte/exportar-mata.py. Não edite à mão. -->'
 ICONES = ['mao', 'ventania', 'caminhos', 'camisa', 'cuia', 'vela', 'gorro', 'concha', 'virado']
+# O caititu do golpe da Caipora (src/components/expedition/thingShapes.ts), em tinta: a amostra não tinha
+CAITITU = ('<path d="M30 84 L14 106 M44 88 L40 110 M76 88 L90 108 M88 82 L108 98" stroke="#1b1612" stroke-width="11"/>'
+           '<path d="M8 58 L14 42 L22 34 L22 14 L36 28 L46 8 L56 26 L70 10 L77 30 L92 34 L100 44 L120 60 L116 76 L96 80 '
+           'L86 90 L60 95 L30 92 L14 80 Z" fill="#1b1612"/><path d="M74 34 L82 44 L78 70 L68 92 L58 93 L68 66 L64 34 Z '
+           'M94 50 L102 52 L100 59 L93 57 Z" fill="#0000aa"/>')
 GENTE = ['saci', 'curupira', 'iara', 'caipora', 'boitata']
 
 MONTA = """([icones, gente]) => {
@@ -37,6 +42,7 @@ with sync_playwright() as p:
     pagina.wait_for_function('window.MATA2 !== undefined')
     saida = pagina.evaluate(MONTA, [ICONES, GENTE])
     navegador.close()
+saida['icone-caititu'] = ['0 0 120 120', CAITITU]
 
 for nome, (quadro, texto) in saida.items():
     texto = re.sub(r' data-(corte|camada)="[^"]*"', '', texto)
