@@ -119,6 +119,22 @@ describe('linha da investida', () => {
     expect(charge?.progress).toBeCloseTo(0.75, 6);
   });
 
+  it('já vem: da metade do aviso em diante, e correndo. Antes disso ainda mira', () => {
+    const isComing = (changes: Partial<SceneEnemy>) =>
+      readThreats(createScene({ enemies: [createEnemy('vulto-da-capoeira', 12.5, changes)] }))
+        .charges[0]?.isComing;
+    const windup = (left: number) =>
+      isComing({ behaviorPhase: 'windup', phaseSeconds: VULTO.windupSeconds * left });
+
+    expect([windup(0.9), windup(0.51), windup(0.49), windup(0)]).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect(isComing({ behaviorPhase: 'dash', dashX: 1, dashY: 0, dashLeft: 2 })).toBe(true);
+  });
+
   it('correndo, a linha é o que falta da investida, na direção travada', () => {
     const vulto = createEnemy('vulto-da-capoeira', 12.5, {
       behaviorPhase: 'dash',
@@ -210,24 +226,27 @@ describe('marca de reaparecer', () => {
     const spot = { x: 6.5, y: 9.5 };
     const readMark = (playerX: number, elapsed: number) => {
       const enemies = [createFadingMist(1, 9.5, spot, elapsed)];
-      const { circles } = drawScene(createScene({ playerX, enemies }));
+      const { circles, areas } = drawScene(createScene({ playerX, enemies }));
       return {
-        radii: circles.filter(({ x }) => Math.abs(x - spot.x * TILE_PX) < 1e-6).map(getRadius),
+        reach: Math.max(
+          ...areas.flatMap(({ points }) => points.map(({ x }) => Math.abs(x - spot.x * TILE_PX))),
+        ),
         aroundPlayer: circles.filter(({ x }) => Math.abs(x - playerX * TILE_PX) < 1e-6),
       };
     };
     const early = readMark(3.5, 0.1);
-    const late = readMark(4.5, 0.9);
+    const late = readMark(4.5, 0.45);
 
-    expect(early.radii.length).toBeGreaterThan(0);
-    expect(late.radii).toHaveLength(early.radii.length);
-    expect(Math.max(...late.radii)).toBeLessThan(Math.max(...early.radii));
+    // Os talhos em volta da cova chegam junto com ela
+    expect(late.reach).toBeLessThan(early.reach);
+    expect(early.reach).toBeLessThan(2 * TILE_PX);
     // Em volta da personagem, só o círculo do alcance do golpe
     expect(early.aroundPlayer).toHaveLength(1);
     expect(late.aroundPlayer).toHaveLength(1);
   });
 
-  it('fica por cima das visagens e por baixo da personagem', () => {
+  // Mudou de propósito em 28/12/2026: até ali a marca ficava por cima das visagens
+  it('fica no chão, por baixo das visagens e da personagem', () => {
     // Uma visagem e a personagem bem em cima da marca. Beira esquerda: a câmera não anda.
     const spot = { x: 6.5, y: ROW };
     const enemies = [createFadingMist(1, 9.5, spot, 0.5), createEnemy('vulto-da-capoeira', 6.4)];
@@ -237,10 +256,12 @@ describe('marca de reaparecer', () => {
     const figureLeft = (x: number) => x * TILE_PX - FIGURE_PX / 2;
 
     const vulto = findLast('rect', figureLeft(6.4));
-    const mark = findLast('circle', spot.x * TILE_PX);
+    const mark = steps.findLastIndex(
+      (step) => step.kind === 'area' && Math.abs(step.x - spot.x * TILE_PX) < TILE_PX,
+    );
     const player = findLast('rect', figureLeft(6.6));
-    expect(vulto).toBeGreaterThan(-1);
-    expect(mark).toBeGreaterThan(vulto);
+    expect(mark).toBeGreaterThan(-1);
+    expect(vulto).toBeGreaterThan(mark);
     expect(player).toBeGreaterThan(mark);
   });
 });
@@ -422,8 +443,6 @@ describe('quadro do canvas', () => {
     }
   });
 });
-
-const getRadius = (circle: { radius: number }): number => circle.radius;
 
 // Desenha um quadro da cena num canvas de mentira e devolve o que saiu
 function drawScene(

@@ -13,7 +13,10 @@
  *   - thingShapes.ts      a forma do toco, dos prêmios, do pote e de cada golpe
  *   - figurePainter.ts    põe a forma no mapa, com lado, balanço e cor de estado
  *   - figureMotion.ts     para que lado cada uma olha e se está andando
- *   - mapGround.ts        grama, trilha, água e árvore
+ *   - mapPalette.ts       as cores do chão e dos riscos
+ *   - mapGround.ts        papel, trilha, água e mato
+ *   - groundCuts.ts       o talho, a peça de todo risco
+ *   - groundMarks.ts      o caminho das investidas e a cova da Neblina, no chão
  *   - mudDrawing.ts       as poças de lama
  *   - forestDrawing.ts    as viradas da mata: luz, nome e névoa
  *   - dangerLanes.ts      as faixas de perigo no chão: a fila do Estouro e a da Mula
@@ -31,15 +34,13 @@
  * do arquivo de cada imagem só aparecem quando pedem (hasFileNames, ligado por
  * "?ajustes"). Aí, de nomes que se cobririam, enemyNames.ts escolhe um.
  *
- * Avisos de perigo (Fatia 7, 08/12/2026), só desenho, a partir de
- * frame.threats (src/store/threatSelectors.ts): a linha da investida do Vulto
- * (e do Corpo-Seco) durante o aviso e a corrida; a marca no chão onde a
- * Neblina que some vai reaparecer (24/12/2026, no lugar do anel em volta da
- * personagem); a faixa "Corpo-Seco chega em N s" nos últimos segundos antes da
- * chegada; e a seta na borda da tela quando o Corpo-Seco está fora dela.
- * A marca da Neblina fica por cima das visagens e por baixo da personagem, e enche de
- * vermelho com beira amarela, a mesma língua das faixas: saia daqui. Verde-claro no chão é o
- * contrário: chegue perto (stumpDrawing.ts).
+ * Avisos de perigo, só desenho, a partir de frame.threats (src/store/threatSelectors.ts). Decisão
+ * do CEO de 27/12/2026: todos são riscados no chão e ficam por baixo das figuras. Aberto ainda
+ * mira, fechado já vem (groundMarks.ts). Em cima das figuras só há o "!" de quem vai investir. Os
+ * últimos segundos antes do Corpo-Seco têm uma faixa no alto. Fora da tela, ele tem seta na beira.
+ *
+ * As visagens não têm barra de vida (decisão do CEO de 27/12/2026): a que está quase caindo abre
+ * cinco talhos no corpo.
  *
  * Mapa:
  *   1. Medidas, cores e tipos
@@ -53,7 +54,6 @@
  */
 
 import type { MapView, SceneEnemyFrame, SceneFrame } from '../../store/expeditionSelectors';
-import type { SceneChargeFrame, SceneReappearMark } from '../../store/threatSelectors';
 import { formatDuration, formatNumber } from '../../utils/format';
 import { createShotMemory, drawProjectiles } from './attackDrawing';
 import type { ShotMemory } from './attackDrawing';
@@ -66,7 +66,6 @@ import {
 import type { BotijaMemory } from './botijaDrawing';
 import { createFootprintShape, getCreatureShape } from './creatureShapes';
 import {
-  DANGER_EDGE_COLOR,
   drawDangerLane,
   getMuleLane,
   getStampedeLane,
@@ -80,6 +79,7 @@ import type { FigurePoint, FigurePose, MotionMemory } from './figureMotion';
 import {
   drawCenteredText,
   HUD_HEIGHT,
+  INK_COLOR,
   PAPER_COLOR,
   strokeOutlined,
   TEAM_STRIP_HEIGHT,
@@ -88,14 +88,23 @@ import {
   VIEW_HEIGHT_PX,
   VIEW_WIDTH_PX,
 } from './drawingTools';
-import { drawFigure, drawFlames, STILL_POSE } from './figurePainter';
+import { drawFigure, drawFlames, drawIcon, STILL_POSE } from './figurePainter';
 import type { FigureTint } from './figurePainter';
-import { createForestMemory, drawBreathLight, drawFog, drawTurnTitle } from './forestDrawing';
+import {
+  createForestMemory,
+  drawBreathLight,
+  drawFog,
+  drawTurnTitle,
+  FOG_CLEAR_TILES,
+} from './forestDrawing';
 import type { ForestMemory } from './forestDrawing';
+import { drawChargePaths, drawReappearPits, drawReappearThreads } from './groundMarks';
 import { drawEffects, drawGroundEffects } from './mapEffects';
 import type { MapEffect } from './mapEffects';
 import { drawGround, drawSolidTiles } from './mapGround';
 import type { Camera } from './mapGround';
+import { FOREST_PALETTE } from './mapPalette';
+import type { MapPalette } from './mapPalette';
 import { drawMudPools } from './mudDrawing';
 import { drawFireTrail, drawMule } from './muleDrawing';
 import { drawSlot, getSpriteImage } from './spriteImages';
@@ -106,6 +115,7 @@ import {
   drawStumps,
 } from './stumpDrawing';
 import type { StumpMemory } from './stumpDrawing';
+import { LOW_LIFE_SHAPE } from './thingShapes';
 import {
   EXIT_SPRITE,
   BOND_FOOTPRINT_SPRITE,
@@ -136,29 +146,30 @@ const WARNING_SHAKE_PX = 1.5;
 const WARNING_SHAKES_PER_SECOND = 14;
 const DASH_LEAN_DEGREES = 16;
 
-// Marca da Neblina: um disco onde ela cabe e um aro que se fecha até o disco, em ladrilhos
-const REAPPEAR_MARK_RADIUS = 0.55;
-const REAPPEAR_RING_RADIUS = 1.15;
-const REAPPEAR_FIRST_FILL = 0.35; // o vermelho já nasce deste tamanho, em partes do disco
-// O vermelho das faixas, sem deixar o claro do disco passar
-const REAPPEAR_DANGER_COLOR = 'rgb(222, 30, 36)';
-
 const BACKGROUND_COLOR = '#1b1612';
-const HP_COLOR = '#b3301a';
+const HP_COLOR = '#b3301a'; // a vida da comitiva. A de quem é contra ela nunca é vermelha.
 const ATTACK_COLOR = '#e8b93a';
 const SPECIAL_COLOR = '#8fd3ff';
 const HURT_COLOR = '#ff5a3c';
-const RANGE_COLOR = 'rgba(241, 234, 216, 0.35)';
+const RANGE_COLOR = 'rgba(27, 22, 18, 0.45)';
 const HUD_BACKGROUND = 'rgba(27, 22, 18, 0.75)';
-const CHARGE_COLOR = 'rgba(255, 90, 60, 0.95)'; // linha da investida (a cor do perigo)
-const MIST_COLOR = '#d6e4ff'; // a Neblina sumindo e a marca de onde ela volta
-const BOSS_BAND_COLOR = 'rgba(179, 48, 26, 0.88)'; // faixa e seta do Corpo-Seco
+const BOSS_BAND_COLOR = 'rgba(27, 22, 18, 0.88)'; // faixa e seta do Corpo-Seco: relógio, e não dano
 const LABEL_FONT = '9px sans-serif';
 const NAME_FONT = 'bold 11px sans-serif';
 const HUD_FONT = 'bold 14px sans-serif';
 const SIGN_FONT = 'bold 22px sans-serif'; // o "!" e o "?" em cima da visagem
 
 const BOSS_ARROW_PX = 26; // seta do Corpo-Seco fora da tela
+
+// Com esta parte da vida, ou menos, a visagem está quase caindo e mostra os talhos
+const WOUNDED_SHARE = 0.4;
+
+const SIGN_GAP_PX = 26; // "!" ou "?" mais perto um do outro que isto viram um só
+const PRIZE_COVER_TILES = 1.2; // prêmio com perigo mais perto que isto fica por baixo do risco
+
+// Vida baixa: o aviso ao lado de quem está em campo
+const LOW_LIFE_SHARE = 0.3;
+const LOW_LIFE_PX = 30;
 
 // As medidas do canvas, para quem monta e confere o mapa
 export { TILE_PX, VIEW_HEIGHT_PX, VIEW_WIDTH_PX };
@@ -213,10 +224,11 @@ export function drawExpedition(
 ): void {
   const isSameMap = frame !== null && frame.mapId === map.id;
   const camera = getCamera(map, isSameMap ? frame : null);
+  const palette = FOREST_PALETTE;
 
   context.fillStyle = BACKGROUND_COLOR;
   context.fillRect(0, 0, VIEW_WIDTH_PX, VIEW_HEIGHT_PX);
-  drawGround(context, map, camera, TILE_PX);
+  drawGround(context, map, camera, TILE_PX, palette);
   drawExit(context, map, camera);
   if (hasFileNames) {
     drawTileFileNames(context, map, camera);
@@ -227,30 +239,35 @@ export function drawExpedition(
     const { forest, secondsLeft } = frame;
     drawMudPools(context, frame.mudPools, camera);
     drawSolidTiles(context, map, camera, TILE_PX, frame.mudPools);
-    // Perigo ganha de prêmio: tudo que é bom fica por baixo das faixas e das marcas vermelhas
+    // Perigo ganha de prêmio: o que é bom e está perto de um risco fica por baixo dele
+    const view = { fog: forest.fog, playerX: frame.playerX, playerY: frame.playerY };
+    const isCovered = (place: { x: number; y: number }) => isUnderDanger(place, frame);
+    const [low, high] = splitBy(forest.stumps, isCovered);
+    const isPotLow = forest.botija !== null && isCovered(forest.botija);
     drawStumps(context, forest.stumps, memory.stumps, camera, secondsLeft);
     drawBotijaLight(context, forest.botija, memory.botija, camera, secondsLeft);
-    drawDangerLanes(context, frame, camera);
+    drawStumpPrizes(context, low, camera, view, secondsLeft);
+    if (isPotLow) {
+      drawBotija(context, forest.botija, memory.botija, camera, secondsLeft);
+    }
+    drawDangerLanes(context, frame, camera, palette);
     drawGroundEffects(context, effects, camera);
     drawAttackRange(context, frame, camera);
     drawFootprints(context, frame, camera);
-    if (forest.phase !== 'turn' || forest.turnId !== 'cerracao') {
-      drawReappearLines(context, frame, camera); // com todas sumindo juntas, só atrapalham
-    }
-    drawChargeLines(context, frame, camera);
+    drawGroundWarnings(context, frame, camera, palette);
     drawEnemies(context, frame, frame.enemies, camera, poses);
     drawBreathLight(context, forest, memory.forest, secondsLeft);
     if (forest.fog > 0) {
       drawFog(context, forest.fog, getPlayerPlace(frame, camera), secondsLeft);
-      // A névoa nunca esconde perigo: por cima dela, as linhas de investida de novo e o chefe
-      drawChargeLines(context, frame, camera);
-      const bosses = frame.enemies.filter((enemy) => enemy.isBoss);
-      drawEnemies(context, frame, bosses, camera, poses);
+      // A névoa nunca esconde perigo: por cima dela, os riscos de novo e, por cima deles, quem
+      // investe, o chefe e quem está no claro em volta da personagem
+      drawGroundWarnings(context, frame, camera, palette);
+      drawEnemies(context, frame, listSeenInFog(frame), camera, poses);
     }
-    const view = { fog: forest.fog, playerX: frame.playerX, playerY: frame.playerY };
-    drawStumpPrizes(context, forest.stumps, camera, view, secondsLeft);
-    drawBotija(context, forest.botija, memory.botija, camera, secondsLeft);
-    drawReappearMarks(context, frame, camera);
+    drawStumpPrizes(context, high, camera, view, secondsLeft);
+    if (!isPotLow) {
+      drawBotija(context, forest.botija, memory.botija, camera, secondsLeft);
+    }
     drawEnemySigns(context, frame, camera);
     if (hasFileNames) {
       drawEnemyNames(context, frame, camera, memory.names);
@@ -326,7 +343,8 @@ function getPlayerPlace(frame: SceneFrame, camera: Camera): { x: number; y: numb
 // Círculo fraco em volta da personagem: a visagem que entra nele leva golpe
 function drawAttackRange(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
   context.strokeStyle = RANGE_COLOR;
-  context.lineWidth = 2;
+  context.lineWidth = 1.5;
+  context.setLineDash([2, 9]); // pontos: a linha inteira é da parede
   context.beginPath();
   context.arc(
     toScreen(frame.playerX, camera.left),
@@ -336,6 +354,7 @@ function drawAttackRange(context: CanvasRenderingContext2D, frame: SceneFrame, c
     2 * Math.PI,
   );
   context.stroke();
+  context.setLineDash([]);
 }
 
 // Cada pegada: a marca de um pé no chão, com o nome de quem deixou (ou "Laço", na de laço)
@@ -378,7 +397,8 @@ function listFigurePoints(frame: SceneFrame): FigurePoint[] {
   return [player, ...enemies];
 }
 
-// Cada visagem: figura, estado e barra de vida. O chefe é maior e quem some vira só contorno.
+// Cada visagem: figura e estado. O chefe é maior e tem barra de vida, e quem some vira só contorno.
+// Quem está mais embaixo na tela passa na frente.
 function drawEnemies(
   context: CanvasRenderingContext2D,
   frame: SceneFrame,
@@ -391,7 +411,7 @@ function drawEnemies(
   );
   const shake = Math.sin(frame.secondsLeft * WARNING_SHAKES_PER_SECOND * 2 * Math.PI);
 
-  for (const enemy of enemies) {
+  for (const enemy of [...enemies].sort((one, other) => one.y - other.y || one.uid - other.uid)) {
     const size = getEnemySize(enemy);
     const x = toScreen(enemy.x, camera.left) + (enemy.isWarning ? shake * WARNING_SHAKE_PX : 0);
     const y = toScreen(enemy.y, camera.top);
@@ -407,19 +427,27 @@ function drawEnemies(
       seconds: -frame.secondsLeft + enemy.uid * 0.37, // cada uma balança no próprio tempo
       tint: getEnemyTint(enemy, pose),
       lean: dashing.has(enemy.uid) ? DASH_LEAN_DEGREES : 0,
+      isWounded: enemy.hpFraction <= WOUNDED_SHARE,
     });
     if (enemy.isBurning) {
       drawFlames(context, x, y, size, -frame.secondsLeft + enemy.uid);
     }
-    drawBar(
-      context,
-      x - (size * BAR_WIDTH) / 2,
-      y - size / 2 - 7,
-      size * BAR_WIDTH,
-      enemy.hpFraction,
-      HP_COLOR,
-    );
+    if (enemy.isBoss) {
+      const width = size * BAR_WIDTH;
+      drawBar(context, x - width / 2, y - size / 2 - 7, width, enemy.hpFraction, INK_COLOR);
+    }
   }
+}
+
+// Na névoa: quem ela não pode esconder e quem está no claro em volta da personagem
+function listSeenInFog(frame: SceneFrame): SceneEnemyFrame[] {
+  const charging = new Set(frame.threats.charges.map((charge) => charge.uid));
+  return frame.enemies.filter(
+    (enemy) =>
+      enemy.isBoss ||
+      charging.has(enemy.uid) ||
+      Math.hypot(enemy.x - frame.playerX, enemy.y - frame.playerY) < FOG_CLEAR_TILES,
+  );
 }
 
 // Lado do desenho de uma visagem, em pixels
@@ -439,19 +467,26 @@ function getEnemyTint(enemy: SceneEnemyFrame, pose: FigurePose): FigureTint {
 }
 
 // Por cima de todas as visagens: o "!" de quem vai investir, o "?" de quem perdeu a pista e o
-// nome do Corpo-Seco
+// nome do Corpo-Seco. De sinais iguais colados, fica o de quem está na frente.
 function drawEnemySigns(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
-  for (const enemy of frame.enemies) {
+  const written: { sign: string; x: number; y: number }[] = [];
+
+  for (const enemy of [...frame.enemies].sort((one, other) => other.y - one.y)) {
     const x = toScreen(enemy.x, camera.left);
     const top = toScreen(enemy.y, camera.top) - getEnemySize(enemy) / 2 - 10;
 
     if (enemy.isBoss) {
       drawCenteredText(context, enemy.name, x, top, NAME_FONT);
     }
-    if (enemy.isWarning) {
-      drawCenteredText(context, '!', x, top - (enemy.isBoss ? 12 : 0), SIGN_FONT, HURT_COLOR);
-    } else if (enemy.isConfused) {
-      drawCenteredText(context, '?', x, top - (enemy.isBoss ? 12 : 0), SIGN_FONT, PAPER_COLOR);
+
+    const sign = enemy.isWarning ? '!' : enemy.isConfused ? '?' : null;
+    const y = top - (enemy.isBoss ? 12 : 0);
+    const isRepeated = written.some(
+      (other) => other.sign === sign && Math.hypot(other.x - x, other.y - y) < SIGN_GAP_PX,
+    );
+    if (sign !== null && !isRepeated) {
+      written.push({ sign, x, y });
+      drawCenteredText(context, sign, x, y, SIGN_FONT, sign === '!' ? HURT_COLOR : PAPER_COLOR);
     }
   }
 }
@@ -493,6 +528,12 @@ function drawPlayer(
   const barWidth = size * BAR_WIDTH;
   drawBar(context, x - barWidth / 2, bottom + 3, barWidth, frame.attackProgress, ATTACK_COLOR);
   drawCenteredText(context, name, x, bottom + 21, NAME_FONT);
+
+  if (frame.hpFraction > 0 && frame.hpFraction <= LOW_LIFE_SHARE) {
+    const beat = 2 * Math.sin(frame.secondsLeft * 8);
+    const place = { x: x - size * 0.62, y: y - size * 0.42 + beat };
+    drawIcon(context, { shape: LOW_LIFE_SHAPE, ...place, size: LOW_LIFE_PX });
+  }
 }
 
 
@@ -501,138 +542,55 @@ function drawPlayer(
 // A V I S O S   D E   P E R I G O
 
 // As faixas de perigo no chão: a da Mula, com o fogo atrás dela, e a da fila do Estouro
-function drawDangerLanes(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
+function drawDangerLanes(
+  context: CanvasRenderingContext2D,
+  frame: SceneFrame,
+  camera: Camera,
+  palette: MapPalette,
+): void {
   const { mule } = frame.forest;
   const stampede = listStampede(frame);
 
   if (mule !== null) {
-    drawDangerLane(context, getMuleLane(mule, camera), frame.secondsLeft);
+    drawDangerLane(context, getMuleLane(mule, camera), palette.danger);
     drawFireTrail(context, mule, camera);
   }
   if (stampede.length > 0) {
-    drawDangerLane(context, getStampedeLane(stampede, camera), frame.secondsLeft);
+    drawDangerLane(context, getStampedeLane(stampede, camera), palette.danger);
   }
 }
 
-// Linhas de cada Neblina que some até a marca dela, no chão, por baixo das visagens
-function drawReappearLines(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
-  for (const mark of frame.threats.reappearMarks) {
-    drawReappearLine(context, mark, camera);
-  }
-}
-
-// Onde cada Neblina que some vai reaparecer, por cima das visagens. Primeiro todos os aros,
-// depois todos os discos: com várias ao mesmo tempo, nenhum aro risca o disco de outra.
-function drawReappearMarks(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
-  for (const mark of frame.threats.reappearMarks) {
-    drawReappearRing(context, mark, camera);
-  }
-  for (const mark of frame.threats.reappearMarks) {
-    drawReappearDisc(context, mark, camera);
-  }
-}
-
-// Linha fina da Neblina até a beira da marca dela
-function drawReappearLine(
+// Os riscos das visagens: o fio até a cova de cada Neblina que some, a cova e o caminho de cada
+// investida. Quem está na fila do Estouro já tem a faixa.
+function drawGroundWarnings(
   context: CanvasRenderingContext2D,
-  mark: SceneReappearMark,
+  frame: SceneFrame,
   camera: Camera,
+  palette: MapPalette,
 ): void {
-  const distance = Math.hypot(mark.x - mark.fromX, mark.y - mark.fromY);
-  const part = distance > 0 ? Math.max(0, 1 - REAPPEAR_MARK_RADIUS / distance) : 0;
-  const endX = mark.fromX + (mark.x - mark.fromX) * part;
-  const endY = mark.fromY + (mark.y - mark.fromY) * part;
-
-  context.beginPath();
-  context.moveTo(toScreen(mark.fromX, camera.left), toScreen(mark.fromY, camera.top));
-  context.lineTo(toScreen(endX, camera.left), toScreen(endY, camera.top));
-  strokeOutlined(context, MIST_COLOR, 1.5);
-}
-
-// O aro que se fecha sobre o disco da marca. Quando encosta nele, ela reaparece.
-function drawReappearRing(
-  context: CanvasRenderingContext2D,
-  mark: SceneReappearMark,
-  camera: Camera,
-): void {
-  const closing = (REAPPEAR_RING_RADIUS - REAPPEAR_MARK_RADIUS) * (1 - mark.progress);
-  const radius = (REAPPEAR_MARK_RADIUS + closing) * TILE_PX;
-
-  context.beginPath();
-  context.arc(toScreen(mark.x, camera.left), toScreen(mark.y, camera.top), radius, 0, 2 * Math.PI);
-  strokeOutlined(context, MIST_COLOR, 3);
-}
-
-// O disco da marca, no ponto exato: o vermelho enche conforme o aviso acaba, com a visagem
-// crescendo por cima
-function drawReappearDisc(
-  context: CanvasRenderingContext2D,
-  mark: SceneReappearMark,
-  camera: Camera,
-): void {
-  const x = toScreen(mark.x, camera.left);
-  const y = toScreen(mark.y, camera.top);
-
-  const radius = REAPPEAR_MARK_RADIUS * TILE_PX;
-  const filled = radius * (REAPPEAR_FIRST_FILL + (1 - REAPPEAR_FIRST_FILL) * mark.progress);
-
-  context.globalAlpha = 0.75;
-  fillCircle(context, x, y, radius, MIST_COLOR);
-  context.globalAlpha = 1;
-  fillCircle(context, x, y, filled, REAPPEAR_DANGER_COLOR);
-  context.beginPath();
-  context.arc(x, y, radius, 0, 2 * Math.PI);
-  strokeOutlined(context, DANGER_EDGE_COLOR, 2.5);
-
-  context.globalAlpha = 0.95;
-  drawFigure(context, {
-    slot: getEnemySprite(mark.enemyId),
-    shape: getCreatureShape(mark.enemyId),
-    x,
-    y,
-    size: FIGURE_SIZE * TILE_PX * mark.progress,
-    pose: STILL_POSE,
-    seconds: 0,
-  });
-  context.globalAlpha = 1;
-}
-
-// Linha da investida, da visagem até onde ela para. Avisando: tracejada, ficando forte
-// conforme o aviso acaba. Correndo: cheia. O Corpo-Seco tem linha mais grossa. Quem está na fila
-// do Estouro já tem a faixa.
-function drawChargeLines(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
+  const { forest, threats } = frame;
   const stampede = new Set(listStampede(frame).map((charge) => charge.uid));
+  const charges = threats.charges.filter((charge) => !stampede.has(charge.uid));
 
-  for (const charge of frame.threats.charges) {
-    if (!stampede.has(charge.uid)) {
-      drawChargeLine(context, charge, camera);
-    }
+  if (forest.phase !== 'turn' || forest.turnId !== 'cerracao') {
+    drawReappearThreads(context, frame, camera); // com todas sumindo juntas, só atrapalham
   }
+  drawReappearPits(context, threats.reappearMarks, camera, palette.danger);
+  drawChargePaths(context, charges, camera, getPlayerPlace(frame, camera), palette.danger);
 }
 
-function drawChargeLine(
-  context: CanvasRenderingContext2D,
-  charge: SceneChargeFrame,
-  camera: Camera,
-): void {
-  const fromX = toScreen(charge.fromX, camera.left);
-  const fromY = toScreen(charge.fromY, camera.top);
-  const toX = toScreen(charge.toX, camera.left);
-  const toY = toScreen(charge.toY, camera.top);
-  const width = charge.isBoss ? 6 : 4;
-
-  context.globalAlpha = charge.isDashing ? 0.9 : 0.35 + 0.65 * charge.progress;
-  context.strokeStyle = CHARGE_COLOR;
-  context.fillStyle = CHARGE_COLOR;
-  context.lineWidth = width;
-  context.setLineDash(charge.isDashing ? [] : [10, 6]);
-  context.beginPath();
-  context.moveTo(fromX, fromY);
-  context.lineTo(toX, toY);
-  context.stroke();
-  context.setLineDash([]);
-  drawArrowHead(context, toX, toY, Math.atan2(toY - fromY, toX - fromX), width * 3);
-  context.globalAlpha = 1;
+// Se um prêmio está em cima de uma cova ou de um caminho de investida
+function isUnderDanger({ x, y }: { x: number; y: number }, { threats }: SceneFrame): boolean {
+  const isOnPath = threats.charges.some(({ fromX, fromY, toX, toY }) => {
+    const [stepX, stepY] = [toX - fromX, toY - fromY];
+    const share = ((x - fromX) * stepX + (y - fromY) * stepY) / (stepX ** 2 + stepY ** 2 || 1);
+    const near = Math.max(0, Math.min(1, share));
+    return Math.hypot(fromX + stepX * near - x, fromY + stepY * near - y) < PRIZE_COVER_TILES;
+  });
+  return (
+    isOnPath ||
+    threats.reappearMarks.some((mark) => Math.hypot(mark.x - x, mark.y - y) < PRIZE_COVER_TILES)
+  );
 }
 
 // Faixa no alto do mapa nos últimos segundos antes de o Corpo-Seco chegar
@@ -755,17 +713,9 @@ function drawHudText(
 // =============================================================================
 // P E Ç A S   D E   D E S E N H O
 
-function fillCircle(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  radius: number,
-  color: string,
-): void {
-  context.fillStyle = color;
-  context.beginPath();
-  context.arc(x, y, radius, 0, 2 * Math.PI);
-  context.fill();
+// Separa uma lista em duas: quem passa no teste e quem não passa
+function splitBy<Item>(items: readonly Item[], test: (item: Item) => boolean): [Item[], Item[]] {
+  return [items.filter(test), items.filter((item) => !test(item))];
 }
 
 // Barra com fundo claro e a parte cheia colorida

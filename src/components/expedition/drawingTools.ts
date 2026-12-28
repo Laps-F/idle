@@ -67,9 +67,11 @@ export function drawCenteredText(
   context.textAlign = 'center';
   context.textBaseline = 'bottom';
   context.lineJoin = 'round'; // sem isto, o contorno de "V" e "w" vira espinho
-  context.lineWidth = outlineWidth;
-  context.strokeStyle = INK_COLOR;
-  context.strokeText(text, x, y);
+  if (outlineWidth > 0) {
+    context.lineWidth = outlineWidth;
+    context.strokeStyle = INK_COLOR;
+    context.strokeText(text, x, y);
+  }
   context.fillStyle = color;
   context.fillText(text, x, y);
 }

@@ -159,7 +159,8 @@ src/
     soundCues.ts       qual som cada evento do jogo pede
   components/          componentes visuais burros
     expedition/        expedições: aba da clareira, tela, painel e canvas do mapa (mapRenderer.ts), com
-                       as figuras (creatureShapes, figurePainter, figureMotion), o chão (mapGround), a
+                       as figuras (creatureShapes, figurePainter, figureMotion), o chão (mapGround), as
+                       cores dele (mapPalette), os riscos de perigo (groundCuts, groundMarks), a
                        lama (mudDrawing), as viradas da mata (forestDrawing, dangerLanes, muleDrawing),
                        os prêmios (stumpDrawing, botijaDrawing, edgeArrows), os golpes (attackDrawing), a
                        forma das coisas (thingShapes), os efeitos curtos (mapEffects) e as vagas de

@@ -103,7 +103,7 @@ function EnemyFigure() {
         />
       </div>
       <h2 className="mt-1 font-display text-2xl leading-tight sm:text-3xl">{enemy.name}</h2>
-      <p className="min-h-5 text-sm font-bold text-urucum">
+      <p className="min-h-5 text-sm font-bold">
         {enemy.isBoss ? 'Chefe do estágio' : ''}
       </p>
     </>
@@ -134,7 +134,7 @@ function EnemyHealth() {
 
   return (
     <div className="mx-auto mt-2 max-w-sm">
-      <Meter fraction={health.hpFraction} label="Vida do inimigo" tone="urucum" className="h-4" />
+      <Meter fraction={health.hpFraction} label="Vida do inimigo" className="h-4" />
       <p className="mt-1 text-sm font-semibold">
         Vida: {current} de {formatNumber(health.maxHp)}
       </p>

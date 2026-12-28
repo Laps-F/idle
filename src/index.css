@@ -108,9 +108,31 @@ body {
   animation: float-up 900ms ease-out forwards;
 }
 
+/* Crítico: maior e num estouro de papel, igual ao do mapa. O vermelho é só do que machuca. */
 .float-text-crit {
   font-size: 2.25rem;
-  color: var(--color-urucum);
+  -webkit-text-stroke: 0;
+  isolation: isolate;
+}
+
+.float-text-crit::before,
+.float-text-crit::after {
+  content: '';
+  position: absolute;
+  inset: -0.55em -0.75em;
+  z-index: -1;
+  background: var(--color-jornal);
+  clip-path: polygon(
+    50% 14%, 60% 0, 66% 17%, 82% 6%, 81% 25%, 100% 27%, 86% 43%, 98% 60%, 82% 63%, 86% 88%, 67% 77%,
+    58% 100%, 49% 80%, 34% 96%, 33% 77%, 12% 88%, 19% 65%, 0 58%, 15% 44%, 2% 24%, 21% 26%, 18% 5%,
+    36% 18%, 42% 1%
+  );
+}
+
+.float-text-crit::before {
+  inset: -0.64em -0.84em;
+  z-index: -2;
+  background: var(--color-tinta);
 }
 
 /* Patacas ganhas: menores e mais acima, para não cobrir o nome nem a vida */

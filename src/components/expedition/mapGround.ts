@@ -1,32 +1,36 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/expedition/mapGround.ts
- * O que faz: pinta o chão da expedição: grama com tufos, trilha com pedrinhas, água
- * com espuma na beira e brilho, e árvore com copa. Nada disso muda a colisão, que
- * continua sendo o ladrilho inteiro (src/data/world.ts).
+ * O que faz: pinta o chão da expedição como a folha de um folheto: papel com capim riscado, trilha
+ * clara, água com ondas e mato fechado. A beira do que barra é a única linha forte do chão. Nada
+ * disso muda a colisão, que continua sendo o ladrilho inteiro (src/data/world.ts).
  *
- * O mapa inteiro é pintado uma vez, numa camada de fora, e cada quadro copia o pedaço
- * que aparece. Mapa novo ou imagem que acabou de chegar: pinta de novo. Sem camada de
- * fora (testes, navegador muito antigo), cada ladrilho vira o bloco colorido da vaga.
+ * As cores vêm de uma folha (mapPalette.ts). O Duelo tem a dele, então o mapa pode estar pintado
+ * duas vezes: cada folha fica guardada na própria camada, e cada quadro copia o pedaço que aparece.
+ * Mapa novo ou imagem que acabou de chegar: pinta de novo. Sem camada de fora (testes, navegador
+ * muito antigo), cada ladrilho vira o bloco colorido da vaga.
  *
  * Imagem de verdade (sprites.ts, LOAD_SPRITE_IMAGES): ladrilho com imagem usa a imagem.
  * Ladrilho sem pintura própria usa o bloco da vaga dele.
  *
  * Mapa:
- *   1. Tipos e cores
+ *   1. Tipos
  *   2. O chão de um quadro
  *   3. O mapa inteiro
  *   4. Pintura de cada ladrilho
  */
 
 import type { MapView } from '../../store/expeditionSelectors';
+import { fillCuts } from './groundCuts';
+import { FOREST_PALETTE } from './mapPalette';
+import type { MapPalette } from './mapPalette';
 import { createLayer, drawSlot, getLoadedImageCount, getSpriteImage } from './spriteImages';
 import type { DrawingLayer } from './spriteImages';
 import { getTileSprite, GROUND_TILE_IDS } from './sprites';
 
 // =============================================================================
 // =============================================================================
-// T I P O S   E   C O R E S
+// T I P O S
 
 // Canto de cima e à esquerda da parte do mapa que aparece, em pixels
 export interface Camera {
@@ -42,21 +46,10 @@ interface TilePlace {
   x: number;
   y: number;
   size: number;
+  palette: MapPalette;
 }
 
 type TilePainter = (context: CanvasRenderingContext2D, place: TilePlace) => void;
-
-const GRASS = '#7f9f56';
-const GRASS_LIGHT = '#88a85e';
-const GRASS_BLADE = '#68883f';
-const TRAIL = '#c7a66d';
-const TRAIL_PEBBLE = '#a98951';
-const WATER = '#3d6f9e';
-const WATER_GLINT = '#9fd0ea';
-const TREE_SHADE = '#24471f';
-const TREE_LEAF = '#356a30';
-const TREE_LIGHT = '#558f43';
-const INK = '#1b1612';
 
 
 // =============================================================================
@@ -70,20 +63,22 @@ const INK = '#1b1612';
  * @param map Desenho do mapa (id do ladrilho de cada casa).
  * @param camera Canto da janela, em pixels do mapa.
  * @param tileSize Lado de um ladrilho, em pixels.
+ * @param palette As cores do chão. Padrão: a folha da mata.
  */
 export function drawGround(
   context: CanvasRenderingContext2D,
   map: MapView,
   camera: Camera,
   tileSize: number,
+  palette: MapPalette = FOREST_PALETTE,
 ): void {
-  const painted = getPaintedMap(map, tileSize);
+  const painted = getPaintedMap(map, tileSize, palette);
 
   if (painted !== null) {
     context.drawImage(painted.canvas, -camera.left, -camera.top);
     return;
   }
-  forEachTile(map, tileSize, (tileId, { x, y }) => {
+  forEachTile(map, tileSize, palette, (tileId, { x, y }) => {
     drawSlot(context, getTileSprite(tileId), x - camera.left, y - camera.top, tileSize);
   });
 }
@@ -104,7 +99,7 @@ export function drawSolidTiles(
   tileSize: number,
   circles: readonly { x: number; y: number; radius: number }[],
 ): void {
-  const painted = circles.length > 0 ? getPaintedMap(map, tileSize) : null;
+  const painted = circles.length > 0 ? getPaintedMap(map, tileSize, FOREST_PALETTE) : null;
 
   for (const { column, row, tileId } of listSolidTiles(map, circles)) {
     const x = column * tileSize;
@@ -149,15 +144,36 @@ function listSolidTiles(
 // =============================================================================
 // O   M A P A   I N T E I R O
 
-// O último mapa pintado, e de que mapa e de quantas imagens ele é
-let painted: { layer: DrawingLayer; map: MapView; tileSize: number; images: number } | null = null;
+// Um mapa pintado: de que mapa, de que tamanho e de quantas imagens ele é
+interface PaintedMap {
+  layer: DrawingLayer;
+  map: MapView;
+  tileSize: number;
+  images: number;
+}
+
+// O último mapa pintado em cada folha: no Duelo, as duas aparecem no mesmo quadro
+const painted = new Map<MapPalette['id'], PaintedMap>();
+
+/**
+ * Pinta uma folha antes da hora de mostrar, para o quadro da troca não engasgar. Já pintada, não
+ * faz nada.
+ */
+export function prepareGround(map: MapView, tileSize: number, palette: MapPalette): void {
+  getPaintedMap(map, tileSize, palette);
+}
 
 // O mapa inteiro numa camada de fora, pintado na primeira vez. Null sem camada.
-function getPaintedMap(map: MapView, tileSize: number): DrawingLayer | null {
+function getPaintedMap(
+  map: MapView,
+  tileSize: number,
+  palette: MapPalette,
+): DrawingLayer | null {
   const images = getLoadedImageCount();
+  const last = painted.get(palette.id);
 
-  if (painted?.map === map && painted.tileSize === tileSize && painted.images === images) {
-    return painted.layer;
+  if (last?.map === map && last.tileSize === tileSize && last.images === images) {
+    return last.layer;
   }
 
   const layer = createLayer(map.width * tileSize, map.height * tileSize);
@@ -165,25 +181,34 @@ function getPaintedMap(map: MapView, tileSize: number): DrawingLayer | null {
     return null;
   }
 
-  paintMap(layer.context, map, tileSize);
-  painted = { layer, map, tileSize, images };
+  paintMap(layer.context, map, tileSize, palette);
+  painted.set(palette.id, { layer, map, tileSize, images });
   return layer;
 }
 
-// Primeiro o chão e a água, depois as copas, que passam um pouco da casa delas
-function paintMap(context: CanvasRenderingContext2D, map: MapView, tileSize: number): void {
-  forEachTile(map, tileSize, (tileId, place) => paintTile(context, tileId, place, GROUND_PAINTERS));
-  forEachTile(map, tileSize, (tileId, place) => paintTile(context, tileId, place, TOP_PAINTERS));
+// Primeiro o chão, a água e o mato, depois as beiras, que passam um pouco da casa delas
+function paintMap(
+  context: CanvasRenderingContext2D,
+  map: MapView,
+  tileSize: number,
+  palette: MapPalette,
+): void {
+  for (const painters of [GROUND_PAINTERS, TOP_PAINTERS]) {
+    forEachTile(map, tileSize, palette, (tileId, place) =>
+      paintTile(context, tileId, place, painters),
+    );
+  }
 }
 
 function forEachTile(
   map: MapView,
   size: number,
+  palette: MapPalette,
   visit: (tileId: string, place: TilePlace) => void,
 ): void {
   for (let row = 0; row < map.height; row += 1) {
     for (let column = 0; column < map.width; column += 1) {
-      const place = { map, column, row, x: column * size, y: row * size, size };
+      const place = { map, column, row, x: column * size, y: row * size, size, palette };
       visit(map.tiles[row]?.[column] ?? '', place);
     }
   }
@@ -211,14 +236,28 @@ function paintTile(
 // =============================================================================
 // P I N T U R A   D E   C A D A   L A D R I L H O
 
+const FIBERS = 3; // fios de papel em cada casa
+const HATCH_CHANCE = 0.13; // uma moita de três riscos em cada oito casas de chão
+const WAVES = 2;
+const EDGE_STEPS = 6; // facetas em cada lado de um ladrilho que barra
+const EDGE_ROUGHNESS = 5; // quanto a beira entorta, de ponta a ponta, em pixels
+const LEAF_FANS = [
+  { x: 0.29, y: 0.5, leaves: 5 },
+  { x: 0.73, y: 0.46, leaves: 5 },
+  { x: 0.5, y: 0.92, leaves: 7 },
+] as const;
+
 const GROUND_PAINTERS: Record<string, TilePainter> = {
   grama: paintGrass,
-  trilha: paintTrail,
+  trilha: (context, place) => paintPaper(context, place, place.palette.trail),
   agua: paintWater,
-  arvore: paintTreeShade,
+  arvore: paintTree,
 };
 
-const TOP_PAINTERS: Record<string, TilePainter> = { arvore: paintTreeTop };
+const TOP_PAINTERS: Record<string, TilePainter> = {
+  agua: (context, place) => paintEdges(context, place, place.palette.waterEdge),
+  arvore: (context, place) => paintEdges(context, place, place.palette.treeEdge),
+};
 
 // Número de 0 a 1 que é sempre o mesmo para a mesma casa: varia o desenho sem sorteio
 function getGrain({ column, row }: TilePlace, salt: number): number {
@@ -226,103 +265,123 @@ function getGrain({ column, row }: TilePlace, salt: number): number {
   return mixed - Math.floor(mixed);
 }
 
-function fillTile(context: CanvasRenderingContext2D, place: TilePlace, color: string): void {
+// Uma casa de papel: a cor lisa e uns fios bem fracos, para não ficar com cara de tela
+function paintPaper(context: CanvasRenderingContext2D, place: TilePlace, color: string): void {
+  const { x, y, size, palette } = place;
   context.fillStyle = color;
-  context.fillRect(place.x, place.y, place.size, place.size);
+  context.fillRect(x, y, size, size);
+
+  context.fillStyle = palette.fiber;
+  for (let index = 0; index < FIBERS; index += 1) {
+    const left = x + Math.floor(getGrain(place, 20 + index) * (size - 6));
+    const top = y + Math.floor(getGrain(place, 30 + index) * size);
+    context.fillRect(left, top, 2 + Math.floor(getGrain(place, 40 + index) * 5), 1);
+  }
 }
 
-function fillCircle(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  radius: number,
-  color: string,
-): void {
-  context.fillStyle = color;
-  context.beginPath();
-  context.arc(x, y, radius, 0, 2 * Math.PI);
-  context.fill();
-}
-
-// Grama: dois verdes alternados, bem parecidos, e às vezes um tufo
+// Chão de mata: papel e, em algumas casas, capim em três riscos deitados. Nunca em 45 graus: esse
+// rumo é só do perigo.
 function paintGrass(context: CanvasRenderingContext2D, place: TilePlace): void {
-  fillTile(context, place, (place.column + place.row) % 2 === 0 ? GRASS : GRASS_LIGHT);
+  const { x, y, size, palette } = place;
+  paintPaper(context, place, palette.paper);
 
-  if (getGrain(place, 1) < 0.55) {
+  if (palette.hatch === null || getGrain(place, 1) > HATCH_CHANCE) {
     return;
   }
 
-  const x = place.x + place.size * (0.2 + 0.6 * getGrain(place, 2));
-  const y = place.y + place.size * (0.35 + 0.5 * getGrain(place, 3));
-  context.strokeStyle = GRASS_BLADE;
-  context.lineWidth = 2;
-  context.beginPath();
-  for (const lean of [-4, 0, 4]) {
-    context.moveTo(x + lean / 2, y);
-    context.lineTo(x + lean, y - 7 + Math.abs(lean) / 2);
-  }
-  context.stroke();
+  const left = x + size * (0.12 + 0.3 * getGrain(place, 2));
+  const top = y + size * (0.25 + 0.4 * getGrain(place, 3));
+  const cuts = [0, 1, 2].map((index) => ({
+    x: left + index * 3,
+    y: top + index * 6,
+    angle: 0.03,
+    length: 20 + 12 * getGrain(place, 4 + index),
+    width: 2.6,
+  }));
+  fillCuts(context, cuts, palette.hatch);
 }
 
-// Trilha: terra batida com uma ou duas pedrinhas
-function paintTrail(context: CanvasRenderingContext2D, place: TilePlace): void {
-  fillTile(context, place, TRAIL);
-
-  for (const salt of [4, 6]) {
-    const x = place.x + place.size * (0.15 + 0.7 * getGrain(place, salt));
-    const y = place.y + place.size * (0.15 + 0.7 * getGrain(place, salt + 1));
-    fillCircle(context, x, y, 1.5 + 1.5 * getGrain(place, salt + 2), TRAIL_PEBBLE);
-  }
-}
-
-// Água: espuma onde encosta no chão e um brilho em algumas casas
+// Água: duas ondas deitadas em cada casa
 function paintWater(context: CanvasRenderingContext2D, place: TilePlace): void {
+  const { x, y, size, palette } = place;
+  context.fillStyle = palette.water;
+  context.fillRect(x, y, size, size);
+
+  const waves = Array.from({ length: WAVES }, (_, index) => {
+    const left = x + size * (0.12 + 0.25 * getGrain(place, 9 + index));
+    const top = y + size * (0.28 + 0.42 * index + 0.08 * getGrain(place, 12 + index));
+    const length = size * 0.32;
+    return [
+      { x: left, y: top, angle: -0.12, length, width: 3.2, bend: -4 },
+      { x: left + length * 0.8, y: top - 1, angle: 0.12, length, width: 3.2, bend: 4 },
+    ];
+  });
+  fillCuts(context, waves.flat(), palette.wave);
+}
+
+// Mato: a casa inteira cheia, porque ela inteira não deixa passar, com folhas em leque
+function paintTree(context: CanvasRenderingContext2D, place: TilePlace): void {
+  const { x, y, size, palette } = place;
+  context.fillStyle = palette.tree;
+  context.fillRect(x, y, size, size);
+
+  const leaves = LEAF_FANS.flatMap((fan) =>
+    Array.from({ length: fan.leaves }, (_, index) => {
+      const turn = 0.12 + (0.76 * index) / (fan.leaves - 1);
+      const angle = -Math.PI * turn + 0.1 * (getGrain(place, 50 + index) - 0.5);
+      const length = size * (0.29 + 0.1 * getGrain(place, 60 + index));
+      const foot = { x: x + fan.x * size, y: y + fan.y * size };
+      return {
+        x: foot.x + Math.cos(angle) * length,
+        y: foot.y + Math.sin(angle) * length,
+        angle: angle + Math.PI,
+        length,
+        width: 4.6,
+      };
+    }),
+  );
+  fillCuts(context, leaves, palette.leaf);
+}
+
+// A beira do que barra: linha inteira, em facetas, mais grossa embaixo e à esquerda. As pontas de
+// cada lado ficam no canto, para a beira da casa vizinha continuar dali.
+function paintEdges(context: CanvasRenderingContext2D, place: TilePlace, color: string): void {
   const { x, y, size } = place;
-  fillTile(context, place, WATER);
-  context.fillStyle = WATER_GLINT;
+  const sides = [
+    { step: [0, -1], from: [0, 0], to: [1, 0], width: 2.6 },
+    { step: [1, 0], from: [1, 0], to: [1, 1], width: 2.6 },
+    { step: [0, 1], from: [0, 1], to: [1, 1], width: 4.6 },
+    { step: [-1, 0], from: [0, 0], to: [0, 1], width: 4.6 },
+  ] as const;
 
-  const foam = 3;
-  if (!isSameTile(place, 0, -1)) context.fillRect(x, y, size, foam);
-  if (!isSameTile(place, 0, 1)) context.fillRect(x, y + size - foam, size, foam);
-  if (!isSameTile(place, -1, 0)) context.fillRect(x, y, foam, size);
-  if (!isSameTile(place, 1, 0)) context.fillRect(x + size - foam, y, foam, size);
+  context.strokeStyle = color;
+  context.lineJoin = 'miter';
+  context.lineCap = 'square';
 
-  if (getGrain(place, 9) > 0.4) {
-    const left = x + size * (0.15 + 0.3 * getGrain(place, 10));
-    const top = y + size * (0.3 + 0.4 * getGrain(place, 11));
-    context.fillRect(left, top, size * 0.32, 2.5);
-    context.fillRect(left + size * 0.12, top + 6, size * 0.2, 2.5);
-  }
+  sides.forEach(({ step, from, to, width }, side) => {
+    if (isSameTile(place, step[0], step[1])) {
+      return;
+    }
+    context.lineWidth = width;
+    context.beginPath();
+    for (let index = 0; index <= EDGE_STEPS; index += 1) {
+      const share = index / EDGE_STEPS;
+      const isCorner = index === 0 || index === EDGE_STEPS;
+      const shift = isCorner ? 0 : EDGE_ROUGHNESS * (getGrain(place, 70 + side * 10 + index) - 0.5);
+      const pointX = x + size * (from[0] + (to[0] - from[0]) * share) + shift * Math.abs(step[0]);
+      const pointY = y + size * (from[1] + (to[1] - from[1]) * share) + shift * Math.abs(step[1]);
+      if (index === 0) {
+        context.moveTo(pointX, pointY);
+      } else {
+        context.lineTo(pointX, pointY);
+      }
+    }
+    context.stroke();
+  });
 }
 
 // Se a casa vizinha é do mesmo tipo. Fora do mapa também conta como igual.
 function isSameTile({ map, column, row }: TilePlace, stepX: number, stepY: number): boolean {
   const neighbor = map.tiles[row + stepY]?.[column + stepX];
   return neighbor === undefined || neighbor === map.tiles[row]?.[column];
-}
-
-// O chão embaixo da árvore: a casa inteira escura, porque ela inteira não deixa passar
-function paintTreeShade(context: CanvasRenderingContext2D, place: TilePlace): void {
-  fillTile(context, place, TREE_SHADE);
-}
-
-// A copa: três bolas de folha com contorno e um lado claro
-function paintTreeTop(context: CanvasRenderingContext2D, place: TilePlace): void {
-  const { x, y, size } = place;
-  const shift = (getGrain(place, 12) - 0.5) * 4;
-  const balls = [
-    [0.3, 0.62, 0.27],
-    [0.7, 0.62, 0.27],
-    [0.5, 0.36, 0.33],
-  ] as const;
-  const centers = balls.map(([ballX, ballY, radius]) => ({
-    x: x + ballX * size + shift,
-    y: y + ballY * size,
-    radius: radius * size,
-  }));
-
-  centers.forEach((ball) => fillCircle(context, ball.x, ball.y, ball.radius + 2, INK));
-  centers.forEach((ball) => fillCircle(context, ball.x, ball.y, ball.radius, TREE_LEAF));
-  fillCircle(context, x + 0.42 * size + shift, y + 0.27 * size, 0.13 * size, TREE_LIGHT);
-  fillCircle(context, x + 0.24 * size + shift, y + 0.56 * size, 0.08 * size, TREE_LIGHT);
 }

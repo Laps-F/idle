@@ -96,6 +96,20 @@ export const HEART_SHAPE: ThingShape = {
   ],
 };
 
+// Vida baixa: um coração partido numa placa de papel. O de cura é rosa, inteiro e com cruz.
+export const LOW_LIFE_SHAPE: ThingShape = {
+  name: 'vida-baixa',
+  color: '#b3301a',
+  parts: [
+    patch(circle(60, 60, 54), CREAM),
+    detail(
+      'M60 100 C30 78 18 62 20 44 C22 24 50 22 60 42 C70 22 98 24 100 44 C102 62 90 78 60 100 Z',
+      '#b3301a',
+    ),
+    scratch('M60 42 L51 58 L68 66 L56 84', CREAM, 7),
+  ],
+};
+
 const STAR = star(60, 50, 50, 22, 5);
 const RIBBONS = 'M44 74 L28 116 L43 108 L52 119 L62 82 Z M76 74 L92 116 L77 108 L68 119 L58 82 Z';
 

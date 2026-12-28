@@ -283,9 +283,10 @@ números ficam em `src/data/forestTurns.ts`, e o estado, em `scene.forest`:
 - A tela lê tudo pronto em `frame.forest` (`src/store/forestSelectors.ts`). Quem pinta: a luz, o nome e a névoa
   em `forestDrawing.ts`; as faixas no chão em `dangerLanes.ts`; a Mula em `muleDrawing.ts`; e a lama em
   `mudDrawing.ts`; os tocos em `stumpDrawing.ts`; e a Botija em `botijaDrawing.ts`, todos em
-  `src/components/expedition/`. Vermelho com beira amarela quer dizer sempre a mesma coisa: saia daqui. O laranja
-  que enche é o tempo que falta. Verde-claro no chão é o contrário: chegue perto. O perigo é pintado sempre
-  depois do prêmio, por cima (`tests/prizeScreen.test.ts` confere).
+  `src/components/expedition/`. Risco no chão, em 45 graus e em cor de terra, quer dizer sempre a mesma coisa: saia
+  daqui. Aberto ainda mira, fechado já vem: a forma avisa, e não a cor. A terra que escurece é o tempo que
+  falta. Verde-claro no chão é o contrário: chegue perto. Todo risco fica por baixo das figuras, e o prêmio que
+  está em cima de um fica por baixo dele (`tests/prizeScreen.test.ts` e `tests/groundMarks.test.ts` conferem).
 
 **Laços.** Rastros juntados depois do pacto apertam o laço com o encantado. O total fica em
 `OwnedEncantado.bond` (no salvamento desde o começo, e que fica na Rebrota). As regras estão em
@@ -539,17 +540,22 @@ em cima).
 | Forma do toco, dos prêmios, do pote da Botija e do golpe de cada encantado | `src/components/expedition/thingShapes.ts` |
 | Contorno, sombra e cor de estado das figuras (lenta, golpe levado, sumindo) e o carimbo que as deixa baratas | `src/components/expedition/figurePainter.ts` |
 | Para que lado cada figura olha, quando balança e quanto tempo clareia ao levar golpe | `src/components/expedition/figureMotion.ts` |
-| Grama, trilha, água e árvore do mapa | `src/components/expedition/mapGround.ts` |
+| Papel, trilha, água e mato do mapa | `src/components/expedition/mapGround.ts` |
+| Cores do chão e dos riscos de perigo, na mata e no Duelo | `src/components/expedition/mapPalette.ts` |
+| Forma do talho, a peça de todo risco no chão e das feridas das visagens | `src/components/expedition/groundCuts.ts` |
+| Caminho da investida e cova da Neblina no chão: tamanho, quando se fecham, onde fica o vermelho | `src/components/expedition/groundMarks.ts` |
+| Talhos de quem está quase caindo | onde: `wounds`, em `creatureShapes.ts`. A partir de quanta vida: `WOUNDED_SHARE`, em `mapRenderer.ts` |
 | Poças de lama no mapa | `src/components/expedition/mudDrawing.ts` (árvore e água voltam por cima dela em `drawSolidTiles`, de `mapGround.ts`) |
 | Respiro: quanto a luz baixa, o nome da virada (tamanho, tempo, lugar, figura ao lado). Névoa da Cerração: até onde fica limpa e quanto fecha | `src/components/expedition/forestDrawing.ts` |
-| Faixas de perigo no chão, a da Mula e a do Estouro: cor, enchimento, setas, largura | `src/components/expedition/dangerLanes.ts` |
+| Faixas de perigo no chão, a da Mula e a do Estouro: enchimento, talhos, dentes, largura | `src/components/expedition/dangerLanes.ts` |
 | Tocos no mapa: roda no chão, aro que enche, prêmio, faíscas | `src/components/expedition/stumpDrawing.ts` |
 | Botija no mapa: luz, pulinho, rastro | `src/components/expedition/botijaDrawing.ts` |
 | Golpe de cada encantado voando (tamanho, giro, rastro) e acertando (respingo, pulo, brasa) | `src/components/expedition/attackDrawing.ts` |
 | Setas na borda da tela: onde ficam (`getEdgeArrow`) e a medalha dos prêmios | `src/components/expedition/edgeArrows.ts` |
 | A Mula sem cabeça no mapa: tamanho, galope, espera, fogo no chão e brasas | `src/components/expedition/muleDrawing.ts` (a forma: `MULE_SHAPE`, em `creatureShapes.ts`) |
 | Leitura das ameaças para o mapa: linha da investida, marca de onde cada Neblina reaparece (`reappearMarks`), segundos até o Corpo-Seco, direção dele | `src/store/threatSelectors.ts`, `readThreats` (vai no quadro como `frame.threats`) |
-| Desenho dos avisos: linha da investida, marca da Neblina (`drawReappearMarks`), faixa "Corpo-Seco chega em N s", seta dele na borda | `src/components/expedition/mapRenderer.ts`, bloco "Avisos de perigo" |
+| Faixa "Corpo-Seco chega em N s", seta dele na borda, ordem das camadas | `src/components/expedition/mapRenderer.ts` |
+| Em que parte do aviso a investida "já vem" | `src/store/threatSelectors.ts`, `COMING_SHARE` |
 | Nome das visagens no mapa, só com `?ajustes`: qual aparece quando dois se cobrem, e os tempos para sumir e voltar sem piscar | `src/components/expedition/enemyNames.ts`, `pickShownNames` (quem desenha: `drawEnemyNames`, em `mapRenderer.ts`) |
 | A partir de quantos segundos a faixa do Corpo-Seco aparece | `src/store/threatSelectors.ts`, `BOSS_ARRIVAL_WARNING_SECONDS` |
 | Arquivo de imagem de cada coisa do mapa, cor das pegadas e cor da bola de quem não tem golpe desenhado | `src/components/expedition/sprites.ts` |

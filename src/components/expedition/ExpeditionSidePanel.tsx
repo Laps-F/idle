@@ -185,8 +185,8 @@ function HowToPlaySection() {
           Espaço solta o golpe especial. 1, 2 e 3 trocam quem está em campo, a cada 3 segundos.
         </li>
         <li>
-          Vermelho no chão é perigo: saia dele. A visagem com "!" vai investir em linha reta. A lama
-          prende os passos.
+          Risco no chão é perigo: saia dele. Quando ele se fecha, já vem. A visagem com "!" vai
+          investir em linha reta. A lama prende os passos.
         </li>
         <li>
           Verde no chão é prêmio: ande dentro do círculo do toco até o aro encher. A Botija é a luz

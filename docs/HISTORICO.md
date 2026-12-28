@@ -2,6 +2,39 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: o mapa de papel e o perigo riscado no chão
+
+O CEO achou a linha de investida clara demais e por cima das figuras, e pediu algo "marcado no chão, mais leve de ver".
+Também tirou a barra de vida das visagens (T8) e o vermelho do crítico e da vida do inimigo (T11). Entrega 1 de
+`docs/direcao-arte/partes/custo-2c.md`. `saveVersion` continua 7.
+
+- **Chão de papel:** a cor da capa da Mata Atlântica, com capim riscado, trilha clara, água com ondas e mato em leque. A
+  beira do que barra é a única linha forte. As cores moram num arquivo só (`mapPalette.ts`).
+- **Perigo no chão, por baixo de todas as figuras:** investida, cova da Neblina, faixa do Estouro e da Mula. São talhos em
+  45 graus, em cor de terra. Aberto ainda mira, fechado já vem: na metade do aviso os talhos crescem e se encontram, e a
+  Neblina abre os olhos. Vale em cinza.
+- **O vermelho** ficou num par de talhos da investida, o mais perto de quem joga que esteja à vista, antes dos pés dela, e
+  nos dentes da faixa da Mula. A Neblina não tem nenhum.
+- **Visagem sem barra de vida:** com 40% da vida ou menos, abrem cinco talhos no corpo, nunca no rosto.
+- **Crítico em tinta, num estouro de papel,** igual na clareira e no mapa. A vida do inimigo na capa é de tinta.
+- **Consertos de leitura:** beira de papel em volta das figuras, quem está mais embaixo passa na frente, "!" colados viram um,
+  sai o aro vermelho onde a Neblina some, e um coração partido avisa a vida baixa (30%).
+- **Prêmio em cima de um risco fica por baixo dele.** Perigo continua ganhando de prêmio.
+- **Na névoa,** os riscos voltam por cima dela, com quem investe, o Corpo-Seco e quem está no claro.
+- **"Como jogar"** diz "Risco no chão é perigo". Dizia "Vermelho no chão".
+
+**Testes antigos que mudaram de propósito:** a marca da Neblina ficava por cima das visagens e agora fica por baixo
+(`tests/threats.test.ts`), e os que citavam o vermelho, o amarelo e a linha antigos (`tests/prizeScreen.test.ts`,
+`tests/forestScreen.test.ts`).
+
+**A noite do mapa não existe ainda** (decisão 7): o chão é o mesmo de dia e à noite.
+
+Arquivos alterados: `src/components/expedition/mapPalette.ts`, `groundCuts.ts` e `groundMarks.ts` (novos), `mapGround.ts`,
+`dangerLanes.ts`, `mapRenderer.ts`, `figurePainter.ts`, `creatureShapes.ts`, `thingShapes.ts`, `mapEffects.ts`,
+`muleDrawing.ts`, `drawingTools.ts`, `forestDrawing.ts`, `sprites.ts`, `ExpeditionSidePanel.tsx`;
+`src/components/arena/EnemyCover.tsx`; `src/index.css`; `src/store/threatSelectors.ts`; `tests/groundMarks.test.ts` (novo);
+`README.md`, `docs/GUIA_DE_MANUTENCAO.md`, `docs/COMO_TESTAR.md`.
+
 ## 27/12/2026: o Duelo com o Corpo-Seco
 
 O CEO decidiu ter o Duelo em 27/12, "fazer já e com o Duelo único", e aceitou a regra (D1 a D6) em 28/12. O perigo dele (D7)

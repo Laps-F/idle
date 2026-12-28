@@ -27,6 +27,7 @@
 
 import { FLAME_SHAPE, SHAPE_BOARD } from './creatureShapes';
 import type { CreatureShape, ShapeMotion, ShapePart } from './creatureShapes';
+import { PAPER_COLOR } from './drawingTools';
 import type { FigurePose } from './figureMotion';
 import { createLayer, drawSlot, getSpriteImage } from './spriteImages';
 import type { SpriteSlot } from './sprites';
@@ -50,6 +51,7 @@ export interface FigureLook {
   pose: FigurePose;
   seconds: number; // tempo de partida, para quem flutua
   tint?: FigureTint; // padrão: nenhuma
+  isWounded?: boolean; // quase caindo: abre os talhos da forma (shape.wounds). Padrão: não
   lean?: number; // inclinação para a frente, em graus (investida). Padrão: 0
   margin?: number; // folga em volta da prancha, para figura muito inclinada. Padrão: MARGIN
 }
@@ -59,6 +61,9 @@ const ICON_MARGIN = 34; // a coisa gira inteira: a ponta da prancha precisa cabe
 const CYCLE_FRAMES = 12; // quadros guardados de uma passada (um passo para cada lado)
 const OUTLINE_WIDTH = 5; // contorno escuro de fora, em unidades da prancha
 const OUTLINE_COLOR = '#1b1612';
+const PAPER_EDGE_WIDTH = 4; // beira de papel por fora do contorno: separa quem está colado
+const WOUND_COLOR = '#a9d3a0'; // o papel do chão, que aparece onde a madeira saiu
+const WOUND_EDGE_WIDTH = 5.2; // fio de tinta em volta: sem ele, some na Neblina, que é clara
 const GHOST_COLOR = '#d6e4ff'; // a mesma cor da marca de onde a Neblina volta
 const SHADOW_COLOR = 'rgba(27, 22, 18, 0.28)';
 const FLOAT_STEPS_PER_SECOND = 1.6;
@@ -104,7 +109,9 @@ export function drawFigure(context: CanvasRenderingContext2D, look: FigureLook):
 
   const move = getMove(look.shape.motion, frame);
   const hop = (move.hop * look.size) / SHAPE_BOARD;
-  const key = `${look.slot.file}|${hasImage}|${tint}|${facing}|${frame}|${lean}`;
+  const wounds = look.isWounded === true && tint !== 'ghost' ? (look.shape.wounds ?? []) : [];
+  const mark = wounds.length > 0 ? 'ferida' : '';
+  const key = `${look.slot.file}|${hasImage}|${tint}|${facing}|${frame}|${lean}|${mark}`;
   const { size, margin = MARGIN } = look;
   const place = { footX: look.x, footY: footY - hop, size, margin };
   stamp(context, key, place, (target) => {
@@ -112,6 +119,7 @@ export function drawFigure(context: CanvasRenderingContext2D, look: FigureLook):
     target.scale(facing * (1 + move.squash), 1 - move.squash);
     target.translate(-SHAPE_BOARD / 2, -SHAPE_BOARD);
     paintFigure(target, look, move.pose, tint);
+    paintWounds(target, wounds);
   });
 }
 
@@ -335,15 +343,30 @@ function paintFigure(
     return;
   }
   const { poses } = look.shape;
-  paintParts(target, poses[poseIndex % poses.length] ?? [], tint);
+  paintParts(target, poses[poseIndex % poses.length] ?? [], tint, OUTLINE_WIDTH, PAPER_EDGE_WIDTH);
 }
 
-// Primeiro o contorno da figura inteira, depois cada parte, depois a cor do estado
+// Talhos abertos por golpe: a madeira que saiu deixa ver o papel
+function paintWounds(target: CanvasRenderingContext2D, wounds: readonly string[]): void {
+  target.lineJoin = 'miter';
+  for (const wound of wounds) {
+    const path = new Path2D(wound);
+    target.strokeStyle = OUTLINE_COLOR;
+    target.lineWidth = WOUND_EDGE_WIDTH;
+    target.stroke(path);
+    target.fillStyle = WOUND_COLOR;
+    target.fill(path);
+  }
+}
+
+// Cada parte, a cor do estado e, por baixo, o contorno e a beira de papel: assim a cor do
+// estado não apaga a borda
 function paintParts(
   target: CanvasRenderingContext2D,
   parts: readonly ShapePart[],
   tint: FigureTint,
   outline = OUTLINE_WIDTH,
+  paperEdge = 0,
 ): void {
   target.lineJoin = 'round';
   target.lineCap = 'round';
@@ -353,11 +376,17 @@ function paintParts(
     return;
   }
 
-  paintOutline(target, parts, OUTLINE_COLOR, outline);
   for (const part of parts) {
     paintPart(target, part);
   }
   applyTint(target, tint);
+
+  target.globalCompositeOperation = 'destination-over';
+  paintOutline(target, parts, OUTLINE_COLOR, outline);
+  if (paperEdge > 0) {
+    paintOutline(target, parts, PAPER_COLOR, outline + paperEdge);
+  }
+  target.globalCompositeOperation = 'source-over';
 }
 
 function paintPart(target: CanvasRenderingContext2D, part: ShapePart): void {

@@ -58,7 +58,7 @@ const TITLE_LOW_GAP_PX = 84; // e fica a esta distância do fim da tela, livre d
 // Névoa: limpa até FOG_CLEAR_TILES da personagem (o golpe alcança 4), fechada em
 // FOG_CLOSED_TILES. Esticar o véu para ele fechar aos poucos custava 1 ms a mais por quadro.
 const FOG_COLOR = '205, 217, 236';
-const FOG_CLEAR_TILES = 3.8;
+export const FOG_CLEAR_TILES = 3.8;
 const FOG_CLOSED_TILES = 8.5;
 const FOG_CLOSED_ALPHA = 0.9;
 const FOG_WISPS = 44; // em volta da personagem; na tela aparece perto de um terço
