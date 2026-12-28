@@ -28,10 +28,11 @@ import {
 } from '../src/components/art/coverFigures';
 import { clearGuide, getGuideProgress } from '../src/components/guide/guideProgress';
 import { setPreferences } from '../src/components/settings/preferences';
-import { STARTER_STYLES } from '../src/components/theme';
+import { ENCANTADO_STYLES } from '../src/components/theme';
 import { ENCANTADOS } from '../src/data';
 import { selectStarterOptions } from '../src/store/selectors';
 import { useGameStore } from '../src/store/useGameStore';
+import { depart, listPlaces } from './places';
 
 // =============================================================================
 // =============================================================================
@@ -125,7 +126,7 @@ describe('capa de um jogo novo', () => {
     expect(getState().party).toEqual(['curupira']);
     expect(getGuideProgress().isGuided).toBe(true);
     expect(host.textContent).toContain('Curupira já está lutando.');
-    expect(host.querySelectorAll('[role=tab]')).toHaveLength(0);
+    expect(listPlaces()).toEqual([]);
   });
 
   it('"Trazer um jogo" abre só isso, e o jogo trazido abre com tudo', async () => {
@@ -147,7 +148,7 @@ describe('capa de um jogo novo', () => {
     await click('Trazer uma cópia', '[aria-modal=true]');
     expect(getTitle()).toBeNull();
     await click('Continuar');
-    expect(host.querySelectorAll('[role=tab]')).toHaveLength(6);
+    expect(listPlaces()).toEqual(['Venda', 'Fogueira', 'Porteira']);
   });
 
   it('dá para mexer nas Configurações antes de começar', async () => {
@@ -239,7 +240,7 @@ describe('capa de quem volta', () => {
     await click('Capa');
     expect(host.querySelector('h1')?.textContent).toBe('Encantados');
     await click('Continuar');
-    await click('Partir para Beira da Mata');
+    await depart();
     await click('Voltar para a clareira agora');
     expect(host.querySelector('[aria-label="Arena"]')).not.toBeNull();
   });
@@ -304,7 +305,7 @@ describe('figuras da capa', () => {
       expect(getCoverFigure(id)).toContain('<path');
     }
     for (const { id } of selectStarterOptions(getState())) {
-      expect(STARTER_STYLES[id]).toBeTruthy();
+      expect(ENCANTADO_STYLES[id]).toBeTruthy();
     }
   });
 

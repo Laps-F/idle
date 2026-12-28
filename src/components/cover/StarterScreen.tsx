@@ -15,7 +15,7 @@ import type { StarterOptionView } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
 import { getCoverFigure } from '../art/coverFigures';
 import { startGuide } from '../guide/guideProgress';
-import { STARTER_STYLES } from '../theme';
+import { ENCANTADO_STYLES } from '../theme';
 import { Button } from '../ui/Button';
 
 // =============================================================================
@@ -128,7 +128,7 @@ function StarterCard({ starter, isChosen, isFirst, onChoose }: StarterCardProps)
           <span className="block font-display text-xl leading-tight sm:text-3xl">
             {starter.name}
           </span>
-          <span className="block font-bold">{STARTER_STYLES[starter.id]}</span>
+          <span className="block font-bold">{ENCANTADO_STYLES[starter.id]}</span>
         </span>
       </button>
     </li>

@@ -54,6 +54,10 @@
 :root {
   /* Cor do papel da capa. O componente GameScreen troca conforme o bioma. */
   --capa: #a9d3a0;
+
+  /* Desenhos de src/components/art/places: a cor dos cortes e a do papel que sobra em volta */
+  --papel: var(--color-jornal);
+  --sobra: transparent;
 }
 
 body {
@@ -208,6 +212,32 @@ body {
     0 0 0 2px var(--color-tinta),
     0 0 0 3px var(--color-jornal),
     0 0 0 4px var(--color-tinta);
+}
+
+/* Talhos da visagem da clareira: abrem conforme ela perde vida (data-talhos, em Battle.tsx) */
+.talhos path {
+  display: none;
+}
+
+[data-talhos='1'] .talho-1,
+[data-talhos='3'] :is(.talho-1, .talho-2, .talho-3),
+[data-talhos='5'] .talhos path {
+  display: inline;
+}
+
+/* A folha de dentro de um lugar tem a beira rasgada, do lado do desenho */
+@utility torn-edge {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='80' viewBox='0 0 14 80' preserveAspectRatio='none'%3E%3Cpath d='M0 0 L7 0 L4 9 L9 21 L3 30 L8 44 L5 55 L10 66 L7 80 L0 80 Z' fill='%231b1612'/%3E%3C/svg%3E");
+  background-repeat: repeat-y;
+  background-size: 0.9rem 5rem;
+}
+
+/* Prateleira, cordão e galho: um traço de tinta talhado, e não uma linha reta */
+@utility carved-line {
+  background: var(--color-tinta);
+  clip-path: polygon(
+    0 12%, 22% 0, 47% 18%, 73% 0, 100% 14%, 99% 88%, 71% 100%, 38% 82%, 12% 100%, 1% 84%
+  );
 }
 
 /* Edição nova do folheto: a página vira, e depois o número da edição é carimbado */
