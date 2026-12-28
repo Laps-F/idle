@@ -26,7 +26,7 @@ pausa ou numa tecla, e portas que parecem clicáveis sem o mouse. A regra está 
 - **Saíram da tela:** a linha "Mata: calma" (o nome da virada continua no mapa) e "Qualquer tecla continua".
 
 Medidas, num computador sem placa de vídeo, com 32 visagens: 60 quadros por segundo em 1366 por 768 e em 1920 por 1080,
-antes e depois. Pintar um quadro foi de 2,2 para 2,5 ms em 1366 e de 2,0 para 4,9 ms em 1920. Em 2560 por 1440, de 60 para
+antes e depois. Pintar um quadro foi de 2,2 para 3,4 ms em 1366 e de 2,0 para 5,3 ms em 1920. Em 2560 por 1440, de 60 para
 cerca de 40.
 
 Arquivos novos: `src/components/forest/` (sinais, caixa das teclas, detalhes, varal e `forest.css`),
