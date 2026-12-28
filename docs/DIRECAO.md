@@ -14,6 +14,16 @@ CEO disse na conversa. Este arquivo é público, como o repositório.
 
 ## Decisões
 
+### 28/12/2026, 16:51, depois de jogar a versão publicada
+
+- **PR #15 no ar:** o CEO juntou o PR às 16:05.
+- **A mata fica sozinha na tela:** "o mapa da expedição não fica sozinho tem muita informação [...] tudo isso é desnecessário de cara".
+- **Controles na tela só na primeira vez,** "algo simples e translúcido", com o jogo Portal como inspiração.
+- **O resto continua existindo,** "quando o usuario pausar a tela ou apertar alguma outra tecla para abrir detalhes". A tecla e o desenho ele
+  deixou com a equipe.
+- **Clareira:** "as localizações serem verdes não são muito chamativas, não parece ser clicavel ate passar o mouse".
+- **Tutorial:** "deixe anotado para que alteremos o tutorial mais pra frente ele precisa de polimento". Fica para depois.
+
 ### 28/12/2026, 15:56, sobre o peso do repositório
 
 - **Capturas:** o CEO autorizou apagar da branch a maior parte delas, deixando as de estudo e as de leitura. As outras continuam no
