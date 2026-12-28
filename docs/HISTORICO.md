@@ -2,6 +2,42 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: mata limpa e portas de papel
+
+Pedido do CEO de 28/12 (`docs/DIRECAO.md`): o mapa sozinho na tela, os controles só nas primeiras vezes, o resto na
+pausa ou numa tecla, e portas que parecem clicáveis sem o mouse. A regra está em `docs/direcao-arte/01d-mata.md`.
+`saveVersion` continua 7, nenhuma regra do jogo mudou, e as tabelas do robô saíram iguais.
+
+- **O mapa ocupa a janela.** Continuam 20 por 12 ladrilhos à vista, e a sobra vira folha de papel escura. Saíram o
+  cabeçalho, a coluna do lado e as faixas do canvas. O mapa é desenhado no tamanho da tela, com teto de 2 pontos por
+  pixel, e cada ladrilho cai em pontos inteiros: não embaça.
+- **Sinais sem palavra:** rosto, vida e medalha do golpe embaixo à esquerda; quem espera a vez, só com duas ou três
+  pessoas; o sol num cordel, com a caveira na hora do Corpo-Seco. Número só no minuto cheio, nos últimos 30 segundos, nos
+  10 antes do Corpo-Seco e com a vida até 30%. No Duelo, a vida dele e seis blocos de 10 segundos.
+- **O sinal dá passagem:** com quem está em campo embaixo dele, fica quase transparente.
+- **Caixa das teclas:** cada linha some quando a pessoa usa, e não volta depois de aprendida. "Teclas na mata", em
+  Configurações: "Só no começo", "Sempre" ou "Nunca". Fica no navegador, e nunca no salvamento.
+- **Detalhes:** uma tela só no lugar da pausa, do painel e do Menu da mata. Abre com P, Esc, no botão de pausa e quando a
+  janela perde o foco. Outras teclas não fecham mais: há o que ler. 1, 2 e 3 trocam de quem a folha fala.
+- **Espaço:** só aperta um botão recém-aberto depois de solto e de 0,6 segundo. Enter e clique valem sempre.
+- **Bênçãos** num varal, com um desenho para cada uma e os textos de antes.
+- **Portas:** a fechada é chão; a aberta é papel com contorno e sombra dura; a que chama é tinta num recorte amarelo, uma
+  por vez. À noite o papel escurece, para não chamar mais que a visagem.
+- **Saíram da tela:** a linha "Mata: calma" (o nome da virada continua no mapa) e "Qualquer tecla continua".
+
+Medidas, num computador sem placa de vídeo, com 32 visagens: 60 quadros por segundo em 1366 por 768 e em 1920 por 1080,
+antes e depois. Pintar um quadro foi de 2,2 para 2,5 ms em 1366 e de 2,0 para 4,9 ms em 1920. Em 2560 por 1440, de 60 para
+cerca de 40.
+
+Arquivos novos: `src/components/forest/` (sinais, caixa das teclas, detalhes, varal e `forest.css`),
+`expedition/forestBorder.ts` e `TuningCorner.tsx`, `hooks/useFocusInside.ts`, `useForestView.ts`, `useSpaceGuard.ts` e
+`useStoreRead.ts`, `src/store/signSelectors.ts`, desenhos em `art/places/` (saem de `exportar-mata.py`) e os testes
+`keyLessons`, `forestSigns` e `forestDetails`. Alterados: `expedition/` (tela, canvas, bênção, mapa e camadas),
+`hooks/useExpeditionKeyboard.ts`, `menu/`, `settings/`, `modals/Modal.tsx`, `clearing/Doors.tsx` e `TopBar.tsx`,
+`places/PlaceScreen.tsx` e `MapPreview.tsx`, `art/placeArt.ts`, `theme.ts`, `GameScreen.tsx`, `src/index.css`,
+`src/store/expeditionSelectors.ts`, os testes de tela, `README.md`, `docs/COMO_TESTAR.md` e o guia. Sem uso agora:
+`expedition/ExpeditionSidePanel.tsx` e `header/ResourceBar.tsx`.
+
 ## 28/12/2026: consertos do teste dos lugares
 
 Achados do `testador-jogo` na clareira com lugares. `saveVersion` continua 7, e nenhum número mudou.

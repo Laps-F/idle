@@ -194,10 +194,10 @@ regras ficam em `src/domain/expeditionTeam.ts`:
 
 **Pausa.** Com `isExpeditionPaused` (campo de sessão, não salvo), `runExpeditionTick` não anda
 com a cena: tempo, ondas, recargas, visagens e projéteis param, e a clareira também. Pausa ao
-esconder a aba e ao trocar de janela (`src/store/gameLoop.ts`), pela tecla P e numa ausência com
-a cena ainda na memória (`holdExpeditionDuringAbsence`). Só continua pela pessoa: qualquer tecla
-(`useExpeditionKeyboard.ts`) ou um clique no aviso (`ExpeditionCanvas.tsx`), que chamam
-`resumeExpedition`. Durante a pausa, a direção e o golpe especial pedidos são ignorados.
+esconder a aba e ao trocar de janela (`src/store/gameLoop.ts`), por P, Esc ou o botão de pausa e
+numa ausência com a cena ainda na memória (`holdExpeditionDuringAbsence`). Parada, a tela mostra os
+detalhes (`src/components/forest/DetailsSheet.tsx`). Só continua pela pessoa, com P, Esc ou
+"Continuar", que chamam `resumeExpedition`. Durante a pausa, a direção e o golpe especial pedidos são ignorados.
 
 **Bênçãos.** Cada visagem derrotada enche a barra de bênção (`blessingKills`, na cena). A
 bênção número n (contando de 0) pede `blessingKillsFirst + n × blessingKillsStep` visagens.
@@ -437,7 +437,7 @@ em cima).
 | Revezamento: trocar quem está em campo, recarga das trocas, quem cai e quem entra no lugar | `src/domain/expeditionTeam.ts` |
 | Tempo entre trocas e tempo sem levar golpe de quem entra no lugar de quem caiu | `src/data/balance.ts`, `swapCooldownSeconds` e `fallInvulnerableSeconds` |
 | Teclas da troca (1, 2 e 3) | `src/components/hooks/useExpeditionKeyboard.ts`, `SWAP_KEYS` |
-| Faixa de baixo do mapa com quem saiu (vida, golpe, troca) | `src/components/expedition/mapRenderer.ts`, `drawTeamStrip` |
+| Rostos de quem saiu, vida e medalha do golpe, por cima do mapa | `src/components/forest/BodySigns.tsx` |
 | Movimento e colisão da personagem, passagem de volta | `src/domain/expeditionScene.ts`, bloco "Personagem" |
 | Quando o projétil comum e o especial saem, e para onde | `src/domain/expeditionScene.ts`, bloco "Golpes" |
 | O que cada efeito de golpe especial faz; lentidão, falta de pista e queimadura das visagens | `src/domain/expeditionSpecials.ts` |
@@ -514,7 +514,7 @@ em cima).
 | Comportamento com duas abas abertas | `src/store/tabGuard.ts` |
 | Quais números aparecem no painel "Ajustes", o nome, o grupo, o passo e o mínimo de cada um | `src/store/tuning.ts` |
 | Mudar, desfazer e o atalho de nível do painel "Ajustes" | `src/store/useGameStore.ts`, `setTuning`, `resetTuning` e `debugSetLeaderLevel` |
-| Mostrar o painel "Ajustes" só com `?ajustes` (e só então valer as mudanças guardadas) | `src/store/tuning.ts`, `isTuningEnabled`; `src/components/clearing/TopBar.tsx` e `ExpeditionScreen.tsx` |
+| Mostrar o painel "Ajustes" só com `?ajustes` (e só então valer as mudanças guardadas) | `src/store/tuning.ts`, `isTuningEnabled`; `src/components/clearing/TopBar.tsx` e `expedition/TuningCorner.tsx` |
 
 ### Publicação
 
@@ -529,7 +529,8 @@ em cima).
 |---|---|
 | Qual tela abre (clareira, expedição ou painel de debug) | `src/App.tsx` |
 | Clareira ou lugar, o foco que volta à porta, as janelas automáticas e as cores da hora | `src/components/GameScreen.tsx` |
-| Onde fica cada porta na cena, a ordem do Tab e quando cada uma chama (carimbo) | `src/components/clearing/Doors.tsx`, `PLACES` e `useStamp` |
+| Onde fica cada porta na cena, a ordem do Tab os carimbos e qual delas chama | `src/components/clearing/Doors.tsx`, `PLACES`, `useStamps` e `STAMP_ORDER` |
+| A cor do papel das portas, de dia e à noite | `src/components/theme.ts`, `CLEARING_TONES`, `porta` |
 | O que é igual em todo lugar: "Voltar", Esc, a placa, a folha e onde entra a faixa da luta | `src/components/places/PlaceScreen.tsx` |
 | O tempo do chefe dentro dos lugares | `src/components/places/BossClock.tsx` |
 | O aviso "Há mais embaixo" numa lista que rola | `src/components/hooks/useHasMoreBelow.ts` |
@@ -541,9 +542,18 @@ em cima).
 | Diário de Expedições, em "Últimas saídas", na Porteira: linhas, textos, quantas aparecem, botões de baixar | `src/components/expedition/ExpeditionLogPanel.tsx` (quantas: `EXPEDITION_LOG_VISIBLE_ENTRIES`, em `src/store/expeditionLogSelectors.ts`) |
 | Volta de uma expedição, em tela inteira | `src/components/modals/ExpeditionReportModal.tsx` |
 | A disposição da tela da expedição | `src/components/expedition/ExpeditionScreen.tsx` |
+| O que fica à vista na mata e quando cada número aparece | A regra: `docs/direcao-arte/01d-mata.md`. Os tempos: `src/store/signSelectors.ts` |
+| Tamanho do mapa na janela, nitidez (`MAX_SHARPNESS`) e o mato da sobra | `src/components/expedition/forestBorder.ts` |
+| Tamanho da letra dos sinais, que cresce com a janela | `src/components/hooks/useForestView.ts` |
+| Cordel do tempo e a vida do Corpo-Seco no Duelo | `src/components/forest/ClockSigns.tsx` |
+| Conta da bolsa que aparece por um instante | `src/components/forest/BagNews.tsx` |
+| Sinal que fica transparente com a personagem embaixo | `src/components/forest/useGiveWay.ts` |
+| Caixa das teclas: o que ensina e quando some | `src/components/forest/keyLessons.ts`. As palavras: `KeyHints.tsx` |
+| Cores, tamanhos e movimentos dos sinais, dos detalhes e das bênçãos | `src/components/forest/forest.css` |
+| Espaço que não aperta botão recém-aberto (`HOLD_MS`) | `src/components/hooks/useSpaceGuard.ts` |
 | O canvas da expedição, que chama o desenho a cada quadro | `src/components/expedition/ExpeditionCanvas.tsx` |
 | O que aparece no mapa a cada evento: números que sobem, aros, brilho do prêmio, quanto cada um dura | `src/components/expedition/mapEffects.ts` |
-| Como o mapa é pintado: câmera, ordem das camadas, painel de vida e tempo, tamanho do ladrilho e das figuras | `src/components/expedition/mapRenderer.ts` |
+| Como o mapa é pintado: câmera, ordem das camadas, tamanho do ladrilho e das figuras | `src/components/expedition/mapRenderer.ts` |
 | Forma, cor e jeito de andar de cada encantado e visagem no mapa, da pegada e da labareda | `src/components/expedition/creatureShapes.ts` |
 | Forma do toco, dos prêmios, do pote da Botija e do golpe de cada encantado | `src/components/expedition/thingShapes.ts` |
 | Contorno, sombra e cor de estado das figuras (lenta, golpe levado, sumindo) e o carimbo que as deixa baratas | `src/components/expedition/figurePainter.ts` |
@@ -564,22 +574,23 @@ em cima).
 | Setas na borda da tela: onde ficam (`getEdgeArrow`) e a medalha dos prêmios | `src/components/expedition/edgeArrows.ts` |
 | A Mula sem cabeça no mapa: tamanho, galope, espera, fogo no chão e brasas | `src/components/expedition/muleDrawing.ts` (a forma: `MULE_SHAPE`, em `creatureShapes.ts`) |
 | Leitura das ameaças para o mapa: linha da investida, marca de onde cada Neblina reaparece (`reappearMarks`), segundos até o Corpo-Seco, direção dele | `src/store/threatSelectors.ts`, `readThreats` (vai no quadro como `frame.threats`) |
-| Faixa "Corpo-Seco chega em N s", seta dele na borda, ordem das camadas | `src/components/expedition/mapRenderer.ts` |
+| Seta do Corpo-Seco na borda, ordem das camadas | `src/components/expedition/mapRenderer.ts` |
 | Em que parte do aviso a investida "já vem" | `src/store/threatSelectors.ts`, `COMING_SHARE` |
 | Nome das visagens no mapa, só com `?ajustes`: qual aparece quando dois se cobrem, e os tempos para sumir e voltar sem piscar | `src/components/expedition/enemyNames.ts`, `pickShownNames` (quem desenha: `drawEnemyNames`, em `mapRenderer.ts`) |
 | A partir de quantos segundos a faixa do Corpo-Seco aparece | `src/store/threatSelectors.ts`, `BOSS_ARRIVAL_WARNING_SECONDS` |
 | Arquivo de imagem de cada coisa do mapa, cor das pegadas e cor da bola de quem não tem golpe desenhado | `src/components/expedition/sprites.ts` |
 | Ligar as imagens de verdade | `src/components/expedition/sprites.ts`, `LOAD_SPRITE_IMAGES` |
 | Nome do arquivo escrito em cada desenho, só com `?ajustes` | `src/components/expedition/mapRenderer.ts`, bloco "Nomes para quem desenvolve" (quem liga: `ExpeditionCanvas.tsx`) |
-| Painel ao lado do mapa: golpe comum e especial de quem está em campo, bolsa, virada da mata (linha "Mata"), bênçãos, voltar agora, como jogar e, só com `?ajustes`, a legenda das imagens | `src/components/expedition/ExpeditionSidePanel.tsx` |
-| Escolha de bênção por cima do mapa (cartões) | `src/components/expedition/BlessingChoice.tsx` |
-| Teclas da expedição (direção, golpe especial, troca, escolha de bênção, pausa, quais teclas continuam e em que campos a pessoa escreve sem mexer no jogo) | `src/components/hooks/useExpeditionKeyboard.ts` |
+| Detalhes da mata parada: golpes de cada um, bênçãos, bolsa, Corpo-Seco, Promessa, voltar com a bolsa | `src/components/forest/DetailsSheet.tsx` |
+| "Ajustes" e "Imagens que faltam", só com `?ajustes` | `src/components/expedition/TuningCorner.tsx` |
+| Escolha de bênção por cima do mapa (folhas no varal) | `src/components/expedition/BlessingChoice.tsx`. O varal e o desenho de cada bênção: `src/components/forest/Clothesline.tsx` |
+| Teclas da expedição (direção, golpe especial, troca, escolha de bênção, abrir os detalhes e em que campos a pessoa escreve sem mexer no jogo) | `src/components/hooks/useExpeditionKeyboard.ts` |
 | Aviso "Pausado" por cima do mapa | `src/components/expedition/ExpeditionCanvas.tsx`, `PauseNotice` |
 | Cor do papel de cada bioma, textos de origem, raridade, fase do dia e lua | `src/components/theme.ts` |
 | Carimbo de cada raridade, texto de cada bônus e opções do desmanche automático | `src/components/theme.ts`, bloco "Amuletos" |
 | Cores e fontes do tema, animações (número flutuante, tranco, carimbo, barras) | `src/index.css` |
 | O alto da clareira: Patacas, hora e Menu | `src/components/clearing/TopBar.tsx`, `GoldChip.tsx` e `ClockBadge.tsx` |
-| Botão "Menu" das duas telas, atalho Esc e a ordem das páginas | `src/components/menu/GameMenu.tsx` |
+| Botão "Menu" da clareira, atalho Esc e a ordem das páginas | `src/components/menu/GameMenu.tsx` |
 | Página "Como jogar" do Menu | `src/components/menu/HowToPlayPage.tsx` |
 | Página "Configurações" | `src/components/settings/SettingsPage.tsx` |
 | Som ligado e barra de volume, em Configurações | `src/components/header/SoundControl.tsx` |
@@ -620,7 +631,7 @@ em cima).
 | Desenho da capa: onde fica cada lenda e quem está na comitiva | `src/components/cover/CoverArt.tsx` |
 | Escolha de quem começa, em tela cheia | `src/components/cover/StarterScreen.tsx` (a frase de cada um: `ENCANTADO_STYLES`, em `src/components/theme.ts`) |
 | Figuras de corpo inteiro da capa, da escolha e da Fogueira | `src/components/art/coverFigures.ts`. Os `.svg` saem de `docs/direcao-arte/abertura-fonte/exportar-capa.py`: não edite à mão |
-| Desenhos da clareira: paisagem, lugares, visagens de capa, ícones, rosto do Boitatá | `src/components/art/placeArt.ts`. Os `.svg` de `art/places/` saem de `docs/direcao-arte/abertura-fonte/exportar-lugares.py`: não edite à mão |
+| Desenhos da clareira: paisagem, lugares, visagens de capa, ícones, rosto do Boitatá | `src/components/art/placeArt.ts`. Os `.svg` de `art/places/` saem de `docs/direcao-arte/abertura-fonte/exportar-lugares.py` e, os da mata (bênçãos, medalha, cortes), de `exportar-mata.py`: não edite à mão |
 | Tons da clareira, de dia e à noite | `CLEARING_TONES`, em `src/components/theme.ts` |
 | Qual tela aparece: capa, escolha, clareira ou mata | `src/App.tsx`, `PlayScreen` |
 | Aviso de jogo aberto em outra aba | `src/components/modals/OtherTabNotice.tsx` |
@@ -727,7 +738,7 @@ Campo que só existe com o jogo aberto (não é salvo) vai em `SessionState`, em
    `PLACE_NAMES` (`theme.ts`), a folha em `CONTENTS` (`PlaceScreen.tsx`), a porta em `PLACES`
    (`clearing/Doors.tsx`) e os desenhos, aberto e fechado, em `exportar-lugares.py`. Não ponha um
    lugar dentro de outro.
-4. Para a porta chamar, devolva uma palavra em `useStamp` (`clearing/Doors.tsx`), só quando há algo a
+4. Para a porta chamar, devolva uma palavra em `useStamps` (`clearing/Doors.tsx`), só quando há algo a
    fazer. A contagem vem de `selectBadges`.
 5. Atualize a árvore no cabeçalho de `GameScreen.tsx` e a tabela da seção 3.
 6. Teste em `tests/clearing.test.tsx` e `tests/GameScreen.test.tsx`. Para entrar e sair de um lugar
