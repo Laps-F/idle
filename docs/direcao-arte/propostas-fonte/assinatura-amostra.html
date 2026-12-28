@@ -1,0 +1,25 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Assinatura: aprovado e reprovado</title>
+<style>body{margin:0;background:#f1ead8;color:#1b1612;font:700 13px Georgia,serif;width:1180px}main{padding:14px}h2{font-size:18px;margin:10px 0 4px}.l{display:flex;gap:4px;align-items:flex-end;padding:8px;border:2px solid #1b1612;margin-bottom:6px;flex-wrap:wrap}figure{margin:0;text-align:center}small{font-weight:400}</style>
+<main id="m"></main>
+<script src="entalhe.js"></script><script src="rostos.js"></script><script src="figuras.js"></script><script src="visagens.js"></script>
+<script>
+// Quatro linhas: talhos de vida, aviso, tamanho real com pilha, e os quatro cortes de origem
+const E = ENTALHE, V = VISAGENS, D = '#a9d3a0', N = '#7a9b8c', QS = ['visagem-da-neblina', 'vulto-da-capoeira', 'assombro-do-brejo', 'corpo-seco'];
+const f = (s, t) => `<figure>${s}<figcaption>${t}</figcaption></figure>`;
+let h = `<h2>Bater é talhar. Capa da clareira, 130 px: 0, 1, 3 e 5 talhos. Mapa, 53 e 86 px: inteira e quase caindo</h2><div class="l" style="background:${D}">`;
+for (const [q, vs] of [[QS[0], [0, 1, 3, 5]], [QS[1], [0, 5]], [QS[2], [0]]]) for (const v of vs) h += E.svg(V.capa(q, { vida: v }), { px: 150, folga: 14 });
+h += `</div><div class="l" style="background:${D}">`;
+for (const q of QS) for (const v of [0, 5]) h += E.svg(V.mapa(q, { vida: v }), q === 'corpo-seco' ? { px: 112, folga: 20 } : { px: 60, folga: 8 });
+h += `</div><h2>No aviso a cor recua, sempre para trás: parada, mirando, e virada para o outro lado. Só no mapa</h2><div class="l" style="background:${D}">`;
+for (const q of QS.slice(1, 2)) for (const [z, v] of [[null, 1], [[-9.5, 0.6], 1], [[-9.5, 0.6], -1]]) h += [150, 67].map((px) => `<span style="display:inline-block;transform:scaleX(${v})">${E.svg(V.mapa(q, { foge: z }), { px, folga: 16 })}</span>`).join('');
+h += `</div><h2>Bando de 18, a 53 px, de dia e à noite. À direita, faixa de perigo: só ela risca em 45 graus</h2><div class="l" style="background:linear-gradient(90deg,${D} 50%,${N} 50%);position:relative;height:190px">`;
+for (const [x0, papel] of [[20, D], [600, N]]) { const r = E.sorteio('bando'), l = Array.from({ length: 18 }, () => [x0 + r() * 220, r() * 115, QS[Math.floor(r() * 3)], [0, 0, 0, 5][Math.floor(r() * 4)]]).sort((a, b) => a[1] - b[1]);
+  for (const [x, y, q, v] of l) h += `<div style="position:absolute;left:${x}px;top:${y}px">${E.svg(V.mapa(q, { papel, vida: v }), { px: 67, folga: 16 })}</div>`;
+  h += `<div style="position:absolute;left:${x0 + 330}px;top:10px">${E.svg(V.perigo({ larg: 120, alt: 52 }), { px: 200, folga: 4 })}</div><div style="position:absolute;left:${x0 + 330}px;top:110px">${E.svg(V.mapa('mula', { papel }), { px: 100, folga: 20 })}${E.svg(V.mapa('boitata', { papel }), { px: 75, folga: 20 })}</div>`; }
+h += `</div><h2>O corte diz a origem</h2><div class="l">`;
+const O = E.ORIGEM, placa = (c) => `<path d="${E.faceta('M4 6 L116 4 L117 115 L5 117 Z')}" fill="${E.COR.tinta}"/>${c.map((d) => `<path d="${d}" fill="${E.COR.jornal}"/>`).join('')}`;
+const grade = (fn) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => fn(22 + (i % 3) * 36 + (i % 2) * 5, 26 + Math.floor(i / 3) * 34 + (i % 3) * 4, i));
+h += f(E.svg(placa(grade((x, y, i) => O.vento(x, y, 28, 4.4, i * 47))), { px: 150 }), 'Vento: arco') + f(E.svg(placa(grade((x, y) => O.agua(x, y, 30, 4.4))), { px: 150 }), 'Água: onda deitada') + f(E.svg(placa(grade((x, y, i) => O.mata(x, y + 12, 24, 4.2, i * 23 - 40))), { px: 150 }), 'Mata: folha partida')
+  + f(E.svg(placa(grade((x, y, i) => O.fogo(x, y, 28, 7, i % 2 ? 1 : -1))), { px: 150 }), 'Fogo: língua que sobe') + f(E.svg(placa(grade((x, y, i) => E.talho(x + 3, y + 15, x - 2 + (i % 3) * 2, y - 15, 5.4, 1))), { px: 150 }), 'Visagem: desfiado de baixo') + f(E.svg(placa(grade((x, y, i) => E.talho(x - 14, y + (i % 2), x + 14, y, 4.6))), { px: 150 }), 'Neutro: reto');
+document.getElementById('m').innerHTML = h + '</div>';
+</script></html>

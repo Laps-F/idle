@@ -1,0 +1,324 @@
+{
+  "aviso": [
+    "Cena montada à mão para comparar estilos. Não é captura de uma partida. As posições dos bandos",
+    "imitam o amontoado medido em partidas do robô (partes/interface.md, seção 6)."
+  ],
+  "comoLer": {
+    "textos": "Texto comprido está em lista de linhas. Junte com um espaço.",
+    "posicoes": "Tudo em ladrilhos do mapa inteiro, como no código. O ponto é o centro da figura.",
+    "pixelNaJanela": "px = (x - 6) * 48 e py = (y - 4) * 48",
+    "quadro": [
+      "Mesmos campos de SceneFrame (src/store/expeditionSelectors.ts:276-303). Serve direto em",
+      "drawExpedition (src/components/expedition/mapRenderer.ts:206)."
+    ],
+    "efeitos": "Mesmos campos de MapEffect (src/components/expedition/mapEffects.ts:44-49). São opcionais."
+  },
+  "historia": [
+    "Beira da Mata, 3:22 de partida, Promessa 0 com o preparo Favo no toco. É a quarta virada, a",
+    "segunda faixa da Mula. A personagem saiu da faixa para a esquerda, e o bando que vinha atrás",
+    "ficou em cima dela. A Caipora assobiou e trocou com o Saci agora há pouco."
+  ],
+  "limitesDoCodigo": [
+    [
+      "Teto de visagens aos 3:22: 28 na Promessa 0 e 31 com o Favo no toco (balance.ts:198-199,",
+      "expeditionPreparations.ts:50). Por isso o preparo: sem ele, 30 só a partir de 3:40."
+    ],
+    [
+      "Toco e faixa da Mula só existem durante uma virada, e nenhuma virada divide a tela com o",
+      "Corpo-Seco (forestTurns.ts:43-45). Por isso ele está fora daqui e tem a própria variação."
+    ],
+    [
+      "Pegada de pacto e de laço juntas: só quando falta uma pegada para o último pacto",
+      "(expeditionFootprints.ts:187). Por isso a comitiva é uma dupla, sem o Boitatá, e a hora é de",
+      "noite (zones.ts:27)."
+    ],
+    "O Assombro do Brejo não nasce na Beira. Ele vem com o Atoleiro (forestTurns.ts:84-85) e fica depois da virada."
+  ],
+  "janela": {
+    "larguraPx": 960, "alturaPx": 576, "ladrilhoPx": 48, "colunas": 20, "linhas": 12, "primeiraColuna": 6,
+    "primeiraLinha": 4, "faixaDeCimaPx": 44, "faixaDeBaixoPx": 44, "figuraPx": 52.8, "chefePx": 86.4,
+    "mulaPx": 129.6
+  },
+  "mapa": {
+    "id": "beira-da-mata", "nome": "Beira da Mata", "fonte": "src/data/world.ts:55-91",
+    "legenda": { ".": "Grama", ":": "Trilha", "T": "Árvore (não passa)", "~": "Água (não passa)" },
+    "linhas": [
+      "..~~~~..............",
+      ".~~~~~~.........T...",
+      "..~~~~.........TTT..",
+      "................T...",
+      "T...................",
+      "T.......::::::::::..",
+      "::::::::::......::::",
+      "....................",
+      "....TT...........TT.",
+      "....TT...........TT.",
+      ".........~~~........",
+      "........~~~~~......."
+    ],
+    "passagemDeVolta": { "x": 1, "y": 10, "naJanela": false }
+  },
+  "quadro": {
+    "mapId": "beira-da-mata", "activeId": "saci", "playerX": 16, "playerY": 10, "hpFraction": 0.621, "hp": 118,
+    "maxHp": 190, "isHurt": false, "isInvulnerable": false, "attackProgress": 0.45, "specialReadiness": 0.4,
+    "team": [
+      {
+        "encantadoId": "saci", "key": "1", "name": "Saci", "hpFraction": 0.621, "specialReadiness": 0.4,
+        "isActive": true, "isDown": false
+      },
+      {
+        "encantadoId": "caipora", "key": "2", "name": "Caipora", "hpFraction": 0.35, "specialReadiness": 0.06,
+        "isActive": false, "isDown": false
+      }
+    ],
+    "swapReadiness": 0.12, "secondsLeft": 97.6, "lootCount": 58, "trailCount": 1, "attackRange": 4,
+    "projectileRadius": 0.15,
+    "enemies": [
+      {
+        "uid": 61, "enemyId": "vulto-da-capoeira", "name": "Vulto da Capoeira", "level": 13, "x": 18.62, "y": 10.02,
+        "hpFraction": 0.17, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 62, "enemyId": "vulto-da-capoeira", "name": "Vulto da Capoeira", "level": 14, "x": 18.71, "y": 10.31,
+        "hpFraction": 0.62, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 63, "enemyId": "vulto-da-capoeira", "name": "Vulto da Capoeira", "level": 15, "x": 18.78, "y": 9.78,
+        "hpFraction": 0.28, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 64, "enemyId": "visagem-da-neblina", "name": "Visagem da Neblina", "level": 16, "x": 18.86,
+        "y": 10.52, "hpFraction": 0.16, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 65, "enemyId": "vulto-da-capoeira", "name": "Vulto da Capoeira", "level": 13, "x": 18.94, "y": 10.12,
+        "hpFraction": 0.77, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 66, "enemyId": "vulto-da-capoeira", "name": "Vulto da Capoeira", "level": 14, "x": 19.02, "y": 9.62,
+        "hpFraction": 0.53, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 67, "enemyId": "visagem-da-neblina", "name": "Visagem da Neblina", "level": 15, "x": 19.08,
+        "y": 10.36, "hpFraction": 0.83, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 68, "enemyId": "vulto-da-capoeira", "name": "Vulto da Capoeira", "level": 16, "x": 19.13, "y": 9.94,
+        "hpFraction": 0.69, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 69, "enemyId": "vulto-da-capoeira", "name": "Vulto da Capoeira", "level": 13, "x": 19.22, "y": 10.68,
+        "hpFraction": 0.84, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 70, "enemyId": "visagem-da-neblina", "name": "Visagem da Neblina", "level": 14, "x": 19.28,
+        "y": 10.18, "hpFraction": 1, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 71, "enemyId": "vulto-da-capoeira", "name": "Vulto da Capoeira", "level": 15, "x": 19.36, "y": 9.71,
+        "hpFraction": 0.82, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 72, "enemyId": "visagem-da-neblina", "name": "Visagem da Neblina", "level": 16, "x": 19.47,
+        "y": 10.44, "hpFraction": 0.76, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 73, "enemyId": "vulto-da-capoeira", "name": "Vulto da Capoeira", "level": 13, "x": 19.58, "y": 10.02,
+        "hpFraction": 1, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 74, "enemyId": "visagem-da-neblina", "name": "Visagem da Neblina", "level": 14, "x": 19.74,
+        "y": 10.61, "hpFraction": 0.49, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 75, "enemyId": "assombro-do-brejo", "name": "Assombro do Brejo", "level": 15, "x": 13.95, "y": 12.35,
+        "hpFraction": 0.55, "isSlowed": true, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 76, "enemyId": "vulto-da-capoeira", "name": "Vulto da Capoeira", "level": 16, "x": 14.28, "y": 12.1,
+        "hpFraction": 0.4, "isSlowed": true, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 77, "enemyId": "assombro-do-brejo", "name": "Assombro do Brejo", "level": 13, "x": 14.42, "y": 12.62,
+        "hpFraction": 0.9, "isSlowed": true, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 78, "enemyId": "vulto-da-capoeira", "name": "Vulto da Capoeira", "level": 14, "x": 14.71, "y": 12.28,
+        "hpFraction": 0.31, "isSlowed": true, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 79, "enemyId": "visagem-da-neblina", "name": "Visagem da Neblina", "level": 15, "x": 14.1,
+        "y": 11.88, "hpFraction": 0.7, "isSlowed": true, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 80, "enemyId": "vulto-da-capoeira", "name": "Vulto da Capoeira", "level": 16, "x": 12.4, "y": 11.2,
+        "hpFraction": 0.88, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": true, "isFading": false
+      },
+      {
+        "uid": 81, "enemyId": "vulto-da-capoeira", "name": "Vulto da Capoeira", "level": 13, "x": 15.2, "y": 6.2,
+        "hpFraction": 1, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": true, "isFading": false
+      },
+      {
+        "uid": 82, "enemyId": "vulto-da-capoeira", "name": "Vulto da Capoeira", "level": 14, "x": 19.6, "y": 13.2,
+        "hpFraction": 0.66, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 83, "enemyId": "visagem-da-neblina", "name": "Visagem da Neblina", "level": 15, "x": 13.4, "y": 6.9,
+        "hpFraction": 1, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": true
+      },
+      {
+        "uid": 84, "enemyId": "visagem-da-neblina", "name": "Visagem da Neblina", "level": 16, "x": 22.5, "y": 8.6,
+        "hpFraction": 0.58, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": true
+      },
+      {
+        "uid": 85, "enemyId": "assombro-do-brejo", "name": "Assombro do Brejo", "level": 13, "x": 10.1, "y": 11.2,
+        "hpFraction": 0.73, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 86, "enemyId": "vulto-da-capoeira", "name": "Vulto da Capoeira", "level": 14, "x": 8.6, "y": 8.4,
+        "hpFraction": 1, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 87, "enemyId": "visagem-da-neblina", "name": "Visagem da Neblina", "level": 15, "x": 8.92, "y": 8.12,
+        "hpFraction": 1, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 88, "enemyId": "visagem-da-neblina", "name": "Visagem da Neblina", "level": 16, "x": 7.6, "y": 13.8,
+        "hpFraction": 1, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 89, "enemyId": "vulto-da-capoeira", "name": "Vulto da Capoeira", "level": 13, "x": 24.6, "y": 7.4,
+        "hpFraction": 1, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      },
+      {
+        "uid": 90, "enemyId": "visagem-da-neblina", "name": "Visagem da Neblina", "level": 14, "x": 23.5, "y": 10.4,
+        "hpFraction": 0.94, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": false,
+        "isWarning": false, "isFading": false
+      }
+    ],
+    "projectiles": [
+      { "uid": 40, "isSpecial": false, "ownerId": "caipora", "isExtra": false, "x": 15.1, "y": 11.05 },
+      { "uid": 41, "isSpecial": false, "ownerId": "saci", "isExtra": false, "x": 18.15, "y": 10.06 },
+      { "uid": 42, "isSpecial": false, "ownerId": "saci", "isExtra": false, "x": 17.1, "y": 10.02 }
+    ],
+    "footprints": [
+      { "uid": 4, "isBond": false, "name": "Boitatá", "x": 21.5, "y": 14.5 },
+      { "uid": 5, "isBond": true, "name": "", "x": 7.5, "y": 11.5 }
+    ],
+    "mudPools": [{ "uid": 3, "x": 9.3, "y": 11.9, "radius": 1.1 }],
+    "threats": {
+      "charges": [
+        {
+          "uid": 80, "isBoss": false, "fromX": 12.4, "fromY": 11.2, "toX": 17.143, "toY": 9.619, "isDashing": false,
+          "progress": 0.45
+        },
+        {
+          "uid": 81, "isBoss": false, "fromX": 15.2, "fromY": 6.2, "toX": 16.23, "toY": 11.093, "isDashing": false,
+          "progress": 0.8
+        },
+        {
+          "uid": 82, "isBoss": false, "fromX": 19.6, "fromY": 13.2, "toX": 17.824, "toY": 11.586, "isDashing": true,
+          "progress": 1
+        }
+      ],
+      "reappearMarks": [
+        {
+          "uid": 83, "enemyId": "visagem-da-neblina", "fromX": 13.4, "fromY": 6.9, "x": 15.5, "y": 8.5,
+          "progress": 0.7
+        },
+        {
+          "uid": 84, "enemyId": "visagem-da-neblina", "fromX": 22.5, "fromY": 8.6, "x": 17.5, "y": 12.5,
+          "progress": 0.3
+        }
+      ],
+      "bossArrivalSeconds": 37.6, "isBossArrivalSoon": false, "boss": null
+    },
+    "forest": {
+      "phase": "turn", "turnId": "mula", "turnName": "Mula sem cabeça", "secondsLeft": 13.6,
+      "mule": {
+        "laneX": 17.5, "laneY": 0, "laneWidth": 3, "laneHeight": 20, "warnProgress": 0.6, "isCrossing": false,
+        "isHorizontal": false, "direction": 1, "x": 19, "y": -1, "length": 2
+      },
+      "fog": 0,
+      "stumps": [
+        { "x": 12.5, "y": 8.5, "prize": "cura", "progress": 0.35, "reach": 2.6, "isFilling": false },
+        { "x": 26.5, "y": 12.5, "prize": "bencao", "progress": 0, "reach": 2.6, "isFilling": false }
+      ],
+      "botija": null
+    }
+  },
+  "efeitos": [
+    {
+      "x": 18.7, "y": 9.55, "ageSeconds": 0.12,
+      "look": { "kind": "text", "text": "31!", "color": "#e8b93a", "isBig": true }
+    },
+    {
+      "x": 19.28, "y": 9.78, "ageSeconds": 0.3,
+      "look": { "kind": "text", "text": "14", "color": "#f1ead8", "isBig": false }
+    },
+    {
+      "x": 16, "y": 9.4, "ageSeconds": 0.35,
+      "look": { "kind": "text", "text": "-11", "color": "#ff5a3c", "isBig": true }
+    }
+  ],
+  "variacaoComChefe": {
+    "nota": [
+      "Opcional, para ver o Corpo-Seco no mesmo lugar: 4:05 de partida, Promessa 0. As mesmas 30",
+      "visagens, mais ele. Troque os campos abaixo no quadro e acrescente o chefe em enemies e a",
+      "investida dele em threats.charges."
+    ],
+    "trocar": {
+      "secondsLeft": 55,
+      "mudPools": [],
+      "forest": {
+        "phase": "none", "turnId": null, "turnName": null, "secondsLeft": 0, "mule": null, "fog": 0,
+        "stumps": [],
+        "botija": null
+      },
+      "threats.bossArrivalSeconds": null,
+      "threats.boss": {
+        "uid": 99, "x": 21.5, "y": 8.6, "directionX": 0.969, "directionY": -0.247, "distance": 5.675
+      }
+    },
+    "acrescentar": {
+      "enemy": {
+        "uid": 99, "enemyId": "corpo-seco", "name": "Corpo-Seco", "level": 17, "x": 21.5, "y": 8.6,
+        "hpFraction": 0.8, "isSlowed": false, "isConfused": false, "isBurning": false, "isBoss": true,
+        "isWarning": true, "isFading": false
+      },
+      "charge": {
+        "uid": 99, "isBoss": true, "fromX": 21.5, "fromY": 8.6, "toX": 15.685, "toY": 10.08, "isDashing": false,
+        "progress": 0.6
+      }
+    }
+  }
+}

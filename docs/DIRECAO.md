@@ -7,11 +7,25 @@ CEO disse na conversa. Este arquivo é público, como o repositório.
 
 - **Próxima entrega:** versão para terceiros, no computador com teclado.
 - **Prazo:** nenhum informado.
-- **Situação:** a expedição variada está no ar (PR #13, juntado pelo CEO em 25/12/2026). Os três pontos
-  da sessão de 26/12 estão consertados num PR, que espera o sim do CEO para ser juntado.
-- **Esperando decisão:** as ideias de `docs/leitura-26-12.md` e as metas de equilíbrio de `docs/calibragem-v8.md`.
+- **Situação:** no ar está o PR #14. Na branch `direcao-de-arte-e-duelo` entra a primeira versão com o empurrão, o risco no chão e o
+  Duelo, para o CEO jogar.
+- **Esperando decisão:** o perigo do Duelo (D7), depois da partida do CEO.
 
 ## Decisões
+
+### 28/12/2026, sobre a direção de arte, a abertura e o Duelo
+
+O quadro completo está em `docs/direcao-arte/decisoes.md`.
+
+- **Caminho visual:** cordel, com figuras de recorte próprio no cenário de papel. Rostos do Saci, do Curupira e da Iara aprovados.
+- **Investida:** risco no chão, leve, por baixo de todas as figuras.
+- **As visagens se empurram:** "devem realmente empurrar, ou seja, nao se acumular no mesmo pixel".
+- **Visagem comum não tem barra de vida.** Crítico e vida do inimigo deixam de ser vermelhos.
+- **Duelo com o Corpo-Seco:** entra, um por partida, um contra um. Quem vence leva 12% a mais na bolsa. O CEO joga antes de escolher
+  se ele precisa de mais perigo.
+- **Abertura:** capa de início, configurações, guia na primeira saída e quatro portas no lugar do painel único. Isto troca a decisão de
+  07/12, que era cartão sem tutorial guiado, e muda o painel único do GDD.
+- **Onde:** tudo numa branch separada. Juntar ao `main` continua sendo decisão do CEO.
 
 ### 26/12/2026, depois de jogar a expedição variada
 

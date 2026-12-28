@@ -1,0 +1,17 @@
+:root{--tinta:#1b1612;--jornal:#f1ead8;--pardo:#c9b48c;--anil:#2c3e6b;--titulo:"Bowlby One","Arial Black",sans-serif;--texto:Bitter,Georgia,serif}
+*{box-sizing:border-box}body{margin:0;background:var(--pardo);color:var(--tinta);font:16px/1.45 var(--texto)}h1,h2,h3{font-family:var(--titulo);font-weight:400;line-height:1.12;margin:0}p{margin:.4em 0;max-width:80ch}
+.cabeca{display:flex;gap:8px 22px;align-items:center;flex-wrap:wrap;padding:8px 16px;max-width:1366px;margin:0 auto}.cabeca h1{font-size:30px}.cabeca p{margin:0}
+#palco{display:grid;grid-template-columns:966px minmax(0,1fr);gap:16px;max-width:1366px;margin:0 auto;padding:0 16px 14px}canvas{display:block;max-width:100%;height:auto}#tela{border:3px solid var(--tinta);width:966px}
+.comando{display:flex;gap:12px;align-items:center;margin-top:8px}.comando input{flex:1;accent-color:var(--tinta);height:30px;min-width:0}#quando{font-weight:700;min-width:10.5em;text-align:right;font-variant-numeric:tabular-nums}
+.papel{background:var(--jornal);border:3px solid var(--tinta);padding:12px 16px}.papel ul{margin:.3em 0;padding-left:1.1em}.papel li{margin:.35em 0}.papel h3{font-size:18px;margin:.3em 0}
+aside{display:flex;flex-direction:column;gap:12px;min-width:0}.fala{min-height:226px}.fala h2{font-size:25px;margin:2px 0 8px}.fala .hora{font-weight:700;margin:0}
+button{font:700 15px var(--texto);background:var(--jornal);color:var(--tinta);border:2px solid var(--tinta);padding:7px 10px;cursor:pointer;min-height:36px}button:hover{background:#dfd3b6}button[aria-pressed=true],button.cheio{background:var(--tinta);color:var(--jornal)}.cheio{min-width:92px}
+:focus-visible{outline:3px solid var(--anil);outline-offset:2px;box-shadow:0 0 0 2px var(--jornal)}
+.momentos{display:grid;grid-template-columns:1fr 1fr;gap:6px}.momentos button{text-align:left}.chaves{display:grid;gap:6px}.chaves>div,.barra>div{display:flex}.chaves button{flex:1;margin-right:-2px;padding:5px 6px}
+main{max-width:1366px;margin:0 auto;padding:0 16px 40px}main section{padding:22px 0 6px;border-top:3px solid var(--tinta)}main h2{font-size:26px}.grade3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:10px 0}.grade3 canvas{border:3px solid var(--tinta);width:100%}figure{margin:0}figcaption{font-weight:700;margin-top:4px}
+.lado2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}td,th{border-top:2px solid var(--tinta);padding:5px 6px;text-align:left;vertical-align:top}
+@media(max-width:1200px){#palco{grid-template-columns:minmax(0,1fr)}#tela{width:100%}.fala{min-height:0}}
+@media(max-width:760px){#palco,main,.cabeca{padding-left:10px;padding-right:10px}.grade3,.lado2{grid-template-columns:minmax(0,1fr)}.comando{flex-wrap:wrap}.comando input{order:3;flex-basis:100%}#quando{margin-left:auto}.papel{padding:10px}.papel table{font-size:14px}}
+.grade4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:10px 0}.grade4 canvas{border:3px solid var(--tinta);width:100%}
+.momentos button{padding:4px 10px;min-height:32px}@media(max-width:760px){.grade4{grid-template-columns:1fr 1fr;gap:8px}.grade4 figcaption{font-size:14px}}
+.escolha{max-width:1334px;margin:0 auto 10px;background:var(--jornal);border:3px solid var(--tinta);padding:8px 14px}@media(max-width:1366px){.escolha{margin:0 16px 10px}}@media(max-width:760px){.escolha{margin:0 10px 10px}}

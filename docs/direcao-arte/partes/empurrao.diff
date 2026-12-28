@@ -1,0 +1,759 @@
+diff --git a/README.md b/README.md
+index f0cbece..51df20d 100644
+--- a/README.md
++++ b/README.md
+@@ -99,6 +99,7 @@ src/
+     expeditionBlessings.ts  bênçãos: a barra que enche, a escolha e o efeito na partida
+     expeditionEnemies.ts  visagens no mapa: perseguir, bater, o jeito de cada uma e o Corpo-Seco
+     expeditionPaths.ts  o caminho das visagens até a personagem, contornando árvore e água
++    expeditionCrowd.ts  as visagens se empurram: duas nunca ficam no mesmo ponto
+     expeditionWaves.ts  as ondas e o mínimo de visagens na tela
+     expeditionForest.ts  viradas da mata: a hora do galo, o respiro e a virada
+     expeditionForestTurns.ts  o que cada virada traz
+diff --git a/docs/GUIA_DE_MANUTENCAO.md b/docs/GUIA_DE_MANUTENCAO.md
+index 3daaf1f..c24e9e2 100644
+--- a/docs/GUIA_DE_MANUTENCAO.md
++++ b/docs/GUIA_DE_MANUTENCAO.md
+@@ -231,6 +231,10 @@ some e não pode ser feita. As regras ficam em `src/domain/expeditionBlessings.t
+   (`src/domain/expeditionPaths.ts`) dá o ponto para onde contornar. É uma busca em largura a partir do ladrilho da
+   personagem, a mesma para todas, guardada por mapa e ladrilho. Ela não entra na cena nem no salvamento, e o
+   resultado não depende de estar guardada. Mudou a forma de um mapa (`layout`) com o jogo aberto? Só vale recarregando.
++- Empurrão (`src/domain/expeditionCrowd.ts`): depois que todas andaram, quem está a menos de `enemyPushGap` (0,8) de
++  outra se afasta. Quem está mais perto da personagem recua pouco, e quem vem atrás, o resto. O Corpo-Seco e quem avisa
++  a investida não saem do lugar. Quem corre na investida atravessa, e quem some não ocupa lugar. Não usa sorteio. Num
++  teste que precisa de visagens paradas, ponha umas a 1 ladrilho das outras.
+ - Ondas (`src/domain/expeditionWaves.ts`): a de sempre põe uma visagem a cada intervalo, em qualquer lugar longe da
+   personagem. Com menos à vista que `getMinOnScreen`, a próxima vem em `waveThinSpawnSeconds`, por uma beira da tela.
+   Quem ainda vem de fora não conta como à vista, e nunca vem mais gente ao mesmo tempo que o próprio mínimo.
+@@ -408,6 +412,7 @@ em cima).
+ | Laços: nível, marcos, quadras liberadas, bônus pessoal e de origem, entrega dos Rastros de laço | `src/domain/bonds.ts` |
+ | Visagens na expedição: passear, perseguir, bater, jeito de cada uma, poças de lama e o chefe do fim | `src/domain/expeditionEnemies.ts` |
+ | Caminho das visagens até a personagem, contornando árvore e água | `src/domain/expeditionPaths.ts`, `getChasePoint` |
++| Espaço entre as visagens: quem empurra, quem não sai do lugar | `src/domain/expeditionCrowd.ts`, `separateEnemies` |
+ | Ondas, mínimo de visagens na tela e onde cada uma nasce | `src/domain/expeditionWaves.ts` |
+ | Viradas da mata: horas, respiro, quem se recolhe e quantas voltam | `src/domain/expeditionForest.ts` |
+ | O que cada virada traz e o que acontece enquanto ela dura | `src/domain/expeditionForestTurns.ts`, `TURN_RULES` |
+diff --git a/docs/HISTORICO.md b/docs/HISTORICO.md
+index 093bb59..56ce743 100644
+--- a/docs/HISTORICO.md
++++ b/docs/HISTORICO.md
+@@ -2,6 +2,33 @@
+ 
+ O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
+ 
++## 27/12/2026: as visagens se empurram
++
++Decisão do CEO: "visagens devem realmente empurrar, ou seja, nao se acumular no mesmo pixel". Em 26/12 o empurrão foi
++avaliado para o travamento, e não foi preciso. Agora o motivo é outro: ler o bando. `saveVersion` continua 7.
++
++- **Regra:** entre os centros de duas visagens cabem 0,8 ladrilho (`enemyPushGap`), e 1 entre uma visagem e o
++  Corpo-Seco (`enemyPushBossGap`). Mais perto que isso, elas se afastam, a até 4 ladrilhos por segundo.
++- **Quem não sai do lugar:** o Corpo-Seco, que abre caminho, e quem avisa a investida. Quem corre na investida
++  atravessa. Quem some não ocupa lugar e volta na marca.
++- **Sem sorteio.** Mesma seed, mesmo resultado, mas as partidas do robô deixam de ser as de antes.
++- **Teste antigo que mudou:** em `tests/attacks.test.ts`, a segunda visagem da queimadura do Boitatá foi de 0,5 para 1
++  ladrilho da primeira. A meio ladrilho elas se empurram.
++
++Medido com o robô, 64 partidas, reação 0,3, com 20 visagens ou mais no mapa:
++
++| | Antes | Depois |
++|---|---|---|
++| Distância até a vizinha mais perto, metade e pior 10% | 0,14 e 0 | 0,80 e 0,77 |
++| Dividem o mesmo ponto (menos de 0,1 e de 0,3) | 35% e 50% | 0,1% e 0,8% |
++| Chegam ao fim | 66% | 63% |
++| Encostadas por minuto | 10,4 | 10,1 |
++| Encostam ao mesmo tempo em quem fica parada (30 visagens) | 30 | 3 |
++
++Arquivos alterados: `src/domain/expeditionCrowd.ts` (novo), `expeditionScene.ts`; `src/data/balance.ts`;
++`src/store/tuning.ts`; `tests/crowd.test.ts` (novo), `tests/attacks.test.ts`; `README.md`,
++`docs/GUIA_DE_MANUTENCAO.md`.
++
+ ## 26/12/2026: acertos da revisão e encostada mais leve para quem sai com menos gente
+ 
+ - **O caminho dependia de quem pisou primeiro:** o campo de caminho é guardado por ladrilho, mas partia do ponto exato da
+diff --git a/src/data/balance.ts b/src/data/balance.ts
+index 3d57a2f..478584c 100644
+--- a/src/data/balance.ts
++++ b/src/data/balance.ts
+@@ -173,6 +173,11 @@ export const BALANCE = {
+   // 26/12/2026: 0 -> 0,15. Com a encostada de 3%, o trio volta a levar quase os 4% de antes (3,9%)
+   // e só quem sai com menos gente fica com a parte mais leve.
+   enemyContactTeamBonus: 0.15,
++  // Empurrão (expeditionCrowd.ts, decisão do CEO de 27/12/2026): as visagens se afastam umas das
++  // outras, para não se acumularem no mesmo ponto.
++  enemyPushGap: 0.8, // distância mínima entre os centros de duas visagens. 0 desliga.
++  enemyPushBossGap: 1, // o Corpo-Seco abre caminho: as outras ficam a esta distância dele
++  enemyPushSpeed: 4, // o mais rápido que uma é empurrada
+   enemyWanderRadius: 2.5, // até onde a visagem passeia a cada vez que anda
+   enemyWaitSecondsMin: 1, // tempo parada entre dois passeios: de 1...
+   enemyWaitSecondsMax: 3, // ...a 3 segundos
+diff --git a/src/domain/expeditionCrowd.ts b/src/domain/expeditionCrowd.ts
+new file mode 100644
+index 0000000..682557f
+--- /dev/null
++++ b/src/domain/expeditionCrowd.ts
+@@ -0,0 +1,247 @@
++/*
++ * Encantados - idle de coleção com folclore brasileiro
++ * Arquivo: src/domain/expeditionCrowd.ts
++ * O que faz: as visagens se empurram. Duas nunca ficam no mesmo ponto do mapa: depois que todas
++ * andaram, quem está perto demais de outra se afasta um pouco. Decidido pelo CEO em 27/12/2026.
++ *
++ * Regras:
++ *   - Entre os centros de duas visagens cabem enemyPushGap ladrilhos. Mais perto que isso, elas
++ *     se afastam, até enemyPushSpeed ladrilhos por segundo. enemyPushGap zero desliga a regra.
++ *   - Quem está mais perto da personagem tem a vez: recua pouco (FRONT_SHARE), e quem vem atrás
++ *     recua o resto. Meio a meio, a pressa de quem vem atrás esmagava a primeira fila.
++ *   - Ninguém é empurrado para dentro de árvore ou água: encostada, desliza pelo eixo livre.
++ *   - Ninguém é empurrado para cima da personagem, e a personagem não é empurrada por ninguém.
++ *   - O Corpo-Seco abre caminho, com um espaço maior (enemyPushBossGap): empurra, e nada o tira
++ *     do lugar, nem no meio da investida dele.
++ *   - Quem avisa a investida fica plantada, para a linha no chão não sair do lugar: as outras
++ *     recuam por ela. A fila do Estouro também.
++ *   - Quem corre na investida atravessa o bando: não empurra e não é empurrada.
++ *   - Quem some (Neblina) não está mais ali: não empurra e não é empurrada. Volta exatamente na
++ *     marca, e só então abre espaço.
++ *   - A Mula não é visagem do mapa: passa por cima, como passa por árvore.
++ *   - Quem passeia e acha o lugar para onde ia ocupado fica por ali e escolhe outro.
++ *
++ * Sem sorteio: duas exatamente no mesmo ponto se separam numa direção tirada do número delas
++ * (uid). A ordem dos pares sai da distância e do número, então a mesma seed dá a mesma partida.
++ *
++ * Por que não treme: o recuo nunca passa do que falta, e a mais apertada anda no máximo o que
++ * enemyPushSpeed deixa por passo.
++ *
++ * Pureza: altera só a cena de trabalho (o "draft" de advanceScene).
++ *
++ * Mapa:
++ *   1. Tipos e constantes
++ *   2. Afastar o bando
++ *   3. Um par
++ *   4. Um passo para o lado
++ */
++
++import { BALANCE } from '../data/balance';
++import { hasTrail } from './expeditionEnemies';
++import { getDistance, getPlayerPoint, isWalkablePosition, SCENE_EPSILON } from './sceneGeometry';
++import type { Point } from './sceneGeometry';
++import type { ExpeditionMapDef, ExpeditionScene, SceneEnemy } from './types';
++
++// =============================================================================
++// =============================================================================
++// T I P O S   E   C O N S T A N T E S
++
++// Uma visagem na conta do empurrão deste passo
++interface Pushed {
++  enemy: SceneEnemy;
++  isPlanted: boolean; // empurra, mas não sai do lugar
++  distance: number; // até a personagem, no começo do empurrão
++  budget: number; // ladrilhos que ainda pode recuar neste passo
++}
++
++// Quantas vezes os pares são conferidos por passo. Num bando apertado, afastar um par aperta o
++// vizinho: uma vez só deixaria o meio do bando esmagado.
++const PUSH_ROUNDS = 3;
++
++// Quanto do que falta a da frente recua. Com zero, a primeira fila não se ajeita e deixa buracos.
++const FRONT_SHARE = 0.3;
++
++// Ângulo de ouro, em radianos: números de visagem seguidos dão direções bem espalhadas
++const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
++
++// Até onde a perseguição chega da personagem (chasePlayer, em expeditionEnemies.ts)
++const CHASE_STOP_SHARE = 0.8;
++
++
++// =============================================================================
++// =============================================================================
++// A F A S T A R   O   B A N D O
++
++/**
++ * Afasta as visagens que estão perto demais umas das outras.
++ *
++ * @param draft Cena de trabalho. Só o lugar das visagens muda (e o destino de quem passeia).
++ * @param map Mapa da cena, para ninguém entrar em árvore ou água.
++ * @param seconds Duração do passo.
++ */
++export function separateEnemies(
++  draft: ExpeditionScene,
++  map: ExpeditionMapDef,
++  seconds: number,
++): void {
++  if (!(BALANCE.enemyPushGap > 0)) {
++    return;
++  }
++
++  const player = getPlayerPoint(draft);
++  const budget = BALANCE.enemyPushSpeed * seconds;
++  const crowd: Pushed[] = draft.enemies
++    .filter(takesSpace)
++    .map((enemy) => ({
++      enemy,
++      isPlanted: isPlanted(enemy),
++      distance: getDistance(enemy, player),
++      budget,
++    }))
++    .sort(compareTurn);
++
++  for (let round = 0; round < PUSH_ROUNDS; round += 1) {
++    for (let first = 0; first < crowd.length; first += 1) {
++      for (let second = first + 1; second < crowd.length; second += 1) {
++        separatePair(map, player, crowd[first], crowd[second]);
++      }
++    }
++  }
++
++  for (const { enemy, budget: left } of crowd) {
++    if (left < budget && !hasTrail(draft, enemy)) {
++      settleWanderer(enemy);
++    }
++  }
++}
++
++// De quem é a vez: primeiro quem não sai do lugar, depois quem está mais perto da personagem. O
++// empurrão corre de dentro para fora, e uma volta quase basta. Em empate, a mais antiga.
++function compareTurn(first: Pushed, second: Pushed): number {
++  return (
++    Number(second.isPlanted) - Number(first.isPlanted) ||
++    first.distance - second.distance ||
++    first.enemy.uid - second.enemy.uid
++  );
++}
++
++// Está no mapa de corpo presente. Quem some e quem corre na investida, não. O chefe, sempre.
++function takesSpace(enemy: SceneEnemy): boolean {
++  const isFading = enemy.behaviorPhase === 'windup' && enemy.reappearAt !== null;
++  return enemy.isBoss || (enemy.behaviorPhase !== 'dash' && !isFading);
++}
++
++// Não sai do lugar: o chefe, e quem está parada avisando
++function isPlanted(enemy: SceneEnemy): boolean {
++  return enemy.isBoss || enemy.behaviorPhase === 'windup';
++}
++
++// O lugar para onde ela passeava está ocupado: fica por aqui. Senão, as duas empurrariam para
++// sempre.
++function settleWanderer(enemy: SceneEnemy): void {
++  if (getDistance(enemy, { x: enemy.targetX, y: enemy.targetY }) < BALANCE.enemyPushGap) {
++    enemy.targetX = enemy.x;
++    enemy.targetY = enemy.y;
++  }
++}
++
++
++// =============================================================================
++// =============================================================================
++// U M   P A R
++
++// "first" é a que tem a vez. Ela recua pouco, e a outra, o resto. Plantada, não recua nada.
++function separatePair(
++  map: ExpeditionMapDef,
++  player: Point,
++  first: Pushed | undefined,
++  second: Pushed | undefined,
++): void {
++  if (first === undefined || second === undefined || (first.isPlanted && second.isPlanted)) {
++    return;
++  }
++
++  const isBossPair = first.enemy.isBoss || second.enemy.isBoss;
++  const gap = isBossPair ? BALANCE.enemyPushBossGap : BALANCE.enemyPushGap;
++  const deltaX = second.enemy.x - first.enemy.x;
++  const deltaY = second.enemy.y - first.enemy.y;
++
++  if (Math.abs(deltaX) >= gap || Math.abs(deltaY) >= gap) {
++    return; // longe: a maioria dos pares para aqui, sem raiz quadrada
++  }
++
++  const distance = Math.hypot(deltaX, deltaY);
++  const missing = gap - distance;
++
++  if (missing <= SCENE_EPSILON) {
++    return;
++  }
++
++  const away =
++    distance > SCENE_EPSILON
++      ? { x: deltaX / distance, y: deltaY / distance }
++      : getTieBreak(first.enemy, second.enemy);
++  const share = first.isPlanted ? 0 : FRONT_SHARE;
++  stepAside(map, player, first, { x: -away.x, y: -away.y }, missing * share);
++  stepAside(map, player, second, away, missing * (1 - share));
++}
++
++// Duas no mesmo ponto: a direção sai do número delas, e não de um sorteio
++function getTieBreak(first: SceneEnemy, second: SceneEnemy): Point {
++  const angle = (first.uid * 2 + second.uid) * GOLDEN_ANGLE;
++  return { x: Math.cos(angle), y: Math.sin(angle) };
++}
++
++
++// =============================================================================
++// =============================================================================
++// U M   P A S S O   P A R A   O   L A D O
++
++// Recua até "length" na direção, se der. Encostada em árvore ou água, desliza pelo eixo livre.
++function stepAside(
++  map: ExpeditionMapDef,
++  player: Point,
++  pushed: Pushed,
++  direction: Point,
++  length: number,
++): void {
++  const { enemy } = pushed;
++  const step = Math.min(length, pushed.budget);
++
++  if (pushed.isPlanted || step <= SCENE_EPSILON) {
++    return;
++  }
++
++  const wanted = keepOffPlayer(player, enemy, {
++    x: enemy.x + direction.x * step,
++    y: enemy.y + direction.y * step,
++  });
++  const before = { x: enemy.x, y: enemy.y };
++  const isFree = isWalkablePosition(map, wanted.x, wanted.y);
++
++  if (isFree || isWalkablePosition(map, wanted.x, enemy.y)) {
++    enemy.x = wanted.x;
++  }
++  if (isFree || isWalkablePosition(map, enemy.x, wanted.y)) {
++    enemy.y = wanted.y;
++  }
++  pushed.budget = Math.max(0, pushed.budget - getDistance(before, enemy));
++}
++
++// O empurrão nunca põe ninguém mais perto da personagem do que a própria perseguição chega: o
++// ponto volta para a beira desse círculo.
++function keepOffPlayer(player: Point, from: Point, wanted: Point): Point {
++  const closest = Math.min(
++    BALANCE.enemyContactRange * CHASE_STOP_SHARE,
++    getDistance(from, player),
++  );
++  const distance = getDistance(wanted, player);
++
++  if (distance >= closest || distance <= SCENE_EPSILON) {
++    return distance >= closest ? wanted : from;
++  }
++  return {
++    x: player.x + ((wanted.x - player.x) / distance) * closest,
++    y: player.y + ((wanted.y - player.y) / distance) * closest,
++  };
++}
+diff --git a/src/domain/expeditionScene.ts b/src/domain/expeditionScene.ts
+index ba81942..d998134 100644
+--- a/src/domain/expeditionScene.ts
++++ b/src/domain/expeditionScene.ts
+@@ -46,7 +46,8 @@
+  * src/domain/expeditionSpecials.ts, as pegadas de Rastro em
+  * src/domain/expeditionFootprints.ts, as visagens (perseguição, passeio, jeito
+  * de cada uma, poças de lama e o chefe do fim) em src/domain/expeditionEnemies.ts, o
+- * caminho delas até a personagem em src/domain/expeditionPaths.ts, as ondas em
++ * caminho delas até a personagem em src/domain/expeditionPaths.ts, o espaço entre elas em
++ * src/domain/expeditionCrowd.ts, as ondas em
+  * src/domain/expeditionWaves.ts,
+  * as viradas da mata em src/domain/expeditionForest.ts,
+  * o nível e o dano das visagens em
+@@ -74,6 +75,7 @@ import {
+ import { hitWithAttack, launchAttack } from './expeditionAttacks';
+ import { updateProjectiles } from './expeditionProjectiles';
+ import { countBlessingKill } from './expeditionBlessings';
++import { separateEnemies } from './expeditionCrowd';
+ import {
+   getTerrainSpeedMultiplier,
+   updateBoss,
+@@ -236,11 +238,11 @@ export function createExpeditionScene(setup: SceneSetup, random: RandomSource):
+  * Em cada passo, na ordem: o tempo corre (também as recargas de quem espera a
+  * vez), a troca pedida acontece (se der), a personagem anda (com colisão), a
+  * passagem de volta é conferida, a virada da mata anda (os tocos enchem e pagam, a
+- * Botija foge, a Mula fere quem está na faixa), as visagens passeiam ou perseguem e
+- * batem ao encostar, quem caiu dá lugar ao próximo de pé, o golpe especial sai (se
+- * pedido e pronto), o golpe comum sai (se a barra encheu e há visagem no alcance), os
+- * projéteis voam e acertam, as ondas trazem visagens novas, as pegadas são pegas ou surgem e o
+- * fim do tempo é conferido.
++ * Botija foge, a Mula fere quem está na faixa), as visagens passeiam ou perseguem,
++ * batem ao encostar e se empurram (src/domain/expeditionCrowd.ts), quem caiu dá lugar ao
++ * próximo de pé, o golpe especial sai (se pedido e pronto), o golpe comum sai (se a barra
++ * encheu e há visagem no alcance), os projéteis voam e acertam, as ondas trazem visagens
++ * novas, as pegadas são pegas ou surgem e o fim do tempo é conferido.
+  * Quando a expedição acaba, o resto do intervalo é ignorado. Quando a barra de
+  * bênção enche, a escolha abre e o resto do intervalo também é ignorado.
+  *
+@@ -360,6 +362,7 @@ function runStep(context: StepContext, input: ExpeditionInput, seconds: number):
+   for (const enemy of draft.enemies) {
+     updateEnemy(context, enemy, seconds);
+   }
++  separateEnemies(draft, context.map, seconds);
+   if (draft.playerHp <= 0 && !replaceFallen(context)) {
+     context.outcome = 'caiu';
+     return;
+diff --git a/src/store/tuning.ts b/src/store/tuning.ts
+index e102343..5859aae 100644
+--- a/src/store/tuning.ts
++++ b/src/store/tuning.ts
+@@ -306,6 +306,21 @@ const BALANCE_FIELDS = {
+     label: 'Distância em que encostam e batem',
+     step: 0.05,
+   },
++  enemyPushGap: {
++    group: GROUP.sceneEnemies,
++    label: 'Distância mínima entre duas visagens (0 = não se empurram)',
++    step: 0.1,
++  },
++  enemyPushBossGap: {
++    group: GROUP.sceneEnemies,
++    label: 'Distância mínima entre uma visagem e o Corpo-Seco',
++    step: 0.1,
++  },
++  enemyPushSpeed: {
++    group: GROUP.sceneEnemies,
++    label: 'Velocidade máxima do empurrão',
++    step: 0.5,
++  },
+   enemyWanderRadius: { group: GROUP.sceneEnemies, label: 'Raio do passeio', step: 0.5 },
+   enemyWaitSecondsMin: {
+     group: GROUP.sceneEnemies,
+diff --git a/tests/attacks.test.ts b/tests/attacks.test.ts
+index 3f6ac2d..bf9b73e 100644
+--- a/tests/attacks.test.ts
++++ b/tests/attacks.test.ts
+@@ -258,7 +258,8 @@ describe('Caipora: pula para mais uma', () => {
+ 
+ describe('Boitatá: deixa queimando', () => {
+   it('a queimadura inteira soma o extra em 2 segundos', () => {
+-    const start = createScene([[17.5, 11.5], [18, 11.5]]);
++    // As duas ficam longe o bastante para não se empurrarem (src/domain/expeditionCrowd.ts)
++    const start = createScene([[17.5, 11.5], [18.5, 11.5]]);
+     const { scene, damages, events } = strike(start, 'boitata', 3);
+     expect(damages).toEqual([DAMAGE + EXTRA, 0]);
+     expect(scene.enemies[0]).toMatchObject({ burnSeconds: 0, burnDps: 0 });
+diff --git a/tests/crowd.test.ts b/tests/crowd.test.ts
+new file mode 100644
+index 0000000..2e29553
+--- /dev/null
++++ b/tests/crowd.test.ts
+@@ -0,0 +1,324 @@
++/*
++ * Encantados - idle de coleção com folclore brasileiro
++ * Arquivo: tests/crowd.test.ts
++ * O que faz: confere que as visagens se empurram (src/domain/expeditionCrowd.ts): duas nunca
++ * ficam no mesmo ponto, ninguém entra em árvore ou água, o Corpo-Seco abre caminho, quem avisa
++ * não sai do lugar, a investida atravessa, quem some volta na marca, e o bando não treme nem
++ * trava. Tudo sem sorteio.
++ */
++
++import { afterEach, describe, expect, it } from 'vitest';
++
++import { BALANCE, EXPEDITION_MAPS } from '../src/data';
++import { getExpeditionMap } from '../src/domain/catalog';
++import { separateEnemies } from '../src/domain/expeditionCrowd';
++import { createSceneEnemy } from '../src/domain/expeditionEnemies';
++import { createSceneForest } from '../src/domain/expeditionForest';
++import { NEUTRAL_RUN_MODIFIERS } from '../src/domain/expeditionModifiers';
++import { advanceScene, createExpeditionScene } from '../src/domain/expeditionScene';
++import {
++  getDistance,
++  getPlayerPoint,
++  isWalkablePosition,
++  listFreeTileCenters,
++} from '../src/domain/sceneGeometry';
++import type { Point } from '../src/domain/sceneGeometry';
++import type { ExpeditionScene, SceneEnemy } from '../src/domain/types';
++import { createSeededRandom } from '../src/utils/random';
++
++// =============================================================================
++// =============================================================================
++// M O N T A G E M
++
++const BEIRA = 'beira-da-mata';
++const MIST = 'visagem-da-neblina';
++const VULTO = 'vulto-da-capoeira';
++const BOSS = 'corpo-seco';
++const STOPPED = { moveX: 0, moveY: 0, useSpecial: false };
++const STEP = 0.05;
++const GAP = BALANCE.enemyPushGap;
++const OPEN: Point = { x: 16.5, y: 11.5 }; // chão livre em volta, na Beira da Mata
++const FAR: Point = { x: 27.5, y: 11.5 };
++
++const tunable = BALANCE as unknown as Record<string, number>;
++afterEach(() => {
++  tunable.enemyPushGap = GAP;
++});
++
++interface Placed extends Point {
++  enemyId?: string;
++  changes?: Partial<SceneEnemy>;
++}
++
++// Cena com as visagens nos pontos pedidos, sem jeito nenhum pronto, e ninguém nascendo
++function createCrowd(player: Point, places: readonly Placed[], mapId = BEIRA): ExpeditionScene {
++  const scene = createExpeditionScene(
++    {
++      mapId,
++      fighters: [{ encantadoId: 'saci', maxHp: 1e9, damage: 10 }],
++      trailTargets: [],
++      bondFootprints: false,
++      trailChance: 1,
++      modifiers: { ...NEUTRAL_RUN_MODIFIERS },
++    },
++    createSeededRandom(1),
++  );
++  return {
++    ...scene,
++    elapsedSeconds: 200,
++    forest: createSceneForest([]),
++    bossState: 'defeated',
++    spawnTimer: 1e9,
++    footprintTimer: 1e9,
++    playerX: player.x,
++    playerY: player.y,
++    enemies: places.map(({ x, y, enemyId = MIST, changes }, index) => ({
++      ...createSceneEnemy(scene, enemyId, { x, y }, createSeededRandom(2), enemyId === BOSS),
++      uid: index + 1,
++      behaviorCooldown: 1e9,
++      ...changes,
++    })),
++  };
++}
++
++const repeat = (count: number, place: Placed): Placed[] =>
++  Array.from({ length: count }, () => ({ ...place }));
++
++function play(scene: ExpeditionScene, seconds: number): ExpeditionScene {
++  const random = createSeededRandom(3);
++  let current = scene;
++  for (let time = 0; time < seconds - 1e-9; time += STEP) {
++    current = advanceScene(current, [], STOPPED, STEP, random).scene;
++  }
++  return current;
++}
++
++// Só o empurrão, sem ninguém andar
++function push(scene: ExpeditionScene, seconds: number): ExpeditionScene {
++  const draft = structuredClone(scene);
++  for (let time = 0; time < seconds - 1e-9; time += STEP) {
++    separateEnemies(draft, getExpeditionMap(draft.mapId), STEP);
++  }
++  return draft;
++}
++
++const byUid = (scene: ExpeditionScene, uid: number): SceneEnemy => {
++  const enemy = scene.enemies.find((candidate) => candidate.uid === uid);
++  if (enemy === undefined) {
++    throw new Error(`A visagem ${uid} sumiu.`);
++  }
++  return enemy;
++};
++
++const pointOf = (enemy: SceneEnemy): Point => ({ x: enemy.x, y: enemy.y });
++
++// A menor distância entre duas visagens da cena
++function getTightest(scene: ExpeditionScene): number {
++  let tightest = Infinity;
++  scene.enemies.forEach((first, index) => {
++    for (const second of scene.enemies.slice(index + 1)) {
++      tightest = Math.min(tightest, getDistance(first, second));
++    }
++  });
++  return tightest;
++}
++
++
++// =============================================================================
++// =============================================================================
++// N U N C A   N O   M E S M O   P O N T O
++
++describe('as visagens se afastam', () => {
++  it('duas no mesmo ponto se separam até a distância mínima, sempre do mesmo jeito', () => {
++    const scene = createCrowd(FAR, repeat(2, OPEN));
++    const first = push(scene, 1);
++    expect(getTightest(first)).toBeCloseTo(GAP, 5);
++    expect(push(scene, 1).enemies).toEqual(first.enemies);
++  });
++
++  it('trinta no mesmo ponto se espalham em poucos segundos', () => {
++    const after = push(createCrowd(FAR, repeat(30, OPEN)), 3);
++    expect(getTightest(after)).toBeGreaterThan(GAP * 0.95);
++  });
++
++  it('já longe o bastante, ninguém sai do lugar', () => {
++    const scene = createCrowd(FAR, [OPEN, { x: OPEN.x + GAP, y: OPEN.y }]);
++    expect(push(scene, 1).enemies).toEqual(scene.enemies);
++  });
++
++  it('a ordem da lista não muda o resultado', () => {
++    const scene = createCrowd(FAR, [
++      ...repeat(4, OPEN),
++      { x: OPEN.x + 0.3, y: OPEN.y },
++      { x: OPEN.x, y: OPEN.y + 0.2 },
++    ]);
++    const turned = { ...scene, enemies: [...scene.enemies].reverse() };
++    const places = (after: ExpeditionScene) => [1, 2, 3, 4, 5, 6].map((id) => pointOf(byUid(after, id)));
++    expect(places(push(turned, 1))).toEqual(places(push(scene, 1)));
++  });
++
++  it('com a distância mínima em zero, a regra está desligada', () => {
++    tunable.enemyPushGap = 0;
++    const scene = createCrowd(FAR, repeat(5, OPEN));
++    expect(push(scene, 1).enemies).toEqual(scene.enemies);
++  });
++
++  it('nunca anda mais rápido que enemyPushSpeed', () => {
++    const scene = createCrowd(FAR, repeat(30, OPEN));
++    const after = push(scene, STEP);
++    for (const enemy of after.enemies) {
++      expect(getDistance(enemy, OPEN)).toBeLessThanOrEqual(BALANCE.enemyPushSpeed * STEP + 1e-9);
++    }
++  });
++});
++
++
++// =============================================================================
++// =============================================================================
++// Á R V O R E ,   Á G U A   E   P E S S O A
++
++describe('o empurrão respeita o mapa e a pessoa', () => {
++  it('ninguém entra em árvore ou água, de nenhum ladrilho livre dos dois mapas', () => {
++    for (const map of EXPEDITION_MAPS) {
++      for (const tile of listFreeTileCenters(map)) {
++        const player = { x: tile.x + 0.19, y: tile.y };
++        const after = push(createCrowd(player, repeat(8, tile), map.id), 0.5);
++        const inside = after.enemies.filter((enemy) => !isWalkablePosition(map, enemy.x, enemy.y));
++        expect(inside).toEqual([]);
++      }
++    }
++  }, 60_000);
++
++  it('ninguém é empurrado para cima da pessoa', () => {
++    const closest = BALANCE.enemyContactRange * 0.8;
++    const ring = { x: OPEN.x + closest, y: OPEN.y };
++    const after = push(createCrowd(OPEN, [ring, ...repeat(12, { x: ring.x + 0.2, y: ring.y })]), 2);
++    for (const enemy of after.enemies) {
++      expect(getDistance(enemy, OPEN)).toBeGreaterThanOrEqual(closest - 1e-9);
++    }
++  });
++
++  it('a pessoa não é empurrada', () => {
++    const after = play(createCrowd(OPEN, repeat(12, { x: OPEN.x + 2, y: OPEN.y })), 4);
++    expect(getPlayerPoint(after)).toEqual(OPEN);
++  });
++
++  it('um bando em volta da lagoa chega inteiro, sem travar em quina', () => {
++    const after = play(createCrowd({ x: 10, y: 8.5 }, repeat(12, { x: 10, y: 2.5 })), 12);
++    for (const enemy of after.enemies) {
++      expect(getDistance(enemy, { x: 10, y: 8.5 })).toBeLessThan(3);
++    }
++    expect(getTightest(after)).toBeGreaterThan(GAP * 0.8);
++  });
++
++  it('com o bando parado em volta da pessoa, poucas encostam e ninguém treme', () => {
++    const settled = play(createCrowd(OPEN, repeat(24, { x: OPEN.x + 5, y: OPEN.y })), 12);
++    const touching = settled.enemies.filter(
++      (enemy) => getDistance(enemy, OPEN) <= BALANCE.enemyContactRange,
++    );
++    expect(touching.length).toBeGreaterThan(0);
++    expect(touching.length).toBeLessThanOrEqual(6);
++
++    // Em 2 segundos, passo a passo, o que cada uma anda em média
++    let current = settled;
++    let walked = 0;
++    const random = createSeededRandom(3);
++    for (let step = 0; step < 40; step += 1) {
++      const next = advanceScene(current, [], STOPPED, STEP, random).scene;
++      walked += next.enemies.reduce(
++        (sum, enemy) => sum + getDistance(enemy, byUid(current, enemy.uid)),
++        0,
++      );
++      current = next;
++    }
++    expect(walked / 40 / settled.enemies.length).toBeLessThan(0.02);
++  });
++});
++
++
++// =============================================================================
++// =============================================================================
++// Q U E M   N Ã O   S A I   D O   L U G A R
++
++describe('o Corpo-Seco, quem avisa, quem investe e quem some', () => {
++  it('o Corpo-Seco abre caminho e ninguém o tira do lugar, nem investindo', () => {
++    const dash = { behaviorPhase: 'dash' as const, dashX: 1, dashY: 0, dashLeft: 5 };
++    for (const changes of [{}, dash]) {
++      const scene = createCrowd(FAR, [{ ...OPEN, enemyId: BOSS, changes }, ...repeat(10, OPEN)]);
++      const after = push(scene, 3);
++      expect(pointOf(byUid(after, 1))).toEqual(OPEN);
++      for (const enemy of after.enemies.slice(1)) {
++        expect(getDistance(enemy, OPEN)).toBeGreaterThan(BALANCE.enemyPushBossGap * 0.95);
++      }
++    }
++  });
++
++  it('quem avisa a investida fica plantada: a linha no chão não sai do lugar', () => {
++    const changes = { behaviorPhase: 'windup' as const, phaseSeconds: 0.8 };
++    const after = push(createCrowd(FAR, [{ ...OPEN, enemyId: VULTO, changes }, OPEN, OPEN]), 1);
++    expect(pointOf(byUid(after, 1))).toEqual(OPEN);
++    expect(getTightest(after)).toBeGreaterThan(GAP * 0.95);
++  });
++
++  it('a investida atravessa: não desvia e não empurra', () => {
++    const changes = { behaviorPhase: 'dash' as const, dashX: 1, dashY: 0, dashLeft: 5 };
++    const scene = createCrowd(FAR, [{ ...OPEN, enemyId: VULTO, changes }, OPEN]);
++    expect(push(scene, 1).enemies).toEqual(scene.enemies);
++  });
++
++  it('quem some não ocupa lugar e volta exatamente na marca', () => {
++    const mark = { x: OPEN.x + 2, y: OPEN.y };
++    const fading = { behaviorPhase: 'windup' as const, phaseSeconds: 0.3, reappearAt: mark };
++    const waiting = { waitSeconds: 99, confusedSeconds: 99 };
++    const scene = createCrowd({ x: OPEN.x + 4, y: OPEN.y }, [
++      { ...OPEN, changes: fading },
++      { ...OPEN, changes: waiting },
++      { ...mark, changes: waiting },
++    ]);
++    const during = push(scene, 1);
++    expect(during.enemies).toEqual(scene.enemies);
++
++    const back = play(scene, 0.3);
++    const [first, , third] = back.enemies as [SceneEnemy, SceneEnemy, SceneEnemy];
++    // Volta na marca, e no mesmo passo as duas começam a abrir espaço
++    expect(getDistance(first, mark)).toBeLessThanOrEqual(BALANCE.enemyPushSpeed * STEP + 1e-9);
++    expect(getDistance(first, third)).toBeGreaterThan(0);
++    expect(getTightest(play(back, 1))).toBeGreaterThan(GAP * 0.9);
++  });
++
++  it('duas que passeiam para o mesmo lugar não ficam brigando por ele', () => {
++    const walk = { confusedSeconds: 99, waitSeconds: 0, targetX: OPEN.x, targetY: OPEN.y };
++    const scene = createCrowd({ x: 4.5, y: 10.5 }, [
++      { x: OPEN.x - 2, y: OPEN.y, changes: walk },
++      { x: OPEN.x + 2, y: OPEN.y, changes: walk },
++    ]);
++    const after = play(scene, 4);
++    for (const enemy of after.enemies) {
++      expect([enemy.targetX, enemy.targetY]).not.toEqual([OPEN.x, OPEN.y]);
++    }
++  });
++});
++
++
++// =============================================================================
++// =============================================================================
++// M E S M A   S E E D ,   M E S M O   R E S U L T A D O
++
++describe('sem sorteio', () => {
++  it('a mesma cena dá sempre o mesmo resultado, e o empurrão não gasta sorteio', () => {
++    const scene = createCrowd(OPEN, repeat(20, { x: OPEN.x + 4, y: OPEN.y }));
++    expect(play(scene, 3)).toEqual(play(scene, 3));
++
++    const countDraws = (gap: number) => {
++      tunable.enemyPushGap = gap;
++      const seeded = createSeededRandom(7);
++      let draws = 0;
++      advanceScene(scene, [], STOPPED, 1, () => {
++        draws += 1;
++        return seeded();
++      });
++      return draws;
++    };
++    expect(countDraws(GAP)).toBe(countDraws(0));
++  });
++});

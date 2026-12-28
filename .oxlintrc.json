@@ -14,5 +14,6 @@
       }
     ],
     "typescript/no-explicit-any": "error"
-  }
+  },
+  "ignorePatterns": ["docs/direcao-arte/**"]
 }
