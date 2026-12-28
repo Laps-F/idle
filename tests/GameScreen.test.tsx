@@ -10,7 +10,7 @@
 import { Profiler, act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import GameScreen from '../src/components/GameScreen';
 import { getCoverFigure } from '../src/components/art/coverFigures';
@@ -584,6 +584,68 @@ describe('baú dos amuletos', () => {
     expect(await pressFocused('Ver a comitiva')).toBe('Abrir o baú dos amuletos');
     expect(await pressFocused('Abrir o baú')).toBe('Ver a comitiva');
     expect(await pressFocused('Guardar no baú')).toBe('Vestir em Saci');
+  });
+
+  // Três na mochila, do pior para o melhor, e a Caipora na comitiva
+  async function giveThree(): Promise<void> {
+    useGameStore.setState({ trails: { caipora: 3 }, inventory: { 'mel-silvestre': 5 } });
+    useGameStore.getState().sealPact('caipora');
+    const give = (id: string, rarity: string, value: number, level = 0) => ({
+      [id]: {
+        ...{ id, baseId: 'figa', rarity, foundAtStage: 1, level },
+        bonuses: [{ stat: 'damage', value }],
+      },
+    });
+    const amulets = {
+      ...give('a1', 'comum', 0.2),
+      ...give('a2', 'raro', 0.1),
+      ...give('a3', 'raro', 0.3),
+      ...give('a4', 'raro', 0.1, 2),
+    };
+    await act(async () => useGameStore.setState({ amulets: amulets as never }));
+  }
+
+  it('vestir continua na mesma pessoa e mostra o que ela vestiu', async () => {
+    useGameStore.getState().chooseStarter('saci');
+    await mount();
+    await giveThree();
+    await enterPlace('Fogueira');
+    await click('Vestir em Saci');
+    const wearer = () => host.querySelector('[aria-label="Quem veste"]');
+    expect(wearer()?.querySelector('h3')?.textContent).toBe('Saci');
+    expect(wearer()?.textContent).toContain('Figa de guiné');
+    await click('Vestir em Saci');
+    expect(Object.keys(useGameStore.getState().equipped)).toEqual(['saci']); // e ninguém mais
+  });
+
+  it('o baú diz quantos há, com os melhores primeiro, e avisa que rola', async () => {
+    const setSize = (name: 'scrollHeight' | 'clientHeight', value: number) =>
+      vi.spyOn(HTMLElement.prototype, name, 'get').mockReturnValue(value);
+    useGameStore.getState().chooseStarter('saci');
+    await mount();
+    await giveThree();
+    await enterPlace('Fogueira');
+    expect(host.textContent).toContain('4 guardados, os melhores primeiro');
+    expect(host.textContent).not.toContain('Há mais embaixo'); // cabe tudo
+    const rows = [...host.querySelectorAll('[aria-label="Amuletos guardados"] > li')];
+    const words = rows.map(({ textContent }) => /(Raro|Comum).*?%/.exec(textContent ?? '')?.[0]);
+    expect(words).toEqual([
+      'Raro Entalhe 2 de 10+12%',
+      'Raro Entalhe 0 de 10+30%',
+      'Raro Entalhe 0 de 10+10%',
+      'Comum Entalhe 0 de 5+20%',
+    ]);
+    await leavePlace();
+
+    setSize('scrollHeight', 900);
+    setSize('clientHeight', 300);
+    await enterPlace('Fogueira');
+    expect(findButton('Há mais embaixo')).toBeDefined();
+    const list = host.querySelector('[aria-label="Amuletos guardados"]') as HTMLElement;
+    list.scrollTop = 600; // chegou ao fim
+    await act(async () => list.dispatchEvent(new Event('scroll')));
+    expect(host.textContent).not.toContain('Há mais embaixo');
+    vi.restoreAllMocks();
   });
 
   it('veste, tira e desmancha um amuleto', async () => {

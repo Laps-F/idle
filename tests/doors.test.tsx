@@ -532,8 +532,16 @@ describe('jogo de antes', () => {
 
   it('marca estragada no navegador não quebra, e o jogo abre com tudo', async () => {
     vi.resetModules();
-    localStorage.setItem('encantados-guia', '{"isGuided":"sim","opened":[7,"venda","x"]}');
+    localStorage.setItem(
+      'encantados-guia',
+      '{"isGuided":"sim","opened":[7,"venda","x"],"seenPacts":"caipora"}',
+    );
     const fresh = await import('../src/components/guide/guideProgress');
-    expect(fresh.getGuideProgress()).toEqual({ isGuided: false, opened: ['venda'], seen: [] });
+    expect(fresh.getGuideProgress()).toEqual({
+      isGuided: false,
+      opened: ['venda'],
+      seen: [],
+      seenPacts: [],
+    });
   });
 });

@@ -164,7 +164,7 @@ function useStamp(id: PlaceId): string | null {
   const badges = useGameStore(selectBadges);
   const trips = useGameStore((store) => store.expeditionLog.length);
   const { isGrowing } = useOpenDoors();
-  const { opened, seen } = useGuideProgress();
+  const { opened, seen, seenPacts } = useGuideProgress();
   // Também quando nasce algo dentro de um lugar que já existe, como o preparo na Porteira
   const isNew = opened.some((door) => getDoorPlace(door) === id && !seen.includes(door));
 
@@ -175,7 +175,7 @@ function useStamp(id: PlaceId): string | null {
     case 'venda':
       return badges.buyableUpgrades > 0 && hasTripSinceVisit(id, trips) ? 'Gastar' : null;
     case 'fogueira':
-      if (badges.sealablePacts > 0) {
+      if (badges.sealablePactIds.some((pactId) => !seenPacts.includes(pactId))) {
         return 'Pacto';
       }
       return badges.wearableAmulets > 0 ? 'Vestir' : null;

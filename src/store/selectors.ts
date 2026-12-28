@@ -247,7 +247,7 @@ export interface UpgradeView {
 // O que há para fazer em cada lugar, para os carimbos das portas
 export interface BadgeView {
   buyableUpgrades: number;
-  sealablePacts: number;
+  sealablePactIds: string[]; // quem já dá para trazer agora
   wearableAmulets: number; // amuletos da mochila que cabem em alguém da comitiva sem amuleto
   canGrowTree: boolean; // dá para fincar Raiz em algum galho
   isRebrotaWorth: boolean; // a Rebrota já renderia metade ou mais das Raízes fincadas
@@ -331,7 +331,7 @@ export interface AmuletPanelView {
   autoSalvage: Rarity | null;
   rarities: Rarity[]; // da mais comum para a mais rara, para o seletor de desmanche automático
   slots: AmuletSlotView[];
-  bag: AmuletView[];
+  bag: AmuletView[]; // o melhor primeiro
   commonsInBag: number; // quantos comuns o desmanche em lote levaria
 }
 
@@ -728,7 +728,9 @@ function buildUpgradeViews(snapshot: GameSnapshot): UpgradeView[] {
 function buildBadges(snapshot: GameSnapshot): BadgeView {
   return {
     buyableUpgrades: buildUpgradeViews(snapshot).filter((upgrade) => upgrade.canBuy).length,
-    sealablePacts: buildPacts(snapshot).filter((pact) => pact.canSeal).length,
+    sealablePactIds: buildPacts(snapshot)
+      .filter(({ canSeal }) => canSeal)
+      .map(({ id }) => id),
     wearableAmulets: countWearableAmulets(snapshot),
     ...getTreeNews(snapshot),
   };
@@ -783,9 +785,20 @@ function buildAmuletPanel(snapshot: GameSnapshot): AmuletPanelView {
         amulet: amulet === undefined ? null : toView(amulet),
       };
     }),
-    bag: bag.map(toView),
+    bag: bag.map(toView).sort(compareAmulets),
     commonsInBag: bag.filter((amulet) => amulet.rarity === BULK_SALVAGE_RARITY).length,
   };
+}
+
+const RARITY_ORDER = AMULET_RARITIES.map(({ rarity }) => rarity); // da mais comum à mais rara
+
+// O melhor primeiro: o mais raro, depois o mais entalhado e, por fim, o de bônus principal maior
+function compareAmulets(one: AmuletView, other: AmuletView): number {
+  const getRank = ({ rarity }: AmuletView): number => RARITY_ORDER.indexOf(rarity);
+  const getMain = ({ bonuses }: AmuletView): number => bonuses[0]?.value ?? 0;
+  return (
+    getRank(other) - getRank(one) || other.level - one.level || getMain(other) - getMain(one)
+  );
 }
 
 // Um amuleto pronto para mostrar: nome, bônus com entalhe, custo e valor de desmanche

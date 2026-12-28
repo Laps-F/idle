@@ -20,6 +20,7 @@ import { GuidePaper } from '../guide/GuidePaper';
 import { useKeepFocus } from '../hooks/useKeepFocus';
 import { PLACE_NAMES } from '../theme';
 import { Button } from '../ui/Button';
+import { BossNotice } from './BossClock';
 import { FightStrip } from './FightStrip';
 import { FirePlace } from './FirePlace';
 import { GatePlace } from './GatePlace';
@@ -38,16 +39,25 @@ const PLATE_CLASS =
   'relative flex min-h-20 flex-wrap items-center gap-x-3 gap-y-1 overflow-hidden px-3 py-2 ' +
   'lg:flex-col lg:flex-nowrap lg:justify-center lg:px-5 lg:py-16 lg:text-center';
 
+// O que a faixa da luta diria, onde ela não existe
+const NOTICES_CLASS =
+  'relative w-full space-y-2 lg:absolute lg:inset-x-5 lg:bottom-6 lg:w-auto';
+
 const BACK_CLASS =
   'relative bg-jornal! text-base! hover:bg-jornal-escuro! lg:absolute! lg:left-5 lg:top-4';
 
+// Com texto grande em tela de 1024, o nome não cabe na coluna no tamanho cheio
+const TITLE_CLASS =
+  'relative font-display text-2xl leading-tight lg:text-5xl ' +
+  'lg:max-xl:[[data-texto=grande]_&]:text-4xl';
+
 const SHEET_CLASS =
-  'relative flex min-w-0 flex-col gap-4 bg-jornal p-4 lg:torn-edge lg:overflow-y-auto lg:py-7 ' +
-  'lg:pl-12 lg:pr-10';
+  '@container relative flex min-w-0 flex-col gap-4 bg-jornal p-4 lg:torn-edge ' +
+  'lg:overflow-y-auto lg:py-7 lg:pl-12 lg:pr-10';
 
 // O que há em cada lugar. A placa, embaixo do nome, é só de quem tem o que contar ali
 const CONTENTS: Record<PlaceId, { sheet: () => ReactNode; plate: (() => ReactNode) | null }> = {
-  venda: { sheet: ShopPlace, plate: GoldChip },
+  venda: { sheet: ShopPlace, plate: () => <GoldChip /> },
   porteira: { sheet: GatePlace, plate: null },
   fogueira: { sheet: FirePlace, plate: null },
   juazeiro: { sheet: TreePlace, plate: TreeSummary },
@@ -83,7 +93,7 @@ export function PlaceScreen({ place, onBack }: PlaceScreenProps) {
         <div className="relative w-14 lg:w-64 lg:max-w-[92%]">
           <PlaceDrawing id={place} isCalling />
         </div>
-        <h1 className="relative font-display text-2xl leading-tight lg:text-5xl">
+        <h1 className={TITLE_CLASS}>
           {PLACE_NAMES[place]}
         </h1>
         {Plate !== null && (
@@ -92,7 +102,8 @@ export function PlaceScreen({ place, onBack }: PlaceScreenProps) {
           </div>
         )}
         {!hasStrip && (
-          <div className="relative w-full lg:absolute lg:inset-x-5 lg:bottom-6 lg:w-auto">
+          <div className={NOTICES_CLASS}>
+            <BossNotice />
             <GuidePaper place={place} />
           </div>
         )}

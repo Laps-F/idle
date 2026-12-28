@@ -2,6 +2,26 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: consertos do teste dos lugares
+
+Achados do `testador-jogo` na clareira com lugares. `saveVersion` continua 7, e nenhum número mudou.
+
+- **Tempo do chefe dentro dos lugares:** a faixa do pé diz "Escapa em N s", em papel cheio nos últimos 10. Na Porteira,
+  que não tem faixa, um aviso embaixo do nome.
+- **Texto grande em 1024:** as portas não cobrem mais as barras de ataque; os galhos do Juazeiro ficam um embaixo do
+  outro quando não cabem lado a lado; e "Saber mais" cresce com a folha, com a ação antes dos números.
+- **Menu no celular:** fica dentro da tela com qualquer número de Patacas. Se não couber, o alto quebra em duas linhas.
+- **Baú:** "Vestir" continua na mesma pessoa e mostra o que ela vestiu. Ele diz quantos amuletos há, mostra três por
+  linha, avisa "Há mais embaixo" e traz os melhores primeiro (raridade, entalhe e bônus principal).
+- **"Pacto"** apaga depois que a pessoa viu na Fogueira quem dá para trazer. Volta só com alguém novo. A lembrança fica no
+  navegador (`encantados-guia`), e não no salvamento.
+
+Arquivos alterados: `src/components/places/BossClock.tsx` e `hooks/useHasMoreBelow.ts` (novos);
+`places/AmuletChest.tsx`, `EncantadoPage.tsx`, `FightStrip.tsx`, `FirePlace.tsx`, `PlaceScreen.tsx` e `TreePlace.tsx`;
+`clearing/AttackBars.tsx`, `Doors.tsx`, `FloatingTextLayer.tsx`, `GoldChip.tsx` e `TopBar.tsx`; `guide/guideProgress.ts`;
+`src/store/selectors.ts`; os testes `clearing`, `GameScreen` e `doors`; `docs/COMO_TESTAR.md` e
+`docs/GUIA_DE_MANUTENCAO.md`.
+
 ## 28/12/2026: consertos da revisão dos lugares
 
 Achados de `docs/direcao-arte/partes/revisao-lugares.md`. `saveVersion` continua 7, e nenhum número mudou.

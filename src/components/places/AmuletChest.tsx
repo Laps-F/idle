@@ -14,7 +14,7 @@
  *   5. Cavacos e desmanche automático
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ChangeEvent, ReactNode } from 'react';
 
 import { selectAmuletPanel } from '../../store/selectors';
@@ -22,6 +22,7 @@ import type { AmuletPanelView, AmuletSlotView, AmuletView } from '../../store/se
 import { useGameStore } from '../../store/useGameStore';
 import { formatCount, formatSignedPercent } from '../../utils/format';
 import { getAmuletArtName } from '../art/placeArt';
+import { useHasMoreBelow } from '../hooks/useHasMoreBelow';
 import {
   AUTO_SALVAGE_LABELS,
   AUTO_SALVAGE_OFF_LABEL,
@@ -67,14 +68,14 @@ export function AmuletChest({ onClose }: AmuletChestProps) {
         {wearer !== null && (
           <WearerColumn slots={panel.slots} wearer={wearer} onChoose={setChosenId} />
         )}
-        <Cord bag={panel.bag} wearer={wearer} />
+        <Cord bag={panel.bag} wearer={wearer} onDressed={setChosenId} />
       </div>
       <ChestFooter panel={panel} />
     </div>
   );
 }
 
-// Quem está na comitiva e sem amuleto; senão, quem luta na frente
+// Ao abrir: quem está na comitiva e sem amuleto; senão, quem luta na frente
 function pickWearer(slots: readonly AmuletSlotView[]): AmuletSlotView | null {
   const party = slots.filter(({ isInParty }) => isInParty);
   return party.find(({ amulet }) => amulet === null) ?? party[0] ?? slots[0] ?? null;
@@ -155,37 +156,76 @@ function WearerColumn({ slots, wearer, onChoose }: WearerColumnProps) {
 interface CordProps {
   bag: readonly AmuletView[];
   wearer: AmuletSlotView | null;
+  onDressed: (wearerId: string) => void;
 }
 
-// Os amuletos guardados, do mais raro para o mais comum, pendurados
-function Cord({ bag, wearer }: CordProps) {
+const CORD_CLASS =
+  'grid content-start gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] lg:min-h-0 ' +
+  'lg:flex-1 lg:overflow-y-auto';
+
+// Os amuletos guardados, do melhor para o pior, pendurados
+function Cord({ bag, wearer, onDressed }: CordProps) {
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const hasMore = useHasMoreBelow(listRef, bag.length);
+
   if (bag.length === 0) {
     return <p>O baú está vazio. Chefes vencidos costumam deixar um amuleto.</p>;
   }
   return (
-    <ul
-      className={
-        'grid content-start gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] ' +
-        'lg:overflow-y-auto'
-      }
-      aria-label="Amuletos guardados"
-    >
-      {bag.map((amulet, index) => (
-        <HangingAmulet key={amulet.id} amulet={amulet} wearer={wearer} isFirst={index === 0} />
-      ))}
-    </ul>
+    <div className="flex flex-col gap-2 lg:min-h-0">
+      <p className="flex min-h-8 flex-wrap items-center justify-between gap-x-4">
+        <strong>
+          {bag.length === 1
+            ? '1 amuleto guardado'
+            : `${bag.length} guardados, os melhores primeiro`}
+        </strong>
+        {hasMore && (
+          <Button
+            variant="link"
+            className="px-0! py-0! text-base!"
+            onClick={() => scrollDown(listRef.current)}
+          >
+            Há mais embaixo
+          </Button>
+        )}
+      </p>
+      <ul ref={listRef} className={CORD_CLASS} aria-label="Amuletos guardados">
+        {bag.map((amulet, index) => (
+          <HangingAmulet
+            key={amulet.id}
+            amulet={amulet}
+            wearer={wearer}
+            isFirst={index === 0}
+            onDressed={onDressed}
+          />
+        ))}
+      </ul>
+    </div>
   );
+}
+
+const PAGE_SHARE = 0.8; // quanto da lista cada clique avança
+
+function scrollDown(list: HTMLElement | null): void {
+  list?.scrollBy({ top: list.clientHeight * PAGE_SHARE });
 }
 
 interface HangingAmuletProps {
   amulet: AmuletView;
   wearer: AmuletSlotView | null;
   isFirst: boolean; // a ação principal da tela
+  onDressed: (wearerId: string) => void;
 }
 
-function HangingAmulet({ amulet, wearer, isFirst }: HangingAmuletProps) {
+function HangingAmulet({ amulet, wearer, isFirst, onDressed }: HangingAmuletProps) {
   const equipAmulet = useGameStore((store) => store.equipAmulet);
   const salvageAmulet = useGameStore((store) => store.salvageAmulet);
+
+  // Quem vestiu continua na tela, para se ver o amuleto nele
+  const dress = (wearerId: string): void => {
+    equipAmulet(wearerId, amulet.id);
+    onDressed(wearerId);
+  };
 
   return (
     <li className="flex flex-col">
@@ -193,13 +233,13 @@ function HangingAmulet({ amulet, wearer, isFirst }: HangingAmuletProps) {
       <div className="flex items-center gap-4 pr-4 sm:block">
         <AmuletFigure
           amulet={amulet}
-          className="-mt-1 h-24 w-24 shrink-0 sm:mx-auto sm:h-32 sm:w-32"
+          className="-mt-1 h-24 w-24 shrink-0 sm:mx-auto"
         />
         <AmuletWords amulet={amulet}>
           {wearer !== null && wearer.isInParty && (
             <Button
               variant={isFirst ? 'solid' : 'outline'}
-              onClick={() => equipAmulet(wearer.encantadoId, amulet.id)}
+              onClick={() => dress(wearer.encantadoId)}
               data-autofocus={isFirst || undefined}
             >
               Vestir em {wearer.encantadoName}

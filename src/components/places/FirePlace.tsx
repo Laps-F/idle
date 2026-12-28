@@ -14,13 +14,13 @@
  *   3. Sinergias e baú
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { selectEncantadoPages } from '../../store/encantadoSelectors';
 import type { EncantadoPageView } from '../../store/encantadoSelectors';
 import { selectBadges, selectSynergies } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
-import { useOpenDoors } from '../guide/guideProgress';
+import { seePacts, useGuideProgress, useOpenDoors } from '../guide/guideProgress';
 import { ORIGIN_LABELS } from '../theme';
 import { Button } from '../ui/Button';
 import { Drawing } from '../ui/Drawing';
@@ -38,13 +38,22 @@ export function FirePlace() {
   const { has } = useOpenDoors();
   const hasParty = has('fogueira');
   const hasChest = has('amuletos');
+  const { seenPacts } = useGuideProgress();
+  const hasNewPact = badges.sealablePactIds.some((id) => !seenPacts.includes(id));
   // Quem chamou foi um amuleto, e não um pacto: o baú já vem aberto
   const [isChestOpen, setIsChestOpen] = useState(
-    hasChest && (!hasParty || (badges.sealablePacts === 0 && badges.wearableAmulets > 0)),
+    hasChest && (!hasParty || (!hasNewPact && badges.wearableAmulets > 0)),
   );
   const [cameFromChest, setCameFromChest] = useState(false); // o foco volta ao botão do baú
   const [chosenId, setChosenId] = useState<string | null>(null);
   const page = pages.find(({ id }) => id === chosenId) ?? pickFirstPage(pages);
+
+  // Na roda, cada um que dá para trazer está carimbado: a pessoa viu
+  useEffect(() => {
+    if (!isChestOpen) {
+      seePacts(badges.sealablePactIds);
+    }
+  }, [isChestOpen, badges.sealablePactIds]);
 
   const closeChest = (): void => {
     setIsChestOpen(false);

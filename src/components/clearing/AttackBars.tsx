@@ -23,7 +23,8 @@ import { LiveMeter } from '../ui/Meter';
 
 const LIST_CLASS =
   'mt-1 flex max-w-full flex-wrap justify-center gap-x-5 gap-y-1 border-2 border-tinta bg-jornal ' +
-  'px-3 py-1.5 lg:w-max lg:max-w-[40rem] lg:shrink-0 lg:flex-nowrap';
+  'px-3 py-1.5 lg:w-max lg:max-w-[40rem] lg:shrink-0 lg:flex-nowrap ' +
+  'lg:max-xl:[[data-texto=grande]_&]:gap-x-2 lg:max-xl:[[data-texto=grande]_&]:px-2';
 
 // Um rosto por encantado da comitiva, com a barra que enche até o próximo golpe
 export function AttackBars() {
@@ -38,6 +39,10 @@ export function AttackBars() {
   );
 }
 
+// Com texto grande em tela de 1024, a barra encurta: as portas ficam dos dois lados da lista
+const METER_CLASS =
+  'mt-0.5 h-2 w-20 lg:w-24 lg:max-xl:[[data-texto=grande]_&]:w-14';
+
 function FighterBar({ fighter }: { fighter: FighterView }) {
   return (
     <li className="flex items-center gap-2 text-left">
@@ -49,7 +54,7 @@ function FighterBar({ fighter }: { fighter: FighterView }) {
       />
       <div>
         <p className="text-sm font-bold leading-tight">{fighter.name}</p>
-        <AttackMeter fighter={fighter} className="mt-0.5 h-2 w-20 lg:w-24" />
+        <AttackMeter fighter={fighter} className={METER_CLASS} />
       </div>
     </li>
   );

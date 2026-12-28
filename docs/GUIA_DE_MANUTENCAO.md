@@ -531,6 +531,10 @@ em cima).
 | Clareira ou lugar, o foco que volta à porta, as janelas automáticas e as cores da hora | `src/components/GameScreen.tsx` |
 | Onde fica cada porta na cena, a ordem do Tab e quando cada uma chama (carimbo) | `src/components/clearing/Doors.tsx`, `PLACES` e `useStamp` |
 | O que é igual em todo lugar: "Voltar", Esc, a placa, a folha e onde entra a faixa da luta | `src/components/places/PlaceScreen.tsx` |
+| O tempo do chefe dentro dos lugares | `src/components/places/BossClock.tsx` |
+| O aviso "Há mais embaixo" numa lista que rola | `src/components/hooks/useHasMoreBelow.ts` |
+| A ordem dos amuletos no baú | `src/store/selectors.ts`, `compareAmulets` |
+| Quando "Pacto" apaga e volta | `src/components/guide/guideProgress.ts`, `seePacts` |
 | Para onde vai o foco quando o botão apertado some | `src/components/hooks/useKeepFocus.ts` (para escolher: `data-refocus`) |
 | A faixa da luta no pé dos lugares | `src/components/places/FightStrip.tsx` |
 | Porteira: o mapa, as linhas e "Partir" | `src/components/places/GatePlace.tsx`. O que cada linha abre: `GateSheets.tsx`. Frases: `gateTexts.ts`. A vista do mapa: `MapPreview.tsx` |

@@ -325,6 +325,12 @@ Precisa de um jogo começado do zero nesta versão. Jogo de antes abre com tudo.
 | LU11 | Na Fogueira, só com o teclado, apertar "Abrir", "Vestir em" e "Ver a comitiva" | O foco azul passa sempre para outro botão da folha, e não some. |
 | LU12 | Passar o mouse em "Avançar sozinho", ou abrir "Como jogar" | Uma frase diz o que muda ligado e desligado. |
 | LU13 | Olhar a luta por uns segundos | O dano sobe à esquerda da visagem, e as Patacas à direita. |
+| LU14 | Com o chefe em campo, entrar em cada lugar | A faixa diz "Escapa em N s". Na Porteira, o aviso fica embaixo do desenho. |
+| LU15 | Em 1024 de largura, com texto grande, olhar a clareira, o Juazeiro e "Saber mais", na Fogueira | As portas não tocam as barras de ataque, nenhum "Fincar" sai cortado e os números do encantado aparecem inteiros, rolando a folha. |
+| LU16 | Em 390 de largura, com muitas Patacas e texto grande, abrir o Menu | O botão está inteiro na tela. |
+| LU17 | No meio de cada botão do Menu, clicar com o mouse, em 1366, 1024 e 390 | Abre a página dele, e nunca um lugar. |
+| LU18 | No baú com muitos amuletos, clicar em "Vestir em Saci" | O Saci continua na tela, com o amuleto embaixo do nome. O baú diz quantos há, os melhores vêm primeiro e "Há mais embaixo" desce a lista. |
+| LU19 | Com um pacto pronto, entrar na Fogueira e sair sem fechar | O carimbo "Pacto" some da porta, também depois de recarregar. |
 
 ### Menu e Configurações (tabela ME)
 

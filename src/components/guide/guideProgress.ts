@@ -28,10 +28,11 @@ import { getPreferences, readStored, usePreferences, writeStored } from '../sett
 
 export interface GuideProgress extends DoorProgress {
   isGuided: boolean; // os lugares deste jogo nascem um a um
+  seenPacts: readonly string[]; // os pactos que a pessoa já viu que dá para fechar
 }
 
 const STORAGE_KEY = 'encantados-guia';
-const NOT_GUIDED: GuideProgress = { isGuided: false, opened: [], seen: [] };
+const NOT_GUIDED: GuideProgress = { isGuided: false, opened: [], seen: [], seenPacts: [] };
 
 // O ritmo das novidades, só desta página. Depois de recarregar não se sabe, e ninguém espera.
 export const pace = {
@@ -48,11 +49,16 @@ function readProgress(): GuideProgress {
     isGuided: raw.isGuided === true,
     opened: readDoors(raw.opened),
     seen: readDoors(raw.seen),
+    seenPacts: readNames(raw.seenPacts),
   };
 }
 
 function readDoors(value: unknown): DoorId[] {
   return Array.isArray(value) ? [...new Set(value.filter(isDoorId))] : [];
+}
+
+function readNames(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((name) => typeof name === 'string') : [];
 }
 
 function write(next: GuideProgress): void {
@@ -96,6 +102,14 @@ export function seeDoors(ids: readonly DoorId[]): void {
   const fresh = ids.filter((id) => !progress.seen.includes(id));
   if (fresh.length > 0) {
     write({ ...progress, seen: [...progress.seen, ...fresh] });
+  }
+}
+
+// A pessoa viu, na Fogueira, que dá para trazer estes. O carimbo "Pacto" só volta com alguém novo.
+export function seePacts(ids: readonly string[]): void {
+  const fresh = ids.filter((id) => !progress.seenPacts.includes(id));
+  if (fresh.length > 0) {
+    write({ ...progress, seenPacts: [...progress.seenPacts, ...fresh] });
   }
 }
 

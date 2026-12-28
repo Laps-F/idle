@@ -12,6 +12,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { AttackMeter } from '../clearing/AttackBars';
 import { GuidePaper } from '../guide/GuidePaper';
 import { Meter } from '../ui/Meter';
+import { BossClock } from './BossClock';
 
 // =============================================================================
 // =============================================================================
@@ -19,7 +20,7 @@ import { Meter } from '../ui/Meter';
 
 const STRIP_CLASS =
   'flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 bg-tinta px-4 py-1.5 font-bold ' +
-  'text-jornal lg:col-span-2 sm:gap-x-5 lg:min-h-16 lg:flex-nowrap lg:px-6';
+  'text-jornal sm:gap-x-5 lg:col-span-2 lg:min-h-16 lg:px-6 xl:flex-nowrap';
 
 export function FightStrip({ place }: { place: PlaceId }) {
   const fighters = useGameStore(selectFighters);
@@ -33,6 +34,7 @@ export function FightStrip({ place }: { place: PlaceId }) {
         </span>
       ))}
       <EnemyLine />
+      <BossClock />
       <span className="lg:ml-auto">
         <GuidePaper place={place} />
       </span>
@@ -51,7 +53,7 @@ function EnemyLine() {
         fraction={hpFraction}
         label={`Vida de ${name}`}
         tone="jornal"
-        className="h-2.5 min-w-12 flex-1 lg:w-52 lg:flex-none"
+        className="h-2.5 min-w-12 flex-1 lg:w-32 lg:flex-none xl:w-52"
       />
     </span>
   );

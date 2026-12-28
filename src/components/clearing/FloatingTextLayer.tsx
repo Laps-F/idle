@@ -49,8 +49,10 @@ const BASE_CLASS = 'float-text';
 const CRIT_CLASS = 'float-text float-text-crit';
 const GAIN_CLASS = 'float-text float-text-gain';
 
-// Mais larga que a luta em tela larga, para sobrar lugar ao lado da figura
-const LAYER_CLASS = 'pointer-events-none absolute inset-0 lg:-inset-x-8 xl:-inset-x-24';
+// Mais larga que a luta em tela larga, para sobrar lugar ao lado da figura. Em tela estreita, longe
+// da beira, para o estouro do crítico não sair cortado
+const LAYER_CLASS =
+  'pointer-events-none absolute inset-y-0 left-8 right-0 lg:-inset-x-8 xl:-inset-x-24';
 
 // Camada vazia por cima da luta. Os números são colocados nela por fora do React.
 export function FloatingTextLayer() {

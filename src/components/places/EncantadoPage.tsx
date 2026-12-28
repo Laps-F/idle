@@ -39,17 +39,22 @@ const PAGE_CLASS =
   'grid items-center gap-x-8 gap-y-3 sm:grid-cols-[14rem_minmax(0,1fr)] lg:min-h-0 lg:flex-1 ' +
   'lg:grid-cols-[minmax(12rem,22rem)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]';
 
-// Só o meio rola: a ação fica sempre à vista
-const TEXT_CLASS = 'flex flex-col gap-3 leading-snug lg:max-h-full lg:min-h-0';
-const DETAILS_CLASS = 'space-y-2 lg:min-h-0 lg:overflow-y-auto lg:pr-2';
+// Com "Saber mais", a página cresce e a folha inteira rola: presos na altura da tela, os números
+// ficavam sem espaço nenhum com texto grande
+const DETAILED_PAGE_CLASS =
+  'grid items-start gap-x-8 gap-y-3 sm:grid-cols-[14rem_minmax(0,1fr)] lg:shrink-0 ' +
+  'lg:grid-cols-[minmax(12rem,18rem)_minmax(0,1fr)]';
+
+const TEXT_CLASS = 'flex flex-col gap-3 leading-snug';
 
 export function EncantadoPage({ page }: { page: EncantadoPageView }) {
   const [isDetailed, setIsDetailed] = useState(false);
   const { card, pact } = page;
+  const showsDetails = card !== null && isDetailed;
   const level = card === null ? '' : `, nível ${card.level}`;
 
   return (
-    <article className={PAGE_CLASS} aria-label={page.name}>
+    <article className={showsDetails ? DETAILED_PAGE_CLASS : PAGE_CLASS} aria-label={page.name}>
       <FullFigure id={page.id} name={page.name} />
       <div className={TEXT_CLASS}>
         <div>
@@ -60,11 +65,7 @@ export function EncantadoPage({ page }: { page: EncantadoPageView }) {
           </p>
           <p className="text-lg font-bold">{ENCANTADO_STYLES[page.id]}</p>
         </div>
-        {card !== null && isDetailed ? (
-          <CardDetails card={card} page={page} />
-        ) : (
-          <p className="whitespace-pre-line text-lg">{page.verse}</p>
-        )}
+        {!showsDetails && <p className="whitespace-pre-line text-lg">{page.verse}</p>}
         {card === null && pact !== null && <PactRequirements pact={pact} />}
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {card === null ? <SealButton pact={pact} /> : <PartyButton card={card} />}
@@ -79,6 +80,7 @@ export function EncantadoPage({ page }: { page: EncantadoPageView }) {
             </Button>
           )}
         </div>
+        {showsDetails && <CardDetails card={card} page={page} />}
       </div>
     </article>
   );
@@ -150,7 +152,7 @@ function CardDetails({ card, page }: { card: PartyCardView; page: EncantadoPageV
   const { has } = useOpenDoors();
 
   return (
-    <div className={DETAILS_CLASS}>
+    <div className="space-y-2">
       <div>
         <Meter fraction={card.xpFraction} label={`XP de ${card.name}`} className="h-2.5 max-w-md" />
         <p>

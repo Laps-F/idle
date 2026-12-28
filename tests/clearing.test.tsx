@@ -31,6 +31,9 @@ import { enterPlace, findDoor, getStamp, leavePlace, listPlaces } from './places
 
 const PLACES = ['Venda', 'Juazeiro', 'Fogueira', 'Porteira'];
 
+// Uma hora da noite no sertão: a segunda metade de um dia de 24 minutos
+const NIGHT = 1_440_000 * 1.5;
+
 let host: HTMLDivElement;
 let root: Root;
 
@@ -159,6 +162,30 @@ describe('a luta não some dentro de um lugar', () => {
     expect(getStrip()).toBeNull();
   });
 
+  it('com o chefe em campo, todo lugar diz quanto falta para ele escapar', async () => {
+    for (const place of PLACES) {
+      await enterPlace(place);
+      expect(host.textContent).not.toMatch(/Escapa em/);
+      await leavePlace();
+    }
+    await act(async () => {
+      getState().setAutoProgress(false);
+      for (let kill = 0; kill < 10; kill += 1) {
+        getState().debugHitEnemy(1);
+      }
+      getState().challengeBoss();
+    });
+    for (const place of ['Venda', 'Fogueira', 'Juazeiro']) {
+      await enterPlace(place);
+      expect(getStrip()?.textContent).toContain('Escapa em 30 s');
+      await leavePlace();
+    }
+    await enterPlace('Porteira');
+    expect(host.textContent).toContain('Corpo-Seco na clareira. Escapa em 30 s.');
+    await runTicks(10);
+    expect(host.textContent).toContain('Escapa em 29 s.');
+  });
+
   it('a clareira rende igual com a pessoa dentro de um lugar', async () => {
     // O mesmo jogo, com o mesmo sorteio, por 60 s
     const play = async (place: string | null) => {
@@ -193,6 +220,34 @@ describe('a porta só chama quando há algo a fazer', () => {
     expect(PLACES.map(getStamp)).toEqual([null, null, null, null]);
   });
 
+  it('"Pacto" apaga depois que a pessoa viu, e volta só com alguém novo', async () => {
+    const setPacts = (trails: Record<string, number>) =>
+      act(async () =>
+        useGameStore.setState({
+          trails,
+          inventory: { 'mel-silvestre': 50, 'cipo-trancado': 50, 'brasa-viva': 50 },
+          lastSaveTimestamp: NIGHT, // o Boitatá só fecha de noite
+        }),
+      );
+    await setPacts({ caipora: 3 });
+    expect(getStamp('Fogueira')).toBe('Pacto');
+    await enterPlace('Fogueira');
+    await leavePlace();
+    expect(getStamp('Fogueira')).toBeNull();
+    expect(getState().party).toEqual(['saci']); // não fechou
+
+    // Deixar de poder e voltar a poder não é novidade
+    await setPacts({});
+    await setPacts({ caipora: 3 });
+    expect(getStamp('Fogueira')).toBeNull();
+
+    await setPacts({ caipora: 3, boitata: 30 });
+    expect(getStamp('Fogueira')).toBe('Pacto');
+    await enterPlace('Fogueira');
+    await leavePlace();
+    expect(getStamp('Fogueira')).toBeNull();
+  });
+
   it('dá para comprar o tempo todo, e a Venda só chama depois de uma saída nova', async () => {
     await act(async () => getState().debugGrantGold(5000));
     expect(getStamp('Venda')).toBeNull();
@@ -206,5 +261,52 @@ describe('a porta só chama quando há algo a fazer', () => {
     await enterPlace('Venda');
     await leavePlace();
     expect(getStamp('Venda')).toBeNull();
+  });
+});
+
+
+// =============================================================================
+// =============================================================================
+// C A B E R   N A   T E L A
+
+// O navegador simulado não mede nada. Aqui se confere a regra que faz caber. As medidas foram
+// conferidas num navegador de verdade (docs/COMO_TESTAR.md, tabela LU).
+describe('texto grande e tela estreita', () => {
+  const getClass = (selector: string) => host.querySelector(selector)?.getAttribute('class') ?? '';
+
+  it('o alto quebra em duas linhas antes de empurrar o Menu para fora', () => {
+    expect(getClass('header')).toMatch(/(^| )flex-wrap( |$)/);
+    const words = [...host.querySelectorAll('header span')];
+    const patacas = words.find(({ textContent }) => textContent === 'Patacas');
+    expect(patacas?.getAttribute('class')).toContain('max-sm:sr-only'); // em 390, só o número
+  });
+
+  it('com texto grande em 1024, as barras de ataque encurtam entre as portas', () => {
+    expect(getClass('[aria-label^="Próximo golpe"]')).toContain(
+      'lg:max-xl:[[data-texto=grande]_&]:w-14',
+    );
+  });
+
+  it('os galhos só ficam lado a lado quando a folha tem largura para as letras', async () => {
+    await enterPlace('Juazeiro');
+    const branches = host.querySelector('[aria-label="Galho da Força"]')?.parentElement;
+    expect(branches?.className).toContain('@min-[36rem]:grid-cols-[minmax(0,1fr)');
+    expect(branches?.className).not.toMatch(/ lg:grid-cols/);
+    expect(getClass('section[aria-label="Juazeiro"]')).toContain('@container');
+  });
+
+  it('"Saber mais" cresce com a folha, e a ação vem antes dos números', async () => {
+    await enterPlace('Fogueira');
+    const findButton = (label: string) =>
+      [...host.querySelectorAll('button')].find(({ textContent }) => textContent === label);
+    await act(async () => findButton('Saber mais')?.click());
+    const details = [...host.querySelectorAll('article p')].find(({ textContent }) =>
+      textContent?.startsWith('Dom:'),
+    );
+    const action = findButton('Deixar em casa') as HTMLElement;
+    const order = action.compareDocumentPosition(details as HTMLElement);
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(getClass('article')).not.toContain('min-h-0');
+    expect(details?.closest('.lg\\:overflow-y-auto')?.tagName).toBe('SECTION'); // a folha
   });
 });

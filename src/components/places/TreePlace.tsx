@@ -63,9 +63,11 @@ function describeRoots({ roots, rootsBonus }: JuazeiroPanelView): string {
         'de dano e de Patacas para sempre.';
 }
 
-// O galho do meio tem um nó a mais e os textos mais longos
+// Três colunas só quando cabem na folha, medida em letras: com texto grande, uma embaixo da outra.
+// O galho do meio tem um nó a mais e os textos mais longos.
 const BRANCHES_CLASS =
-  'grid gap-x-8 gap-y-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[1fr_1.3fr_1fr] lg:overflow-y-auto';
+  'grid gap-x-8 gap-y-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto ' +
+  '@min-[36rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]';
 
 export function TreePlace() {
   const panel = useGameStore(selectJuazeiroPanel);

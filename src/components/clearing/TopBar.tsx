@@ -24,8 +24,9 @@ import { GoldChip } from './GoldChip';
 // A L T O   D A   C L A R E I R A
 
 // Acima das portas e da frase do guia: o Menu e os Ajustes abrem daqui de dentro
+// Se não couber tudo, a segunda metade desce uma linha: o Menu nunca sai da tela
 const BAR_CLASS =
-  'relative z-30 flex items-center justify-between gap-2 p-3 lg:px-6 lg:py-4';
+  'relative z-30 flex flex-wrap items-center justify-between gap-2 p-3 lg:px-6 lg:py-4';
 
 interface TopBarProps {
   showTuning?: boolean; // mostra o botão "Ajustes". Padrão: só com "?ajustes" no endereço
@@ -37,13 +38,14 @@ export function TopBar({ showTuning = isTuningEnabled(), onShowCover }: TopBarPr
   const hasReturned = useGameStore(selectHasReturned);
   const { isGrowing } = useOpenDoors();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const hasClock = !isGrowing || hasReturned;
 
   return (
     <header className={BAR_CLASS}>
       <h1 className="sr-only">Encantados, a clareira</h1>
-      <GoldChip />
-      <div className="flex items-center gap-2 lg:gap-3">
-        {(!isGrowing || hasReturned) && <ClockBadge />}
+      <GoldChip isShort={hasClock} />
+      <div className="ml-auto flex items-center gap-2 lg:gap-3">
+        {hasClock && <ClockBadge />}
         {showTuning && <TuningButton />}
         <div className="bg-jornal">
           <GameMenu

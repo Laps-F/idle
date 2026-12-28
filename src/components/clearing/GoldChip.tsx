@@ -30,14 +30,18 @@ export function Chip({ drawing, children }: ChipProps) {
   );
 }
 
+interface GoldChipProps {
+  isShort?: boolean; // em tela estreita, só o desenho e o número
+}
+
 // Quantas Patacas a pessoa tem
-export function GoldChip() {
+export function GoldChip({ isShort = false }: GoldChipProps) {
   const gold = useGameStore((store) => selectHeaderView(store).gold);
 
   return (
     <Chip drawing="icone-pataca">
       <span className="font-display text-2xl font-normal leading-none">{formatNumber(gold)}</span>
-      Patacas
+      <span className={isShort ? 'max-sm:sr-only' : ''}>Patacas</span>
     </Chip>
   );
 }
