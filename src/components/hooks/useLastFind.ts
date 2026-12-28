@@ -14,7 +14,7 @@ import { useCombatFeed } from './useCombatFeed';
 // =============================================================================
 // Ú L T I M O   A C H A D O
 
-export type FindKind = Exclude<LogEntryKind, 'kills'>;
+type FindKind = Exclude<LogEntryKind, 'kills'>;
 
 export type Find = LogEntry & { kind: FindKind };
 

@@ -97,6 +97,10 @@ export const PLACE_NAMES: Record<PlaceId, string> = {
   juazeiro: 'Juazeiro',
 };
 
+// O que a chave do avanço faz. Aparece ao passar o mouse nela e em "Como jogar"
+export const AUTO_ADVANCE_HINT =
+  'Ligado, o chefe vem quando as marcas enchem. Desligado, você fica no estágio e chama o chefe.';
+
 export const RARITY_LABELS: Record<Rarity, string> = {
   comum: 'Comum',
   raro: 'Raro',

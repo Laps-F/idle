@@ -124,7 +124,7 @@ const DOORS: readonly DoorDef[] = [
     place: 'clareira',
     isReady: ({ maxStage, recordStage, stats }) =>
       Math.max(maxStage, recordStage) >= DOORS_CONFIG.stageChoiceStage || stats.bossesFailed >= 1,
-    // Só para quem travou. Quem só avançou vê a aba nascer, sem frase
+    // Só para quem travou. Quem só avançou vê os botões nascerem, sem frase
     getPhrase: ({ stats }) =>
       stats.bossesFailed >= 1 ? 'Travou? Volte um estágio e junte força.' : null,
   },

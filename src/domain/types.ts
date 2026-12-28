@@ -396,7 +396,7 @@ export interface ExpeditionMapDef {
   start: { x: number; y: number }; // ladrilho onde a personagem começa
   exit: { x: number; y: number }; // ladrilho da passagem de volta para a clareira
   enemyIds: string[]; // visagens que aparecem neste mapa
-  trait: string; // o traço do mapa numa frase, para a aba Expedições (por que escolher este)
+  trait: string; // o traço do mapa numa frase, para a Porteira (por que escolher este)
   // O que o mapa muda em toda partida nele (a identidade do mapa, Fatia 3, 07/12/2026). Entra
   // nos modificadores da partida junto com o preparo e os agravos. Ausente: nada muda.
   modifiers?: Partial<RunModifiers>;

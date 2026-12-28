@@ -205,6 +205,27 @@ describe('arena', () => {
     const amulet = Object.values(useGameStore.getState().amulets)[0];
     expect(amulet).toBeDefined();
     expect(getStamp('Fogueira')).toBe('Vestir');
+
+    // Com desenho nosso, e não ícone de biblioteca
+    const fallen = { type: 'amulet', baseId: 'figa', rarity: 'raro', shavings: 0 };
+    await act(async () =>
+      useGameStore.setState({ combatEvents: [{ ...fallen, wasSalvaged: false }] as never }),
+    );
+    const find = host.querySelector('[aria-label="O que aconteceu"]');
+    expect(find?.textContent).toContain('Amuleto encontrado');
+    expect(find?.querySelector('svg')).not.toBeNull();
+    expect(find?.querySelector('.lucide')).toBeNull();
+  });
+
+  it('o dano nasce ao lado da visagem, e não em cima dela', async () => {
+    useGameStore.getState().chooseStarter('saci');
+    await mount();
+    await runTicks(50);
+    const hits = [...host.querySelectorAll<HTMLElement>('.float-text:not(.float-text-gain)')];
+    expect(hits.length).toBeGreaterThan(0);
+    for (const hit of hits) {
+      expect(parseFloat(hit.style.left)).toBeLessThan(15); // a figura ocupa o meio
+    }
   });
 
   it('anda a barra de ataque por ref, sem redesenhar o componente', async () => {
@@ -249,6 +270,12 @@ describe('Venda e estágios', () => {
     expect([...main].map(({ textContent }) => textContent.trim())).toEqual([
       'Comprar por 10 Patacas',
     ]);
+
+    // O furo da moeda é da cor do botão: de tinta só no cheio
+    const holes = [...host.querySelectorAll('li button svg')].map((svg) =>
+      (svg.getAttribute('class') ?? '').includes('--papel'),
+    );
+    expect(holes).toEqual([true, false, false, false]);
 
     await click('Comprar por 10 Patacas');
     expect(useGameStore.getState().upgrades['reza-forte']).toBe(1);
@@ -525,6 +552,38 @@ describe('baú dos amuletos', () => {
     expect(host.textContent).toContain('+5,2% de chance de crítico');
     expect(host.textContent).toContain('+12% de Patacas');
     expect(host.textContent).toContain('No baú: 1 de 20.');
+  });
+
+  it('com pacto pronto, a Fogueira abre nele, e não no baú', async () => {
+    useGameStore.getState().chooseStarter('saci');
+    await mount();
+    await giveKnownAmulet();
+    await act(async () =>
+      useGameStore.setState({ trails: { caipora: 3 }, inventory: { 'mel-silvestre': 5 } }),
+    );
+    expect(getStamp('Fogueira')).toBe('Pacto');
+    await enterPlace('Fogueira');
+    expect(host.querySelector('article h2')?.textContent).toBe('Caipora');
+    expect(findButton('Fechar pacto').disabled).toBe(false);
+    expect(host.textContent).not.toContain('Ferradura');
+  });
+
+  it('o foco do teclado não se perde quando o botão apertado some', async () => {
+    useGameStore.getState().chooseStarter('saci');
+    await mount();
+    await giveKnownAmulet();
+    const pressFocused = async (label: string) => {
+      const button = findButton(label);
+      button.focus();
+      await act(async () => button.click());
+      return document.activeElement?.textContent;
+    };
+    await enterPlace('Fogueira'); // abre no baú, com o foco em "Vestir em"
+    expect(document.activeElement?.textContent).toBe('Vestir em Saci');
+    expect(await pressFocused('Vestir em Saci')).toBe('Ver a comitiva');
+    expect(await pressFocused('Ver a comitiva')).toBe('Abrir o baú dos amuletos');
+    expect(await pressFocused('Abrir o baú')).toBe('Ver a comitiva');
+    expect(await pressFocused('Guardar no baú')).toBe('Vestir em Saci');
   });
 
   it('veste, tira e desmancha um amuleto', async () => {

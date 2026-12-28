@@ -100,6 +100,16 @@ describe('um clique para ir e um para voltar', () => {
     }
   });
 
+  it('o Menu, que abre de dentro do alto, fica por cima das portas e da frase', () => {
+    const getLayer = (element: Element) =>
+      Number(/(?:^| )z-\[?(\d+)/.exec(element.getAttribute('class') ?? '')?.[1] ?? 0);
+    const header = host.querySelector('header') as HTMLElement;
+    const others = [...host.querySelectorAll('main *')].filter((item) => !header.contains(item));
+    const highest = Math.max(...others.map(getLayer));
+    expect(highest).toBeGreaterThan(0);
+    expect(getLayer(header)).toBeGreaterThan(highest);
+  });
+
   it('com uma janela aberta, Esc é dela: a pessoa continua no lugar', async () => {
     useGameStore.setState({ maxStage: 80 });
     await enterPlace('Juazeiro');

@@ -5,6 +5,7 @@
  * frases são as das lições de docs/direcao-arte/01c-abertura.md, seção 4.
  */
 
+import { AUTO_ADVANCE_HINT } from '../theme';
 import { Button } from '../ui/Button';
 
 // =============================================================================
@@ -30,6 +31,7 @@ const LESSONS = [
   ['Pegada', 'Siga a pegada. Alguém passou por aqui.'],
   ['Bênção', 'Escolha uma bênção. Ela vale até você voltar.'],
   ['Bolsa', 'Ela sempre volta inteira. Volte quando quiser, ou aguente até o fim.'],
+  ['Avançar sozinho', AUTO_ADVANCE_HINT],
 ] as const;
 
 export function HowToPlayPage({ onDone }: { onDone: () => void }) {

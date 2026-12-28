@@ -70,7 +70,7 @@ export const BALANCE = {
   rootsExponent: 1.5,
   rebrotaMinRoots: 3, // a Rebrota só libera quando renderia pelo menos isto
   rebrotaFirstStage: 35, // a primeira Rebrota pede este estágio (o freio natural da 1ª edição)
-  rebrotaWorthRatio: 0.5, // a aba avisa quando a Rebrota renderia 50% das Raízes já fincadas
+  rebrotaWorthRatio: 0.5, // o Juazeiro chama quando a Rebrota rende 50% das Raízes já fincadas
   rebrotaStageMargin: 10, // o atalho da trilha nunca começa a menos disto do recorde
   startGoldKills: 40, // cada nível de "Bolsa herdada" dá as Patacas de 40 visagens do início
 

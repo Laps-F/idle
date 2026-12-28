@@ -274,7 +274,7 @@ export interface JuazeiroBranchView {
   growth: number; // de 0 a 1: níveis comprados ÷ níveis possíveis do galho
 }
 
-// Tudo que a aba do juazeiro mostra
+// Tudo que o Juazeiro mostra
 export interface JuazeiroPanelView {
   edition: number;
   roots: number; // fincadas
@@ -761,7 +761,7 @@ function countWearableAmulets(snapshot: GameSnapshot): number {
 // =============================================================================
 // A M U L E T O S
 
-// Tudo que a aba de amuletos mostra: Cavacos, quem veste o quê e a mochila
+// Tudo que o baú dos amuletos mostra: Cavacos, quem veste o quê e o que está guardado
 function buildAmuletPanel(snapshot: GameSnapshot): AmuletPanelView {
   const bag = getBagAmulets(snapshot);
   const toView = (amulet: Amulet): AmuletView => buildAmuletView(snapshot, amulet);
@@ -813,7 +813,7 @@ function buildAmuletView(snapshot: GameSnapshot, amulet: Amulet): AmuletView {
 // =============================================================================
 // J U A Z E I R O   E   R E B R O T A
 
-// Tudo que a aba do juazeiro mostra: Raízes, Rebrota e os três galhos
+// Tudo que o Juazeiro mostra: Raízes, Rebrota e os três galhos
 function buildJuazeiroPanel(snapshot: GameSnapshot): JuazeiroPanelView {
   return {
     edition: snapshot.edition,

@@ -321,6 +321,10 @@ Precisa de um jogo começado do zero nesta versão. Jogo de antes abre com tudo.
 | LU7 | Voltar de uma expedição | Tela inteira: quem saiu na frente entra pela porteira. Patacas e XP grandes, "Ver tudo" com o resto. Enter volta à clareira. |
 | LU8 | Diminuir a janela para a largura de um celular | A luta em cima e as portas embaixo, de duas em duas. Dentro, uma lista com figura. Nada rola para o lado. |
 | LU9 | Olhar a passagem de volta, no mapa e na Porteira | É a porteirinha de papel, e não um bloco colorido. |
+| LU10 | Na clareira, abrir o Menu | Ele cobre as portas. |
+| LU11 | Na Fogueira, só com o teclado, apertar "Abrir", "Vestir em" e "Ver a comitiva" | O foco azul passa sempre para outro botão da folha, e não some. |
+| LU12 | Passar o mouse em "Avançar sozinho", ou abrir "Como jogar" | Uma frase diz o que muda ligado e desligado. |
+| LU13 | Olhar a luta por uns segundos | O dano sobe à esquerda da visagem, e as Patacas à direita. |
 
 ### Menu e Configurações (tabela ME)
 

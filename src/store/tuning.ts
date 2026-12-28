@@ -532,7 +532,11 @@ const BALANCE_FIELDS = {
   rootsExponent: { group: GROUP.rebrota, label: 'Expoente das Raízes', step: 0.1 },
   rebrotaMinRoots: { group: GROUP.rebrota, label: 'Raízes mínimas para rebrotar', step: 1 },
   rebrotaFirstStage: { group: GROUP.rebrota, label: 'Estágio da primeira Rebrota', step: 1 },
-  rebrotaWorthRatio: { group: GROUP.rebrota, label: 'Aviso na aba (parte das Raízes)', step: 0.05 },
+  rebrotaWorthRatio: {
+    group: GROUP.rebrota,
+    label: 'Carimbo "Rebrotar" (parte das Raízes)',
+    step: 0.05,
+  },
   rebrotaStageMargin: { group: GROUP.rebrota, label: 'Margem do atalho até o recorde', step: 1 },
   startGoldKills: { group: GROUP.rebrota, label: 'Visagens de Patacas da bolsa herdada', step: 5 },
 

@@ -8,6 +8,7 @@
 
 import { selectStageView } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
+import { AUTO_ADVANCE_HINT } from '../theme';
 import { Button } from '../ui/Button';
 
 // =============================================================================
@@ -59,7 +60,10 @@ export function StageControls() {
           Chamar o chefe
         </Button>
       )}
-      <label className="flex cursor-pointer items-center gap-1.5 px-1 text-sm font-bold">
+      <label
+        className="flex cursor-pointer items-center gap-1.5 px-1 text-sm font-bold"
+        title={AUTO_ADVANCE_HINT}
+      >
         <input
           type="checkbox"
           className="size-4 accent-tinta"

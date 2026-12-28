@@ -10,7 +10,7 @@
  *     acerta a mais: cada visagem atravessada, espirrada ou alcançada pelo pulo, o projétil de
  *     trás e a queimadura inteira.
  *   - Distâncias em ladrilhos, a partir do alvo; tempos em segundos.
- *   - name e description aparecem na tela (aba Comitiva e painel do mapa).
+ *   - name e description aparecem na tela (Fogueira e painel do mapa).
  *
  * Calibrado em 24/12/2026 (docs/calibragem-v8.md): o extra foi de 0,4 para 0,6, porque quem bate
  * devagar (Curupira) derrubava de 3 a 5 vezes menos que o Saci. Acima de 0,6 ele deixa de ser

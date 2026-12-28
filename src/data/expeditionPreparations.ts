@@ -26,8 +26,8 @@
  * Trilha de cipó o das pegadas e dos laços, Brasa no bornal o do chefe e da
  * Promessa.
  *
- * Para criar um preparo novo, basta acrescentar uma entrada aqui. A aba
- * "Porteira" mostra sozinha, e tests/data.test.ts confere ids, Oferendas e
+ * Para criar um preparo novo, basta acrescentar uma entrada aqui. A
+ * Porteira mostra sozinha, e tests/data.test.ts confere ids, Oferendas e
  * números.
  */
 

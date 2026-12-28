@@ -42,6 +42,7 @@ export interface LogEntry {
   amount: number;
   count: number;
   rarity?: Rarity; // só nas linhas de amuleto
+  artId?: string; // de quem ou do que é o desenho: visagem, Oferenda, encantado ou amuleto
 }
 
 // O que um tick deixou para a tela mostrar
@@ -81,26 +82,30 @@ function toLogEntry(event: Exclude<CombatEvent, { type: 'hit' }>): LogEntry {
   switch (event.type) {
     case 'kill': {
       const kind = event.isBoss ? 'bossDefeated' : 'kills';
-      return { kind, name: getEnemy(event.enemyId).name, amount: event.gold, count: 1 };
+      const artId = event.enemyId;
+      return { kind, name: getEnemy(event.enemyId).name, amount: event.gold, count: 1, artId };
     }
-    case 'drop':
-      return { kind: 'drop', name: getItem(event.itemId).name, amount: event.amount, count: 1 };
+    case 'drop': {
+      const { id: artId, name } = getItem(event.itemId);
+      return { kind: 'drop', name, amount: event.amount, count: 1, artId };
+    }
     case 'trail':
       return { kind: 'trail', name: getEncantado(event.encantadoId).name, amount: 1, count: 1 };
     case 'levelUp': {
-      const name = getEncantado(event.encantadoId).name;
-      return { kind: 'levelUp', name, amount: event.level, count: 1 };
+      const { id: artId, name } = getEncantado(event.encantadoId);
+      return { kind: 'levelUp', name, amount: event.level, count: 1, artId };
     }
     case 'bossAppeared':
-      return { kind: 'bossAppeared', name: getEnemy(event.enemyId).name, amount: 0, count: 1 };
-    case 'bossFailed':
-      return { kind: 'bossFailed', name: getEnemy(event.enemyId).name, amount: 0, count: 1 };
+    case 'bossFailed': {
+      const { id: artId, name } = getEnemy(event.enemyId);
+      return { kind: event.type, name, amount: 0, count: 1, artId };
+    }
     case 'stageAdvanced':
       return { kind: 'stageAdvanced', name: '', amount: event.stage, count: 1 };
     case 'amulet': {
       const kind = event.wasSalvaged ? 'amuletSalvaged' : 'amuletFound';
-      const name = getAmuletBase(event.baseId).name;
-      return { kind, name, amount: event.shavings, count: 1, rarity: event.rarity };
+      const { id: artId, name } = getAmuletBase(event.baseId);
+      return { kind, name, amount: event.shavings, count: 1, rarity: event.rarity, artId };
     }
     case 'rebrota':
       return { kind: 'rebrota', name: '', amount: event.edition, count: event.roots };

@@ -23,6 +23,10 @@ import { GoldChip } from './GoldChip';
 // =============================================================================
 // A L T O   D A   C L A R E I R A
 
+// Acima das portas e da frase do guia: o Menu e os Ajustes abrem daqui de dentro
+const BAR_CLASS =
+  'relative z-30 flex items-center justify-between gap-2 p-3 lg:px-6 lg:py-4';
+
 interface TopBarProps {
   showTuning?: boolean; // mostra o botão "Ajustes". Padrão: só com "?ajustes" no endereço
   onShowCover?: () => void; // volta à capa, pelo Menu
@@ -35,7 +39,7 @@ export function TopBar({ showTuning = isTuningEnabled(), onShowCover }: TopBarPr
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
-    <header className="relative z-10 flex items-center justify-between gap-2 p-3 lg:px-6 lg:py-4">
+    <header className={BAR_CLASS}>
       <h1 className="sr-only">Encantados, a clareira</h1>
       <GoldChip />
       <div className="flex items-center gap-2 lg:gap-3">

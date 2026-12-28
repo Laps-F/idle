@@ -32,6 +32,7 @@ import { setPreferences } from '../src/components/settings/preferences';
 import { DOORS_CONFIG } from '../src/data';
 import { createOwnedEncantado } from '../src/domain/state';
 import type { ExpeditionLogEntry } from '../src/domain/types';
+import { selectExpeditionList } from '../src/store/expeditionSelectors';
 import {
   getCurrentPhrase,
   getDoorPhrase,
@@ -329,6 +330,50 @@ describe('jogo novo', () => {
     await leavePlace();
     expect(readPhrase()).toBeNull();
     expect(getStamp('Porteira')).toBeNull();
+  });
+
+  it('novidade que nasce com a pessoa na Porteira mostra a frase ali', async () => {
+    await begin();
+    openDoor('porteira');
+    seeDoors(['porteira']);
+    await act(async () => root.render(<GameScreen key="volta" />));
+    await enterPlace('Porteira');
+    await act(async () => useGameStore.setState({ expeditionLog: [trip(), trip()] }));
+    await wait(1);
+    expect(readPhrase()).toBe('Leve algo no bornal. É opcional.');
+    expect(getGuideProgress().seen).not.toContain('preparo');
+    await wait(7);
+    expect(readPhrase()).toBeNull();
+    expect(getGuideProgress().seen).toContain('preparo');
+  });
+
+  it('dentro de um lugar só nasce o que é dele: o resto espera a volta', async () => {
+    await begin();
+    await act(async () => openDoor('venda'));
+    await act(async () => seeDoors(['venda']));
+    await enterPlace('Venda');
+    await act(async () => setStats({ bossesDefeated: 1 }));
+    await wait(5);
+    expect(getGuideProgress().opened).toEqual(['venda']);
+    await leavePlace();
+    await wait(1);
+    expect(getGuideProgress().opened).toEqual(['venda', 'porteira']);
+    expect(readPhrase()).toBe('A porteira abriu. A mata espera por você.');
+  });
+
+  it('antes de as Promessas nascerem, quem já é forte também sai na 0', async () => {
+    await begin();
+    const saci = { ...createOwnedEncantado('saci'), level: 200 };
+    useGameStore.setState({ roster: { saci } });
+    openDoor('porteira');
+    seeDoors(['porteira']);
+    await act(async () => root.render(<GameScreen key="forte" />));
+    const beira = selectExpeditionList(getState()).options[0];
+    expect(beira?.openingPromise).toBeGreaterThan(0); // com elas, abriria mais acima
+    await enterPlace('Porteira');
+    expect(host.textContent).not.toContain('Promessa');
+    await depart();
+    expect(getState().expedition?.promise).toBe(0);
   });
 
   it('com uma janela aberta, nada nasce por baixo dela', async () => {

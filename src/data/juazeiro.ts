@@ -186,7 +186,7 @@ export const JUAZEIRO_NODES: readonly JuazeiroNodeDef[] = [
     id: 'bornal-fundo',
     branch: 'lua',
     name: 'Bornal fundo',
-    description: '+10 vagas na mochila de amuletos por nível.',
+    description: '+10 vagas no baú dos amuletos por nível.',
     effect: 'bagSize',
     valuePerLevel: 10,
     maxLevel: 3,

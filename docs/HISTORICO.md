@@ -2,6 +2,27 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: consertos da revisão dos lugares
+
+Achados de `docs/direcao-arte/partes/revisao-lugares.md`. `saveVersion` continua 7, e nenhum número mudou.
+
+- **O Menu da clareira** abre por cima das portas. Elas apareciam desenhadas em cima dele.
+- **O foco do teclado** não cai mais no nada quando o botão apertado some: "Abrir", "Ver a comitiva", "Vestir em".
+- **Na Porteira,** a frase do guia aparece embaixo do nome do lugar. Antes, contava como vista sem ninguém ler.
+- **O número de dano** nasce à esquerda da visagem, e não em cima dela.
+- **"Avançar sozinho"** é explicado ao passar o mouse e em "Como jogar".
+- **O último achado** usa os nossos desenhos, e o rosto de quem subiu de nível.
+- **A moeda** dos botões da Venda tem furo também no botão de contorno.
+- **Textos:** "Bornal fundo" fala em baú, e não em mochila. Saiu a palavra "aba" do que já é lugar.
+- **Testes** para três regras: dentro de um lugar só nasce o que é dele, o baú cede a um pacto pronto, e antes das
+  Promessas a saída é na 0.
+
+Arquivos alterados: `src/components/hooks/useKeepFocus.ts` (novo); `clearing/TopBar.tsx`, `LastFind.tsx`,
+`FloatingTextLayer.tsx` e `StageControls.tsx`; `places/PlaceScreen.tsx`, `FirePlace.tsx` e `ShopPlace.tsx`;
+`guide/GuidePaper.tsx`, `menu/HowToPlayPage.tsx`, `theme.ts`, `hooks/useLastFind.ts`; `src/store/eventViews.ts`,
+`tuning.ts`; `src/data/juazeiro.ts` (texto); comentários em `src/data`, `src/store` e `src/domain/types.ts`; os testes
+`GameScreen`, `clearing` e `doors`; `docs/COMO_TESTAR.md`, `docs/GUIA_DE_MANUTENCAO.md`.
+
 ## 28/12/2026: a clareira é um lugar, e as abas saíram
 
 Entrega 9: a estrutura A de `docs/direcao-arte/01c-abertura.md`, seção 5. `saveVersion` continua 7, e nenhuma regra do

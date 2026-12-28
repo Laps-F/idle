@@ -16,6 +16,8 @@ import type { PlaceId } from '../../store/onboardingSelectors';
 import { PlaceDrawing } from '../clearing/Doors';
 import { GoldChip } from '../clearing/GoldChip';
 import { Landscape } from '../clearing/Landscape';
+import { GuidePaper } from '../guide/GuidePaper';
+import { useKeepFocus } from '../hooks/useKeepFocus';
 import { PLACE_NAMES } from '../theme';
 import { Button } from '../ui/Button';
 import { FightStrip } from './FightStrip';
@@ -58,8 +60,11 @@ interface PlaceScreenProps {
 
 export function PlaceScreen({ place, onBack }: PlaceScreenProps) {
   const screenRef = useRef<HTMLElement | null>(null);
+  const sheetRef = useRef<HTMLElement | null>(null);
   const { sheet: Sheet, plate: Plate } = CONTENTS[place];
+  const hasStrip = place !== 'porteira'; // quem vai partir não precisa da luta da clareira
   useEscapeToLeave(onBack);
+  useKeepFocus(sheetRef);
 
   useEffect(() => {
     const screen = screenRef.current;
@@ -72,10 +77,7 @@ export function PlaceScreen({ place, onBack }: PlaceScreenProps) {
     <main ref={screenRef} className={SCREEN_CLASS}>
       <div className={PLATE_CLASS}>
         <Landscape side="left" />
-        <Button
-          className={BACK_CLASS}
-          onClick={onBack}
-        >
+        <Button className={BACK_CLASS} onClick={onBack}>
           Voltar
         </Button>
         <div className="relative w-14 lg:w-64 lg:max-w-[92%]">
@@ -89,11 +91,16 @@ export function PlaceScreen({ place, onBack }: PlaceScreenProps) {
             <Plate />
           </div>
         )}
+        {!hasStrip && (
+          <div className="relative w-full lg:absolute lg:inset-x-5 lg:bottom-6 lg:w-auto">
+            <GuidePaper place={place} />
+          </div>
+        )}
       </div>
-      <section className={SHEET_CLASS} aria-label={PLACE_NAMES[place]}>
+      <section ref={sheetRef} className={SHEET_CLASS} aria-label={PLACE_NAMES[place]}>
         <Sheet />
       </section>
-      {place !== 'porteira' && <FightStrip place={place} />}
+      {hasStrip && <FightStrip place={place} />}
     </main>
   );
 }

@@ -42,11 +42,17 @@ export function FirePlace() {
   const [isChestOpen, setIsChestOpen] = useState(
     hasChest && (!hasParty || (badges.sealablePacts === 0 && badges.wearableAmulets > 0)),
   );
+  const [cameFromChest, setCameFromChest] = useState(false); // o foco volta ao botão do baú
   const [chosenId, setChosenId] = useState<string | null>(null);
   const page = pages.find(({ id }) => id === chosenId) ?? pickFirstPage(pages);
 
+  const closeChest = (): void => {
+    setIsChestOpen(false);
+    setCameFromChest(true);
+  };
+
   if (isChestOpen) {
-    return <AmuletChest onClose={hasParty ? () => setIsChestOpen(false) : null} />;
+    return <AmuletChest onClose={hasParty ? closeChest : null} />;
   }
   if (page === null) {
     return <p>Escolha quem começa com você para montar a comitiva.</p>;
@@ -60,7 +66,12 @@ export function FirePlace() {
         <div className="flex items-center gap-3">
           <Drawing name="icone-figa" className="size-11" />
           <h2 className="mr-auto font-bold">Baú dos amuletos</h2>
-          <Button className="text-base!" onClick={() => setIsChestOpen(true)}>
+          <Button
+            className="text-base!"
+            onClick={() => setIsChestOpen(true)}
+            onFocus={() => setCameFromChest(false)}
+            data-refocus={cameFromChest || undefined}
+          >
             Abrir<span className="sr-only"> o baú dos amuletos</span>
           </Button>
         </div>

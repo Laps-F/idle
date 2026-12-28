@@ -7,32 +7,20 @@
  *
  * Mapa:
  *   1. Último achado
- *   2. Texto e ícone de cada tipo
+ *   2. Desenho e texto de cada tipo
  */
-
-import {
-  Crown,
-  Footprints,
-  Gem,
-  Hammer,
-  Hourglass,
-  Skull,
-  Sparkles,
-  TreeDeciduous,
-  TrendingUp,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 
 import type { LogEntry } from '../../store/eventViews';
 import { formatCount, formatNumber } from '../../utils/format';
-import type { Find, FindKind } from '../hooks/useLastFind';
+import { getAmuletArtName, getEnemyArtName, getOfferingArtName } from '../art/placeArt';
+import type { Find } from '../hooks/useLastFind';
 import { RARITY_LABELS } from '../theme';
+import { Drawing } from '../ui/Drawing';
+import { Figure } from '../ui/Figure';
 
 // =============================================================================
 // =============================================================================
 // Ú L T I M O   A C H A D O
-
-const ICON_SIZE = 20;
 
 const LINE_CLASS =
   'relative z-10 mx-auto flex w-max max-w-full items-center gap-2 px-3 pb-4 font-bold ' +
@@ -43,10 +31,11 @@ export function LastFind({ find }: { find: Find | null }) {
     return null;
   }
 
-  const Icon = FIND_ICONS[find.kind];
   return (
     <p className={LINE_CLASS} aria-label="O que aconteceu">
-      <Icon size={ICON_SIZE} aria-hidden="true" className="shrink-0" />
+      <span className="shrink-0" aria-hidden="true">
+        <FindDrawing find={find} />
+      </span>
       {describeFind(find)}
     </p>
   );
@@ -55,20 +44,43 @@ export function LastFind({ find }: { find: Find | null }) {
 
 // =============================================================================
 // =============================================================================
-// T E X T O   E   Í C O N E   D E   C A D A   T I P O
+// D E S E N H O   E   T E X T O   D E   C A D A   T I P O
 
-const FIND_ICONS: Record<FindKind, LucideIcon> = {
-  bossDefeated: Crown,
-  bossAppeared: Skull,
-  bossFailed: Hourglass,
-  stageAdvanced: TrendingUp,
-  drop: Sparkles,
-  trail: Footprints,
-  levelUp: TrendingUp,
-  amuletFound: Gem,
-  amuletSalvaged: Hammer,
-  rebrota: TreeDeciduous,
-};
+const DRAWING_CLASS = 'size-8 [--papel:var(--cena)] [--sobra:transparent]';
+
+// O desenho do que aconteceu. Quem ainda não tem desenho novo mostra o antigo (Figure).
+function FindDrawing({ find }: { find: Find }) {
+  const name = getFindArtName(find);
+
+  return name === null ? (
+    <Figure figureId={find.artId ?? ''} label="" paper="var(--cena)" className={DRAWING_CLASS} />
+  ) : (
+    <Drawing name={name} className={DRAWING_CLASS} />
+  );
+}
+
+function getFindArtName({ kind, artId = '' }: Find): string | null {
+  switch (kind) {
+    case 'bossDefeated':
+    case 'bossAppeared':
+    case 'bossFailed':
+      return getEnemyArtName(artId);
+    case 'drop':
+      return getOfferingArtName(artId);
+    case 'amuletFound':
+      return getAmuletArtName(artId);
+    case 'levelUp':
+      return null; // o rosto de quem subiu
+    case 'amuletSalvaged':
+      return 'icone-cavaco';
+    case 'trail':
+      return 'icone-rastro';
+    case 'stageAdvanced':
+      return 'icone-passo';
+    case 'rebrota':
+      return 'icone-juazeiro';
+  }
+}
 
 function describeFind(entry: Find): string {
   const amount = formatNumber(entry.amount);

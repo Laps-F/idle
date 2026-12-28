@@ -23,9 +23,10 @@ const CLEARING_CLASS =
   `${PAPER_CLASS} mx-3 my-3 lg:absolute lg:bottom-4 lg:left-1/2 lg:m-0 lg:w-max ` +
   'lg:max-w-[calc(100%-2rem)] lg:-translate-x-1/2';
 
-// Dentro de um lugar, na faixa do pé
+// Dentro de um lugar, na faixa do pé ou, na Porteira, que não tem faixa, embaixo do nome
 const PLACE_CLASS =
-  'pointer-events-none bg-jornal px-3 py-1.5 text-center font-bold leading-snug text-tinta';
+  'pointer-events-none border-2 border-tinta bg-jornal px-3 py-1.5 text-center font-bold ' +
+  'leading-snug text-tinta';
 
 interface GuidePaperProps {
   place: DoorPlace; // onde a pessoa está agora: o que está ali ela está vendo

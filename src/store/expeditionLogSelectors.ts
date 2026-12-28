@@ -30,7 +30,7 @@ import type { GameSnapshot } from './types';
 // =============================================================================
 // T I P O S   D A S   V I S Õ E S
 
-// Quantas linhas a aba mostra (o salvamento guarda mais, e a exportação leva todas)
+// Quantas linhas a tela mostra (o salvamento guarda mais, e a exportação leva todas)
 export const EXPEDITION_LOG_VISIBLE_ENTRIES = 10;
 
 export type ExpeditionLogFormat = 'csv' | 'json';

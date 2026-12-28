@@ -98,7 +98,10 @@ function ShopItem({ upgrade, isMain }: ShopItemProps) {
           data-autofocus={isMain || undefined}
         >
           {!upgrade.isMaxed && (
-            <Drawing name="icone-pataca" className="size-5 [--papel:var(--color-tinta)]" />
+            <Drawing
+              name="icone-pataca"
+              className={`size-5 ${isMain ? '[--papel:var(--color-tinta)]' : ''}`}
+            />
           )}
           {upgrade.isMaxed ? 'Nível máximo' : `Comprar por ${formatNumber(upgrade.cost)}`}
           {!upgrade.isMaxed && <span className="sr-only"> Patacas</span>}
