@@ -4,9 +4,9 @@ O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
 ## 27/12/2026: o Duelo com o Corpo-Seco
 
-O CEO decidiu ter o Duelo: "fazer já e com o Duelo único". A regra é proposta do `designer-jogo`
-(`docs/direcao-arte/partes/duelo.md`) e espera as decisões D1 a D8. Medidas em `duelo-medidas.md`. `saveVersion` continua
-7: a cena não é salva.
+O CEO decidiu ter o Duelo em 27/12, "fazer já e com o Duelo único", e aceitou a regra (D1 a D6) em 28/12. O perigo dele (D7)
+espera a partida do CEO. Regra em `docs/direcao-arte/partes/duelo.md`, medidas em `duelo-medidas.md`. `saveVersion` continua 7:
+a cena não é salva.
 
 - **A passagem:** 6 segundos antes da hora dele o galo canta, e as visagens vão embora. Ele nasce entre 6 e 9 ladrilhos,
   dentro da tela. São até 60 segundos, e não nasce ninguém. Depois, 3 segundos de silêncio, e a mata volta.

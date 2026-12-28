@@ -4,8 +4,8 @@
  * O que faz: o Duelo com o Corpo-Seco. O galo canta, a mata se esvazia, e por até um minuto
  * sobram a personagem e ele. Os números ficam em src/data/duel.ts.
  *
- * O CEO decidiu em 27/12/2026 que o Duelo existe. A regra abaixo é proposta do designer-jogo
- * (docs/direcao-arte/partes/duelo.md) e espera a resposta do CEO às decisões D1 a D8.
+ * O CEO decidiu em 27/12/2026 que o Duelo existe, e em 28/12 aceitou a regra abaixo (D1 a D6,
+ * em docs/direcao-arte/decisoes.md). Quanto perigo ele tem (D7) espera a partida do CEO.
  *
  * Regras:
  *   - Galo (rooster): roosterSeconds antes da hora dele (scene.bossArrivalSeconds), as visagens
