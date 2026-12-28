@@ -173,6 +173,11 @@ export const BALANCE = {
   // 26/12/2026: 0 -> 0,15. Com a encostada de 3%, o trio volta a levar quase os 4% de antes (3,9%)
   // e só quem sai com menos gente fica com a parte mais leve.
   enemyContactTeamBonus: 0.15,
+  // Empurrão (expeditionCrowd.ts, decisão do CEO de 27/12/2026): as visagens se afastam umas das
+  // outras, para não se acumularem no mesmo ponto.
+  enemyPushGap: 0.8, // distância mínima entre os centros de duas visagens. 0 desliga.
+  enemyPushBossGap: 1, // o Corpo-Seco abre caminho: as outras ficam a esta distância dele
+  enemyPushSpeed: 4, // o mais rápido que uma é empurrada
   enemyWanderRadius: 2.5, // até onde a visagem passeia a cada vez que anda
   enemyWaitSecondsMin: 1, // tempo parada entre dois passeios: de 1...
   enemyWaitSecondsMax: 3, // ...a 3 segundos

@@ -231,6 +231,10 @@ some e não pode ser feita. As regras ficam em `src/domain/expeditionBlessings.t
   (`src/domain/expeditionPaths.ts`) dá o ponto para onde contornar. É uma busca em largura a partir do ladrilho da
   personagem, a mesma para todas, guardada por mapa e ladrilho. Ela não entra na cena nem no salvamento, e o
   resultado não depende de estar guardada. Mudou a forma de um mapa (`layout`) com o jogo aberto? Só vale recarregando.
+- Empurrão (`src/domain/expeditionCrowd.ts`): depois que todas andaram, quem está a menos de `enemyPushGap` (0,8) de
+  outra se afasta. Quem está mais perto da personagem recua pouco, e quem vem atrás, o resto. O Corpo-Seco e quem avisa
+  a investida não saem do lugar. Quem corre na investida atravessa, e quem some não ocupa lugar. Não usa sorteio. Num
+  teste que precisa de visagens paradas, ponha umas a 1 ladrilho das outras.
 - Ondas (`src/domain/expeditionWaves.ts`): a de sempre põe uma visagem a cada intervalo, em qualquer lugar longe da
   personagem. Com menos à vista que `getMinOnScreen`, a próxima vem em `waveThinSpawnSeconds`, por uma beira da tela.
   Quem ainda vem de fora não conta como à vista, e nunca vem mais gente ao mesmo tempo que o próprio mínimo.
@@ -408,6 +412,7 @@ em cima).
 | Laços: nível, marcos, quadras liberadas, bônus pessoal e de origem, entrega dos Rastros de laço | `src/domain/bonds.ts` |
 | Visagens na expedição: passear, perseguir, bater, jeito de cada uma, poças de lama e o chefe do fim | `src/domain/expeditionEnemies.ts` |
 | Caminho das visagens até a personagem, contornando árvore e água | `src/domain/expeditionPaths.ts`, `getChasePoint` |
+| Espaço entre as visagens: quem empurra, quem não sai do lugar | `src/domain/expeditionCrowd.ts`, `separateEnemies` |
 | Ondas, mínimo de visagens na tela e onde cada uma nasce | `src/domain/expeditionWaves.ts` |
 | Viradas da mata: horas, respiro, quem se recolhe e quantas voltam | `src/domain/expeditionForest.ts` |
 | O que cada virada traz e o que acontece enquanto ela dura | `src/domain/expeditionForestTurns.ts`, `TURN_RULES` |

@@ -2,6 +2,33 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 27/12/2026: as visagens se empurram
+
+Decisão do CEO: "visagens devem realmente empurrar, ou seja, nao se acumular no mesmo pixel". Em 26/12 o empurrão foi
+avaliado para o travamento, e não foi preciso. Agora o motivo é outro: ler o bando. `saveVersion` continua 7.
+
+- **Regra:** entre os centros de duas visagens cabem 0,8 ladrilho (`enemyPushGap`), e 1 entre uma visagem e o
+  Corpo-Seco (`enemyPushBossGap`). Mais perto que isso, elas se afastam, a até 4 ladrilhos por segundo.
+- **Quem não sai do lugar:** o Corpo-Seco, que abre caminho, e quem avisa a investida. Quem corre na investida
+  atravessa. Quem some não ocupa lugar e volta na marca.
+- **Sem sorteio.** Mesma seed, mesmo resultado, mas as partidas do robô deixam de ser as de antes.
+- **Teste antigo que mudou:** em `tests/attacks.test.ts`, a segunda visagem da queimadura do Boitatá foi de 0,5 para 1
+  ladrilho da primeira. A meio ladrilho elas se empurram.
+
+Medido com o robô, 64 partidas, reação 0,3, com 20 visagens ou mais no mapa:
+
+| | Antes | Depois |
+|---|---|---|
+| Distância até a vizinha mais perto, metade e pior 10% | 0,14 e 0 | 0,80 e 0,77 |
+| Dividem o mesmo ponto (menos de 0,1 e de 0,3) | 35% e 50% | 0,1% e 0,8% |
+| Chegam ao fim | 66% | 63% |
+| Encostadas por minuto | 10,4 | 10,1 |
+| Encostam ao mesmo tempo em quem fica parada (30 visagens) | 30 | 3 |
+
+Arquivos alterados: `src/domain/expeditionCrowd.ts` (novo), `expeditionScene.ts`; `src/data/balance.ts`;
+`src/store/tuning.ts`; `tests/crowd.test.ts` (novo), `tests/attacks.test.ts`; `README.md`,
+`docs/GUIA_DE_MANUTENCAO.md`.
+
 ## 26/12/2026: acertos da revisão e encostada mais leve para quem sai com menos gente
 
 - **O caminho dependia de quem pisou primeiro:** o campo de caminho é guardado por ladrilho, mas partia do ponto exato da

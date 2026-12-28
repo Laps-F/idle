@@ -46,7 +46,8 @@
  * src/domain/expeditionSpecials.ts, as pegadas de Rastro em
  * src/domain/expeditionFootprints.ts, as visagens (perseguição, passeio, jeito
  * de cada uma, poças de lama e o chefe do fim) em src/domain/expeditionEnemies.ts, o
- * caminho delas até a personagem em src/domain/expeditionPaths.ts, as ondas em
+ * caminho delas até a personagem em src/domain/expeditionPaths.ts, o espaço entre elas em
+ * src/domain/expeditionCrowd.ts, as ondas em
  * src/domain/expeditionWaves.ts,
  * as viradas da mata em src/domain/expeditionForest.ts,
  * o nível e o dano das visagens em
@@ -74,6 +75,7 @@ import {
 import { hitWithAttack, launchAttack } from './expeditionAttacks';
 import { updateProjectiles } from './expeditionProjectiles';
 import { countBlessingKill } from './expeditionBlessings';
+import { separateEnemies } from './expeditionCrowd';
 import {
   getTerrainSpeedMultiplier,
   updateBoss,
@@ -236,11 +238,11 @@ export function createExpeditionScene(setup: SceneSetup, random: RandomSource): 
  * Em cada passo, na ordem: o tempo corre (também as recargas de quem espera a
  * vez), a troca pedida acontece (se der), a personagem anda (com colisão), a
  * passagem de volta é conferida, a virada da mata anda (os tocos enchem e pagam, a
- * Botija foge, a Mula fere quem está na faixa), as visagens passeiam ou perseguem e
- * batem ao encostar, quem caiu dá lugar ao próximo de pé, o golpe especial sai (se
- * pedido e pronto), o golpe comum sai (se a barra encheu e há visagem no alcance), os
- * projéteis voam e acertam, as ondas trazem visagens novas, as pegadas são pegas ou surgem e o
- * fim do tempo é conferido.
+ * Botija foge, a Mula fere quem está na faixa), as visagens passeiam ou perseguem,
+ * batem ao encostar e se empurram (src/domain/expeditionCrowd.ts), quem caiu dá lugar ao
+ * próximo de pé, o golpe especial sai (se pedido e pronto), o golpe comum sai (se a barra
+ * encheu e há visagem no alcance), os projéteis voam e acertam, as ondas trazem visagens
+ * novas, as pegadas são pegas ou surgem e o fim do tempo é conferido.
  * Quando a expedição acaba, o resto do intervalo é ignorado. Quando a barra de
  * bênção enche, a escolha abre e o resto do intervalo também é ignorado.
  *
@@ -360,6 +362,7 @@ function runStep(context: StepContext, input: ExpeditionInput, seconds: number):
   for (const enemy of draft.enemies) {
     updateEnemy(context, enemy, seconds);
   }
+  separateEnemies(draft, context.map, seconds);
   if (draft.playerHp <= 0 && !replaceFallen(context)) {
     context.outcome = 'caiu';
     return;

@@ -306,6 +306,21 @@ const BALANCE_FIELDS = {
     label: 'Distância em que encostam e batem',
     step: 0.05,
   },
+  enemyPushGap: {
+    group: GROUP.sceneEnemies,
+    label: 'Distância mínima entre duas visagens (0 = não se empurram)',
+    step: 0.1,
+  },
+  enemyPushBossGap: {
+    group: GROUP.sceneEnemies,
+    label: 'Distância mínima entre uma visagem e o Corpo-Seco',
+    step: 0.1,
+  },
+  enemyPushSpeed: {
+    group: GROUP.sceneEnemies,
+    label: 'Velocidade máxima do empurrão',
+    step: 0.5,
+  },
   enemyWanderRadius: { group: GROUP.sceneEnemies, label: 'Raio do passeio', step: 0.5 },
   enemyWaitSecondsMin: {
     group: GROUP.sceneEnemies,

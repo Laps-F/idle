@@ -99,6 +99,7 @@ src/
     expeditionBlessings.ts  bênçãos: a barra que enche, a escolha e o efeito na partida
     expeditionEnemies.ts  visagens no mapa: perseguir, bater, o jeito de cada uma e o Corpo-Seco
     expeditionPaths.ts  o caminho das visagens até a personagem, contornando árvore e água
+    expeditionCrowd.ts  as visagens se empurram: duas nunca ficam no mesmo ponto
     expeditionWaves.ts  as ondas e o mínimo de visagens na tela
     expeditionForest.ts  viradas da mata: a hora do galo, o respiro e a virada
     expeditionForestTurns.ts  o que cada virada traz
