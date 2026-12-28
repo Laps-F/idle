@@ -262,7 +262,15 @@ export function drawExpedition(
     const poses = readFigurePoses(memory.motions, listFigurePoints(frame), frame.secondsLeft);
     const { forest, secondsLeft } = frame;
     drawMudPools(context, frame.mudPools, camera);
-    drawSolidTiles(context, map, camera, TILE_PX, frame.mudPools);
+    // Na mesma mistura de folhas do chão: senão o lago encostado na lama guarda a cor antiga
+    if (floorShare < 1) {
+      drawSolidTiles(context, map, camera, TILE_PX, frame.mudPools, FOREST_PALETTE);
+    }
+    if (floorShare > 0) {
+      context.globalAlpha = floorShare;
+      drawSolidTiles(context, map, camera, TILE_PX, frame.mudPools, DUEL_PALETTE);
+      context.globalAlpha = 1;
+    }
     // Perigo ganha de prêmio: o que é bom e está perto de um risco fica por baixo dele
     const view = { fog: forest.fog, playerX: frame.playerX, playerY: frame.playerY };
     const isCovered = (place: { x: number; y: number }) => isUnderDanger(place, frame);
@@ -311,7 +319,12 @@ export function drawExpedition(
   if (isSameMap) {
     const player = getPlayerPlace(frame, camera);
     if (frame.duel !== null) {
-      drawFarewell(context, frame.duel, memory.duel, player, hasDuelWarning(frame));
+      const boss = frame.threats.boss;
+      const bossPlace =
+        boss === null
+          ? null
+          : { x: toScreen(boss.x, camera.left), y: toScreen(boss.y, camera.top) };
+      drawFarewell(context, frame.duel, memory.duel, player, bossPlace, hasDuelWarning(frame));
     }
     drawHud(context, frame);
     drawTurnTitle(context, frame.forest, memory.forest, frame.secondsLeft, player.y);

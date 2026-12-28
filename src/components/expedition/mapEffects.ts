@@ -67,6 +67,7 @@ const EFFECT_SECONDS: Record<EffectLook['kind'], number> = {
 };
 
 const FLOATING_TEXT_RISE = 1; // quanto o número sobe, em ladrilhos
+const ABOVE_BOSS_NAME = 1.55; // em ladrilhos: em cima do nome dele, que fica acima da cabeça
 const SPECIAL_RING_MIN_RADIUS = 1; // aro dos golpes sem área (cura, projétil)
 const MAX_ATTACK_EFFECTS = 12; // respingos, pulos e brasas ao mesmo tempo: 4 vezes o máximo medido
 const BURST_SPARKS = 14;
@@ -144,7 +145,7 @@ export function toEffects(event: SceneEventView): MapEffect[] {
 
     case 'boss':
       return [
-        write(`${getEnemyName(event.enemyId)} chegou!`, HURT_COLOR, 0.8),
+        write(`${getEnemyName(event.enemyId)} chegou!`, HURT_COLOR, ABOVE_BOSS_NAME),
         ring(HURT_COLOR, 1.5),
       ];
     case 'bossDefeated':

@@ -149,6 +149,10 @@ function getGains(report: ExpeditionReportView): Gain[] {
 
   if (report.bossName !== null) {
     gains.push({ label: 'Chefe vencido', value: report.bossName });
+    gains.push({
+      label: 'As que fugiram caíram junto',
+      value: `+${formatPercent(report.duelBonus)} na bolsa`,
+    });
   }
 
   gains.push({ label: `Promessa ${report.promise}`, value: describePromise(report) });

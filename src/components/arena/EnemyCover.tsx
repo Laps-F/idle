@@ -40,8 +40,10 @@ import { FloatingTextLayer } from './FloatingTextLayer';
 
 const HIT_SHAKE_CLASS = 'hit-shake';
 
-// A figura encolhe em telas baixas, para a capa, as barras e o registro caberem sem rolar
-const FIGURE_BOX_CLASS = 'mx-auto mt-2 w-40 lg:w-[min(12rem,22dvh)]';
+// A figura encolhe em telas baixas, para a capa, as barras e o registro caberem
+// sem rolar. Com "Tamanho do texto: Grande", ela cede mais: o texto em volta cresceu.
+const FIGURE_BOX_CLASS =
+  'mx-auto mt-2 w-40 lg:w-[min(12rem,22dvh)] lg:[[data-texto=grande]_&]:w-[13dvh]';
 
 // O espaço do tempo do chefe fica reservado, para a capa não mudar de altura quando ele entra
 const BOSS_TIMER_BOX_CLASS = 'mx-auto mt-2 min-h-10 max-w-sm';

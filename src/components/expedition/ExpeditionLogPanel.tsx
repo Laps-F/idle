@@ -1,7 +1,8 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/expedition/ExpeditionLogPanel.tsx
- * O que faz: o Diário de Expedições, no fim da aba "Expedições". Mostra as
+ * O que faz: o Diário de Expedições, no fim da aba "Porteira", fechado numa
+ * linha que abre: quem está começando não precisa dele. Mostra as
  * últimas expedições (mapa, quem saiu, desfecho, Promessa e recorde do mapa,
  * bolsa perto do que a clareira teria rendido, garantia, chefe, Rastros e quem
  * caiu) e baixa o diário
@@ -34,8 +35,8 @@ export function ExpeditionLogPanel() {
   const log = useGameStore(selectExpeditionLog);
 
   return (
-    <section className="space-y-2" aria-label="Diário de Expedições">
-      <h3 className="font-display text-lg leading-none">Diário de Expedições</h3>
+    <details className={CARD_CLASS} aria-label="Diário de Expedições">
+      <summary className="cursor-pointer text-sm font-bold">Diário de Expedições</summary>
       {log.total === 0 ? (
         <p className="text-xs">Cada expedição que terminar aparece aqui.</p>
       ) : (
@@ -63,7 +64,7 @@ export function ExpeditionLogPanel() {
           </ul>
         </>
       )}
-    </section>
+    </details>
   );
 }
 

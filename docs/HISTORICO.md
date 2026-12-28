@@ -2,6 +2,23 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: consertos de tela do teste jogado
+
+Achados em `docs/direcao-arte/partes/teste-versao-1.md`. `saveVersion` continua 7.
+
+- **Lago encostado na lama** troca de cor junto com o chão, no Duelo.
+- **"Ele vai embora em 10 s."** aparece embaixo dos pés de quem joga. Vai para cima se o Corpo-Seco está embaixo.
+- **"Corpo-Seco chegou!"** nasce acima do nome dele.
+- **A volta diz o prêmio do Duelo:** "As que fugiram caíram junto: +12% na bolsa".
+- **Partir com a página rolada** volta ao topo, onde está o mapa.
+- **O Diário de Expedições** fica fechado, numa linha que abre.
+- **Texto grande:** a figura da clareira cede altura, e a barra de ataque cabe no começo do jogo.
+
+Arquivos alterados: `src/components/expedition/mapGround.ts`, `mapRenderer.ts`, `duelDrawing.ts`, `mapEffects.ts`,
+`ExpeditionScreen.tsx` e `ExpeditionLogPanel.tsx`; `src/components/modals/ExpeditionReportModal.tsx`;
+`src/components/arena/EnemyCover.tsx`; `src/store/expeditionSelectors.ts`; `tests/duelScreen.test.ts`,
+`tests/ExpeditionScreen.test.tsx`; `docs/COMO_TESTAR.md`.
+
 ## 28/12/2026: a capa e a escolha em tela cheia
 
 Entrega 5 de `docs/direcao-arte/partes/custo-2c.md`, pela seção 2 de `01c-abertura.md` e pela arte de `abertura.html`.

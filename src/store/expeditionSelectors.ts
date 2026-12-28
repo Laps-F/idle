@@ -25,6 +25,7 @@ import {
   ENEMY_BEHAVIORS,
   EXPEDITION_MAPS,
   EXPEDITION_PREPARATIONS,
+  DUEL,
 } from '../data';
 import {
   getBlessing,
@@ -328,6 +329,7 @@ export interface ExpeditionReportView {
   blessings: NamedAmount[]; // bênçãos que a comitiva levou
   bonds: BondGainView[]; // Rastros de laço entregues e laços que subiram
   bossName: string | null; // o chefe do fim, se foi vencido
+  duelBonus: number; // o que vencer o Duelo somou à bolsa: 0.12 = +12% (zero sem vencer)
   promise: number; // Promessa da expedição
   promiseFulfilled: boolean;
   promiseLootBonus: number; // bônus que entrou na bolsa: 0.3 = +30% (zero sem cumprir)
@@ -726,6 +728,7 @@ function buildExpeditionReport(snapshot: GameSnapshot): ExpeditionReportView | n
     fallenNames: report.fallen.map(encantadoName),
     bonds: buildBondGains(snapshot, report),
     bossName: report.bossDefeated ? getBossName(report.mapId) : null,
+    duelBonus: report.bossDefeated ? DUEL.winBonus : 0, // ele só cai no Duelo
     promise: report.promise,
     promiseFulfilled: report.promiseFulfilled,
     promiseLootBonus: report.promiseFulfilled ? getPromiseLootMultiplier(report.promise) - 1 : 0,

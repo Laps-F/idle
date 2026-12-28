@@ -22,7 +22,7 @@
  *   1. Tela
  */
 
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 import { TuningButton } from '../debug/TuningPanel';
 import { isTuningEnabled } from '../../store/tuning';
@@ -50,6 +50,11 @@ export default function ExpeditionScreen() {
   const isOpenInAnotherTab = useGameStore(selectIsOpenInAnotherTab);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   useExpeditionKeyboard(isMenuOpen);
+
+  // Quem rolou a página até o botão de partir começaria com o mapa fora da tela
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, []);
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-7xl flex-col gap-3 p-3">

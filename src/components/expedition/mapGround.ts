@@ -91,6 +91,7 @@ export function drawGround(
  * @param camera Canto da janela, em pixels do mapa.
  * @param tileSize Lado de um ladrilho, em pixels.
  * @param circles Os círculos, em ladrilhos.
+ * @param palette As cores do chão. Padrão: a folha da mata.
  */
 export function drawSolidTiles(
   context: CanvasRenderingContext2D,
@@ -98,8 +99,9 @@ export function drawSolidTiles(
   camera: Camera,
   tileSize: number,
   circles: readonly { x: number; y: number; radius: number }[],
+  palette: MapPalette = FOREST_PALETTE,
 ): void {
-  const painted = circles.length > 0 ? getPaintedMap(map, tileSize, FOREST_PALETTE) : null;
+  const painted = circles.length > 0 ? getPaintedMap(map, tileSize, palette) : null;
 
   for (const { column, row, tileId } of listSolidTiles(map, circles)) {
     const x = column * tileSize;

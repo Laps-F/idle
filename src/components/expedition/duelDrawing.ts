@@ -3,7 +3,7 @@
  * Arquivo: src/components/expedition/duelDrawing.ts
  * O que faz: desenha o Duelo com o Corpo-Seco (docs/direcao-arte/partes/duelo.md): a roda da
  * varrida e as raízes secas no chão, o aviso de que ele está tonto, a vida dele com o tempo que
- * falta na faixa de cima e, uma vez, a frase dos últimos 10 segundos em cima de quem joga. Só
+ * falta na faixa de cima e, uma vez, a frase dos últimos 10 segundos junto de quem joga. Só
  * pinta o que recebe pronto de src/store/duelSelectors.ts. A linha da investida dele é a de
  * groundMarks.ts.
  *
@@ -32,8 +32,10 @@ import {
   getGrain,
   INK_COLOR,
   PAPER_COLOR,
+  TEAM_STRIP_HEIGHT,
   TILE_PX,
   toScreen,
+  VIEW_HEIGHT_PX,
   VIEW_WIDTH_PX,
 } from './drawingTools';
 import { drawIcon } from './figurePainter';
@@ -77,6 +79,9 @@ const HUD_DARK = '#1b1612';
 const FAREWELL_SECONDS = 10; // com isto ou menos, a frase aparece
 const FAREWELL_SHOWN_SECONDS = 1.5;
 const FAREWELL_TEXT = 'Ele vai embora em 10 s.';
+const FAREWELL_BELOW_PX = 48; // abaixo do nome de quem joga
+const FAREWELL_ABOVE_PX = -84;
+const FAREWELL_HEIGHT_PX = 33;
 const FAREWELL_FONT = 'bold 16px sans-serif';
 
 const BOSS_ID = 'corpo-seco';
@@ -288,11 +293,12 @@ export function drawDuelHud(context: CanvasRenderingContext2D, duel: SceneDuelFr
 // Ú L T I M O S   S E G U N D O S
 
 /**
- * "Ele vai embora em 10 s.", uma vez, em cima de quem joga: o relógio da faixa fica longe do olho.
- * Com um golpe avisado, espera ele bater.
+ * "Ele vai embora em 10 s.", uma vez, junto de quem joga: o relógio da faixa fica longe do olho.
+ * Fica embaixo dos pés, ou em cima, se ele está embaixo. Com um golpe avisado, espera ele bater.
  *
  * @param memory Lembra se já apareceu. É alterada.
  * @param player Quem está em campo, em pixels da tela.
+ * @param boss O Corpo-Seco, em pixels da tela. Null: não está no mapa.
  * @param hasWarning Se há golpe dele avisado agora.
  */
 export function drawFarewell(
@@ -300,6 +306,7 @@ export function drawFarewell(
   duel: SceneDuelFrame,
   memory: DuelMemory,
   player: Point,
+  boss: Point | null,
   hasWarning: boolean,
 ): void {
   if (duel.phase !== 'fight' || duel.secondsLeft > FAREWELL_SECONDS) {
@@ -320,7 +327,7 @@ export function drawFarewell(
   context.font = FAREWELL_FONT;
   const width = context.measureText(text).width + 24;
   const left = Math.max(8, Math.min(VIEW_WIDTH_PX - width - 8, player.x - width / 2));
-  const top = player.y - 84;
+  const top = player.y + getFarewellShift(player, boss);
   context.fillStyle = INK_COLOR;
   context.fillRect(left - 3, top - 3, width + 6, 36);
   context.fillStyle = PAPER_COLOR;
@@ -329,4 +336,13 @@ export function drawFarewell(
   context.textBaseline = 'alphabetic';
   context.fillStyle = INK_COLOR;
   context.fillText(text, left + width / 2, top + 21);
+}
+
+// Quanto a frase fica abaixo (ou acima) do meio de quem joga. O lado é o que não tem ele nem a
+// faixa da comitiva.
+function getFarewellShift(player: Point, boss: Point | null): number {
+  const isBossBelow = boss !== null && boss.y > player.y;
+  const bottom = player.y + FAREWELL_BELOW_PX + FAREWELL_HEIGHT_PX;
+  const hasRoom = bottom < VIEW_HEIGHT_PX - TEAM_STRIP_HEIGHT;
+  return isBossBelow || !hasRoom ? FAREWELL_ABOVE_PX : FAREWELL_BELOW_PX;
 }

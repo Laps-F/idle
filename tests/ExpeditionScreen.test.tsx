@@ -412,7 +412,9 @@ describe('tela da expedição', () => {
     expect(host.textContent).toContain('Corpo-Seco vencido.');
 
     await click('Voltar para a clareira agora');
-    expect(document.querySelector('[role=dialog]')?.textContent).toContain('Chefe vencido');
+    const report = document.querySelector('[role=dialog]')?.textContent;
+    expect(report).toContain('Chefe vencido');
+    expect(report).toContain('As que fugiram caíram junto+12% na bolsa');
   });
 
   it('o painel diz que é só você e ele e, se ele foi embora, não diz que ele chega', async () => {
@@ -484,6 +486,20 @@ describe('tela da expedição', () => {
     expect(await compare(180)).toContain('A expedição rendeu 1,8 vez isso.');
     expect(await compare(250)).toContain('A expedição rendeu 2,5 vezes isso.');
     expect(await compare(300)).toContain('A expedição rendeu 3 vezes isso.');
+  });
+
+  it('partir com a página rolada volta ao topo, onde está o mapa', async () => {
+    await mount();
+    document.documentElement.scrollTop = 500;
+    await click('Partir para Beira da Mata');
+    expect(document.documentElement.scrollTop).toBe(0);
+  });
+
+  it('o Diário começa fechado, numa linha', async () => {
+    await mount();
+    const log = host.querySelector<HTMLDetailsElement>('[aria-label="Diário de Expedições"]');
+    expect(log?.open).toBe(false);
+    expect(log?.querySelector('summary')?.textContent).toBe('Diário de Expedições');
   });
 
   it('a volta entra no Diário de Expedições da aba, com os botões de baixar', async () => {

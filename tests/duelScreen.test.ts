@@ -18,6 +18,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DUEL_PALETTE, FOREST_PALETTE } from '../src/components/expedition/mapPalette';
+import { toEffects } from '../src/components/expedition/mapEffects';
 import {
   createDrawMemory,
   drawExpedition,
@@ -252,6 +253,35 @@ describe('golpes dele no chão', () => {
     expect(readFrame({ phase: 'calm', secondsLeft: 0.6 }).duel.floorShare).toBeCloseTo(0.5);
   });
 
+  it('com lama encostada no lago, nada da folha da mata volta por cima', () => {
+    // Camadas de fora de mentira, como no teste acima
+    const createElement = () => {
+      const { context, record } = createFakeCanvas();
+      return { width: 0, height: 0, getContext: () => context, record };
+    };
+    vi.stubGlobal('document', { createElement });
+    const snapshot = createSnapshot({ phase: 'fight' });
+    const scene = snapshot.expeditionScene as ExpeditionScene;
+    const pool = { uid: 1, x: 8.5, y: 6.5, radius: 1, secondsLeft: 5, slowMultiplier: 0.5 };
+    const drawWater = (duel: SceneDuel | null) => {
+      const changed = { ...scene, mudPools: [pool], duel: duel ?? undefined };
+      return draw({ ...snapshot, expeditionScene: changed } as GameSnapshot).images.filter(
+        (image) =>
+          (image as { record: CanvasRecord }).record.steps.some(({ color }) =>
+            [FOREST_PALETTE.water, DUEL_PALETTE.water].includes(color ?? ''),
+          ),
+      );
+    };
+    const hasWater = (images: unknown[], color: string) =>
+      images.some((image) =>
+        (image as { record: CanvasRecord }).record.steps.some((step) => step.color === color),
+      );
+    const inDuel = drawWater(scene.duel ?? null);
+    expect(inDuel.length).toBeGreaterThan(1); // o chão e os ladrilhos por cima da lama
+    expect(hasWater(inDuel, FOREST_PALETTE.water)).toBe(false);
+    expect(hasWater(drawWater(null), FOREST_PALETTE.water)).toBe(true);
+  });
+
   it('quem foge do galo não ganha "?" em cima', () => {
     const lost = { isBoss: false, confusedSeconds: 3 };
     const textsIn = (phase: SceneDuel['phase']) =>
@@ -267,6 +297,13 @@ describe('golpes dele no chão', () => {
 // T O N T O   E   F A I X A   D E   C I M A
 
 describe('o Corpo-Seco na tela', () => {
+  it('"Corpo-Seco chegou!" nasce acima do nome dele, sem encostar', () => {
+    const [arrival] = toEffects({ type: 'boss', ...BOSS, enemyId: 'corpo-seco' });
+    const { steps, texts } = draw(createSnapshot());
+    const nameY = steps.filter(({ kind }) => kind === 'text')[texts.indexOf('Corpo-Seco')]?.y;
+    expect((arrival?.y ?? NaN) * TILE_PX).toBeLessThan((nameY ?? NaN) - 12);
+  });
+
   it('tonto, ganha a palavra em cima. Passou, volta o nome', () => {
     expect(draw(createSnapshot({ stunnedSeconds: 1 })).texts).toContain('Tonto!');
     expect(draw(createSnapshot()).texts).not.toContain('Tonto!');
@@ -306,6 +343,15 @@ describe('aviso dos 10 segundos', () => {
     expect(showAt(memory, 8.6)).toBe(true);
     expect(showAt(memory, 8.3)).toBe(false);
     expect(showAt(memory, 4)).toBe(false);
+  });
+
+  it('fica embaixo de quem joga, ou em cima se ele está embaixo', () => {
+    const getTextY = (bossY: number) => {
+      const { steps, texts } = draw(createSnapshot({ secondsLeft: 9.9 }, { y: bossY }));
+      return steps.filter(({ kind }) => kind === 'text')[texts.indexOf(PHRASE)]?.y ?? NaN;
+    };
+    expect(getTextY(PLAYER.y - 2)).toBeGreaterThan(PLAYER.y * TILE_PX);
+    expect(getTextY(PLAYER.y + 2)).toBeLessThan(PLAYER.y * TILE_PX);
   });
 
   it('com um golpe avisado, espera ele bater, e diz o tempo certo', () => {

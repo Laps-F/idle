@@ -142,10 +142,10 @@ clareira. O nome das visagens e o do arquivo que pode entrar no lugar de cada de
 | 9ad3 | No Duelo, ficar a 3 a 6 ladrilhos | Ele para com "!", e a linha no chão mira à sua frente. Quando trava, os talhos se cruzam, e o par vermelho aparece perto de você, sempre dentro da tela. |
 | 9ad4 | Da Promessa 1 em diante, ficar longe dele | Três raízes nascem uma depois da outra, no seu caminho. São galhos que crescem do meio. Já vindo, eles se dobram e as pontas ficam vermelhas. |
 | 9ad5 | Fazer a investida dele bater numa árvore de dentro do mapa, depois de 2 ladrilhos de corrida | Ele tomba para a frente, com "Tonto!" em cima e cinco marcas que se apagam em 2,5 segundos. Seus golpes tiram mais. |
-| 9ad6 | Deixar o Duelo chegar aos últimos 10 segundos | "Ele vai embora em 10 s." aparece uma vez em cima de você, por 1,5 segundo. Com um golpe avisado, espera ele bater. No zero ele some, e o painel diz "Ele voltou para a terra. Fica para a próxima." |
+| 9ad6 | Deixar o Duelo chegar aos últimos 10 segundos | "Ele vai embora em 10 s." aparece uma vez embaixo de você (em cima, se ele estiver embaixo), por 1,5 segundo. Com um golpe avisado, espera ele bater. No zero ele some, e o painel diz "Ele voltou para a terra. Fica para a próxima." |
 | 9ad7 | Com `?ajustes`, abrir "Ajustes" depois do Duelo | "Golpes do Corpo-Seco que acertaram: N de M", e a conta de cada golpe. Continua lá depois da volta. |
 | 9ad2 | Com o Corpo-Seco no mapa, fugir até ele sair da tela | Uma seta na borda da tela aponta para ele, com "Corpo-Seco" e a distância em ladrilhos. Quando ele volta para a tela, a seta some. |
-| 9ae | Vencer o Corpo-Seco | Aparece "Corpo-Seco vencido!" no mapa e no painel. Na volta, a janela mostra "Chefe vencido: Corpo-Seco" e, entre os amuletos encontrados, pelo menos um. |
+| 9ae | Vencer o Corpo-Seco | Aparece "Corpo-Seco vencido!" no mapa e no painel. Na volta, a janela mostra "Chefe vencido: Corpo-Seco", "As que fugiram caíram junto: +12% na bolsa" e, entre os amuletos encontrados, pelo menos um. |
 | 9e | Na aba "Porteira", olhar "Preparo (opcional)" sem Oferendas | Os três preparos aparecem apagados, com o custo e quanto você tem ("Custa 3 Mel silvestre (você tem 0)"). |
 | 9f | Juntar 3 de mel silvestre, clicar em "Favo no toco" e partir | O botão de partir passa a dizer "Partir para ... com Favo no toco". Ao partir, o mel cai 3, chegam mais visagens e mais depressa, e o painel ao lado do mapa mostra "Preparo: Favo no toco". A janela da volta também mostra o preparo. |
 | 9g | Partir com "Trilha de cipó" (3 de cipó) | As pegadas surgem duas vezes mais rápido (a primeira uns 5 segundos depois de partir). |
@@ -219,7 +219,7 @@ O Saci, o Curupira e a Iara são iniciais: escolha um em cada jogo novo. A Caipo
 
 | # | O que fazer | O que deve acontecer |
 |---|---|---|
-| D1 | Abrir a aba "Porteira" num jogo novo | No fim da aba, "Diário de Expedições" diz "Cada expedição que terminar aparece aqui." |
+| D1 | Abrir a aba "Porteira" num jogo novo | No fim da aba, a linha "Diário de Expedições" fica fechada. Aberta, diz "Cada expedição que terminar aparece aqui." |
 | D2 | Partir, jogar um pouco e voltar pelo botão | Aparece "#1" com o mapa, a hora, "Voltou pela passagem em ...", quem saiu, visagens, bênçãos, se o chefe chegou, a bolsa, "A clareira teria rendido N", se a garantia pagou, os Rastros e quem caiu. |
 | D3 | Fazer mais expedições (cair, aguentar até o fim, recarregar no meio) | Cada uma vira uma linha nova, a mais nova em cima, com "Todos caíram", "Aguentou até o fim" ou "Interrompida". Aparecem as 10 mais recentes. |
 | D4 | Clicar em "Baixar CSV" e abrir numa planilha | Uma linha por expedição, com as colunas `mapId`, `team`, `outcome`, `gold`, `clearingGold`, `guaranteeGold` e as outras. |
