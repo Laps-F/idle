@@ -12,7 +12,7 @@
  *     perdem a pista e vão embora. Nenhuma nasce. Quem sai da tela some do mapa e fica guardada
  *     em duel.fled. O lado de onde ele vem é sorteado aqui.
  *   - Chegada: quem ainda está à vista some também, com a lama e os projéteis. Ele nasce entre
- *     minDistance e maxDistance da personagem, dentro da tela.
+ *     minDistance e maxDistance da personagem, inteiro à vista (arrivalInset).
  *   - Luta (fight): um golpe por vez, com descanso entre eles. Perto, a varrida; no meio, a
  *     investida; longe, ou depois de duas investidas seguidas, as raízes. Sem sorteio.
  *       varrida: ele para, e a roda em volta dele pega quem não saiu. Da Promessa 1 em diante, três
@@ -247,11 +247,19 @@ function runFrom(map: ExpeditionMapDef, player: Point, enemy: SceneEnemy, length
 // =============================================================================
 // E L E   C H E G A   E   V A I   E M B O R A
 
-// Os ladrilhos livres de um lado da personagem, à vista, à distância certa
+// Os ladrilhos livres de um lado da personagem, à distância certa e na parte da tela que as faixas
+// de cima e de baixo deixam ver. Vale também com a câmera encostada na beira do mapa.
 function listArrivalSpots(context: EnemyContext, side: 1 | -1): Point[] {
   const { draft, map } = context;
   const player = getPlayerPoint(draft);
   const view = getViewRect(map, player);
+  const { top, bottom, side: edge } = DUEL.arrivalInset;
+  const seen = {
+    left: view.left + edge,
+    right: view.right - edge,
+    top: view.top + top,
+    bottom: view.bottom - bottom,
+  };
 
   return listFreeTileCenters(map).filter((spot) => {
     const distance = getDistance(spot, player);
@@ -259,7 +267,7 @@ function listArrivalSpots(context: EnemyContext, side: 1 | -1): Point[] {
       (spot.x - player.x) * side > 0 &&
       distance >= DUEL.minDistance &&
       distance <= DUEL.maxDistance &&
-      isInRect(spot, view, -FOREST_TURNS.viewMargin)
+      isInRect(spot, seen)
     );
   });
 }

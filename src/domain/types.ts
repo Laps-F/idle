@@ -842,6 +842,8 @@ export interface DuelConfig {
   calmSeconds: number;
   minDistance: number;
   maxDistance: number;
+  // Do centro dele até a beira da tela, no mínimo, quando ele chega (em ladrilhos)
+  arrivalInset: { top: number; bottom: number; side: number };
   firstBlowSeconds: number;
   restSeconds: number;
   hurtHpFraction: number;

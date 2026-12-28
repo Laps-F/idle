@@ -8,6 +8,11 @@
 
 import { describe, expect, it } from 'vitest';
 
+import {
+  HUD_HEIGHT,
+  TEAM_STRIP_HEIGHT,
+  TILE_PX,
+} from '../src/components/expedition/drawingTools';
 import { ATTACKS, BALANCE, DUEL, EXPEDITION_MAPS } from '../src/data';
 import { chooseStarter } from '../src/domain/actions';
 import { getEnemy, getExpeditionMap } from '../src/domain/catalog';
@@ -26,11 +31,12 @@ import {
   isWalkablePosition,
   listFreeTileCenters,
 } from '../src/domain/sceneGeometry';
-import type { Point } from '../src/domain/sceneGeometry';
+import type { Point, Rect } from '../src/domain/sceneGeometry';
 import { createInitialState } from '../src/domain/state';
 import type {
   ExpeditionFighter,
   ExpeditionInput,
+  ExpeditionMapDef,
   ExpeditionScene,
   SceneDuel,
   SceneEnemy,
@@ -184,6 +190,41 @@ describe('o galo esvazia a mata', () => {
     expect([scene.mudPools, scene.projectiles]).toEqual([[], []]);
   });
 
+  // O que as faixas de cima e de baixo deixam ver, menos a figura dele (1,8 ladrilho de lado,
+  // BOSS_FIGURE_SIZE em mapRenderer.ts) e, em cima, a linha do nome
+  const FIGURE_HALF = 1.8 / 2;
+  const NAME_LINE = 0.4;
+  const getClearView = (map: ExpeditionMapDef, player: Point): Rect => {
+    const view = getViewRect(map, player);
+    return {
+      left: view.left + FIGURE_HALF,
+      right: view.right - FIGURE_HALF,
+      top: view.top + HUD_HEIGHT / TILE_PX + FIGURE_HALF + NAME_LINE,
+      bottom: view.bottom - TEAM_STRIP_HEIGHT / TILE_PX - FIGURE_HALF,
+    };
+  };
+
+  it('com a câmera solta ou na beira do mapa, todo lugar sorteado fica fora das faixas', () => {
+    const map = getExpeditionMap(BEIRA);
+    const places: [string, Point][] = [
+      ['câmera solta', { x: 16.5, y: 10.5 }],
+      ['encostada em cima', { x: 16.5, y: 1.5 }],
+      ['encostada embaixo', { x: 16.5, y: 17.5 }],
+      ['no canto de cima, à esquerda', { x: 1.5, y: 1.5 }],
+      ['no canto de baixo, à direita', { x: 30.5, y: 18.5 }],
+    ];
+
+    for (const [name, player] of places) {
+      const place = { playerX: player.x, playerY: player.y, elapsedSeconds: ARRIVAL };
+      for (let seed = 0; seed < 60; seed += 1) {
+        const random = createSeededRandom(seed);
+        const step = advanceScene(createEve([], place), [], STOPPED, STEP, random);
+        const isSeen = isInRect(bossOf(step.scene), getClearView(map, player));
+        expect(isSeen, `${name}, sorteio ${seed}`).toBe(true);
+      }
+    }
+  });
+
   it('ele nasce à vista e à distância certa, de qualquer ladrilho dos dois mapas', () => {
     for (const map of EXPEDITION_MAPS) {
       const tiles = listFreeTileCenters(map).filter((_, index) => index % 5 === 0);
@@ -194,7 +235,7 @@ describe('o galo esvazia a mata', () => {
         const { scene } = play(late, STEP);
         const boss = bossOf(scene);
         const player = getPlayerPoint(scene);
-        expect(isInRect(boss, getViewRect(map, player))).toBe(true);
+        expect(isInRect(boss, getClearView(map, player))).toBe(true);
         expect(getDistance(boss, player)).toBeGreaterThanOrEqual(DUEL.minDistance - 1e-9);
         expect(getDistance(boss, player)).toBeLessThanOrEqual(DUEL.maxDistance + 1e-9);
       }
@@ -398,7 +439,8 @@ describe('os golpes dele', () => {
 
   it('a investida alcança quem anda de lado sem mudar de rumo desde o começo do aviso', () => {
     // A corrida precisa de uns 9 ladrilhos: quem anda de lado já se afastou quando a linha trava
-    const scene = createFight({ x: 12, y: 8 }, { playerX: 12, playerY: 11.5 }, { restSeconds: 0.1 });
+    const place = { playerX: 12, playerY: 11.5 };
+    const scene = createFight({ x: 12, y: 8 }, place, { restSeconds: 0.1 });
     const { blows } = duelOf(play(scene, 2.6, { ...STOPPED, moveX: 1 }).scene);
     expect(blows.charge).toEqual({ made: 1, hit: 1 });
   });
@@ -509,12 +551,16 @@ describe('o golpe de trás do Curupira', () => {
       for (let turn = 0; turn < 16; turn += 1) {
         const angle = (turn / 16) * 2 * Math.PI;
         const spot = { x: 20.5, y: 11 };
-        const boss = { x: spot.x + distance * Math.cos(angle), y: spot.y + distance * Math.sin(angle) };
+        const boss = {
+          x: spot.x + distance * Math.cos(angle),
+          y: spot.y + distance * Math.sin(angle),
+        };
         const facing = { facingX: 1, facingY: 0, playerX: spot.x, playerY: spot.y };
         if (!isWalkablePosition(getExpeditionMap(BEIRA), boss.x, boss.y)) {
           continue;
         }
-        const hits = shootAt(createFight(boss, facing)).map((damage) => Math.round(damage * 10) / 10);
+        const damages = shootAt(createFight(boss, facing));
+        const hits = damages.map((damage) => Math.round(damage * 10) / 10);
         if (hits.sort((one, other) => other - one).join() !== `${DAMAGE},${EXTRA}`) {
           missed.push(`${distance} ${turn}: ${hits.join()}`);
         }

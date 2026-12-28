@@ -31,6 +31,9 @@ export const DUEL: DuelConfig = {
   calmSeconds: 3, // silêncio antes de a mata voltar
   minDistance: 6, // ele nasce entre estas duas distâncias da personagem, dentro da tela
   maxDistance: 9,
+  // Do centro dele até a beira da tela, no mínimo, ao chegar. A tela tem uma faixa em cima e outra
+  // embaixo (0,92 ladrilho cada), ele tem 1,8 de altura, e "Corpo-Seco chegou!" sobe até 1,8.
+  arrivalInset: { top: 2.9, bottom: 1.85, side: 1 },
 
   // O ritmo
   firstBlowSeconds: 1.5, // antes disto ele só anda
