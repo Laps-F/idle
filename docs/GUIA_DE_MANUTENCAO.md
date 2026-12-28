@@ -610,7 +610,11 @@ em cima).
 | Escolhas da pessoa guardadas no navegador (`encantados-configuracoes`) | `src/components/settings/preferences.ts` |
 | Quando a aba do juazeiro aparece na lateral, em jogo de antes | `src/components/GameScreen.tsx`, `PartyTabs` |
 | Janela de boas-vindas de volta | `src/components/modals/OfflineModal.tsx` |
-| Janela de escolha do encantado inicial | `src/components/modals/StarterModal.tsx` |
+| Capa: frases, botões e o que abre cada um | `src/components/cover/CoverScreen.tsx` |
+| Desenho da capa: onde fica cada lenda e quem está na comitiva | `src/components/cover/CoverArt.tsx` |
+| Escolha de quem começa, em tela cheia | `src/components/cover/StarterScreen.tsx` (a frase de cada um: `STARTER_STYLES`, em `src/components/theme.ts`) |
+| Figuras de corpo inteiro da capa e da escolha | `src/components/art/coverFigures.ts`. Os `.svg` saem de `docs/direcao-arte/abertura-fonte/exportar-capa.py`: não edite à mão |
+| Qual tela aparece: capa, escolha, clareira ou mata | `src/App.tsx`, `PlayScreen` |
 | Aviso de jogo aberto em outra aba | `src/components/modals/OtherTabNotice.tsx` |
 | Base de todas as janelas (fundo, foco, Esc) | `src/components/modals/Modal.tsx` |
 | Desenho de um encantado, inimigo ou amuleto | `src/components/art/figures.tsx` |

@@ -104,6 +104,14 @@ async function mount(): Promise<void> {
       </StrictMode>,
     ),
   );
+  await passCover();
+}
+
+// A capa vem primeiro. Com comitiva, "Continuar" leva à clareira. Na mata, não há capa.
+async function passCover(): Promise<void> {
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('main button')];
+  const button = buttons.find(({ textContent }) => textContent === 'Continuar');
+  await act(async () => button?.click());
 }
 
 // Primeiro botão cujo texto começa com o rótulo pedido

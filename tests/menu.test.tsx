@@ -37,11 +37,16 @@ const STORAGE_KEY = 'encantados-configuracoes';
 let host: HTMLDivElement;
 let root: Root;
 
-const mount = async () => act(async () => root.render(<App />));
 const getState = () => useGameStore.getState();
 const getTitle = () => document.querySelector('[aria-modal=true] h2')?.textContent ?? null;
 const listButtons = () =>
   [...document.querySelectorAll('[aria-modal=true] button')].map((button) => button.textContent);
+
+// Monta o jogo e passa pela capa
+async function mount(): Promise<void> {
+  await act(async () => root.render(<App />));
+  await click('Continuar');
+}
 
 function findButton(label: string): HTMLButtonElement {
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('button')];
@@ -108,6 +113,7 @@ describe('Menu na clareira', () => {
       'Como jogar',
       'Configurações',
       'Guardar o jogo',
+      'Capa',
     ]);
     expect(document.activeElement?.textContent).toBe('Continuar');
   });
@@ -145,7 +151,8 @@ describe('Menu na clareira', () => {
     await click('Quero apagar');
     await click('Apagar tudo agora');
     expect(getState().party).toEqual([]);
-    expect(getTitle()).not.toBe('Guardar o jogo');
+    expect(getTitle()).toBeNull();
+    expect(findButton('Começar')).toBeDefined(); // de volta à capa
   });
 });
 

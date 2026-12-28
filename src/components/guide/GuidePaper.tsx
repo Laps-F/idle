@@ -5,7 +5,8 @@
  * mesmo canto. Também é quem abre as portas, uma por vez: a próxima espera a pessoa entrar na que
  * nasceu, ou 60 segundos (pickNextDoor, em src/store/onboardingSelectors.ts).
  *
- * A frase fica até a pessoa abrir o lugar. Se ela já está nele, a frase fica alguns segundos.
+ * A frase fica até a pessoa abrir o lugar. Se a novidade nasce com ela já dentro, a frase fica
+ * alguns segundos.
  * Em jogo de antes, ou com "Abrir todos os lugares", não aparece nada.
  *
  * Mapa:
@@ -73,11 +74,13 @@ export function GuidePaper({ shownTabs }: GuidePaperProps) {
 // R E L Ó G I O   D A S   P O R T A S
 
 const CHECK_EVERY_MS = 250;
-const READING_SECONDS = 6; // quanto a frase fica quando a pessoa já está no lugar
+const READING_SECONDS = 6; // quanto a frase fica quando a pessoa já estava no lugar
 const MS_PER_SECOND = 1000;
 
 // Quando cada porta nasceu, nesta página. Depois de recarregar não se sabe, e ninguém espera.
 const openedAt = new Map<DoorId, number>();
+// Desde quando cada aba está aberta. Só as que estão à vista.
+const shownSince = new Map<string, number>();
 
 function useDoorClock(isGrowing: boolean, shownTabs: readonly string[]): void {
   const tabsKey = shownTabs.join('|');
@@ -86,23 +89,36 @@ function useDoorClock(isGrowing: boolean, shownTabs: readonly string[]): void {
     if (!isGrowing) {
       return undefined;
     }
-    const check = () => checkDoors(tabsKey.split('|'), performance.now());
+    trackTabs(tabsKey === '' ? [] : tabsKey.split('|'), performance.now());
+    const check = () => checkDoors(performance.now());
     check();
     const timer = window.setInterval(check, CHECK_EVERY_MS);
     return () => window.clearInterval(timer);
   }, [isGrowing, tabsKey]);
 }
 
+function trackTabs(shownTabs: readonly string[], now: number): void {
+  for (const tab of [...shownSince.keys()].filter((tab) => !shownTabs.includes(tab))) {
+    shownSince.delete(tab);
+  }
+  for (const tab of shownTabs.filter((tab) => !shownSince.has(tab))) {
+    shownSince.set(tab, now);
+  }
+}
+
+// Se a pessoa abriu a aba depois que a porta nasceu, já viu. Se já estava nela, precisa ler.
+function isSeenNow(id: DoorId, now: number): boolean {
+  const since = shownSince.get(getDoorTab(id));
+  const bornAt = openedAt.get(id) ?? -Infinity;
+  return since !== undefined && (since > bornAt || now - bornAt >= READING_SECONDS * MS_PER_SECOND);
+}
+
 // Marca o que a pessoa já viu e abre a próxima porta, se for a hora
-function checkDoors(shownTabs: readonly string[], now: number): void {
+function checkDoors(now: number): void {
   const snapshot = useGameStore.getState();
   const getAge = (id: DoorId) => (now - (openedAt.get(id) ?? -Infinity)) / MS_PER_SECOND;
 
-  seeDoors(
-    getGuideProgress().opened.filter(
-      (id) => shownTabs.includes(getDoorTab(id)) && getAge(id) >= READING_SECONDS,
-    ),
-  );
+  seeDoors(getGuideProgress().opened.filter((id) => isSeenNow(id, now)));
 
   const next = pickNextDoor(selectReadyDoors(snapshot), getGuideProgress(), getAge);
   if (next === null) {

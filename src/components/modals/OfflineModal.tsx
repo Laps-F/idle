@@ -4,6 +4,7 @@
  * O que faz: a janela de boas-vindas de volta. Abre sozinha quando a store
  * tem um relatório de ausência, o que acontece no primeiro tick depois de a
  * página abrir, se a comitiva rendeu algo enquanto o jogo estava fechado.
+ * Quem abre antes, por "Ver tudo", na capa, não a vê de novo na clareira.
  * Mostra quanto tempo passou, quanto rendeu e o que foi ganho.
  *
  * Mapa:
@@ -36,7 +37,9 @@ interface Gain {
 }
 
 // Abre quando há relatório de ausência e fecha ao continuar
-export function OfflineModal() {
+//
+// onClosed: avisa quem a abriu. Na capa, "Ver tudo" abre esta mesma janela.
+export function OfflineModal({ onClosed }: { onClosed?: () => void }) {
   const offline = useGameStore(selectOfflineView);
   const dismissOfflineReport = useGameStore((store) => store.dismissOfflineReport);
 
@@ -44,8 +47,13 @@ export function OfflineModal() {
     return null;
   }
 
+  const close = (): void => {
+    dismissOfflineReport();
+    onClosed?.();
+  };
+
   return (
-    <Modal title="Que bom que você voltou" onClose={dismissOfflineReport}>
+    <Modal title="Que bom que você voltou" onClose={close}>
       <p className="text-sm">{describeAbsence(offline)}</p>
       <dl className="mt-3 border-t-2 border-tinta text-sm">
         {getGains(offline).map((gain) => (
@@ -65,7 +73,7 @@ export function OfflineModal() {
         </p>
       )}
       <div className="mt-4 flex justify-end">
-        <Button variant="solid" onClick={dismissOfflineReport}>
+        <Button variant="solid" onClick={close}>
           Continuar
         </Button>
       </div>

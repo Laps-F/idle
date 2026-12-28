@@ -54,7 +54,17 @@ let root: Root;
 
 const getState = () => useGameStore.getState();
 const trip = (changes: Partial<ExpeditionLogEntry> = {}) =>
-  ({ bossReached: false, ...changes }) as ExpeditionLogEntry;
+  ({
+    mapId: 'beira-da-mata',
+    outcome: 'voltou',
+    team: ['saci'],
+    fallen: [],
+    blessings: {},
+    trails: {},
+    bonds: {},
+    bossReached: false,
+    ...changes,
+  }) as unknown as ExpeditionLogEntry;
 
 function setStats(changes: Partial<GameSnapshot['stats']>): void {
   useGameStore.setState(({ stats }) => ({ stats: { ...stats, ...changes } }));
@@ -230,9 +240,24 @@ describe('jogo novo', () => {
     await click('Venda');
     expect(host.textContent).toContain('Reza forte');
     expect(host.textContent).not.toContain('Passo ligeiro');
-    await wait(7);
-    expect(readPhrase()).toBeNull();
+    expect(readPhrase()).toBeNull(); // abriu, já viu
     expect(getGuideProgress().seen).toEqual(['venda']);
+  });
+
+  it('novidade que nasce com a pessoa já na aba deixa tempo de ler a frase', async () => {
+    await begin();
+    setStats({ bossesDefeated: 1 });
+    await wait(1);
+    await click('Porteira');
+    await act(async () => useGameStore.setState({ expeditionLog: [trip(), trip()] }));
+    await wait(1);
+    expect(readPhrase()).toBe('Leve algo no bornal. É opcional.');
+    expect(host.textContent).not.toContain('Brejo Escuro');
+    await wait(4);
+    expect(readPhrase()).toBe('Leve algo no bornal. É opcional.');
+    await wait(3);
+    expect(readPhrase()).toBe('Achou outro caminho: Brejo Escuro.');
+    expect(host.textContent).toContain('Brejo Escuro');
   });
 
   it('a primeira saída é na Beira, sem preparo nem Promessa, e parte na 0', async () => {

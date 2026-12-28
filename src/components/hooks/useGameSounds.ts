@@ -17,7 +17,7 @@
  *   - O primeiro clique ou tecla libera o áudio (exigência dos navegadores).
  */
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { playSound, unlockAudio } from '../audio/soundEngine';
 import type { PlayOptions } from '../audio/soundEngine';
@@ -33,7 +33,18 @@ type StoreSnapshot = ReturnType<typeof useGameStore.getState>;
 // =============================================================================
 // S O N S   D O   J O G O
 
-export function useGameSounds(): void {
+/**
+ * Liga os sons enquanto o componente estiver na tela.
+ *
+ * @param isOnCover A capa está à frente: a clareira segue rendendo, e os golpes dela ficam calados.
+ */
+export function useGameSounds(isOnCover = false): void {
+  const isOnCoverRef = useRef(isOnCover);
+
+  useEffect(() => {
+    isOnCoverRef.current = isOnCover;
+  }, [isOnCover]);
+
   useEffect(() => {
     window.addEventListener('pointerdown', unlockAudio);
     window.addEventListener('keydown', unlockAudio);
@@ -45,7 +56,7 @@ export function useGameSounds(): void {
           .forEach((soundId) => playSound(soundId, getSceneOptions(soundId, snapshot)));
       }
 
-      if (snapshot.combatEvents !== previous.combatEvents) {
+      if (snapshot.combatEvents !== previous.combatEvents && !isOnCoverRef.current) {
         getCombatSounds(snapshot.combatEvents).forEach((soundId) => playSound(soundId));
       }
 

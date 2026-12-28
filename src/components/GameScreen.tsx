@@ -3,7 +3,7 @@
  * Arquivo: src/components/GameScreen.tsx
  * O que faz: a tela da clareira, em um painel só. Monta o cabeçalho, a arena
  * no centro e os dois painéis de abas nas laterais, e abre as janelas que
- * dependem do estado: escolha inicial, boas-vindas de volta, volta de
+ * dependem do estado: boas-vindas de volta, volta de
  * expedição, cerimônia da Rebrota e aviso de outra aba. A partida para uma
  * expedição fica na aba "Porteira".
  *
@@ -44,7 +44,7 @@
  *   │  ├─ StagesPanel            estágios e chefe
  *   │  └─ AmuletsPanel           quem veste, mochila, entalhe e desmanche
  *   ├─ GuidePaper                frase que apresenta cada aba nova, só em jogo começado do zero
- *   └─ janelas: StarterModal, OfflineModal, ExpeditionReportModal, RebrotaCeremony,
+ *   └─ janelas: OfflineModal, ExpeditionReportModal, RebrotaCeremony,
  *      OtherTabNotice
  *
  * Mapa:
@@ -74,7 +74,6 @@ import { AppHeader } from './header/AppHeader';
 import { ExpeditionReportModal } from './modals/ExpeditionReportModal';
 import { OfflineModal } from './modals/OfflineModal';
 import { OtherTabNotice } from './modals/OtherTabNotice';
-import { StarterModal } from './modals/StarterModal';
 import { AlmanacPanel } from './party/AlmanacPanel';
 import { PartyPanel } from './party/PartyPanel';
 import { AmuletsPanel } from './progress/AmuletsPanel';
@@ -104,8 +103,8 @@ const SCREEN_CLASS = 'mx-auto flex min-h-dvh max-w-7xl flex-col gap-3 p-3 lg:h-d
 // Enquanto os lugares nascem, o pé da tela é do papel do guia, para ele não cobrir nada
 const GUIDED_SCREEN_CLASS = `${SCREEN_CLASS} pb-20 lg:pb-16`;
 
-// Tela inteira do jogo
-export default function GameScreen() {
+// Tela inteira do jogo. onShowCover: volta à capa, pelo Menu.
+export default function GameScreen({ onShowCover }: { onShowCover?: () => void }) {
   const coverStyle = useCoverStyle();
   const hasStarter = useGameStore(selectHasStarter);
   const isOpenInAnotherTab = useGameStore(selectIsOpenInAnotherTab);
@@ -117,7 +116,7 @@ export default function GameScreen() {
   return (
     <div className={isGrowing ? GUIDED_SCREEN_CLASS : SCREEN_CLASS} style={coverStyle}>
       <XiloFilter />
-      <AppHeader />
+      <AppHeader onShowCover={onShowCover} />
       <main className={GRID_CLASS}>
         <ArenaPanel className="lg:order-2" />
         <PartyTabs onShow={setLeftTab} />
@@ -125,7 +124,6 @@ export default function GameScreen() {
       </main>
       {hasStarter && <GuidePaper shownTabs={shownTabs} />}
 
-      {!hasStarter && !isOpenInAnotherTab && <StarterModal />}
       {hasStarter && !isOpenInAnotherTab && <OfflineModal />}
       {hasStarter && !isOpenInAnotherTab && <ExpeditionReportModal />}
       {hasStarter && !isOpenInAnotherTab && <RebrotaCeremony />}

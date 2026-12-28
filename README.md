@@ -168,6 +168,7 @@ src/
                        os prêmios (stumpDrawing, botijaDrawing, edgeArrows), os golpes (attackDrawing), a
                        forma das coisas (thingShapes), os efeitos curtos (mapEffects) e as vagas de
                        imagem (sprites, spriteImages)
+    cover/             a capa e a escolha de quem começa
     GameScreen.tsx     a clareira: cabeçalho, arena, abas laterais e janelas
     theme.ts           cor do papel de cada bioma e textos de origem, raridade e relógio
     guide/             lugares que nascem um a um: o papel com a frase e o que já nasceu
@@ -179,9 +180,9 @@ src/
     party/             comitiva, sinergias e Almanaque de pactos
     progress/          melhorias, navegação de estágios e amuletos
     rebrota/           aba do juazeiro, desenho da árvore, confirmação e cerimônia da Rebrota
-    modals/            janelas: escolha inicial, boas-vindas de volta, salvamento, outra aba
+    modals/            janelas: boas-vindas de volta, salvamento, outra aba
     ui/                peças reutilizáveis: figura, barras, botão e abas
-    art/               xilogravuras em SVG
+    art/               xilogravuras em SVG. cover/ tem as figuras inteiras da capa, geradas
     debug/             painel "Ajustes" (números de balanceamento para testes)
     hooks/             barra movida por ref, escuta dos eventos de combate, sons e teclado da expedição
     DebugView.tsx      painel de debug: métricas, indicador de tick, ausência e controles
@@ -334,6 +335,10 @@ As regras ficam em `src/domain/rebrota.ts` e `src/domain/juazeiro.ts`, os nós e
 
 ```
 App                          liga o laço do jogo e os sons e escolhe a tela
+├─ CoverScreen               a capa: Começar ou Continuar (sempre a primeira tela)
+│  ├─ CoverArt               a mata seca, quem está na comitiva ou o broto
+│  └─ MenuPages, OfflineModal  abertos pelos botões menores
+├─ StarterScreen             quem começa com você, em tela cheia, só em jogo novo
 ├─ ExpeditionScreen          expedição em andamento (fica no lugar da clareira)
 │  ├─ ResourceBar, GameMenu  recursos e o Menu, que aqui pausa a partida
 │  ├─ ExpeditionCanvas       mapa, efeitos, vida e tempo no canvas (mapRenderer.ts)
@@ -370,7 +375,7 @@ App                          liga o laço do jogo e os sons e escolhe a tela
 │  │  ├─ StagesPanel         estágios e chefe
 │  │  └─ AmuletsPanel        amuletos: quem veste, mochila, entalhe e desmanche
 │  ├─ GuidePaper             frase de cada lugar novo, só em jogo começado do zero
-│  └─ StarterModal, OfflineModal, ExpeditionReportModal, RebrotaCeremony, OtherTabNotice
+│  └─ OfflineModal, ExpeditionReportModal, RebrotaCeremony, OtherTabNotice
 └─ DebugView                 painel de debug, em /?debug
 ```
 

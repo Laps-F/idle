@@ -29,11 +29,17 @@ import { StageBadge } from './StageBadge';
 
 const ROW_CLASS = 'flex flex-wrap items-center justify-between gap-x-5 gap-y-2';
 
+interface AppHeaderProps {
+  showTuning?: boolean;
+  onShowCover?: () => void;
+}
+
 // Faixa do topo, em duas linhas: em cima o nome do jogo e onde a comitiva está,
 // embaixo os recursos e o Menu. Cada parte lê da store só o que mostra.
 //
 // showTuning: mostra o botão "Ajustes". Padrão: só com "?ajustes" no endereço.
-export function AppHeader({ showTuning = isTuningEnabled() }: { showTuning?: boolean }) {
+// onShowCover: volta à capa, pelo Menu.
+export function AppHeader({ showTuning = isTuningEnabled(), onShowCover }: AppHeaderProps) {
   const edition = useGameStore((store) => store.edition);
   const hasReturned = useGameStore(selectHasReturned);
   const { isGrowing } = useOpenDoors();
@@ -54,7 +60,12 @@ export function AppHeader({ showTuning = isTuningEnabled() }: { showTuning?: boo
         <ResourceBar />
         <div className="flex flex-wrap gap-2">
           {showTuning && <TuningButton />}
-          <GameMenu place="clareira" isOpen={isMenuOpen} onChange={setIsMenuOpen} />
+          <GameMenu
+            place="clareira"
+            isOpen={isMenuOpen}
+            onChange={setIsMenuOpen}
+            onShowCover={onShowCover}
+          />
         </div>
       </div>
     </header>

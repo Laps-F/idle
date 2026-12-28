@@ -87,20 +87,6 @@ afterEach(async () => {
   host.remove();
 });
 
-describe('começo do jogo', () => {
-  it('pede a escolha do encantado inicial e fecha a janela depois dela', async () => {
-    await mount();
-    expect(getDialogTitle()).toBe('Quem começa com você?');
-    expect(document.querySelectorAll('[role=dialog] li')).toHaveLength(3);
-
-    await click('Começar com Curupira');
-    expect(getDialogTitle()).toBeNull();
-    expect(useGameStore.getState().party).toEqual(['curupira']);
-    expect(host.textContent).toContain('Mata Atlântica');
-    expect(host.textContent).toContain('Curupira');
-  });
-});
-
 describe('cabeçalho', () => {
   it('mostra os recursos formatados, a zona e o estágio', async () => {
     useGameStore.getState().chooseStarter('saci');
@@ -166,7 +152,7 @@ describe('cabeçalho', () => {
 
     await click('Apagar tudo agora');
     expect(useGameStore.getState().party).toEqual([]);
-    expect(getDialogTitle()).toBe('Quem começa com você?');
+    expect(getDialogTitle()).toBeNull(); // a capa aparece: tests/cover.test.tsx
   });
 });
 
@@ -425,7 +411,7 @@ describe('janelas automáticas', () => {
     });
     await mount();
     await act(async () => useGameStore.getState().tick(Date.now()));
-    expect(getDialogTitle()).toBe('Quem começa com você?');
+    expect(getDialogTitle()).toBeNull();
     expect(useGameStore.getState().offlineReport).toBeNull();
   });
 });

@@ -2,6 +2,35 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: a capa e a escolha em tela cheia
+
+Entrega 5 de `docs/direcao-arte/partes/custo-2c.md`, pela seção 2 de `01c-abertura.md` e pela arte de `abertura.html`.
+`saveVersion` continua 7.
+
+- **O jogo abre numa capa.** Quem nunca jogou lê "Começar", com a mata seca e o broto. Quem volta lê "Continuar", com a
+  comitiva na frente e quanto a ausência rendeu. O foco já está no botão: `Enter` basta.
+- **Escolha em tela cheia,** com os três rostos aprovados em 28/12, e a quadra só de quem está escolhido.
+- **A clareira rende por baixo da capa,** no mesmo laço. Os golpes dela ficam calados ali.
+- **A janela da ausência e a da volta interrompida** aparecem depois de "Continuar". Quem já abriu "Ver tudo" não vê a da
+  ausência de novo.
+- **Tela cheia escolhida antes** volta no clique de "Começar" ou "Continuar".
+- **"Apagar tudo" leva à capa,** e o Menu da clareira tem "Capa".
+- **O foco do teclado** virou anil. Era urucum, que é só do que machuca (decisão 4).
+
+Medido no navegador, em 1366 x 768. Palavras e botões na primeira tela: de 406 e 19 para 14 e 3. Na escolha: 48 e 4. Na
+clareira do segundo zero: de 274 e 15 para 25 e 1.
+
+**Ficou de fora:** a folha de passagem entre as telas.
+
+Arquivos alterados: `src/components/cover/CoverScreen.tsx` e `CoverArt.tsx`, `src/components/menu/MenuPages.tsx`,
+`src/components/art/coverFigures.ts` e `art/cover/*.svg` (novos); `modals/StarterModal.tsx` virou
+`cover/StarterScreen.tsx`; `src/App.tsx`, `GameScreen.tsx`, `header/AppHeader.tsx`, `menu/GameMenu.tsx`,
+`modals/OfflineModal.tsx`, `ui/Button.tsx`, `theme.ts`, `hooks/useGameSounds.ts`, `guide/GuidePaper.tsx`;
+`src/index.css`; `tests/cover.test.tsx` (novo), `tests/ExpeditionScreen.test.tsx`, `tests/gameSounds.test.tsx`,
+`tests/menu.test.tsx`, `tests/GameScreen.test.tsx`, `tests/doors.test.tsx`;
+`docs/direcao-arte/abertura-fonte/exportar-capa.py` (novo); `README.md`, `docs/GUIA_DE_MANUTENCAO.md`,
+`docs/COMO_TESTAR.md`.
+
 ## 28/12/2026: um botão "Menu" e as Configurações
 
 Entrega 4 de `docs/direcao-arte/partes/custo-2c.md`, pelas seções 2 e 3 de `01c-abertura.md`. `saveVersion` continua 7: as

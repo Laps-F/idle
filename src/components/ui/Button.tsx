@@ -1,8 +1,9 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/ui/Button.tsx
- * O que faz: o botão do jogo, em três pesos. "solid" é a ação principal (um
- * bloco de tinta), "outline" é a ação secundária e "danger" é o que não tem volta.
+ * O que faz: o botão do jogo, em quatro pesos. "solid" é a ação principal (um
+ * bloco de tinta), "outline" é a ação secundária, "danger" é o que não tem volta e
+ * "link" é só o texto sublinhado, para o que é menor que tudo.
  * Vem em dois tamanhos: "normal" e "small", para listas com muitos botões.
  */
 
@@ -12,7 +13,7 @@ import type { ComponentProps } from 'react';
 // =============================================================================
 // B O T Ã O
 
-type ButtonVariant = 'solid' | 'outline' | 'danger';
+type ButtonVariant = 'solid' | 'outline' | 'danger' | 'link';
 type ButtonSize = 'normal' | 'small';
 
 const BASE_CLASS =
@@ -28,6 +29,7 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   solid: 'border-tinta bg-tinta text-jornal hover:bg-tinta/85',
   outline: 'border-tinta bg-transparent text-tinta hover:bg-tinta/10',
+  link: 'border-transparent underline underline-offset-4 hover:decoration-4',
   danger: 'border-urucum bg-urucum text-jornal hover:bg-urucum/85',
 };
 

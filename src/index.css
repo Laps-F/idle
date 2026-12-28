@@ -65,11 +65,11 @@ body {
   line-height: 1.5;
 }
 
-/* Foco de teclado sempre visível. Fica na camada base para um utilitário poder desligar
-   onde não faz sentido, como na moldura de uma janela. */
+/* Foco de teclado sempre visível, em anil: o vermelho é só do que machuca. Fica na
+   camada base para um utilitário poder desligar onde não faz sentido, como na moldura de uma janela. */
 @layer base {
   :focus-visible {
-    outline: 3px solid var(--color-urucum);
+    outline: 3px solid var(--color-anil);
     outline-offset: 2px;
   }
 }

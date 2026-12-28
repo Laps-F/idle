@@ -56,6 +56,13 @@ export const ORIGIN_LABELS: Record<Origin, string> = {
   noite: 'Noite',
 };
 
+// Como cada encantado inicial joga, em uma linha, na tela de escolha
+export const STARTER_STYLES: Record<string, string> = {
+  saci: 'Rápido. O golpe atravessa.',
+  curupira: 'Forte. Bate também para trás.',
+  iara: 'Cura e segura o bando.',
+};
+
 export const RARITY_LABELS: Record<Rarity, string> = {
   comum: 'Comum',
   raro: 'Raro',

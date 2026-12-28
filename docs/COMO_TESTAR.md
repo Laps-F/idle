@@ -279,6 +279,19 @@ Abra `http://localhost:5173/`. Faça na ordem. Cada linha diz o que fazer e o qu
 
 Para começar do zero, use Menu, "Guardar o jogo", "Apagar tudo".
 
+### Capa (tabela CA)
+
+| # | O que fazer | O que deve acontecer |
+|---|---|---|
+| CA1 | Abrir a página sem jogo nenhum | A mata seca, o broto verde, "A mata está secando, e as lendas, sumindo." e três botões. Enter começa. |
+| CA2 | Clicar em "Trazer um jogo" | Só o campo para colar a cópia. Exportar e apagar não aparecem. |
+| CA3 | Escolher outra pessoa na tela seguinte | A quadra embaixo e o botão "Começar com" mudam. Só uma quadra por vez. |
+| CA4 | Abrir a página com um jogo salvo | "Continuar", já em foco, com quem está na comitiva na frente. Da edição 2 em diante, "Edição N". |
+| CA5 | Voltar depois de mais de 2 minutos fora | A capa diz "Enquanto você esteve fora: +N Patacas." "Ver tudo" abre a lista. Sem abrir, ela aparece depois de "Continuar". |
+| CA6 | Ficar parado na capa por um minuto e continuar | As Patacas subiram como se a clareira estivesse aberta. Na capa os golpes não fazem som. |
+| CA7 | Recarregar a página no meio de uma expedição | Primeiro a capa. "Expedição interrompida" aparece depois de "Continuar". |
+| CA8 | Na clareira, Menu, "Capa" | Volta à capa, sem parar o jogo. |
+
 ### Jogo novo: os lugares nascem um a um (tabela AB)
 
 Precisa de um jogo começado do zero nesta versão. Jogo de antes abre com tudo.
@@ -312,8 +325,8 @@ Precisa de um jogo começado do zero nesta versão. Jogo de antes abre com tudo.
 
 | # | O que fazer | O que deve acontecer |
 |---|---|---|
-| 1 | Abrir a página com o jogo zerado | Abre a janela "Quem começa com você?", com Saci, Curupira e Iara. Não dá para fechar sem escolher. |
-| 2 | Clicar em "Começar com Saci" | A janela fecha. No centro aparece a capa verde com uma visagem. O cabeçalho mostra "Mata Atlântica, estágio 1". |
+| 1 | Abrir a página com o jogo zerado e clicar em "Começar" | Depois da capa vem "Quem começa com você?", em tela cheia, com Saci, Curupira e Iara. Esc volta à capa. |
+| 2 | Clicar em "Começar com Saci" | Aparece a clareira. No centro, a capa verde com uma visagem, "Mata Atlântica" e "Estágio 1". |
 | 3 | Olhar a barra do Saci, embaixo da capa | Ela enche de forma contínua, sem pulos, e recomeça a cada golpe. |
 | 4 | Olhar a capa por uns 10 segundos | A cada golpe o inimigo dá um tranco, um número sobe e a barra de vida cai. Quando ele cai, sobe "+N Patacas", entra outro inimigo e aparece uma linha em "O que aconteceu". |
 | 5 | Olhar o cabeçalho | As Patacas sobem a cada derrota. As Oferendas (mel, cipó, brasa) sobem de vez em quando. |
