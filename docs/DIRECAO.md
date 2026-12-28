@@ -9,10 +9,15 @@ CEO disse na conversa. Este arquivo é público, como o repositório.
 - **Prazo:** nenhum informado.
 - **Situação:** no ar está o PR #14. A branch `direcao-de-arte-e-duelo` virou PR em 28/12, com a capa, a clareira de quatro lugares, o
   empurrão, o risco no chão e o Duelo. Juntar ao `main` publica o site, e é decisão do CEO.
-- **Esperando decisão:** juntar o PR (e se as capturas vão junto, 34 MB), o perigo do Duelo (D7), o rosto da Caipora e apagar `JuazeiroTree.tsx`.
+- **Esperando decisão:** juntar o PR #15, o perigo do Duelo (D7), o rosto da Caipora e apagar `JuazeiroTree.tsx`.
 - **A seguir:** a tela da mata mais limpa, o guia na primeira saída e a primeira saída mais fácil.
 
 ## Decisões
+
+### 28/12/2026, 15:56, sobre o peso do repositório
+
+- **Capturas:** o CEO autorizou apagar da branch a maior parte delas, deixando as de estudo e as de leitura. As outras continuam no
+  commit `eb5e257`. Veja `docs/direcao-arte/capturas/LEIA-ME.md`.
 
 ### 28/12/2026, 14:40, depois de receber a clareira com lugares
 

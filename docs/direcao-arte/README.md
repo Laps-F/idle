@@ -27,6 +27,7 @@ Quem escreve é o líder. As falas do CEO estão entre aspas.
 | 28/12, 10:30 | O CEO abre a versão nova e cobra: "nao tinhamos decidido que iriamos seguir com o design de lugares, porque voltou pras gavetas?" | abaixo, em "O que deu errado" |
 | 28/12, 14:00 | As abas saem, e a clareira vira lugar (entrega 9) | `partes/teste-lugares.md`, `partes/revisao-lugares.md` |
 | 28/12, 14:40 | O CEO manda abrir o PR e documentar tudo | `docs/DIRECAO.md` |
+| 28/12, 15:56 | O CEO autoriza apagar a maior parte das capturas, para não pesar no repositório | `capturas/LEIA-ME.md` |
 
 ## As decisões que valem hoje
 
@@ -75,7 +76,6 @@ Medidas com robô e em quadro parado. **Ninguém de fora do projeto jogou.**
 | Rosto da Caipora: a pergunta citava só Saci, Curupira e Iara | CEO |
 | Mostrar rostos e roupas a quem vive ou estuda as histórias, antes de mandar o jogo para terceiros (T2) | CEO convida |
 | Apagar `src/components/rebrota/JuazeiroTree.tsx`, que ninguém usa | CEO |
-| Peso das capturas: as 311 imagens desta pasta somam perto de 34 MB, e o `main` tem 0,8 MB. Tirar antes de juntar o PR, ou deixar | CEO, antes de juntar |
 | Tela da mata: o painel ao lado ainda tem texto demais | próxima tarefa |
 | Guia na mata (A3), primeira saída mais fácil (A4), trocar teclas (A8), Duelo bonito, figuras novas no mapa, noite no mapa | tarefas 27 a 32 do plano |
 | Curupira sozinho e cauteloso quase nunca vence o Duelo (2% no robô) | `designer-jogo` |
@@ -98,7 +98,7 @@ Duelo.
 | O mapa, o bando e os rostos | `propostas.html` |
 | A regra e a cena do Duelo | `partes/duelo.md` e `duelo.html` |
 | O que os agentes discutiram | `dialogo/RESUMO.md` e as conversas 01 a 06 |
-| Capturas do jogo de verdade | `capturas/jogo/` |
+| Capturas: o que ficou, e onde estão as outras | `capturas/LEIA-ME.md` |
 | Medidas, custos, testes e revisões | `partes/` |
 
 As páginas `.html` abrem direto no navegador. Elas são amostra: quando a amostra e o jogo discordam, vale o jogo.

@@ -3,7 +3,8 @@
 Etapa 2 da direção de arte, montada pelo `diretor-arte` em 26/12/2026, sobre o commit `0893e3f`. O jogo não mudou. O
 Duelo com o Corpo-Seco ficou fora.
 
-**Como ler.** Número entre parênteses é captura, em `docs/direcao-arte/capturas/`. Arquivo sem pasta fica em
+**Como ler.** Número entre parênteses é captura. Quase todas saíram do repositório: `capturas/LEIA-ME.md` diz onde estão.
+Arquivo sem pasta fica em
 `src/components/expedition/`. `C/` é `src/components/`. Contraste vai de 1 a 21: a referência é 4,5 para texto e 3 para
 figura. As seções 1 a 6 são para ler. A 7 é o inventário, para consultar.
 
