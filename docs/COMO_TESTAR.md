@@ -350,7 +350,7 @@ Em 1366 por 768 e em 1920 por 1080, com `npm run build` e `npm run preview`.
 | MA10 | Andar até o canto de baixo do mapa | O sinal que está em cima de você fica quase transparente, e volta quando você sai. |
 | MA11 | Em Configurações, "Texto grande" e "Movimento: Reduzido" | Os sinais crescem. Nada balança nem salta, e os números continuam aparecendo. |
 | MA12 | Com três na comitiva, subir até o alto da Beira | A porteira aparece inteira: os rostos 2 e 3, em cima dela, ficam quase transparentes. O mesmo com um toco no canto de baixo. |
-| MA13 | Com 3 bênçãos ou mais, apertar P | Dá para ler o nome de cada uma. Com 5 ou mais há um segundo varal. Em janela baixa, com texto grande, a folha abre no título e rola. |
+| MA13 | Com 3 bênçãos ou mais, apertar P | Dá para ler o nome de cada uma. Com 5 ou mais há um segundo varal. Com 10 ou mais são três. Os botões do pé estão sempre à vista: em janela baixa, só o miolo rola, também com as setas, e uma sombra com uma seta avisa que há mais. |
 | MA14 | Voltar da mata e apertar Enter, segurando um pouco | A janela fecha e o foco fica numa porta: a que chama ou a Porteira. A pessoa não entra nela. |
 | MA15 | Segurar o 2 enquanto a barra de bênção enche | A escolha abre e nada é escolhido. Soltando e apertando de novo, escolhe. |
 | MA16 | Com um leitor de tela, esperar uma virada | Ele diz "Mata: vem aí Cerração." e depois "Mata: agora, Cerração." |

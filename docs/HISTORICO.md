@@ -2,6 +2,21 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: o pé dos detalhes sempre à vista
+
+Achado do `testador-jogo`: com 10 bênçãos, "Continuar" e "Voltar com a bolsa" ficavam fora da tela em 1366 por 768. Nada
+mudou nas regras nem no salvamento.
+
+- **Os botões ficam sempre à vista,** em qualquer janela e com texto grande. Se a folha não cabe, só o miolo rola, com
+  uma sombra e uma seta em cima do pé. As setas para cima e para baixo rolam sem tirar o foco de "Continuar".
+- **Com 10 bênçãos ou mais,** as folhas do varal ficam mais baixas, com o nome na mesma letra. As 14 cabem sem rolar em
+  1366 por 768 e em 1280 por 720.
+- **Foco depois da volta:** se logo em seguida um lugar nasce e passa a chamar, o foco vai junto, até a pessoa apertar uma
+  tecla ou clicar.
+
+Arquivos alterados: `src/components/forest/DetailsSheet.tsx` e `forest.css`, `clearing/Doors.tsx`; os testes
+`forestDetails` e `doors`; `docs/COMO_TESTAR.md`.
+
 ## 28/12/2026: consertos do teste e da revisão da mata limpa
 
 Achados do `testador-jogo` e do `revisor`. `saveVersion` continua 7, e as tabelas do robô saíram iguais.

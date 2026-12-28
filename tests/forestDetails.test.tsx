@@ -22,6 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import App from '../src/App';
 import { getPreferences, setPreferences } from '../src/components/settings/preferences';
+import { BLESSINGS } from '../src/data';
 import { createOwnedEncantado } from '../src/domain/state';
 import { useGameStore } from '../src/store/useGameStore';
 
@@ -208,6 +209,48 @@ describe('o que há para ler', () => {
       })),
     );
     expect(read()).toBe('Falta 1 visagem para uma bênção');
+  });
+
+  it('os botões ficam fora do que rola, e uma sombra avisa que há mais embaixo', async () => {
+    const setHeights = (all: number, shown: number) => {
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(all);
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(shown);
+    };
+    const getBody = () => getSheet()?.querySelector('.mata-miolo') as HTMLElement;
+    const hasShade = () => getSheet()?.querySelector('.mata-mais') !== null;
+    await enter();
+    setHeights(500, 500);
+    await press('KeyP');
+    expect(hasShade()).toBe(false);
+    expect(getBody().contains(findButton('Continuar'))).toBe(false);
+    expect(getBody().contains(findButton('Voltar com a bolsa'))).toBe(false);
+    await press('KeyP');
+
+    setHeights(700, 500);
+    await press('KeyP');
+    expect(hasShade()).toBe(true);
+    // As setas rolam o miolo, também seguradas, sem tirar o foco de "Continuar"
+    await press('ArrowDown');
+    await press('ArrowDown', 'keydown', true);
+    expect(getBody().scrollTop).toBe(180);
+    await press('ArrowUp');
+    expect(getBody().scrollTop).toBe(90);
+    expect(getFocus()).toBe('Continuar');
+    getBody().scrollTop = 200;
+    await act(async () => void getBody().dispatchEvent(new Event('scroll')));
+    expect(hasShade()).toBe(false);
+  });
+
+  it('com 10 bênçãos ou mais, três varais de folhas mais baixas, com todos os nomes', async () => {
+    await enter();
+    const ids = BLESSINGS.map(({ id }) => id);
+    for (const [amount, small] of [[9, 0], [10, 3], [14, 3]] as const) {
+      await bless(Object.fromEntries(ids.slice(0, amount).map((id) => [id, 1])));
+      await press('KeyP');
+      expect(document.querySelectorAll('.mata-varal-miudo')).toHaveLength(small);
+      expect(document.querySelectorAll('.mata-nome')).toHaveLength(amount);
+      await press('KeyP');
+    }
   });
 
   it('abre no título: o foco em "Continuar" não rola a folha', async () => {

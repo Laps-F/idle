@@ -6,6 +6,9 @@
  * em campo e os golpes; do outro, as bênçãos num varal, a bolsa, o Corpo-Seco e a Promessa. No pé,
  * continuar, voltar com a bolsa, configurações e como jogar.
  *
+ * O pé fica sempre à vista. Quando a folha não cabe na janela, só o miolo rola, com uma sombra em
+ * cima do pé enquanto houver mais embaixo. As setas para cima e para baixo também rolam.
+ *
  * P e Esc fecham. As teclas 1, 2 e 3 trocam de quem a folha fala, e não quem está em campo. O resto
  * do teclado não fecha nada: aqui há o que ler. O espaço só aperta botão depois de um instante
  * (hooks/useSpaceGuard.ts).
@@ -29,6 +32,7 @@ import { formatAmount, formatCount, formatDuration, formatNumber } from '../../u
 import { getCoverFigure } from '../art/coverFigures';
 import { getCutArtName } from '../art/placeArt';
 import { useFocusInside } from '../hooks/useFocusInside';
+import { useHasMoreBelow } from '../hooks/useHasMoreBelow';
 import { useSpaceGuard } from '../hooks/useSpaceGuard';
 import { MenuPages } from '../menu/MenuPages';
 import type { MenuPage } from '../menu/MenuPages';
@@ -42,19 +46,32 @@ import { getTilt } from './tilt';
 // =============================================================================
 // F O L H A
 
+const SCROLL_STEP_PX = 90;
+
 export function DetailsSheet({ onClose }: { onClose: () => void }) {
   const hud = useGameStore(selectExpeditionHud);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
   const [openPage, setOpenPage] = useState<MenuPage | null>(null);
   const [shownIndex, setShownIndex] = useState<number | null>(null); // null: quem está em campo
   const teamSize = hud?.team.length ?? 0;
 
+  const hasMoreBelow = useHasMoreBelow(bodyRef, hud?.blessings.length ?? 0);
+
   useFocusInside(panelRef);
   useSpaceGuard();
-  useSheetKeys(panelRef, onClose, (index) => {
-    if (index < teamSize) {
-      setShownIndex(index);
-    }
+  useSheetKeys(panelRef, {
+    onClose,
+    onShow: (index) => {
+      if (index < teamSize) {
+        setShownIndex(index);
+      }
+    },
+    onScroll: (direction) => {
+      if (bodyRef.current !== null) {
+        bodyRef.current.scrollTop += direction * SCROLL_STEP_PX;
+      }
+    },
   });
   // O foco volta a "Continuar" também quando uma página de dentro fecha
   useEffect(() => {
@@ -78,11 +95,26 @@ export function DetailsSheet({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-label="Detalhes da partida"
       >
-        {member !== undefined && <MemberPage member={member} />}
-        <GamePage hud={hud} />
+        <div ref={bodyRef} className="mata-miolo">
+          {member !== undefined && <MemberPage member={member} />}
+          <GamePage hud={hud} />
+        </div>
+        {hasMoreBelow && <MoreBelow />}
         <SheetFooter onClose={onClose} onOpen={setOpenPage} />
       </div>
       {openPage !== null && <MenuPages firstPage={openPage} onClose={() => setOpenPage(null)} />}
+    </div>
+  );
+}
+
+
+// Sombra e seta em cima do pé: a folha continua embaixo
+function MoreBelow() {
+  return (
+    <div className="mata-mais" aria-hidden="true">
+      <svg viewBox="0 0 40 24">
+        <path d="M3 4 L20 21 L37 4 L20 11 Z" fill="currentColor" />
+      </svg>
     </div>
   );
 }
@@ -101,23 +133,38 @@ const MEMBER_KEYS: Record<string, number> = {
   Numpad3: 2,
 };
 
+const SCROLL_KEYS: Record<string, 1 | -1> = { ArrowDown: 1, ArrowUp: -1 };
+
+interface SheetActions {
+  onClose: () => void;
+  onShow: (index: number) => void;
+  onScroll: (direction: 1 | -1) => void; // 1: para baixo
+}
+
 // Com outra página aberta por cima (Configurações), as teclas são dela
 function useSheetKeys(
   panelRef: RefObject<HTMLElement | null>,
-  onClose: () => void,
-  onShow: (index: number) => void,
+  sheetActions: SheetActions,
 ): void {
-  const actions = useRef({ onClose, onShow });
+  const actions = useRef(sheetActions);
 
   useEffect(() => {
-    actions.current = { onClose, onShow };
+    actions.current = sheetActions;
   });
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
       const isOnTop =
         [...document.querySelectorAll('[aria-modal=true]')].at(-1) === panelRef.current;
-      if (!isOnTop || event.repeat) {
+      if (!isOnTop) {
+        return;
+      }
+      const direction = SCROLL_KEYS[event.code];
+      if (direction !== undefined) {
+        event.preventDefault();
+        actions.current.onScroll(direction);
+      }
+      if (event.repeat) {
         return;
       }
       const index = MEMBER_KEYS[event.code];
@@ -173,6 +220,8 @@ function MemberPage({ member }: { member: TeamPageView }) {
 // =============================================================================
 // B Ê N Ç Ã O S
 
+// Com 10 bênçãos são três varais, e as folhas ficam mais baixas, com a letra do mesmo tamanho
+const LINE_CLASSES = ['', 'mata-varal-cheio', 'mata-varal-miudo'];
 const FULL_LINE = 5; // com mais que isto, há outro varal embaixo, e as folhas encolhem
 
 // As figuras no varal, com o nome, e por extenso só a que está escolhida
@@ -182,11 +231,12 @@ function BlessingLine({ hud }: { hud: ExpeditionHudView }) {
   const chosen = blessings.find(({ id }) => id === chosenId) ?? blessings[0];
   const missing = Math.max(0, hud.blessingKillsNeeded - hud.blessingKills);
   const lines = splitLines([...blessings, null]); // null: a vaga da próxima, a última do varal
+  const lineClass = LINE_CLASSES[lines.length - 1] ?? 'mata-varal-miudo';
 
   return (
     <section aria-label="Bênçãos">
       {lines.map((line, at) => (
-        <div key={at} className={`mata-varal ${lines.length > 1 ? 'mata-varal-cheio' : ''}`}>
+        <div key={at} className={`mata-varal ${lineClass}`}>
           <Wire />
           {line.map((blessing, index) =>
             blessing === null ? (

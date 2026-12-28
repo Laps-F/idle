@@ -99,13 +99,33 @@ export function Doors({ cameFrom, onEnter }: DoorsProps) {
 
 
 // Quem fecha a janela da volta da mata cai numa porta: a que chama ou, sem nenhuma, a Porteira. O
-// foco se perdia, e o Tab recomeçava no alto da tela.
+// foco se perdia, e o Tab recomeçava no alto da tela. Se logo depois um lugar nasce e passa a
+// chamar, o foco vai junto, até a pessoa apertar uma tecla ou clicar: daí em diante ele é dela.
 function useFocusAfterTrip(listRef: RefObject<HTMLElement | null>, callingId: PlaceId | null) {
   const hasReport = useGameStore((store) => store.expeditionReport !== null);
   const wasOpen = useRef(hasReport);
+  const isFollowing = useRef(false);
+
+  // Na descida do evento: a batida que fecha a janela passa aqui antes, e não conta
+  useEffect(() => {
+    const stop = (event: Event): void => {
+      if (!(event instanceof KeyboardEvent && event.repeat)) {
+        isFollowing.current = false;
+      }
+    };
+    window.addEventListener('keydown', stop, { capture: true });
+    window.addEventListener('pointerdown', stop, { capture: true });
+    return () => {
+      window.removeEventListener('keydown', stop, { capture: true });
+      window.removeEventListener('pointerdown', stop, { capture: true });
+    };
+  }, []);
 
   useEffect(() => {
-    if (wasOpen.current && !hasReport && document.querySelector('[aria-modal=true]') === null) {
+    if (wasOpen.current && !hasReport) {
+      isFollowing.current = true;
+    }
+    if (isFollowing.current && document.querySelector('[aria-modal=true]') === null) {
       const door = listRef.current?.querySelector<HTMLElement>(
         `[data-lugar=${callingId ?? 'porteira'}]`,
       );

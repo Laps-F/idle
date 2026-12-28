@@ -426,8 +426,8 @@
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: safe center; /* folha mais alta que a janela: rola desde o começo */
-  overflow: auto;
+  grid-template-rows: minmax(0, 1fr); /* a folha nunca passa da janela: quem rola é o miolo dela */
+  place-items: center;
   padding: 1em;
   background: rgb(27 22 18 / 0.66);
 }
@@ -461,11 +461,43 @@
 /* 9. Detalhes: um folheto aberto. De um lado, quem está em campo; do outro, a partida */
 .mata-folheto {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 23fr) minmax(0, 38fr);
+  display: flex;
+  flex-direction: column;
   width: min(61em, 100%);
+  max-height: 100%;
   outline: none;
   filter: drop-shadow(0.5em 0.5em 0 var(--color-tinta));
+}
+.mata-miolo {
+  display: grid;
+  grid-template-columns: minmax(0, 23fr) minmax(0, 38fr);
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+/* Não coube: o que há embaixo passa por baixo desta sombra */
+.mata-mais {
+  position: relative;
+  z-index: 1;
+  height: 0;
+  pointer-events: none;
+}
+.mata-mais::before {
+  content: '';
+  position: absolute;
+  inset: -3.2em 0 0;
+  height: 3.2em;
+  background: linear-gradient(to top, rgb(27 22 18 / 0.5), transparent);
+}
+.mata-mais svg {
+  position: absolute;
+  right: 0.5em; /* na margem da folha: no meio, taparia os números */
+  bottom: 0.5em;
+  width: 2.2em;
+  padding: 0.3em;
+  background: var(--color-jornal);
+  border: 0.17em solid var(--color-tinta);
 }
 .mata-quem {
   min-width: 0;
@@ -594,6 +626,38 @@ button.mata-pendurada {
 .mata-varal-cheio .mata-falta b {
   font-size: 2em;
 }
+/* Três varais: o desenho e as marcas lado a lado, e o nome embaixo, na mesma letra */
+.mata-varal-miudo {
+  gap: 0.6em;
+  padding: 0.3em 0 0.2em;
+}
+.mata-varal-miudo .mata-pendurada {
+  display: grid;
+  grid-template: 1.9em 2.1em / 1fr 1fr;
+  justify-items: center;
+  align-content: center;
+  gap: 0.1em 0;
+  width: 6em;
+  height: 5em;
+  margin-top: 0.7em;
+  padding: 0.45em 0.2em 0.1em;
+}
+.mata-varal-miudo .mata-pendurada > svg:not(.mata-prego) {
+  width: 2em;
+  height: 2em;
+}
+.mata-varal-miudo .mata-nome {
+  grid-area: 2 / 1 / 3 / 3;
+}
+.mata-varal-miudo .mata-marcas {
+  grid-area: 1 / 2;
+  align-self: center;
+}
+.mata-varal-miudo .mata-falta b {
+  grid-area: 1 / 1 / 3 / 3;
+  align-self: center;
+  font-size: 2em;
+}
 .mata-frase {
   min-height: 1.5em;
   text-align: center;
@@ -648,8 +712,8 @@ button.mata-pendurada {
   font-size: 0.72em;
 }
 .mata-pe {
-  grid-column: 1 / -1;
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.8em;
@@ -764,10 +828,8 @@ button.mata-pendurada {
 
 /* 11. Janela em pé ou estreita: só para caber. A mata é jogo de teclado */
 @media (max-aspect-ratio: 1 / 1) {
-  .mata-folheto {
+  .mata-miolo {
     grid-template-columns: minmax(0, 1fr);
-    width: 100%;
-    margin: auto 0;
   }
   .mata-cena {
     height: 11em;
