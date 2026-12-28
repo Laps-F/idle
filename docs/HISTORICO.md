@@ -2,6 +2,13 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: o Corpo-Seco nasce sempre à vista
+
+Em 5 de 16 chegadas ele nascia atrás da faixa de cima da tela. Agora o lugar desconta as faixas de cima e de baixo, a figura
+e o aviso dele (`DUEL.arrivalInset`), também com a câmera na beira do mapa.
+
+Arquivos alterados: `src/data/duel.ts`, `src/domain/expeditionDuel.ts`, `types.ts`, `tests/duel.test.ts`.
+
 ## 28/12/2026: consertos de tela do teste jogado
 
 Achados em `docs/direcao-arte/partes/teste-versao-1.md`. `saveVersion` continua 7.
