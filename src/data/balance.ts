@@ -183,10 +183,10 @@ export const BALANCE = {
   enemyWaitSecondsMax: 3, // ...a 3 segundos
   enemyMinSpawnDistance: 6, // visagem nova não nasce mais perto da personagem do que isto
 
-  // Expedições: o chefe do fim (Corpo-Seco, expeditionEnemies.ts). Chega aos 4 minutos e
-  // persegue sempre. Vencer rende como chefe da clareira, com amuleto garantido.
+  // Expedições: o chefe do fim (Corpo-Seco). Chega aos 4 minutos, com o galo e a mata vazia, para o
+  // Duelo (src/data/duel.ts). Vencer rende como chefe da clareira, com amuleto garantido.
   expeditionBossSeconds: 240,
-  expeditionBossHpMultiplier: 0.6, // vezes a vida de chefe da clareira no nível em que chega
+  // A vida dele fica em src/data/duel.ts (hpMultiplier).
   expeditionBossContactMultiplier: 1.5, // a encostada dele bate 1,5 vez a de uma visagem
   expeditionBossSpeedMultiplier: 0.7, // persegue mais devagar que as visagens
 

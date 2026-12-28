@@ -100,6 +100,7 @@ src/
     expeditionEnemies.ts  visagens no mapa: perseguir, bater, o jeito de cada uma e o Corpo-Seco
     expeditionPaths.ts  o caminho das visagens até a personagem, contornando árvore e água
     expeditionCrowd.ts  as visagens se empurram: duas nunca ficam no mesmo ponto
+    expeditionDuel.ts  o Duelo com o Corpo-Seco: o galo, os golpes dele e a volta da mata
     expeditionWaves.ts  as ondas e o mínimo de visagens na tela
     expeditionForest.ts  viradas da mata: a hora do galo, o respiro e a virada
     expeditionForestTurns.ts  o que cada virada traz

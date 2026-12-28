@@ -235,6 +235,11 @@ some e não pode ser feita. As regras ficam em `src/domain/expeditionBlessings.t
   outra se afasta. Quem está mais perto da personagem recua pouco, e quem vem atrás, o resto. O Corpo-Seco e quem avisa
   a investida não saem do lugar. Quem corre na investida atravessa, e quem some não ocupa lugar. Não usa sorteio. Num
   teste que precisa de visagens paradas, ponha umas a 1 ladrilho das outras.
+- Duelo (`src/domain/expeditionDuel.ts`, números em `src/data/duel.ts`): 6 segundos antes da hora do Corpo-Seco o galo
+  canta e as visagens vão embora. Depois são até 60 segundos só com ele, um golpe por vez: perto, a varrida; no meio, a
+  investida (`expeditionEnemies.ts`); longe, as raízes, da Promessa 1 em diante. A investida que bate em árvore de
+  dentro do mapa deixa ele tonto. Tudo fica em `scene.duel`, que nunca é salvo. Se ele cai, a bolsa rende `DUEL.winBonus`
+  a mais (`duelWon`, em `finishExpedition`). Se o tempo acaba, `bossState` vira `gone`. Num teste sem o Duelo, monte a cena com `bossState: 'present'` ou `'defeated'`.
 - Ondas (`src/domain/expeditionWaves.ts`): a de sempre põe uma visagem a cada intervalo, em qualquer lugar longe da
   personagem. Com menos à vista que `getMinOnScreen`, a próxima vem em `waveThinSpawnSeconds`, por uma beira da tela.
   Quem ainda vem de fora não conta como à vista, e nunca vem mais gente ao mesmo tempo que o próprio mínimo.
@@ -413,6 +418,7 @@ em cima).
 | Visagens na expedição: passear, perseguir, bater, jeito de cada uma, poças de lama e o chefe do fim | `src/domain/expeditionEnemies.ts` |
 | Caminho das visagens até a personagem, contornando árvore e água | `src/domain/expeditionPaths.ts`, `getChasePoint` |
 | Espaço entre as visagens: quem empurra, quem não sai do lugar | `src/domain/expeditionCrowd.ts`, `separateEnemies` |
+| Duelo com o Corpo-Seco: a passagem, os golpes, o tonto e o prêmio | `src/domain/expeditionDuel.ts`, números em `src/data/duel.ts` |
 | Ondas, mínimo de visagens na tela e onde cada uma nasce | `src/domain/expeditionWaves.ts` |
 | Viradas da mata: horas, respiro, quem se recolhe e quantas voltam | `src/domain/expeditionForest.ts` |
 | O que cada virada traz e o que acontece enquanto ela dura | `src/domain/expeditionForestTurns.ts`, `TURN_RULES` |

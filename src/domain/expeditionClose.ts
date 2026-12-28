@@ -112,6 +112,7 @@ export function closeExpedition(
     fallen: scene === null ? [] : getFallenIds(scene),
     blessings: scene?.blessings ?? {},
     bossDefeated: scene?.bossState === 'defeated',
+    duelWon: scene?.bossState === 'defeated' && !!scene.duel,
     ...(scene === null ? {} : { startLevel: scene.baseLevel }),
   });
   const logged = logFinishedExpedition(state, finished, {

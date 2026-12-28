@@ -39,6 +39,7 @@
  */
 
 import { BALANCE } from '../data/balance';
+import { DUEL } from '../data/duel';
 import { grantBondTrails } from './bonds';
 import { getEncantado, getExpeditionMap, getZone, hasExpeditionMap } from './catalog';
 import { getDayPhase, matchesClock } from './clock';
@@ -248,6 +249,7 @@ export function getSceneSetup(state: GameState, timestamp: number): SceneSetup |
     ),
     startLevel: getPromiseLevel(expedition.mapId, expedition.promise),
     bossArrivalSeconds: getBossArrivalSeconds(expedition.promise),
+    promise: expedition.promise,
   };
 }
 
@@ -395,6 +397,9 @@ export interface FinishOptions extends SimulationOptions {
   fallen?: readonly string[]; // quem caiu no caminho. Padrão: ninguém.
   blessings?: Readonly<Record<string, number>>; // bênçãos (id -> vezes). Padrão: nenhuma.
   bossDefeated?: boolean; // o Corpo-Seco foi vencido (cumpre a Promessa). Padrão: não.
+  // O Corpo-Seco caiu no Duelo: a bolsa rende DUEL.winBonus a mais, em qualquer Promessa.
+  // Padrão: não.
+  duelWon?: boolean;
   // Nível de partida de quem saiu (scene.baseLevel), para as Raízes. Padrão: o de quem saiu
   // agora, antes de receber o XP da bolsa.
   startLevel?: number;
@@ -417,6 +422,9 @@ export interface FinishOptions extends SimulationOptions {
  * as visagens de bônus) são multiplicados por getPromiseLootMultiplier, e o
  * recorde do mapa é atualizado (settlePromise: Raízes da primeira vitória acima
  * do recorde vão para expeditionRoots). Sem o Corpo-Seco, a bolsa vem sem o bônus.
+ *
+ * Duelo: com duelWon, a bolsa rende DUEL.winBonus a mais em Patacas e XP, também na Promessa 0 e
+ * em qualquer desfecho. Fica no lugar das visagens que fugiram.
  *
  * Preparo: o bagMultiplier do preparo (Favo no toco) multiplica as Patacas e o XP de
  * toda a bolsa, em qualquer desfecho, por cima do bônus da Promessa. A garantia
@@ -447,6 +455,7 @@ export function finishExpedition(
     fallen = [],
     blessings = {},
     bossDefeated = false,
+    duelWon = false,
     startLevel = getStartLevel(state, options.startTimestamp), // antes do XP da bolsa
     ...simulation
   } = options;
@@ -473,7 +482,8 @@ export function finishExpedition(
     volumeKills: kills.length,
     lootMultiplier:
       getPreparationBagMultiplier(expedition.preparationId) *
-      (fulfilled ? getPromiseLootMultiplier(expedition.promise) : 1),
+      (fulfilled ? getPromiseLootMultiplier(expedition.promise) : 1) *
+      (duelWon ? 1 + DUEL.winBonus : 1),
   };
   const result = rewardExpeditionBag(state, bag, simulation);
   const bonds = grantBondTrails(result.state, expedition.bonds);

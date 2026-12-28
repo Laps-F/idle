@@ -154,10 +154,17 @@ function getProgress(
   return Number.isFinite(endDistance) ? startDistance - endDistance : -1;
 }
 
-// O ponto está num perigo marcado no chão (faixa da Mula, linha do Estouro, marca da Cerração),
-// com folga
+// O ponto está num perigo marcado no chão (faixa da Mula, linha do Estouro, marca da Cerração,
+// linha travada, varrida e raízes do Corpo-Seco), com folga
 export function isInHazard(reading: SceneReading, point: { x: number; y: number }): boolean {
-  return reading.hazards.some((hazard) => isInRect(point, hazard.rect, HAZARD_MARGIN));
+  return reading.hazards.some(({ rect, circle, line }) => {
+    if (line !== undefined) {
+      return getDistanceToSegment(point, line.from, line.to) <= line.radius + HAZARD_MARGIN;
+    }
+    return circle === undefined
+      ? isInRect(point, rect, HAZARD_MARGIN)
+      : Math.hypot(point.x - circle.x, point.y - circle.y) <= circle.radius + HAZARD_MARGIN;
+  });
 }
 
 // O ponto está no ladrilho da passagem de volta (pisar nela termina a expedição)
@@ -268,7 +275,7 @@ export function getDangerAt(
   let danger = 0;
 
   for (const threat of reading.threats) {
-    if (threat.distance > 8 || threat.phase === 'fading' || threat.phase === 'wandering') {
+    if (threat.distance > 8 || ['fading', 'wandering', 'harmless'].includes(threat.phase)) {
       continue;
     }
 

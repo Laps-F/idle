@@ -2,6 +2,37 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 27/12/2026: o Duelo com o Corpo-Seco
+
+O CEO decidiu ter o Duelo: "fazer já e com o Duelo único". A regra é proposta do `designer-jogo`
+(`docs/direcao-arte/partes/duelo.md`) e espera as decisões D1 a D8. Medidas em `duelo-medidas.md`. `saveVersion` continua
+7: a cena não é salva.
+
+- **A passagem:** 6 segundos antes da hora dele o galo canta, e as visagens vão embora. Ele nasce entre 6 e 9 ladrilhos,
+  dentro da tela. São até 60 segundos, e não nasce ninguém. Depois, 3 segundos de silêncio, e a mata volta.
+- **Três golpes, um por vez, sem sorteio.** Perto, a varrida, com três raízes por fora da Promessa 1 em diante, no
+  caminho de quem foge reto. No meio, a investida, que mira onde a pessoa vai estar e trava 0,35 segundo antes da
+  corrida. Longe, as raízes secas, da Promessa 1 em diante.
+- **A investida dele:** corrida de 6 para 9, e distância de 6 para 11 (`src/data/enemyBehaviors.ts`). Mira até 7
+  ladrilhos à frente.
+- **Tonto:** a investida que bate em árvore de dentro do mapa, depois de 2 ladrilhos de corrida, para ele por 2,5
+  segundos, levando 1,5 vez o dano. Na beira e na água ele só para.
+- **Prêmio:** vencer rende 12% a mais em Patacas e XP, em qualquer Promessa. Quem fugiu volta com a mesma vida se ele não
+  cair.
+- **Vida dele:** de 0,6 para 1,3 vez a de chefe da clareira, agora em `DUEL.hpMultiplier`.
+- **Especiais nele:** Pés virados e Assobio duram metade, e o Redemoinho não o tira do lugar.
+- **Robô:** vê a roda, as marcas e a linha travada como perigo no chão, e sabe que ele tonto não é perigo.
+- **A tela ainda não mostra** a roda, as marcas nem o tonto. É tarefa da `interface-jogo`, com `scene.duel`.
+
+Medido com o robô, já com a corrida de 11, 48 partidas por perfil, reação 0,3, na diferença de nível 0: o cauteloso foi de
+2% para 48% de vitórias, e o agressivo, de 81% para 94%. **O robô quase nunca cai no Duelo:** 0 de 257, e 1 de 257 vendo os
+golpes com 0,6 segundo de atraso.
+
+Arquivos alterados: `src/domain/expeditionDuel.ts` e `src/data/duel.ts` (novos), `expeditionEnemies.ts`,
+`expeditionScene.ts`, `expeditionSpecials.ts`, `expeditionWaves.ts`, `expedition.ts`, `expeditionClose.ts`, `types.ts`;
+`src/data/balance.ts`, `enemyBehaviors.ts`, `index.ts`; `src/store/tuning.ts`; `tools/robo/sceneReader.ts`,
+`steering.ts`; `tests/duel.test.ts` (novo); `README.md`, `docs/GUIA_DE_MANUTENCAO.md`.
+
 ## 27/12/2026: as visagens se empurram
 
 Decisão do CEO: "visagens devem realmente empurrar, ou seja, nao se acumular no mesmo pixel". Em 26/12 o empurrão foi

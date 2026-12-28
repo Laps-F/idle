@@ -573,6 +573,7 @@ export interface SceneSetup {
   startLevel?: number | null;
   // Segundos até o Corpo-Seco chegar. Ausente: BALANCE.expeditionBossSeconds.
   bossArrivalSeconds?: number;
+  promise?: number; // Promessa da partida: decide os golpes do Corpo-Seco. Ausente: 0.
 }
 
 // Como a expedição terminou
@@ -825,7 +826,98 @@ export interface SceneMule {
 }
 
 // O chefe do fim da expedição: ainda não veio, já veio (está no mapa), foi vencido
-export type SceneBossState = 'waiting' | 'present' | 'defeated';
+// "gone": o tempo do Duelo acabou e ele voltou para a terra
+export type SceneBossState = 'waiting' | 'present' | 'defeated' | 'gone';
+
+/*
+ * O Duelo com o Corpo-Seco (docs/direcao-arte/partes/duelo.md). O galo canta, as visagens vão
+ * embora, e sobram a personagem e ele. Números em src/data/duel.ts, regras em
+ * src/domain/expeditionDuel.ts. Vai na cena, nunca no salvamento.
+ */
+export interface DuelConfig {
+  hpMultiplier: number; // vezes a vida de chefe da clareira
+  winBonus: number;
+  roosterSeconds: number;
+  fightSeconds: number;
+  calmSeconds: number;
+  minDistance: number;
+  maxDistance: number;
+  firstBlowSeconds: number;
+  restSeconds: number;
+  hurtHpFraction: number;
+  hurtRestSeconds: number;
+  nearRange: number;
+  farRange: number;
+  maxChargesInRow: number;
+  // "damage" é parte da vida máxima de quem está em campo
+  charge: { damage: number; lockSeconds: number; maxLead: number };
+  sweep: { fromPromise: number; radius: number; warnSeconds: number; damage: number };
+  arc: {
+    fromPromise: number;
+    marks: number;
+    spreadDegrees: number;
+    warnSeconds: number;
+    minDistance: number;
+    maxDistance: number;
+    startSeconds: number;
+    escapeSeconds: number;
+  };
+  roots: {
+    fromPromise: number; // da Promessa 1 em diante
+    marks: number; // marcas por golpe
+    everySeconds: number; // entre uma marca e outra
+    warnSeconds: number; // de cada marca
+    radius: number;
+    damage: number; // por marca que acerta
+    maxHits: number; // marcas que podem acertar no mesmo golpe
+  };
+  // damageTaken: vezes o dano enquanto tonto. minRun: ladrilhos de corrida antes da árvore.
+  stun: { seconds: number; damageTaken: number; minRun: number };
+  specialShare: number;
+}
+
+// arc: as raízes que acendem por fora da varrida
+export type DuelBlow = 'charge' | 'sweep' | 'arc' | 'roots';
+
+// rooster: o galo cantou e as visagens vão embora. fight: só ela e ele. calm: silêncio.
+// over: a mata voltou.
+export type DuelPhase = 'rooster' | 'fight' | 'calm' | 'over';
+
+// Uma visagem que foi embora. Se ele não cair, volta com a mesma vida.
+export interface FledEnemy {
+  enemyId: string;
+  level: number;
+  hpFraction: number;
+}
+
+// Um aviso no chão: a roda da varrida, ou uma marca das raízes
+export interface DuelMark {
+  x: number;
+  y: number;
+  secondsLeft: number; // até pegar quem estiver em cima
+  isArc?: boolean; // raiz que acendeu com a varrida. Ausente: não.
+}
+
+export interface SceneDuel {
+  phase: DuelPhase;
+  secondsLeft: number; // até o fim da fase
+  // De que lado ele vem, sorteado no galo: 1, da direita; -1, da esquerda. Se na hora não couber,
+  // vem do outro, e aqui fica o lado de verdade.
+  side: 1 | -1;
+  fled: FledEnemy[];
+  restSeconds: number; // descanso que falta até o próximo golpe dele
+  chargesInRow: number;
+  isChargeLocked: boolean; // a linha da investida travou: ele corre por ela, ande quem andar
+  sweep: DuelMark | null; // a roda acesa, com ele parado no meio
+  roots: DuelMark[]; // marcas acesas
+  rootsToCome: number; // marcas do golpe que ainda vão acender
+  nextRootSeconds: number;
+  rootHits: number; // marcas deste golpe que já acertaram
+  stunnedSeconds: number; // tonto
+  playerX: number; // onde a personagem estava no passo anterior, para saber para onde ela anda
+  playerY: number;
+  blows: Record<DuelBlow, { made: number; hit: number }>; // quantos deu e quantos acertaram
+}
 
 // Um efeito de golpe especial (src/data/specials.ts). Quem aplica é expeditionSpecials.ts.
 export type SpecialEffect =
@@ -907,6 +999,9 @@ export interface ExpeditionScene {
   mudPools: SceneMudPool[];
   nextMudUid: number;
   bossState: SceneBossState;
+  // O Duelo (src/domain/expeditionDuel.ts). Null ou ausente: o galo dele ainda não cantou.
+  duel?: SceneDuel | null;
+  promise?: number; // Promessa da partida. Ausente: 0.
   forest: SceneForest; // viradas da mata (src/domain/expeditionForest.ts)
   // Revezamento (src/domain/expeditionTeam.ts). Os campos player* e special* acima são os de
   // quem está em campo. Fora de advanceScene, team[activeIndex] está sempre em dia com eles.

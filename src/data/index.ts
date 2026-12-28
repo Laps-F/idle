@@ -18,6 +18,7 @@ export { GIFTS } from './gifts';
 export { UPGRADES } from './upgrades';
 export { ZONES } from './zones';
 export { EXPEDITION_LOOT } from './expeditionLoot';
+export { DUEL } from './duel';
 export { FOREST_TURNS } from './forestTurns';
 export { EXPEDITION_PREPARATIONS } from './expeditionPreparations';
 export { SPECIALS } from './specials';
