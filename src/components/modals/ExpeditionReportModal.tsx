@@ -1,14 +1,15 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/modals/ExpeditionReportModal.tsx
- * O que faz: a janela da volta de uma expedição. Abre sozinha quando a
- * store tem um relatório de expedição: diz como ela terminou, quanto durou, se
- * a Promessa foi cumprida (bônus, Raízes guardadas e recorde do mapa) e o que a
- * bolsa rendeu na clareira.
+ * O que faz: a volta de uma expedição, em tela inteira: quem saiu na frente entra pela porteira,
+ * com a clareira atrás. Abre sozinha quando a store tem um relatório. Mostra grande o que mais
+ * importa (Patacas, XP, amuletos, o chefe e a Promessa) e guarda o resto em "Ver tudo".
  *
  * Mapa:
  *   1. Janela
- *   2. Textos
+ *   2. Quem volta
+ *   3. O que mais importa
+ *   4. Textos
  */
 
 import { selectExpeditionReport } from '../../store/expeditionSelectors';
@@ -16,7 +17,10 @@ import type { ExpeditionReportView } from '../../store/expeditionSelectors';
 import type { NamedAmount } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
 import { formatCount, formatDuration, formatNumber, formatPercent } from '../../utils/format';
+import { getCoverFigure } from '../art/coverFigures';
+import { Landscape } from '../clearing/Landscape';
 import { Button } from '../ui/Button';
+import { Drawing } from '../ui/Drawing';
 import { Modal } from './Modal';
 
 // =============================================================================
@@ -40,23 +44,107 @@ export function ExpeditionReportModal() {
   }
 
   return (
-    <Modal title={TITLES[report.outcome]} onClose={dismiss} closesOnEnter>
-      <p className="text-sm">{describeOutcome(report)}</p>
-      <p className="mt-2 text-sm">{describeComparison(report)}</p>
-      <dl className="mt-3 border-t-2 border-tinta text-sm">
-        {getGains(report).map((gain) => (
-          <div key={gain.label} className={GAIN_ROW_CLASS}>
-            <dt>{gain.label}</dt>
-            <dd className="font-bold">{gain.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="mt-4 flex justify-end">
-        <Button variant="solid" onClick={dismiss}>
-          Voltar para a clareira
-        </Button>
-      </div>
+    <Modal
+      title={TITLES[report.outcome]}
+      onClose={dismiss}
+      closesOnEnter
+      width="medium"
+      backdrop={<Landscape />}
+    >
+      <Homecoming leaderId={report.leaderId} />
+      <p className="mt-3">{describeOutcome(report)}</p>
+      <Highlights report={report} />
+      <Button
+        variant="solid"
+        className="mt-3 w-full font-display py-3! text-2xl! font-normal!"
+        onClick={dismiss}
+      >
+        Voltar para a clareira
+      </Button>
+      <details className="mt-3">
+        <summary className="cursor-pointer font-bold">Ver tudo</summary>
+        <p className="mt-2">{describeComparison(report)}</p>
+        <dl className="mt-2 border-t-2 border-tinta">
+          {getGains(report).map((gain) => (
+            <div key={gain.label} className={GAIN_ROW_CLASS}>
+              <dt className="min-w-24">{gain.label}</dt>
+              <dd className="text-right font-bold">{gain.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
     </Modal>
+  );
+}
+
+
+// =============================================================================
+// =============================================================================
+// Q U E M   V O L T A
+
+// A porteira aberta e quem saiu na frente, no papel da hora
+function Homecoming({ leaderId }: { leaderId: string | null }) {
+  return (
+    <div
+      className={
+        'flex h-32 items-center justify-center gap-10 border-3 border-tinta bg-[var(--cena)] ' +
+        'py-1 [--papel:var(--cena)] [--sobra:var(--sobra-cena)] sm:h-40 sm:gap-24'
+      }
+      aria-hidden="true"
+    >
+      <Drawing name="lugar-porteira" className="h-full w-auto" />
+      {leaderId !== null && (
+        <svg
+          viewBox="-12 -12 144 144"
+          className="h-full w-auto text-[var(--cena)]"
+          dangerouslySetInnerHTML={{ __html: getCoverFigure(leaderId) }}
+        />
+      )}
+    </div>
+  );
+}
+
+
+// =============================================================================
+// =============================================================================
+// O   Q U E   M A I S   I M P O R T A
+
+const NEWS_CLASS = 'flex items-center gap-3 border-t-2 border-tinta py-1.5 font-bold';
+
+function Highlights({ report }: { report: ExpeditionReportView }) {
+  return (
+    <div className="mt-2">
+      <p className="flex flex-wrap items-center gap-x-3 py-2 font-bold">
+        <Drawing name="icone-pataca" className="size-10" />
+        <span className="font-display text-4xl font-normal leading-none sm:text-5xl">
+          +{formatNumber(report.gold)}
+        </span>
+        Patacas
+        <span className="ml-auto">
+          <span className="font-display text-2xl font-normal">+{formatNumber(report.xp)}</span> XP
+        </span>
+      </p>
+      {report.amuletsFound > 0 && (
+        <p className={NEWS_CLASS}>
+          <Drawing name="icone-saco" className="size-9" />
+          {formatCount(report.amuletsFound, 'amuleto novo', 'amuletos novos')}
+        </p>
+      )}
+      {report.bossName !== null && (
+        <p className={NEWS_CLASS}>
+          <Drawing name="visagem-corpo-seco" className="size-9 [--sobra:transparent]" />
+          {report.bossName} vencido
+        </p>
+      )}
+      {report.promiseFulfilled && (
+        <p className={NEWS_CLASS}>
+          <Drawing name="icone-juazeiro" className="size-9" />
+          Promessa {report.promise} cumprida
+          {report.rootsEarned > 0 &&
+            `, +${formatCount(report.rootsEarned, 'Raiz guardada', 'Raízes guardadas')}`}
+        </p>
+      )}
+    </div>
   );
 }
 

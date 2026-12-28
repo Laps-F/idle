@@ -9,7 +9,8 @@
  * enquanto o foco está na própria janela. O espaço não: na mata ele é o golpe especial, e quem
  * ainda o aperta quando a partida acaba fecharia a volta sem ler.
  *
- * O Menu usa a mesma janela encostada à esquerda (placement "side"), com o jogo à vista.
+ * O Menu usa a mesma janela encostada à esquerda (placement "side"), com o jogo à vista. A volta da
+ * expedição põe a clareira atrás dela (backdrop).
  */
 
 import { useEffect, useId, useRef } from 'react';
@@ -23,13 +24,14 @@ interface ModalProps {
   title: string;
   children: ReactNode;
   onClose?: () => void; // sem esse campo, a janela só fecha por um botão do conteúdo
-  width?: 'normal' | 'wide';
+  width?: keyof typeof WIDTH_CLASSES;
   closesOnEnter?: boolean; // janela só de ler: o Enter fecha. Padrão: não
   placement?: 'center' | 'side'; // no meio, ou encostada à esquerda, na altura toda
+  backdrop?: ReactNode; // a cena atrás dela, no lugar do escuro: a janela vira uma tela inteira
   panelClassName?: string; // classes a mais no painel (por exemplo, uma animação de entrada)
 }
 
-const WIDTH_CLASSES = { normal: 'max-w-md', wide: 'max-w-3xl' } as const;
+const WIDTH_CLASSES = { normal: 'max-w-md', medium: 'max-w-2xl', wide: 'max-w-3xl' } as const;
 
 // Fundo escurecido que cobre a tela. Em tela baixa, a janela rola dentro dele.
 const OVERLAY_CLASS =
@@ -41,7 +43,7 @@ const SIDE_PANEL_CLASS =
   'sm:p-7';
 
 // Centrada pela margem, e não pelo fundo: janela mais alta que a tela começa no título, e rola
-const PANEL_CLASS = 'w-full sm:my-auto border-4 border-tinta bg-jornal p-5 outline-none';
+const PANEL_CLASS = 'relative w-full sm:my-auto border-4 border-tinta bg-jornal p-5 outline-none';
 
 // Janela por cima do jogo, com título e conteúdo
 export function Modal({
@@ -51,6 +53,7 @@ export function Modal({
   width = 'normal',
   closesOnEnter = false,
   placement = 'center',
+  backdrop,
   panelClassName = '',
 }: ModalProps) {
   const titleId = useId();
@@ -85,6 +88,7 @@ export function Modal({
 
   return (
     <div className={isSide ? SIDE_OVERLAY_CLASS : OVERLAY_CLASS}>
+      {backdrop !== undefined && <div className="fixed inset-0">{backdrop}</div>}
       <div
         ref={panelRef}
         role="dialog"

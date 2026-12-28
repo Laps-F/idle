@@ -69,7 +69,7 @@ export function OfflineModal({ onClosed }: { onClosed?: () => void }) {
           <span className="font-bold">
             {formatCount(offline.rebrotaGain, 'Raiz', 'Raízes')}
           </span>
-          . Veja na aba Juazeiro.
+          . Veja no Juazeiro.
         </p>
       )}
       <div className="mt-4 flex justify-end">
