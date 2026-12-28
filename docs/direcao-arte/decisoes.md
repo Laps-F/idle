@@ -1,5 +1,13 @@
 # Quadro de decisões do CEO
 
+O resumo, com o motivo de cada uma, está em `README.md`. Aqui fica o quadro completo, com o mais novo em cima.
+
+## 28/12/2026, 10:30 e 14:40
+
+- **A1 reafirmada:** "nao tinhamos decidido que iriamos seguir com o design de lugares, porque voltou pras gavetas?". As abas saíram.
+- **PR para o `main` autorizado,** com o pedido de documentar o processo e as decisões. Juntar o PR é outra decisão, e é do CEO.
+- **Ainda sem resposta:** a D7 (perigo do Duelo), o rosto da Caipora e apagar `src/components/rebrota/JuazeiroTree.tsx`.
+
 ## Resposta do CEO em 28/12/2026, 00:21 (a que vale)
 
 "sigo com o recomendado e aprovo os rostos, pode seguir com tudo para uma branch separada"
@@ -59,7 +67,7 @@ As decisões novas que esperam o CEO são **A1 a A9** (abertura) e **D1 a D8** (
 **Onde a equipe não concorda, D8:** o `diretor-arte` quer o Corpo-Seco em cor de osso também na clareira. O `designer-jogo` quer em
 tinta, porque pela T1 só encantado tem cor ali. No mapa e no Duelo ele já é osso.
 
-**Tudo respondido em 28/12.** Veja o alto.
+**Respondido em 28/12,** menos o que o alto lista como aberto.
 
 Escrito pelo líder em 27/12/2026, no fim da Etapa 2B. As decisões 1 a 7 vieram de `partes/recomendacao.md`. O CEO aceitou a
 recomendação de todas em 26/12, com ressalva nos rostos. As T1, T7, T8, T11 e T12 já têm resposta, no alto.

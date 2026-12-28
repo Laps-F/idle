@@ -1,8 +1,8 @@
 # Progresso da direção de arte
 
-Leia este arquivo primeiro ao retomar. Confira os arquivos citados e não refaça o que está pronto.
-Só o líder escreve aqui. Pedido do CEO em 26/12/2026: análise e proposta, sem mudar o jogo. O Duelo com o
-Corpo-Seco continua esperando.
+O resumo do processo está em `README.md`. Este arquivo tem o passo a passo de cada etapa: leia ao retomar, confira os arquivos citados
+e não refaça o que está pronto. Só o líder escreve aqui. O pedido de 26/12/2026 era só análise e proposta. Desde 28/12, com o sim do CEO,
+o que foi aprovado entra no jogo.
 
 ## Situação
 
@@ -15,9 +15,10 @@ Corpo-Seco continua esperando.
 | 2C. Abertura do jogo, investida, Duelo e empurrão | pronta. Tudo aprovado pelo CEO em 28/12, 00:21 |
 | 3A. Primeira versão para jogar, na branch `direcao-de-arte-e-duelo` | entregas 1 a 5 de `partes/custo-2c.md` prontas, testadas e revisadas (`partes/teste-versao-1.md`, `partes/teste-abertura.md`, `partes/revisao-codigo-1.md`). **Esperando a partida do CEO (D7)** |
 | 3B. A clareira com quatro lugares (A1), entrega 9 | pronta, testada e revisada (`partes/teste-lugares.md`, `partes/revisao-lugares.md`). O CEO cobrou em 28/12, 10:30: a primeira versão ainda tinha abas |
-| 3C. O que falta | Duelo bonito, saída mansa, guia na mata, trocar teclas, figuras novas no mapa |
-| 4. Proposta completa | só depois da validação da 2B |
-| 5. Conferir e planejar | só depois da 4 |
+| 3C. PR para o `main` | aberto em 28/12, com o sim do CEO. Juntar é decisão dele |
+| 3D. O que falta | tarefas 26 a 32 de `docs/plano-desenvolvimento.md` |
+| 4. Proposta completa (`02-guia-visual.md` e `prototipo.html`) | não foi feita: o CEO preferiu ir direto para o jogo. O papel dela hoje é de `assinatura.md`, `abertura.html` e `duelo.html` |
+| 5. Conferir e planejar | virou as tarefas 22 a 32 do plano |
 
 ## Etapa 1: criar o agente de arte
 

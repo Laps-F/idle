@@ -2,6 +2,90 @@
 
 Escrita pelo `revisor` em 28/12/2026, sobre `ac8d478..106e940`, na branch `direcao-de-arte-e-duelo`. Só aponto.
 
+## Antes do PR
+
+Última conferência, em 28/12/2026, sobre `106e940..f9b9396`, num clone meu. O resto deste arquivo é a revisão anterior, sem mudança.
+
+**Serve para juntar ao `main`? Sim, no código.** Nada impede, e quem já joga não perde nada.
+**Antes de apertar o botão, falta decidir o peso das capturas.** Depois de juntar, tirar esse peso do `main` exige reescrever o histórico.
+
+### O que estava aberto
+
+| Origem | Item | Situação | Como conferi |
+|---|---|---|---|
+| Revisão 1 | Foco perdido na Fogueira | Resolvido | Teclado no navegador: o foco foi sempre para a próxima ação |
+| Revisão 2 | Frase do guia na Porteira | Resolvido | Teste novo |
+| Revisão 3 | `CLAUDE.md` e plano velhos | **Não conferido** | O líder está escrevendo agora |
+| Revisão 4 | Três regras sem teste | Resolvido | Desliguei uma de cada vez: um teste cai em cada |
+| Revisão 5 | Moeda sem furo na Venda | Resolvido | Teste novo |
+| Revisão 6 | Dano some em cima da visagem | Resolvido | 80 amostras no navegador: nenhuma em cima dela |
+| Revisão 7 | Sobra de "aba" | Resolvido | Busca no código: só resta a aba do navegador |
+| Revisão 8 | Ícones de biblioteca no último achado | Resolvido | Teste novo |
+| Teste 1 | Portas por cima do Menu | Resolvido | Os cliques valem em toda a área dos botões, em sete tamanhos de tela |
+| Teste 2 | Tempo do chefe dentro dos lugares | Resolvido | Teste novo, nos quatro lugares |
+| Teste 3 | Texto grande em 1024 | Resolvido | Portas e barras não se tocam. Juazeiro em uma coluna. "Saber mais" abre e rola |
+| Teste 4 | Menu fora da tela em 390 | Resolvido | Com 4,3M Patacas, cabe com texto normal e grande |
+| Incômodo | Vestir troca a pessoa, "Pacto" sempre aceso | Resolvido | Testes novos |
+| Incômodo | Baú mostra poucos por vez | Melhorou | Tem contagem, ordem e "Há mais embaixo". Sem filtro |
+| Incômodo | Dentro de um lugar não há Menu | Continua | Pode ficar para depois |
+
+**Um ponto novo, leve:** com texto grande em 1024, o baú mostra menos de um amuleto por vez, e "Vestir em" só aparece rolando.
+
+### Algo quebrou?
+
+- **951 de 951 testes.** `typecheck`, `lint` e `build` sem erro. O `build` só avisa do tamanho do arquivo: 1,05 MB, 313 KB comprimido.
+- **As 12 regras:** desde a última passada, `src/domain` e `src/data` só mudaram em comentários e num texto do Juazeiro. Nenhum número mudou,
+  e por isso não rodei o robô de novo. `architecture.test.ts` e `invariants.test.ts` não foram tocados.
+
+### Quem joga hoje no site perde algo?
+
+**Não.** Gravei jogos na versão do site (0893e3f) e abri na nova:
+
+| O que fiz | O que aconteceu |
+|---|---|
+| Jogo avançado, mesma memória do navegador | Comitiva, amuletos, juazeiro, Raízes, Diário e recordes iguais. As quatro portas abertas, sem tutorial |
+| Código exportado do site e trazido para a nova | Entrou igual |
+| 8 horas fora | O ganho aparece na capa |
+| Jogo fechado no meio de uma expedição, aberto na versão final | "Expedição interrompida", com a bolsa inteira |
+| Jogo salvo na nova e aberto de novo na antiga | Abre sem perder nada. Dá para voltar atrás, se for preciso |
+
+O código que grava e lê o salvamento não mudou nenhuma linha nesta branch.
+
+**O que a pessoa vai estranhar:** o jogo abre numa capa. As abas sumiram, e cada coisa mora num lugar. Oferendas, Raízes e Cavacos saíram do
+alto da tela. Som, exportar e importar estão no Menu. O registro virou só o último achado. No mapa, visagem comum não tem mais barra de vida,
+elas não se amontoam, e o Corpo-Seco virou um Duelo. **Sugestão:** contar isso em poucas linhas no texto do PR. No jogo, nada avisa.
+
+### O que vai para o site
+
+- **Só a pasta `dist`:** a página, um arquivo de código, um de estilo, as fontes, o ícone e um `LEIA-ME` que já ia antes. Nenhuma captura e
+  nenhum documento. A versão final não pede nada a outro endereço.
+- Sobra inofensiva: alguns desenhos levam no código o comentário "gerado de docs/direcao-arte". Quem joga não vê.
+- Não achei senha, chave nem e-mail nos arquivos. As capturas não têm dados escondidos de câmera.
+- **O repositório é outra coisa:** quem pode ver o repositório vai ver também as conversas da equipe em `docs/direcao-arte`.
+
+### O peso no Git
+
+O `main` inteiro pesa **0,8 MB**. A branch soma **34 MB**. São 311 imagens em `capturas/`, que respondem por quase tudo.
+
+| Como juntar | O que entra no `main` |
+|---|---|
+| Junção comum, do jeito que está | 34 MB |
+| Apagar as capturas e fazer a junção comum | 34 MB: o histórico leva tudo |
+| Um commit só ("squash"), com as capturas | 33,6 MB |
+| **Um commit só, sem as capturas** | **2,1 MB** |
+
+**Recomendo a última,** ficando com `capturas/estudos` e `capturas/leitura`, que os documentos citam pelo nome: cerca de 2,7 MB a mais. As
+outras são citadas por pasta ou número. O documento precisa dizer em que commit elas estão, porque os links vão quebrar. O preço é perder no
+`main` os 30 commits separados. Eles continuam na página do PR.
+
+**Apagar as imagens e escolher o tipo de junção é decisão do CEO.** Manter os 34 MB não quebra o jogo: só deixa cada cópia nova do projeto
+mais pesada, para sempre.
+
+### O que não testei
+
+Partida inteira nesta versão (o `testador-jogo` jogou uma em 106e940, e o motor não mudou depois), som, celular de verdade, outros
+navegadores, leitor de tela e a publicação em si. Também não li o que o líder está escrevendo agora em `docs/` e no `CLAUDE.md`.
+
 ## Veredito
 
 **Serve para o CEO jogar: sim.** É a estrutura A que ele aprovou, e não sobrou aba nem painel de três colunas. Não há pendência grave.

@@ -7,13 +7,25 @@ CEO disse na conversa. Este arquivo é público, como o repositório.
 
 - **Próxima entrega:** versão para terceiros, no computador com teclado.
 - **Prazo:** nenhum informado.
-- **Situação:** no ar está o PR #14. Na branch `direcao-de-arte-e-duelo` entra a primeira versão com o empurrão, o risco no chão e o
-  Duelo, para o CEO jogar.
-- **Esperando decisão:** o perigo do Duelo (D7), depois da partida do CEO.
+- **Situação:** no ar está o PR #14. A branch `direcao-de-arte-e-duelo` virou PR em 28/12, com a capa, a clareira de quatro lugares, o
+  empurrão, o risco no chão e o Duelo. Juntar ao `main` publica o site, e é decisão do CEO.
+- **Esperando decisão:** juntar o PR (e se as capturas vão junto, 34 MB), o perigo do Duelo (D7), o rosto da Caipora e apagar `JuazeiroTree.tsx`.
+- **A seguir:** a tela da mata mais limpa, o guia na primeira saída e a primeira saída mais fácil.
 
 ## Decisões
 
-### 28/12/2026, sobre a direção de arte, a abertura e o Duelo
+### 28/12/2026, 14:40, depois de receber a clareira com lugares
+
+- **PR autorizado:** "otimo, pode subir para o git e abrir o PR pra main, não esqueça de documentar todo o processo e as decisoes".
+  O sim é para abrir o PR. Juntar continua com o CEO.
+- **O processo inteiro** está em `docs/direcao-arte/README.md`.
+
+### 28/12/2026, 10:30, depois de abrir a primeira versão
+
+- **Os lugares valem:** "nao tinhamos decidido que iriamos seguir com o design de lugares, porque voltou pras gavetas?". A versão ainda
+  tinha abas. O erro foi do líder, e a clareira com quatro lugares entrou no mesmo dia.
+
+### 28/12/2026, 00:21, sobre a direção de arte, a abertura e o Duelo
 
 O quadro completo está em `docs/direcao-arte/decisoes.md`.
 

@@ -9,7 +9,8 @@ Estio. Roda inteiro no navegador e salva no `localStorage`.
 
 Estado atual: o jogo tem duas partes.
 
-- **Clareira** (a parte idle): a comitiva luta sozinha por estágios, com uma zona (Mata
+- **Clareira** (a parte idle): um lugar com quatro portas, Venda, Porteira, Fogueira e Juazeiro, que
+  aparecem uma por vez para quem começa. A comitiva luta sozinha por estágios, com uma zona (Mata
   Atlântica), cinco encantados, melhorias, pactos, amuletos, Rebrota com o juazeiro, salvamento e
   progresso offline. Ela rende com o jogo aberto ou fechado, mas só com a comitiva na clareira:
   durante uma expedição, ela para.
@@ -19,8 +20,8 @@ Estado atual: o jogo tem duas partes.
   especial, um para cada encantado: o Redemoinho do Saci, os Pés virados do Curupira, o Canto da
   Iara, o Assobio da Caipora e o Rastro de fogo do Boitatá. A cada tantas visagens derrotadas,
   a partida para e a pessoa escolhe uma bênção, que vale até o fim da expedição. A bolsa volta
-  inteira, e quem aguenta os 5 minutos ganha um bônus. Dois mapas, sem imagens
-  ainda (cada coisa é um bloco colorido).
+  inteira, e quem aguenta os 5 minutos ganha um bônus. Perto do fim vem o Duelo: a mata esvazia, e a
+  pessoa enfrenta o Corpo-Seco sozinha por até 60 segundos. São dois mapas, desenhados no canvas.
 
 O visual segue o folheto de cordel: página de papel pardo, painéis de papel jornal e a arena
 como capa do folheto, em papel colorido (uma cor por bioma) com as figuras em xilogravura.
@@ -35,6 +36,8 @@ como capa do folheto, em papel colorido (uma cor por bioma) com as figuras em xi
   equilíbrio (`npm run robo`).
 - [docs/DIRECAO.md](docs/DIRECAO.md): as decisões do projeto, com data.
 - [docs/plano-desenvolvimento.md](docs/plano-desenvolvimento.md): as tarefas até a próxima entrega.
+- [docs/direcao-arte/README.md](docs/direcao-arte/README.md): como o visual, a abertura e o Duelo foram
+  decididos, com as provas e o que falta.
 - [docs/analise-projeto.md](docs/analise-projeto.md): o estado do projeto em 24/12/2026 e os
   problemas conhecidos.
 - [CLAUDE.md](CLAUDE.md) e `.claude/agents/`: as regras e a equipe de agentes do Claude Code. Para

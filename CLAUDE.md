@@ -13,6 +13,7 @@ https://laps-f.github.io/idle/.
 | Onde mexer e como | `docs/GUIA_DE_MANUTENCAO.md` (seção 3: onde. Seção 4: receitas) |
 | O que mudou em cada etapa | `docs/HISTORICO.md` |
 | Problemas conhecidos | `docs/analise-projeto.md` |
+| Visual, abertura e Duelo: processo e decisões | `docs/direcao-arte/README.md` |
 | Testar na tela | `docs/COMO_TESTAR.md` |
 | Medir equilíbrio | `docs/ROBO_DE_TESTES.md` |
 
@@ -47,7 +48,8 @@ Mudança que não deve mexer no equilíbrio: rode
 
 `tests/architecture.test.ts` vigia essas regras. Não o afrouxe para um código passar.
 
-`src/App.tsx` mostra a clareira (`GameScreen`) **ou** a expedição (`ExpeditionScreen`), nunca as duas.
+`src/App.tsx` mostra a capa (`CoverScreen`, e `StarterScreen` em jogo novo), a clareira (`GameScreen`) **ou** a
+expedição (`ExpeditionScreen`), uma por vez. A clareira tem quatro lugares, em `src/components/places`.
 
 ## Padrões
 

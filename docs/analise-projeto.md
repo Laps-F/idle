@@ -143,7 +143,7 @@ qual versão está publicada no site.
 - **Correção:** o teleporte só começa a até 9 ladrilhos, mesmo com o raio maior. O robô também
   precisa mudar: `tools/robo/sceneReader.ts:206` usa o raio fixo.
 
-### P5. O começo é confuso para quem chega (média, já previsto na Fatia 9)
+### P5. O começo é confuso para quem chega (média, já previsto na Fatia 9). Resolvido na clareira em 28/12/2026, tarefas 24 e 25. Falta a tela da mata
 
 - **Evidência [fato]:** num jogo novo aparecem 6 abas. A aba Expedições é a primeira, tem cerca de
   460 palavras e 1.747 px de altura numa janela de 611 px. O botão de partir fica no meio dela, fora
