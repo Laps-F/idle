@@ -2,7 +2,7 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/theme.ts
  * O que faz: guarda as escolhas de apresentação que dependem de um dado do
- * jogo: a cor do papel de cada bioma e os textos de origem, raridade, fase do
+ * jogo: a cor do papel de cada bioma, os tons da clareira e os textos de origem, raridade, fase do
  * dia e lua. É só aparência. Nenhuma regra de jogo mora aqui.
  *
  * Mapa:
@@ -17,6 +17,8 @@ import type {
   PartyCardView,
   StageView,
 } from '../store/selectors';
+import type { PlaceId } from '../store/onboardingSelectors';
+import type { SceneTones } from './art/placeArt';
 
 type Biome = StageView['biome'];
 type Origin = PartyCardView['origin'];
@@ -30,7 +32,8 @@ type BonusStat = AmuletBonusView['stat'];
 // P A P E L   D A   C A P A   P O R   B I O M A
 
 // Cordel é impresso em papel colorido barato: verde, amarelo, rosa, azul.
-// Cada bioma tem o seu, e a xilogravura vai sempre em tinta preta por cima.
+// Cada bioma tem o seu, e a xilogravura vai sempre em tinta preta por cima. Só a Mata Atlântica
+// existe no jogo: as outras cores estão decididas e esperam a zona delas.
 export const COVER_PAPER: Record<Biome, string> = {
   'mata-atlantica': '#a9d3a0',
   cerrado: '#f0cf6a',
@@ -40,8 +43,29 @@ export const COVER_PAPER: Record<Biome, string> = {
   pampa: '#cdbbe3',
 };
 
-// À noite o mesmo papel escurece em direção ao anil
-export const NIGHT_COVER_MIX = 'color-mix(in srgb, var(--capa-dia) 62%, #2c3e6b)';
+// A clareira de dia e à noite: papel, chão batido, capim, mato da frente e mato de trás, a cor dos
+// lugares que não chamam e a sobra de papel em volta das figuras. São os tons da Mata Atlântica, o
+// único bioma que existe. Bioma novo pede os dele (exportar-lugares.py, em docs/direcao-arte).
+export const CLEARING_TONES: Record<DayPhase, SceneTones & { lugar: string; sobra: string }> = {
+  dia: {
+    papel: '#a9d3a0',
+    clarao: '#bdd9b0',
+    risco: '#9bc092',
+    mato: '#83b378',
+    folha: '#699d5d',
+    lugar: '#3f7233',
+    sobra: '#f1ead8',
+  },
+  noite: {
+    papel: '#7a9a8c',
+    clarao: '#9bb0a1',
+    risco: '#718d80',
+    mato: '#6a877a',
+    folha: '#5e7b6e',
+    lugar: '#36423a',
+    sobra: '#c3c4c0',
+  },
+};
 
 
 // =============================================================================
@@ -55,6 +79,27 @@ export const ORIGIN_LABELS: Record<Origin, string> = {
   vento: 'Vento',
   noite: 'Noite',
 };
+
+// Como cada encantado joga, em uma linha, na escolha do começo e na Fogueira
+export const ENCANTADO_STYLES: Record<string, string> = {
+  saci: 'Rápido. O golpe atravessa.',
+  curupira: 'Forte. Bate também para trás.',
+  iara: 'Cura e segura o bando.',
+  caipora: 'Pula de uma visagem para outra.',
+  boitata: 'Bate pesado e deixa queimando.',
+};
+
+// Os quatro lugares da clareira
+export const PLACE_NAMES: Record<PlaceId, string> = {
+  venda: 'Venda',
+  porteira: 'Porteira',
+  fogueira: 'Fogueira',
+  juazeiro: 'Juazeiro',
+};
+
+// O que a chave do avanço faz. Aparece ao passar o mouse nela e em "Como jogar"
+export const AUTO_ADVANCE_HINT =
+  'Ligado, o chefe vem quando as marcas enchem. Desligado, você fica no estágio e chama o chefe.';
 
 export const RARITY_LABELS: Record<Rarity, string> = {
   comum: 'Comum',
@@ -80,11 +125,12 @@ export const MOON_PHASE_LABELS: Record<MoonPhase, string> = {
 // =============================================================================
 // A M U L E T O S
 
-// Carimbo de raridade: do papel mais apagado ao ouro sobre tinta
+// Carimbo de raridade: do papel mais apagado ao ouro sobre tinta. O épico tem três filetes de
+// tinta (three-lines, em src/index.css). O urucum é só do que machuca.
 export const RARITY_STAMP_CLASSES: Record<Rarity, string> = {
   comum: 'bg-jornal-escuro text-tinta',
   raro: 'bg-anil text-jornal',
-  epico: 'bg-urucum text-jornal',
+  epico: 'three-lines bg-jornal text-tinta',
   lendario: 'bg-tinta text-ouro',
 };
 

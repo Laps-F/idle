@@ -42,10 +42,10 @@ export interface SpriteSlot {
 
 // Uma vaga por id de ladrilho (src/data/world.ts, TILES)
 const TILE_SPRITES: Record<string, SpriteSlot> = {
-  grama: { file: 'grass.png', color: '#7f9f56' },
-  trilha: { file: 'path.png', color: '#c7a66d' },
-  arvore: { file: 'tree.png', color: '#2f5a2b' },
-  agua: { file: 'water.png', color: '#3d6f9e' },
+  grama: { file: 'grass.png', color: '#a9d3a0' },
+  trilha: { file: 'path.png', color: '#c6dcb6' },
+  arvore: { file: 'tree.png', color: '#54824a' },
+  agua: { file: 'water.png', color: '#6b9cba' },
 };
 
 // Ladrilho sem vaga cadastrada: aparece em rosa forte, para chamar atenção

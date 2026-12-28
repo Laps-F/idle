@@ -45,7 +45,7 @@ const MULE_MARGIN = 90; // inclinada, o rabo e o fogo passam bem da prancha
 const WARNING_COLOR = '#ff5a3c';
 const SIGN_FONT = 'bold 44px sans-serif';
 
-const FIRE_COLOR = 'rgba(255, 112, 26, 0.5)';
+const FIRE_COLOR = 'rgba(255, 112, 26, 0.24)'; // quatro trechos se somam perto dela
 const TRAIL_TILES = 7; // até onde o chão pega fogo atrás dela
 const TRAIL_LAYERS = 4;
 const EMBER_COLORS = ['#ffd84d', '#ff9a1f', '#ff5a2a'] as const;

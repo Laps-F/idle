@@ -41,6 +41,7 @@ import {
   ATTACKS,
   BALANCE,
   BLESSINGS,
+  DUEL,
   ENCANTADOS,
   ENEMY_BEHAVIORS,
   ENEMIES,
@@ -123,6 +124,7 @@ const GROUP = {
   promises: 'Expedição: Promessas',
   behaviors: 'Expedição: jeito das visagens',
   boss: 'Expedição: chefe do fim',
+  duel: 'Expedição: Duelo com o Corpo-Seco',
   enemies: 'Visagens: vida e recompensas (clareira e expedição)',
   enemyTypes: 'Visagens: cada tipo',
   drops: 'Quedas de Oferendas',
@@ -306,6 +308,21 @@ const BALANCE_FIELDS = {
     label: 'Distância em que encostam e batem',
     step: 0.05,
   },
+  enemyPushGap: {
+    group: GROUP.sceneEnemies,
+    label: 'Distância mínima entre duas visagens (0 = não se empurram)',
+    step: 0.1,
+  },
+  enemyPushBossGap: {
+    group: GROUP.sceneEnemies,
+    label: 'Distância mínima entre uma visagem e o Corpo-Seco',
+    step: 0.1,
+  },
+  enemyPushSpeed: {
+    group: GROUP.sceneEnemies,
+    label: 'Velocidade máxima do empurrão',
+    step: 0.5,
+  },
   enemyWanderRadius: { group: GROUP.sceneEnemies, label: 'Raio do passeio', step: 0.5 },
   enemyWaitSecondsMin: {
     group: GROUP.sceneEnemies,
@@ -328,12 +345,6 @@ const BALANCE_FIELDS = {
     label: 'Segundos até o chefe chegar',
     step: 10,
     min: 0,
-  },
-  expeditionBossHpMultiplier: {
-    group: GROUP.boss,
-    label: 'Vida do chefe (vezes a de chefe da clareira)',
-    step: 0.1,
-    min: 0.05,
   },
   expeditionBossContactMultiplier: {
     group: GROUP.boss,
@@ -521,7 +532,11 @@ const BALANCE_FIELDS = {
   rootsExponent: { group: GROUP.rebrota, label: 'Expoente das Raízes', step: 0.1 },
   rebrotaMinRoots: { group: GROUP.rebrota, label: 'Raízes mínimas para rebrotar', step: 1 },
   rebrotaFirstStage: { group: GROUP.rebrota, label: 'Estágio da primeira Rebrota', step: 1 },
-  rebrotaWorthRatio: { group: GROUP.rebrota, label: 'Aviso na aba (parte das Raízes)', step: 0.05 },
+  rebrotaWorthRatio: {
+    group: GROUP.rebrota,
+    label: 'Carimbo "Rebrotar" (parte das Raízes)',
+    step: 0.05,
+  },
   rebrotaStageMargin: { group: GROUP.rebrota, label: 'Margem do atalho até o recorde', step: 1 },
   startGoldKills: { group: GROUP.rebrota, label: 'Visagens de Patacas da bolsa herdada', step: 5 },
 
@@ -764,6 +779,113 @@ function createForestFields(): TuningField[] {
   );
   return [...hours, ...shared, ...each];
 }
+
+// O Duelo (src/data/duel.ts): o ritmo, a passagem e os números de cada golpe
+function createDuelFields(): TuningField[] {
+  const field = (path: string, target: object, key: string, label: string): TuningField =>
+    createObjectField(target as Record<string, number>, key, {
+      id: `duel.${path}${key}`,
+      source: `src/data/duel.ts, ${path}${key}`,
+      group: GROUP.duel,
+      label,
+      step: DUEL_INTEGERS.has(key) ? 1 : 0.1,
+      isInteger: DUEL_INTEGERS.has(key),
+    });
+  const shared = Object.entries(DUEL_LABELS).map(([key, label]) => field('', DUEL, key, label));
+  const each = Object.entries(DUEL_PART_LABELS).flatMap(([part, { name, labels }]) =>
+    Object.entries(labels).map(([key, label]) =>
+      field(`${part}.`, DUEL[part as DuelPart], key, `${name}: ${label}`),
+    ),
+  );
+  return [...shared, ...each];
+}
+
+type DuelPart = 'charge' | 'sweep' | 'arc' | 'roots' | 'stun' | 'backShot';
+
+const DUEL_INTEGERS: ReadonlySet<string> = new Set([
+  'fromPromise',
+  'marks',
+  'maxHits',
+  'maxChargesInRow',
+]);
+
+const DUEL_LABELS: Record<string, string> = {
+  roosterSeconds: 'O galo canta quantos segundos antes dele',
+  fightSeconds: 'Tempo da luta (s)',
+  calmSeconds: 'Silêncio antes de a mata voltar (s)',
+  minDistance: 'Ele nasce a pelo menos (ladrilhos)',
+  maxDistance: 'Ele nasce a no máximo (ladrilhos)',
+  firstBlowSeconds: 'Tempo até o primeiro golpe (s)',
+  restSeconds: 'Descanso entre os golpes (s)',
+  hurtHpFraction: 'Ferido abaixo desta parte da vida (0 a 1)',
+  hurtRestSeconds: 'Descanso com ele ferido (s)',
+  nearRange: 'Até onde ele usa a varrida (ladrilhos)',
+  farRange: 'Até onde ele usa a investida (ladrilhos)',
+  maxChargesInRow: 'Investidas seguidas antes das raízes',
+  hpMultiplier: 'Vida dele (vezes a de chefe da clareira)',
+  winBonus: 'Patacas e XP a mais para quem vence (0,12 = +12%)',
+  specialShare: 'Parte do tempo de Pés virados e Assobio nele (0 a 1)',
+};
+
+const DUEL_PART_LABELS: Record<DuelPart, { name: string; labels: Record<string, string> }> = {
+  charge: {
+    name: 'Investida',
+    labels: {
+      damage: 'parte da vida que tira (0 a 1)',
+      lockSeconds: 'a linha trava faltando (s)',
+      maxLead: 'mira até quanto à frente (ladrilhos)',
+    },
+  },
+  arc: {
+    name: 'Raízes da varrida',
+    labels: {
+      fromPromise: 'a partir da Promessa',
+      marks: 'quantas',
+      spreadDegrees: 'ângulo entre elas (graus)',
+      warnSeconds: 'aviso (s)',
+      minDistance: 'a pelo menos (ladrilhos dele)',
+      maxDistance: 'a no máximo (ladrilhos dele)',
+      startSeconds: 'demora de quem está parada (s)',
+      escapeSeconds: 'reação com saída garantida (s)',
+    },
+  },
+  sweep: {
+    name: 'Varrida',
+    labels: {
+      fromPromise: 'a partir da Promessa',
+      radius: 'raio (ladrilhos)',
+      warnSeconds: 'aviso (s)',
+      damage: 'parte da vida que tira (0 a 1)',
+    },
+  },
+  roots: {
+    name: 'Raízes',
+    labels: {
+      fromPromise: 'a partir da Promessa',
+      marks: 'marcas por golpe',
+      everySeconds: 'tempo entre as marcas (s)',
+      warnSeconds: 'aviso (s)',
+      radius: 'raio (ladrilhos)',
+      damage: 'parte da vida que cada marca tira (0 a 1)',
+      maxHits: 'marcas que podem acertar',
+    },
+  },
+  backShot: {
+    name: 'Golpe de trás do Curupira',
+    labels: {
+      turnPerSecond: 'quanto vira na volta (radianos por segundo)',
+      maxDistance: 'até onde voa (ladrilhos)',
+    },
+  },
+  stun: {
+    name: 'Tonto',
+    labels: {
+      seconds: 'quanto dura (s)',
+      damageTaken: 'vezes o dano que ele leva',
+      minRun: 'corrida mínima antes da árvore (ladrilhos)',
+    },
+  },
+};
 
 type ForestPart = 'stampede' | 'fog' | 'mire' | 'mule' | 'stumps' | 'botija';
 
@@ -1095,6 +1217,7 @@ const FIELDS: TuningField[] = [
   ...createPromiseFields(),
   ...createBehaviorFields(),
   ...createForestFields(),
+  ...createDuelFields(),
   ...createEnemyFields(),
   ...createEncantadoFields(),
   ...createZoneFields(),

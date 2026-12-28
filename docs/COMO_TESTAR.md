@@ -94,29 +94,29 @@ clareira. O nome das visagens e o do arquivo que pode entrar no lugar de cada de
 
 | # | O que fazer | O que deve acontecer |
 |---|---|---|
-| 1 | Olhar a lateral esquerda | A primeira aba é "Expedições". Ela diz quem entra em campo primeiro (o primeiro da comitiva) e com quanta vida, quem reveza com ele e com que tecla, e lista "Beira da Mata" e "Brejo Escuro". |
-| 2 | Clicar em "Partir para Beira da Mata" | A clareira dá lugar ao mapa. Em cima do mapa aparecem a vida, o golpe especial, o tempo que falta (5 minutos) e a bolsa. Quem está em campo aparece com a própria figura, o nome embaixo e um aro amarelo no chão, dentro de um círculo claro (o alcance do golpe). Nada no mapa tem nome de arquivo. |
+| 1 | Clicar na Porteira, no canto da clareira | Abre uma tela inteira com a vista do mapa, "Beira da Mata" e "Brejo Escuro" para escolher, e "Partir". "Como é a saída" diz quem entra em campo primeiro, com quanta vida, e quem reveza com ele e com que tecla. |
+| 2 | Escolher "Beira da Mata" e clicar em "Partir" | A clareira dá lugar ao mapa. Em cima do mapa aparecem a vida, o golpe especial, o tempo que falta (5 minutos) e a bolsa. Quem está em campo aparece com a própria figura, o nome embaixo e um aro amarelo no chão, dentro de um círculo claro (o alcance do golpe). Nada no mapa tem nome de arquivo. |
 | 2a | Trocar quem está em campo (teclas 1, 2 e 3) e comparar as figuras | Saci: gorro vermelho, uma perna só e o redemoinho no pé. Curupira: cabelo de fogo e pés para trás. Iara: cabelo comprido e cauda. Caipora: montada no caititu, com lança. Boitatá: cobra de fogo. O golpe comum sai na cor de quem bate. |
 | 2b | Olhar as visagens sem ler nada | Neblina: lençol claro que flutua. Vulto: sombra roxa curvada, de olhos amarelos. Assombro (no Brejo): monte de lama com taboas. Elas não têm mais nome nem nível escrito. Todas olham para o lado em que andam e balançam ao andar. Pausado, tudo para. |
 | 3 | Apertar as setas ou W, A, S e D | A personagem anda nas quatro direções e na diagonal. Para ao encostar em árvore ou água. A página não rola. |
-| 4 | Chegar perto das visagens | Elas vêm atrás de você, mais devagar do que você anda. Encostando, batem: sobe um número vermelho, a personagem fica vermelha por um instante e a vida cai. A visagem que leva golpe seu clareia por um instante. |
+| 4 | Chegar perto das visagens | Elas vêm atrás de você, mais devagar do que você anda, e se empurram: ninguém fica em cima de ninguém. Encostando, batem: sobe um número vermelho, a personagem fica vermelha por um instante e a vida cai. A visagem que leva golpe seu clareia por um instante. Nenhuma tem barra de vida: com 40% da vida ou menos, abrem cinco talhos no corpo dela. O golpe crítico sobe em tinta, num estouro de papel. |
 | 5 | Deixar uma visagem dentro do círculo | Quando a barra amarela embaixo da personagem enche, sai um quadradinho claro (o projétil) na direção da visagem. Ao acertar, sobe o número do dano. A visagem derrotada some e a bolsa soma 1. |
 | 6 | Com o Saci, chegar perto de visagens e apertar espaço | Redemoinho: um anel azul abre em volta, as visagens perto são empurradas para longe (sobe o dano), e a personagem fica meio apagada por 1 segundo, sem levar golpe nesse tempo. A barra do golpe especial esvazia e enche de novo em 6 segundos. |
-| 6a | Na aba "Expedições", olhar a linha "Golpe especial (espaço)" | Mostra o golpe de quem sai, o que ele faz e a recarga. Passando o mouse em cada botão de "Trocar quem entra primeiro" aparece o golpe daquele encantado. Durante a expedição, o painel ao lado do mapa mostra o golpe também. |
+| 6a | Na Porteira, abrir "Como é a saída" | Mostra o golpe especial de quem sai, o que ele faz e a recarga. Passando o mouse em cada rosto de "Entra primeiro" aparece o golpe daquele encantado. Durante a expedição, o painel ao lado do mapa mostra o golpe também. |
 | 6b | Sair com o Curupira, deixar visagens se aproximarem e apertar espaço | Pés virados: as visagens perto ganham um "?" e passam 3 segundos passeando, sem perseguir nem bater. Recarga de 6 segundos. |
 | 6c | Sair com a Iara, levar uns golpes e apertar espaço | Canto da Iara: sobe um número verde e a vida volta 25% da máxima, sem passar dela. Recarga de 10 segundos. |
 | 6d | Sair com a Caipora, apertar espaço com visagens perto | Assobio: as visagens perto ficam azuladas e andam bem mais devagar por 4 segundos. Se alguém ainda precisa de Rastro, surge uma pegada no mapa. Recarga de 8 segundos. |
 | 6e | Sair com o Boitatá, andar para um lado e apertar espaço | Rastro de fogo: sai o projétil azul para o lado em que você andou, atravessa as visagens, e as acertadas ficam alaranjadas embaixo e perdem vida por 3 segundos. Recarga de 6 segundos. |
 | 7 | Olhar o cabeçalho durante a expedição | As Patacas não sobem: a clareira fica parada enquanto a comitiva está fora. |
 | 8 | Ficar 1 ou 2 minutos | Chegam mais visagens, mais rápido, e o nível delas sobe a cada 30 segundos (o número só aparece com `?ajustes`). Cada encostada tira uma parte maior da vida. |
-| 8a | Voltar, comprar melhorias ou subir o nível do encantado e olhar a aba "Expedições" de novo | O nível ao lado de cada mapa sobe junto com a força média de quem sai (a comitiva inteira). O Brejo Escuro fica sempre 1 nível acima da Beira da Mata. Na expedição, uma visagem comum continua aguentando uns 3 golpes. |
+| 8a | Voltar, comprar melhorias ou subir o nível do encantado e olhar a Porteira de novo | O nível em "Visagens nível N" sobe junto com a força média de quem sai (a comitiva inteira). O Brejo Escuro fica sempre 1 nível acima da Beira da Mata. Na expedição, uma visagem comum continua aguentando uns 3 golpes. |
 | 8b | Com uma comitiva forte e sem recorde no mapa, olhar os botões "Promessa" (para subir o nível sem esperar, `?ajustes`, "Nível do primeiro da comitiva") | Aparecem todas as Promessas até 2 níveis abaixo de "seu nível", e o seletor abre na maior. Com nível 32: Beira até a 9, Brejo até a 7. Nas que ficam mais de 4 níveis abaixo, a linha diz "só 0,1 Raiz, por estar muito abaixo da sua força". Nas outras, "N Raízes guardadas para a próxima Rebrota". Do recorde para baixo, "Só rende Raízes acima do seu recorde." |
 | 8c | Partir, ficar longe das visagens e reparar em quem vem atrás de você | No começo, só vem quem está a até 9 ladrilhos (quase a borda da tela). As mais longe passeiam. Essa distância cresce aos poucos: aos 2 minutos, 17 ladrilhos; aos 4, 25, quase o mapa todo. Parar num canto deixa de ser seguro. |
 | 9 | Voltar pelo bloco roxo "← Clareira" (ou pelo botão "Voltar para a clareira agora") | A clareira volta e abre a janela "De volta à clareira", com as visagens da bolsa, as Patacas, o XP e o que caiu. A janela compara com a clareira: numa expedição comum, a bolsa costuma render de 2 a 3 vezes o que a clareira renderia no mesmo tempo. |
-| 9b | Na aba "Expedições", ler a linha "Pegadas" de cada mapa | De dia aparece "Caipora (faltam 3)". À noite aparece também o Boitatá. Depois vem "depois, de laço, para quem estiver em campo ao pegar". Fechados os dois pactos, só "de laço". |
+| 9b | Na Porteira, escolher um mapa e ler "Pegadas", em "Como é a saída" | De dia aparece "Caipora (faltam 3)". À noite aparece também o Boitatá. Depois vem "depois, de laço, para quem estiver em campo ao pegar". Fechados os dois pactos, só "de laço". |
 | 9c | Partir e esperar uns 10 segundos | Surge a marca de um pé, laranja, escrita "Pegada: Caipora", longe da personagem. A cada uns 20 segundos surge outra, no máximo 2 no chão. Às vezes uma visagem derrotada deixa uma pegada onde caiu. |
-| 9d | Passar por cima da pegada | Sobe "+1 Rastro", a pegada some e "Rastros" no painel de cima e em "Rastros na bolsa" sobe 1. Na volta, a janela mostra os Rastros e o Almanaque soma, sem passar do que o pacto pede. |
-| 9j | Com dois ou mais na comitiva, clicar num nome em "Trocar quem entra primeiro" na aba "Expedições" | "Entra em campo primeiro" muda para ele, e é ele que aparece no mapa ao partir. Com um só na comitiva, os botões não aparecem. |
+| 9d | Passar por cima da pegada | Sobe "+1 Rastro", a pegada some e "Rastros" no painel de cima e em "Rastros na bolsa" sobe 1. Na volta, a janela mostra os Rastros e a página do encantado, na Fogueira, soma, sem passar do que o pacto pede. |
+| 9j | Com dois ou mais na comitiva, clicar num rosto em "Entra primeiro", na Porteira | O rosto fica cheio de tinta, e é ele que aparece no mapa ao partir. Com um só na comitiva, os rostos não aparecem. |
 | 9k | Com três na comitiva, partir e olhar embaixo do mapa | Uma faixa mostra os três, cada um com a tecla, a vida e a barra azul do golpe. Quem está em campo tem um contorno amarelo. No fim da faixa, a barra da troca. O painel ao lado diz "Em campo: ..." e a tecla de cada um. |
 | 9l | Apertar 2 (ou 2 do teclado numérico) | Quem estava na posição 2 entra em campo: o nome embaixo da figura muda, a vida em cima do mapa passa a ser a dele, o golpe especial é o dele e um anel azul pequeno abre em volta. A barra da troca esvazia e enche em 3 segundos. Apertar 1 logo depois não faz nada. |
 | 9m | Usar o golpe especial, trocar e esperar | A barra azul do golpe de quem saiu de campo continua enchendo na faixa de baixo. Voltando para ele, o golpe já pode estar pronto. |
@@ -132,16 +132,22 @@ clareira. O nome das visagens e o do arquivo que pode entrar no lugar de cada de
 | 9w | Voltar depois de escolher bênçãos | A janela da volta mostra a linha "Bênçãos", com quantas vezes cada uma foi escolhida. |
 | 9x | Partir depois que as pegadas de pacto acabarem (ou com os pactos fechados) | Surgem pegadas rosa escritas "Laço". Passar por cima mostra "+1 laço: Saci" (o nome de quem está em campo) e o painel ao lado mostra "Rastros de laço: Saci 1". |
 | 9y | Trocar para outro encantado (tecla 2) e pegar uma pegada de laço | O Rastro de laço vai para quem entrou em campo, não para quem estava antes. |
-| 9z | Voltar para a clareira | A janela da volta mostra "Rastros de laço: Saci +N" e, se subiu, "(subiu para o nível 1, Conhecido)". Na aba "Almanaque", a seção "Laços" mostra o nível, a barra até o próximo, os bônus e a quadra do marco. Na aba "Comitiva", o cartão diz "laço 1". |
-| 9aa | Chegar perto de uma Visagem da Neblina | Dela sobra só o contorno claro, e ela não bate. Na mesma hora surge no chão, a 2 ou 3 ladrilhos de você, um disco de beira amarela ligado a ela por uma linha fina. Dentro dele o vermelho cresce, com uma Neblina pequena por cima, e em volta um aro se fecha. Quando o aro encosta no disco, ela reaparece ali. Andando, a marca fica onde nasceu. Com várias sumindo, cada uma tem a sua. A marca fica por cima das visagens e por baixo de você. Não há mais anel em volta de você. |
+| 9z | Voltar para a clareira | Em "Ver tudo", a volta mostra "Rastros de laço: Saci +N" e, se subiu, "(subiu para o nível 1, Conhecido)". Na Fogueira, a página do Saci tem "Saber mais", que mostra o nível, a barra até o próximo, os bônus e a quadra do marco. |
+| 9aa | Chegar perto de uma Visagem da Neblina | Dela sobra só o contorno claro, e ela não bate. Na mesma hora surge no chão, a 2 ou 3 ladrilhos de você, uma cova de terra com dois olhos fechados, ligada a ela por um fio. A terra enche, e os talhos em volta chegam perto. Na metade do aviso, os talhos crescem e os olhos abrem: ela já vem. Andando, a cova fica onde nasceu. Com várias sumindo, cada uma tem a sua. A cova fica por baixo de todas as figuras, e não tem vermelho. |
 | 9aa2 | Com `?ajustes`, juntar várias visagens num canto | De nomes que se cobririam, aparece um só, e ele não pisca nem fica trocando de visagem. Separadas, o nome que faltava volta depois de 1,5 segundo. O nome do Corpo-Seco aparece sempre, também sem `?ajustes`, e sem nível. |
-| 9ab | Chegar perto de um Vulto da Capoeira | Ele para com um "!" em cima e uma linha vermelha tracejada sai dele na sua direção, até onde a investida vai parar (antes de árvore e água). A linha acompanha você e fica mais forte até ele sair correndo; aí vira linha cheia, com o que falta da corrida. Saindo da linha durante o aviso, ele erra. |
+| 9ab | Chegar perto de um Vulto da Capoeira | Ele para com um "!" em cima, e o chão ganha talhos em cor de terra na sua direção, até onde a investida vai parar (antes de árvore e água). O risco acompanha você, por baixo das figuras. Na metade do aviso os talhos crescem e se encontram no meio, e o par mais perto de você fica vermelho: ele já vem. Saindo do caminho durante o aviso, ele erra. |
 | 9ac | Andar perto de um Assombro do Brejo | Ele deixa poças de lama escura no chão, com um brilho molhado. Dentro delas você anda bem mais devagar. A lama não cobre árvore nem água. As poças secam em uns 6 segundos. |
-| 9ad | Aguentar até os 4 minutos | O painel ao lado diz "Corpo-Seco chega em ..." até lá. Nos últimos 10 segundos, uma faixa vermelha no alto do próprio mapa diz "Corpo-Seco chega em N s". Aos 4 minutos aparece "Corpo-Seco chegou!" e um esqueleto bem maior que as outras visagens, com o nome em cima, que persegue de qualquer distância e também investe com "!" e a linha vermelha, mais grossa. O painel passa a dizer "Corpo-Seco está no mapa!". |
-| 9ad2 | Com o Corpo-Seco no mapa, fugir até ele sair da tela | Uma seta vermelha na borda da tela aponta para ele, com "Corpo-Seco" e a distância em ladrilhos. Quando ele volta para a tela, a seta some. |
-| 9ae | Vencer o Corpo-Seco | Aparece "Corpo-Seco vencido!" no mapa e no painel. Na volta, a janela mostra "Chefe vencido: Corpo-Seco" e, entre os amuletos encontrados, pelo menos um. |
-| 9e | Na aba "Expedições", olhar "Preparo (opcional)" sem Oferendas | Os três preparos aparecem apagados, com o custo e quanto você tem ("Custa 3 Mel silvestre (você tem 0)"). |
-| 9f | Juntar 3 de mel silvestre, clicar em "Favo no toco" e partir | O botão de partir passa a dizer "Partir para ... com Favo no toco". Ao partir, o mel cai 3, chegam mais visagens e mais depressa, e o painel ao lado do mapa mostra "Preparo: Favo no toco". A janela da volta também mostra o preparo. |
+| 9ad | Aguentar até os 4 minutos | O painel ao lado diz "Corpo-Seco chega em ..." até lá. Nos últimos 10 segundos, uma faixa escura no alto do próprio mapa diz "Corpo-Seco chega em N s". Faltando 6, as visagens fogem, sem "?" em cima, e o chão perde a cor aos poucos. Aos 4 minutos aparece "Corpo-Seco chegou!" e um esqueleto bem maior, com o nome em cima. Na faixa de cima, no lugar de "Falta" e "Bolsa", ficam a vida dele, em cor de osso, e "Vai embora em N s". O painel diz "Só você e ele. Vencer cumpre a Promessa." |
+| 9ad1 | No Duelo, chegar perto dele | Uma roda de lâminas aparece no chão em volta dele e escurece como ponteiro. Na metade do aviso ela fecha o anel, com vermelho nas pontas. Dentro dela o golpe pega. Da Promessa 1 em diante, três raízes acendem por fora, no caminho de quem foge reto. Tudo por baixo das figuras. |
+| 9ad3 | No Duelo, ficar a 3 a 6 ladrilhos | Ele para com "!", e a linha no chão mira à sua frente. Quando trava, os talhos se cruzam, e o par vermelho aparece perto de você, sempre dentro da tela. |
+| 9ad4 | Da Promessa 1 em diante, ficar longe dele | Três raízes nascem uma depois da outra, no seu caminho. São galhos que crescem do meio. Já vindo, eles se dobram e as pontas ficam vermelhas. |
+| 9ad5 | Fazer a investida dele bater numa árvore de dentro do mapa, depois de 2 ladrilhos de corrida | Ele tomba para a frente, com "Tonto!" em cima e cinco marcas que se apagam em 2,5 segundos. Seus golpes tiram mais. |
+| 9ad6 | Deixar o Duelo chegar aos últimos 10 segundos | "Ele vai embora em 10 s." aparece uma vez embaixo de você (em cima, se ele estiver embaixo), por 1,5 segundo. Com um golpe avisado, espera ele bater. No zero ele some, e o painel diz "Ele voltou para a terra. Fica para a próxima." |
+| 9ad7 | Com `?ajustes`, abrir "Ajustes" depois do Duelo | "Golpes do Corpo-Seco que acertaram: N de M", e a conta de cada golpe. Continua lá depois da volta. |
+| 9ad2 | Com o Corpo-Seco no mapa, fugir até ele sair da tela | Uma seta na borda da tela aponta para ele, com "Corpo-Seco" e a distância em ladrilhos. Quando ele volta para a tela, a seta some. |
+| 9ae | Vencer o Corpo-Seco | Aparece "Corpo-Seco vencido!" no mapa e no painel. Na volta, a janela mostra "Chefe vencido: Corpo-Seco", "As que fugiram caíram junto: +12% na bolsa" e, entre os amuletos encontrados, pelo menos um. |
+| 9e | Na Porteira, abrir "Preparo: nenhum" sem Oferendas | Os três preparos aparecem apagados, com o custo e quanto você tem ("Custa 3 Mel silvestre (você tem 0)"). |
+| 9f | Juntar 3 de mel silvestre, clicar em "Favo no toco" e partir | A linha passa a dizer "Preparo: Favo no toco". Ao partir, o mel cai 3, chegam mais visagens e mais depressa, e o painel ao lado do mapa mostra "Preparo: Favo no toco". A volta também mostra o preparo, em "Ver tudo". |
 | 9g | Partir com "Trilha de cipó" (3 de cipó) | As pegadas surgem duas vezes mais rápido (a primeira uns 5 segundos depois de partir). |
 | 9h | Partir com "Brasa no bornal" (1 brasa viva, do Corpo-Seco ou do Brejo Escuro) | O golpe especial tira o dobro (no empurrão do Saci e na labareda do Boitatá) e a barra dele enche um terço mais rápido (com o Saci, em 4 segundos em vez de 6). |
 | 9i | Escolher um preparo e clicar nele de novo | A escolha é desfeita e partir não gasta nada. |
@@ -171,10 +177,10 @@ para 95 antes de partir. Saiu outra virada que não a que você quer ver? Volte 
 |---|---|---|
 | V1 | Esperar a primeira hora | O galo canta: três notas curtas e uma comprida. O mapa escurece de leve, as visagens ganham "?" e param de perseguir, e nada novo nasce. O nome da virada aparece grande por uns 2 segundos, com a figura de quem vem. Se você estiver no alto da tela, o nome aparece embaixo. |
 | V2 | Ler a linha "Mata" no painel ao lado | "Mata: calma" quase sempre. No respiro, "Mata: vem aí Estouro". Com a virada no mapa, "Mata: agora, Estouro". O botão de voltar não sai do lugar. |
-| V3 | **Estouro**: esperar o fim do respiro | Uma fila de Vultos aparece numa beira da tela. O chão na frente deles vira uma faixa vermelha de beira amarela, com setas, que enche de laranja em 1 segundo. Cheia, eles correm juntos. Atrás de árvore e de água a faixa tem um recorte: ali eles não passam. O som é o de muitos pés, cada vez mais rápido. Com o mapa já cheio de visagens, a fila vem menor, mas nunca com menos de 5. |
-| V4 | **Cerração**: olhar em volta | A névoa fecha pelas beiras em 2 segundos, com som de sopro. Perto de você, até o alcance do golpe, tudo continua limpo. As Neblinas somem juntas, três vezes, e o chão mostra até 5 marcas, que enchem de vermelho: saia delas. As marcas, as linhas de investida e o Corpo-Seco aparecem por cima da névoa. |
+| V3 | **Estouro**: esperar o fim do respiro | Uma fila de Vultos aparece numa beira da tela. O chão na frente deles fica pisado e riscado, e escurece em 1 segundo. Na metade, os talhos se fecham. Depois eles correm juntos. Atrás de árvore e de água a faixa tem um recorte: ali eles não passam. O som é o de muitos pés, cada vez mais rápido. Com o mapa já cheio de visagens, a fila vem menor, mas nunca com menos de 5. |
+| V4 | **Cerração**: olhar em volta | A névoa fecha pelas beiras em 2 segundos, com som de sopro. Perto de você, até o alcance do golpe, tudo continua limpo. As Neblinas somem juntas, três vezes, e o chão mostra até 5 covas, que enchem de terra: saia delas. As covas, os riscos de investida, quem investe e o Corpo-Seco aparecem por cima da névoa. |
 | V5 | **Atoleiro**: andar pelo mapa | Chegam Assombros, com som de lama borbulhando, e o chão se enche de poças, até 14. Elas se separam da grama, da trilha e da água só de olhar. |
-| V6 | **Mula sem cabeça**: ficar onde está e olhar a faixa | Uma faixa vermelha de 3 ladrilhos acende em cima de você. A Mula espera na beira da tela, com "!", batendo os cascos cada vez mais rápido. As setas mostram para onde ela vai, e o laranja enche até ela sair. |
+| V6 | **Mula sem cabeça**: ficar onde está e olhar a faixa | Uma faixa de 3 ladrilhos de chão pisado, com dentes nas beiras, acende em cima de você. A Mula espera na beira da tela, com "!", batendo os cascos cada vez mais rápido. Os talhos apontam para onde ela vai, e a terra escurece. Na metade, os dentes crescem e ficam vermelhos. Depois ela sai. |
 | V7 | Sair da faixa e deixar as visagens nela | A Mula atravessa correndo, com fogo no lugar da cabeça, e o chão queima atrás dela. As visagens da faixa perdem mais da metade da vida. São três passadas, e a faixa pode vir deitada ou em pé. |
 | V7a | Olhar o chão logo que uma virada chega (menos na Botija) | Dois tocos acendem, com dois sininhos. Cada um tem uma roda verde-clara em volta e o prêmio flutuando em cima: um coração com cruz (vida) ou uma estrela com fita (bênção). Fora da tela, uma medalha na borda mostra o mesmo símbolo. |
 | V7b | Ficar dentro da roda de um toco, sair e voltar | Um aro verde enche em volta, sobem faíscas e o prêmio cresce. A roda é larga, com uns 5 ladrilhos de ponta a ponta: ande em volta dentro dela para desviar, e o aro continua enchendo. Saindo, ele fica onde estava. São 3 segundos somados. Cheio, o toco brilha com uma escadinha de notas, paga o prêmio, e o outro some. Sem ninguém encher, os dois somem quietos no fim da virada. |
@@ -207,13 +213,13 @@ O Saci, o Curupira e a Iara são iniciais: escolha um em cada jogo novo. A Caipo
 | G4 | Bater com a Caipora com duas visagens próximas | O caititu corre até o alvo e depois pula, menor, para a outra. |
 | G5 | Bater com o Boitatá | A bola de fogo deixa brasa no chão, e o alvo fica com labaredas por 2 segundos. |
 | G6 | Trocar de encantado com um golpe no ar | O golpe continua com a forma de quem atirou. |
-| G7 | Ler a aba "Comitiva" e o painel ao lado do mapa | Cada cartão tem uma linha "Na expedição: Pé de vento. ...". O painel diz "Golpe comum: ..." de quem está em campo, e muda na troca. |
+| G7 | Na Fogueira, abrir "Saber mais" de cada um e ler o painel ao lado do mapa | Cada página tem uma linha "Na expedição: Pé de vento. ...". O painel diz "Golpe comum: ..." de quem está em campo, e muda na troca. |
 
 ### Diário de Expedições
 
 | # | O que fazer | O que deve acontecer |
 |---|---|---|
-| D1 | Abrir a aba "Expedições" num jogo novo | No fim da aba, "Diário de Expedições" diz "Cada expedição que terminar aparece aqui." |
+| D1 | Na Porteira de um jogo de antes, abrir "Últimas saídas" | O Diário abre no lugar do mapa e diz "Cada expedição que terminar aparece aqui." "Ver o mapa" fecha. Num jogo novo, a linha só aparece depois da primeira volta. |
 | D2 | Partir, jogar um pouco e voltar pelo botão | Aparece "#1" com o mapa, a hora, "Voltou pela passagem em ...", quem saiu, visagens, bênçãos, se o chefe chegou, a bolsa, "A clareira teria rendido N", se a garantia pagou, os Rastros e quem caiu. |
 | D3 | Fazer mais expedições (cair, aguentar até o fim, recarregar no meio) | Cada uma vira uma linha nova, a mais nova em cima, com "Todos caíram", "Aguentou até o fim" ou "Interrompida". Aparecem as 10 mais recentes. |
 | D4 | Clicar em "Baixar CSV" e abrir numa planilha | Uma linha por expedição, com as colunas `mapId`, `team`, `outcome`, `gold`, `clearingGold`, `guaranteeGold` e as outras. |
@@ -239,7 +245,7 @@ depois do primeiro clique ou tecla na página.
 
 | # | O que fazer | O que deve acontecer |
 |---|---|---|
-| S1 | Olhar o cabeçalho, na clareira e durante uma expedição | Nas duas telas há o botão "Som" e uma barra de volume, antes de "Exportar" (e de "Ajustes", com `?ajustes`). |
+| S1 | Olhar o cabeçalho, na clareira e durante uma expedição | Nas duas telas há um botão só, "Menu" (e "Ajustes", com `?ajustes`). O som fica em Menu, "Configurações". |
 | S2 | Partir para uma expedição e lutar | Cada golpe faz um toque curto e baixo, com um timbre por encantado (vento no Saci, madeira no Curupira, pingo na Iara, patada na Caipora, brasa no Boitatá), o crítico é mais agudo, e cada visagem que cai faz um som que desce. Quando muitas caem juntas, o som não vira metralhadora. |
 | S3 | Pegar uma pegada, apanhar de uma visagem, usar o golpe especial | Pegada de pacto: duas notas que sobem. Pegada de laço: três notas. Apanhar: um baque grave. Golpe especial: um sopro que sobe. |
 | S4 | Encher a barra de bênção e esperar o chefe | Abrir a escolha toca um brilho. Pausar com P e continuar com a escolha aberta não toca de novo. Antes de investir, o Vulto faz dois bips. O Corpo-Seco chega com um ronco grave; vencido, toca quatro notas que sobem. |
@@ -247,9 +253,9 @@ depois do primeiro clique ou tecla na página.
 | S4b | Encher um toco, deixar outro apagar, pegar a Botija | Aceso: dois sininhos. Pago: escadinha que sobe até uma nota comprida. Apagado: um sopro que cai, quase nada. Botija pega: o pote abre, duas moedas e uma escadinha mais aguda. Perdida: três notas que descem. O som da cura e o da bênção não tocam por cima. |
 | S5 | Voltar da expedição | A janela da volta abre com três notas. |
 | S6 | Ficar na clareira | Golpes e quedas da clareira ficam em silêncio. Só tocam subir de nível, amuleto épico ou lendário que fica na mochila e a Rebrota. |
-| S7 | Clicar em "Som" duas vezes, sem mexer o mouse | No primeiro clique, o botão vira "Mudo" sem sair do lugar, a barra fica apagada e nada mais toca. No segundo, volta a "Som". Recarregar a página mantém o mudo. O mudo vale nas duas telas: escolha numa, troque de tela e confira na outra. |
+| S7 | Em Menu, "Configurações", clicar em "Desligado" e depois em "Ligado" | Desligado, a barra de volume fica apagada, no mesmo lugar, e nada mais toca. Ligado, volta. |
 | S8 | Ligar de novo e baixar a barra até o fim | Nada toca. Subir a barra volta o som no volume escolhido. |
-| S9 | Na expedição, clicar em "Som" duas vezes e, sem clicar em mais nada, apertar setas, W, A, S, D, espaço, 1, 2, 3 e P | A personagem anda, o golpe especial sai, a troca e a pausa funcionam. O espaço não liga nem desliga o som. |
+| S9 | Na expedição, abrir e fechar o Menu e, sem clicar em mais nada, apertar setas, W, A, S, D, espaço, 1, 2, 3 e P | A personagem anda, o golpe especial sai, a troca acontece e a pausa funciona. O Menu não abre de novo com o espaço. |
 | S10 | Na expedição, arrastar a barra de volume e repetir as teclas do S9 | O mesmo. As setas andam com a personagem e o volume fica onde estava. |
 | S11 | Na clareira, ir até o som com Tab, apertar espaço no botão e as setas na barra | O espaço liga e desliga o som e as setas mudam o volume. |
 
@@ -260,8 +266,8 @@ depois do primeiro clique ou tecla na página.
 | 12z | Abrir o jogo sem nada no endereço | O cabeçalho não tem o botão "Ajustes". |
 | 12zz | Partir numa expedição sem nada no endereço e, depois, com `?ajustes` | Sem `?ajustes`, o mapa não tem nome de visagem nem de arquivo, e o painel ao lado termina em "Como jogar". Com ele, cada desenho mostra o arquivo (`tree.png`, `saci.png`), as visagens mostram nome e nível, e o painel ganha "Imagens que faltam". |
 | 13 | Abrir com `?ajustes` no endereço e clicar em "Ajustes", no cabeçalho | Abre "Ajustes de teste", com os atalhos em cima, a busca e os grupos de números. |
-| 14 | Buscar "vida", mudar "Vida base no nível 1" para 300 e apertar Enter | O nome fica em negrito, aparece "código: 100" e o botão "Voltar". O botão do cabeçalho vira "Ajustes (1)" e a aba "Expedições" passa a dizer "com 300 de vida". Embaixo aparece "src/data/balance.ts, playerBaseHp: 100 -> 300". |
-| 15 | Mudar "Nível do primeiro da comitiva" para 10 | O encantado passa ao nível 10 na hora (veja na aba "Comitiva"). |
+| 14 | Buscar "vida", mudar "Vida base no nível 1" para 300 e apertar Enter | O nome fica em negrito, aparece "código: 100" e o botão "Voltar". O botão do cabeçalho vira "Ajustes (1)" e "Como é a saída", na Porteira, passa a dizer "com 300 de vida". Embaixo aparece "src/data/balance.ts, playerBaseHp: 100 -> 300". |
+| 15 | Mudar "Nível do primeiro da comitiva" para 10 | O encantado passa ao nível 10 na hora (veja na página dele, na Fogueira). |
 | 16 | Recarregar a página (ainda com `?ajustes`) | O botão continua "Ajustes (1)": a mudança ficou guardada no navegador. Sem `?ajustes`, o botão some e a vida volta ao valor do código. |
 | 17 | Abrir "Ajustes" durante uma expedição e mudar "Encostada no nível de partida" das visagens | As visagens que nascem dali em diante batem com o dano novo. As setas e o W, A, S e D não movem a personagem enquanto você escreve no campo. |
 | 18 | Clicar em "Desfazer tudo" | Todos os números voltam ao código e o botão volta a "Ajustes". |
@@ -271,50 +277,118 @@ depois do primeiro clique ou tecla na página.
 
 Abra `http://localhost:5173/`. Faça na ordem. Cada linha diz o que fazer e o que deve acontecer.
 
-Para começar do zero, use "Apagar tudo" no cabeçalho.
+Para começar do zero, use Menu, "Guardar o jogo", "Apagar tudo".
+
+### Capa (tabela CA)
+
+| # | O que fazer | O que deve acontecer |
+|---|---|---|
+| CA1 | Abrir a página sem jogo nenhum | A mata seca, o broto verde, "A mata está secando, e as lendas, sumindo." e três botões. Enter começa. |
+| CA2 | Clicar em "Trazer um jogo" | Só o campo para colar a cópia. Exportar e apagar não aparecem. |
+| CA3 | Escolher outra pessoa na tela seguinte | A quadra embaixo e o botão "Começar com" mudam. Só uma quadra por vez. |
+| CA4 | Abrir a página com um jogo salvo | "Continuar", já em foco, com quem está na comitiva na frente. Da edição 2 em diante, "Edição N". |
+| CA5 | Voltar depois de mais de 2 minutos fora | A capa diz "Enquanto você esteve fora: +N Patacas." "Ver tudo" abre a lista. Sem abrir, ela aparece depois de "Continuar". |
+| CA6 | Ficar parado na capa por um minuto e continuar | As Patacas subiram como se a clareira estivesse aberta. Na capa os golpes não fazem som. |
+| CA7 | Recarregar a página no meio de uma expedição | Primeiro a capa. "Expedição interrompida" aparece depois de "Continuar". |
+| CA8 | Na clareira, Menu, "Capa" | Volta à capa, sem parar o jogo. |
+
+### Jogo novo: os lugares nascem um a um (tabela AB)
+
+Precisa de um jogo começado do zero nesta versão. Jogo de antes abre com tudo.
+
+| # | O que fazer | O que deve acontecer |
+|---|---|---|
+| AB1 | Começar um jogo novo | A clareira em tela cheia, com a luta no meio e, no pé, "Saci já está lutando. Visagem que cai deixa Patacas." Em volta, a lenha apagada, o broto e a porteira fechada. Nada se clica. |
+| AB2 | Esperar 10 Patacas (uns 15 segundos) | À esquerda nasce a Venda, com o carimbo "Novo". A frase vira "Já dá para comprar. Abra a Venda." |
+| AB3 | Clicar na Venda | Tela inteira, só com a Reza forte, grande. No pé, a luta continua batendo, com "Reza forte: Saci bate mais." As outras aparecem com 25, 40 e 60 Patacas ganhas ao todo. |
+| AB4 | Esperar o primeiro chefe cair ou escapar | A porteira fechada abre, com o carimbo "Novo". Se a Venda ainda não foi aberta, ela espera até 60 segundos. |
+| AB5 | Entrar na Porteira | O mapa da Beira, "Leve a bolsa. Ela sempre volta inteira." e "Partir". O resto está em "Como é a saída". |
+| AB6 | Voltar da primeira expedição, com um amuleto | A volta em tela inteira. Depois, nasce uma coisa só: a Fogueira, com "Um amuleto! Vista em alguém, na Fogueira." Ela abre no baú. A próxima novidade espera um minuto na clareira, ou a volta seguinte. |
+| AB7 | Voltar da segunda e da terceira | Uma novidade por volta, na ordem: a comitiva inteira na Fogueira, preparo, Brejo Escuro, Promessas. |
+| AB8 | Recarregar a página | O que nasceu continua ali. |
+| AB9 | Abrir um jogo salvo de antes desta versão, ou importar um | As quatro portas (o Juazeiro, só se já tinha acordado), sem frase e sem "Novo". |
+
+### Lugares (LU)
+
+| # | O que fazer | O que deve acontecer |
+|---|---|---|
+| LU1 | Num jogo adiantado, olhar a clareira | Tela cheia: a luta no meio e, em volta, Venda, Fogueira, Juazeiro e Porteira. No alto, só Patacas, dia ou noite e Menu. Nenhuma aba. |
+| LU2 | Entrar em cada um e apertar Esc | A tela inteira é daquele lugar. Esc, ou "Voltar", leva à clareira, e o foco do teclado fica na porta dele. O Menu não abre junto. |
+| LU3 | Entrar na Venda, na Fogueira e no Juazeiro e olhar o pé da tela | A faixa preta mostra as barras de ataque e a vida da visagem, andando. Na Porteira ela não existe. |
+| LU4 | Andar só com Tab e Enter | A ordem é Menu, estágios, Venda, Juazeiro, Fogueira, Porteira. Dentro, o foco começa na ação principal. |
+| LU5 | Olhar as portas sem nada a fazer | Em verde, da cor da mata, sem carimbo. Com algo a fazer, ficam em tinta e dizem uma palavra: "Gastar", "Pacto", "Vestir", "Rebrotar" ou "Fincar". |
+| LU6 | Comprar tudo que dá, sair e juntar mais Patacas | A Venda não volta a chamar até a próxima expedição. |
+| LU7 | Voltar de uma expedição | Tela inteira: quem saiu na frente entra pela porteira. Patacas e XP grandes, "Ver tudo" com o resto. Enter volta à clareira. |
+| LU8 | Diminuir a janela para a largura de um celular | A luta em cima e as portas embaixo, de duas em duas. Dentro, uma lista com figura. Nada rola para o lado. |
+| LU9 | Olhar a passagem de volta, no mapa e na Porteira | É a porteirinha de papel, e não um bloco colorido. |
+| LU10 | Na clareira, abrir o Menu | Ele cobre as portas. |
+| LU11 | Na Fogueira, só com o teclado, apertar "Abrir", "Vestir em" e "Ver a comitiva" | O foco azul passa sempre para outro botão da folha, e não some. |
+| LU12 | Passar o mouse em "Avançar sozinho", ou abrir "Como jogar" | Uma frase diz o que muda ligado e desligado. |
+| LU13 | Olhar a luta por uns segundos | O dano sobe à esquerda da visagem, e as Patacas à direita. |
+| LU14 | Com o chefe em campo, entrar em cada lugar | A faixa diz "Escapa em N s". Na Porteira, o aviso fica embaixo do desenho. |
+| LU15 | Em 1024 de largura, com texto grande, olhar a clareira, o Juazeiro e "Saber mais", na Fogueira | As portas não tocam as barras de ataque, nenhum "Fincar" sai cortado e os números do encantado aparecem inteiros, rolando a folha. |
+| LU16 | Em 390 de largura, com muitas Patacas e texto grande, abrir o Menu | O botão está inteiro na tela. |
+| LU17 | No meio de cada botão do Menu, clicar com o mouse, em 1366, 1024 e 390 | Abre a página dele, e nunca um lugar. |
+| LU18 | No baú com muitos amuletos, clicar em "Vestir em Saci" | O Saci continua na tela, com o amuleto embaixo do nome. O baú diz quantos há, os melhores vêm primeiro e "Há mais embaixo" desce a lista. |
+| LU19 | Com um pacto pronto, entrar na Fogueira e sair sem fechar | O carimbo "Pacto" some da porta, também depois de recarregar. |
+
+### Menu e Configurações (tabela ME)
+
+| # | O que fazer | O que deve acontecer |
+|---|---|---|
+| ME1 | Na clareira, clicar em "Menu" ou apertar Esc | Abre uma folha à esquerda, com "Continuar" em foco. A luta segue atrás. Esc fecha. |
+| ME2 | Na mata, clicar em "Menu" ou apertar Esc | A partida para. Setas, espaço, números e P não fazem nada. "Continuar" ou Esc voltam. Não há "Guardar o jogo" ali, e há "Voltar com a bolsa". |
+| ME3 | Configurações, "Tamanho do texto: Grande" | Tudo cresce, menos o texto desenhado dentro do mapa. |
+| ME4 | Configurações, "Movimento: Reduzido" | Na clareira, números não sobem mais e a figura não dá tranco. O mapa ainda não muda. |
+| ME5 | Configurações, "Avisos fortes: Sim", e entrar na mata | Os riscos no chão ficam quase pretos e mais grossos, e o aviso soa mais alto. |
+| ME6 | Configurações, "Tela cheia: Abrir" | O navegador some. Esc sai da tela cheia, e é do navegador. |
+| ME7 | Num jogo novo, "Abrir todos os lugares: Sim" | As quatro portas aparecem, sem frase. |
+| ME9 | Só com o teclado, com o Menu ou uma janela aberta, apertar Tab várias vezes | O foco dá a volta dentro da janela. |
+| ME10 | Na janela da volta, apertar espaço e depois Enter | O espaço não faz nada. O Enter fecha. |
+| ME8 | Recarregar a página | As escolhas continuam. Exportar o jogo não leva nenhuma delas. |
 
 ### Começo e arena
 
 | # | O que fazer | O que deve acontecer |
 |---|---|---|
-| 1 | Abrir a página com o jogo zerado | Abre a janela "Quem começa com você?", com Saci, Curupira e Iara. Não dá para fechar sem escolher. |
-| 2 | Clicar em "Começar com Saci" | A janela fecha. No centro aparece a capa verde com uma visagem. O cabeçalho mostra "Mata Atlântica, estágio 1". |
+| 1 | Abrir a página com o jogo zerado e clicar em "Começar" | Depois da capa vem "Quem começa com você?", em tela cheia, com Saci, Curupira e Iara. Esc volta à capa. |
+| 2 | Clicar em "Começar com Saci" | Aparece a clareira. No centro, a capa verde com uma visagem, "Mata Atlântica" e "Estágio 1". |
 | 3 | Olhar a barra do Saci, embaixo da capa | Ela enche de forma contínua, sem pulos, e recomeça a cada golpe. |
 | 4 | Olhar a capa por uns 10 segundos | A cada golpe o inimigo dá um tranco, um número sobe e a barra de vida cai. Quando ele cai, sobe "+N Patacas", entra outro inimigo e aparece uma linha em "O que aconteceu". |
 | 5 | Olhar o cabeçalho | As Patacas sobem a cada derrota. As Oferendas (mel, cipó, brasa) sobem de vez em quando. |
-| 6 | Esperar a décima visagem (cerca de 40 segundos) | Os dez quadradinhos da capa ficam cheios e entra o "Corpo-Seco", com "Chefe do estágio" e a contagem "Faltam N s para o chefe escapar". Vencendo, a capa e o cabeçalho passam para o estágio 2. |
+| 6 | Esperar a décima visagem (cerca de 40 segundos) | Os dez quadradinhos ficam cheios e entra o "Corpo-Seco", com a contagem "N s para o chefe escapar". Vencendo, a linha em cima da figura passa para o estágio 2. |
 
-### Melhorias e estágios
-
-| # | O que fazer | O que deve acontecer |
-|---|---|---|
-| 7 | Olhar a aba "Melhorias" sem Patacas suficientes | Os botões de compra ficam apagados. |
-| 8 | Juntar 10 Patacas | Aparece um número vermelho na aba "Melhorias" e o botão "Comprar por 10 Patacas" acende. |
-| 9 | Clicar em "Comprar por 10 Patacas" | A Reza forte vai para o nível 1, o botão passa a mostrar 12 Patacas e as Patacas do cabeçalho caem 10. |
-| 10 | Abrir a aba "Estágios" e clicar em "Anterior" | O jogo volta um estágio. "Mais alto" leva de volta ao último liberado. |
-| 11 | Desmarcar "Avanço automático" e esperar 10 visagens | O chefe não aparece sozinho e o botão "Desafiar o chefe" acende. Clicando, o chefe entra. Depois, marque de novo. |
-
-### Comitiva e Almanaque
+### Venda e estágios
 
 | # | O que fazer | O que deve acontecer |
 |---|---|---|
-| 12 | Abrir a aba "Almanaque" | Aparecem Caipora e Boitatá, cada um com a quadra de cordel e a lista do que o pacto pede. O Boitatá mostra "Só fecha de noite". |
-| 13 | Juntar 3 Rastros e 5 de mel silvestre. O jeito rápido é uma expedição (pegadas no chão). Só na clareira leva uns 15 minutos. | Aparece um número vermelho na aba "Almanaque" e o botão "Fechar pacto" da Caipora acende. |
-| 14 | Clicar em "Fechar pacto" | A Caipora entra na comitiva: surge uma segunda barra de ataque embaixo da capa e um segundo cartão na aba "Comitiva". |
-| 14a | Na aba "Comitiva", ler a linha "Dom" de cada cartão | Cada encantado tem um dom: Saci "Ligeireza" (+10% de velocidade de ataque), Curupira "Dono da mata" (+15% de chance de Oferenda), Iara "Brilho do rio" (+15% de Patacas), Caipora "Faro de caça" (+15% de chance de Rastro), Boitatá "Fogo que guarda" (+20% de dano contra chefes). Quem está na comitiva mostra o dom em negrito com "Valendo agora". Quem está fora diz "Vale quando está na comitiva". |
+| 7 | Entrar na Venda sem Patacas suficientes | Os botões de compra ficam apagados. |
+| 8 | Juntar 10 Patacas, com a Venda aberta | O botão "Comprar por 10" acende, cheio de tinta: é a mais barata. |
+| 9 | Clicar em "Comprar por 10" | A Reza forte vai para o nível 1, o botão passa a mostrar 12 e as Patacas embaixo do nome da Venda caem 10. Na faixa do pé, a visagem cai mais depressa. |
+| 10 | Na clareira, embaixo dos quadradinhos, clicar em "Voltar um estágio" | O jogo volta um estágio. "Próximo" e "Mais alto" aparecem e levam de volta. No estágio 1 o botão não existe. |
+| 11 | Desmarcar "Avançar sozinho" e esperar 10 visagens | O chefe não aparece sozinho e o botão "Chamar o chefe" acende. Clicando, o chefe entra. Depois, marque de novo. |
+
+### Fogueira: comitiva, pactos e laços
+
+| # | O que fazer | O que deve acontecer |
+|---|---|---|
+| 12 | Na Fogueira, clicar em Caipora e em Boitatá, em "Ainda na mata" | A página de cada um tem a figura, como joga, a quadra e o que o pacto pede. O do Boitatá mostra "Só fecha de noite". |
+| 13 | Juntar 3 Rastros e 5 de mel silvestre. O jeito rápido é uma expedição (pegadas no chão). Só na clareira leva uns 15 minutos. | A Fogueira ganha o carimbo "Pacto" e abre já na página da Caipora, com "Fechar pacto" aceso. |
+| 14 | Clicar em "Fechar pacto" | A Caipora passa para "Quem vai", e na clareira surge uma segunda barra de ataque. |
+| 14a | Na Fogueira, abrir "Saber mais" de cada um e ler "Dom" | Cada encantado tem um dom: Saci "Ligeireza" (+10% de velocidade de ataque), Curupira "Dono da mata" (+15% de chance de Oferenda), Iara "Brilho do rio" (+15% de Patacas), Caipora "Faro de caça" (+15% de chance de Rastro), Boitatá "Fogo que guarda" (+20% de dano contra chefes). Quem está na comitiva mostra "Valendo agora". Quem está fora diz "Vale quando está na comitiva". |
 | 14b | Com o Saci na comitiva, tirar e chamar de volta outro encantado e olhar o "a cada X s" do Saci | Tirar o Saci da comitiva deixa os outros um pouco mais lentos (o "a cada X s" sobe cerca de 10%). |
-| 15 | Na aba "Comitiva", clicar em "Tirar da comitiva" em um dos dois | Ele sai e a barra dele some. O botão do outro fica apagado, porque a comitiva não pode ficar vazia. "Chamar para a comitiva" traz de volta. |
-| 15a | Olhar o fim da aba "Comitiva" | Para quem começou com o Curupira, "Sinergias de origem" mostra só a "Guarda da Mata", que acende com a Caipora. Para quem começou com o Saci ou a Iara, nenhuma acende, e a lista não aparece. |
+| 15 | Na página de um dos dois, clicar em "Deixar em casa" | Ele passa para "Quem ficou" e a barra dele some. O botão do outro fica apagado, porque a comitiva não pode ficar vazia. "Chamar para a comitiva" traz de volta. |
+| 15a | Olhar a linha embaixo da página, na Fogueira | Para quem começou com o Curupira, aparece só a "Guarda da Mata", que acende com a Caipora. Para quem começou com o Saci ou a Iara, nenhuma acende, e a linha não aparece. |
 
 ### Salvamento
 
 | # | O que fazer | O que deve acontecer |
 |---|---|---|
 | 16 | Recarregar a página (F5) | O jogo volta igual: Patacas, estágio, comitiva e melhorias. |
-| 17 | Clicar em "Exportar" e depois em "Copiar código" | Abre uma janela com um código comprido e aparece "Código copiado." |
-| 18 | Clicar em "Importar", escrever `abc` e clicar em "Importar" | Aparece uma mensagem de erro em vermelho e o jogo não muda. |
-| 19 | Na mesma janela, colar o código copiado e clicar em "Importar" | A janela fecha e o jogo fica como estava na hora da exportação. |
-| 20 | Clicar em "Apagar tudo" e depois em "Cancelar" | Nada é apagado. |
+| 17 | Abrir Menu, "Guardar o jogo", "Exportar cópia" e clicar em "Copiar código" | Abre uma janela com um código comprido e aparece "Código copiado." |
+| 18 | Em "Guardar o jogo", clicar em "Trazer uma cópia", escrever `abc` e confirmar | Aparece uma mensagem de erro em vermelho e o jogo não muda. |
+| 19 | Na mesma janela, colar o código copiado e clicar em "Trazer uma cópia" | A janela fecha e o jogo fica como estava na hora da exportação. |
+| 20 | Em "Guardar o jogo", clicar em "Apagar tudo" e depois em "Cancelar" | Nada é apagado. |
 | 21 | Clicar em "Apagar tudo", "Quero apagar" e "Apagar tudo agora" | Só no terceiro clique o jogo zera e volta para a escolha do encantado inicial. |
 
 ### Ausência, relógio e abas
@@ -338,17 +412,17 @@ não depender da sorte, os passos 28 a 34 usam o botão "Ganhar um amuleto" do p
 
 | # | O que fazer | O que deve acontecer |
 |---|---|---|
-| 27 | Abrir a aba "Amuletos", na lateral direita, antes de achar qualquer amuleto | Aparece "0 Cavacos. Mochila com 0 de 20 amuletos." e o aviso de mochila vazia. |
-| 28 | No painel de debug, clicar 6 vezes em "Ganhar um amuleto" e voltar para o jogo | A aba "Amuletos" mostra um número vermelho. A mochila lista 6 amuletos, do mais raro para o mais comum, cada um com figura, carimbo de raridade e bônus. O cabeçalho passa a mostrar os Cavacos, com o ícone de martelo. |
-| 29 | Clicar em "Vestir em Saci" em um amuleto de dano (Figa de guiné) | O amuleto sobe para "Quem veste", o número da aba some e o "dano a cada" do cartão do Saci, na aba "Comitiva", aumenta. |
-| 30 | Clicar em "Vestir em Saci" em outro amuleto | O novo entra no lugar e o antigo volta para a mochila. |
-| 31 | Clicar em "Desmanchar: +N Cavacos" em um amuleto da mochila | Ele some e os Cavacos sobem N, na aba e no cabeçalho. |
+| 27 | Na Fogueira, clicar em "Abrir", em "Baú dos amuletos", antes de achar qualquer um | Aparece "0 Cavacos", "No baú: 0 de 20" e o aviso de baú vazio. |
+| 28 | No painel de debug, clicar 6 vezes em "Ganhar um amuleto" e voltar para o jogo | A Fogueira ganha o carimbo "Vestir" e abre no baú. Os 6 pendem de um barbante, do mais raro para o mais comum, cada um com figura, carimbo de raridade e bônus. |
+| 29 | Clicar em "Vestir em Saci" em um amuleto de dano (Figa de guiné) | O amuleto passa para baixo do Saci, o carimbo da porta some e o "de dano a cada", em "Saber mais" na página dele, aumenta. |
+| 30 | Clicar em "Vestir em Saci" em outro amuleto | O novo entra no lugar e o antigo volta para o baú. |
+| 31 | Clicar em "Desmanchar: +N Cavacos" em um amuleto do baú | Ele some e os Cavacos, no pé da folha, sobem N. |
 | 32 | Com Cavacos suficientes, clicar em "Entalhar por N Cavacos" | Os Cavacos caem N, o entalhe sobe 1, os bônus aumentam 10% do valor original e o próximo entalhe fica mais caro. Sem Cavacos, o botão fica apagado. |
-| 33 | Clicar em "Guardar na mochila" no amuleto vestido | Ele volta para a mochila e o dano do Saci cai para o que era. |
-| 34 | Escolher "Só os comuns" em "Desmanchar sozinho o que cair" e ganhar mais amuletos pelo painel de debug | Os comuns não entram na mochila: viram Cavacos na hora. Os outros entram. Depois, volte para "Nunca". |
-| 35 | Jogar até vencer alguns chefes | De vez em quando o registro mostra "Amuleto encontrado: (nome) (raridade)" e a mochila ganha o amuleto. |
+| 33 | Clicar em "Guardar no baú" no amuleto vestido | Ele volta para o baú e o dano do Saci cai para o que era. |
+| 34 | Escolher "Só os comuns" em "Desmanchar sozinho o que cair" e ganhar mais amuletos pelo painel de debug | Os comuns não entram no baú: viram Cavacos na hora. Os outros entram. Depois, volte para "Nunca". |
+| 35 | Jogar até vencer alguns chefes | De vez em quando o pé da clareira mostra "Amuleto encontrado: (nome) (raridade)" e o baú ganha o amuleto. |
 | 36 | Recarregar a página (F5) | Amuletos, quem veste, Cavacos e a escolha do desmanche automático continuam iguais. |
-| 37 | Fechar a aba por alguns minutos (ou usar "Simular 1 hora fora" no painel de debug) | O relatório de volta mostra "Amuletos encontrados" e, se a mochila encheu, "Cavacos de N amuletos desmanchados". |
+| 37 | Fechar a aba por alguns minutos (ou usar "Simular 1 hora fora" no painel de debug) | O relatório de volta mostra "Amuletos encontrados" e, se o baú encheu, "Cavacos de N amuletos desmanchados". |
 
 Para conferir que um jogo salvo antes dos amuletos continua abrindo, não é preciso fazer nada
 à mão: o teste "abre um salvamento da versão 1 sem perder nada e já na versão atual", de
@@ -361,15 +435,15 @@ debug para adiantar o jogo.
 
 | # | O que fazer | O que deve acontecer |
 |---|---|---|
-| 38 | Começar um jogo novo e olhar a lateral esquerda | Só existem as abas "Expedições", "Comitiva" e "Almanaque". |
-| 39 | No painel de debug, clicar em "+10,00K Patacas" algumas vezes, comprar melhorias e usar "Simular 1 hora fora" até "Estágio máximo" passar de 35 | De volta ao jogo, aparece a aba "Juazeiro", com um número vermelho. Em janela larga, as quatro abas da esquerda ficam em duas linhas de duas, e o clique abre a aba em qualquer ponto dela. |
-| 40 | Abrir a aba "Juazeiro" | Aparecem o desenho da árvore, "Edição 1 do folheto", o quadro "Rebrota" com "Rebrotar agora rende N Raízes", o estágio da próxima Raiz e as Raízes por hora, e os três galhos com os nós apagados. |
-| 41 | Clicar em "Rebrotar" e depois em "Agora não" | A janela mostra o que fica e o que volta ao começo. "Agora não" fecha sem mudar nada. Com 2,1 Raízes guardadas pelas Promessas, a aba diz que só Raiz inteira entra, e a janela mostra "Sobra das Promessas: 0,1 Raiz" no que volta ao começo. |
-| 42 | Clicar em "Rebrotar" e, na janela, em "Rebrotar" | A página vira e é carimbada "Edição 2", com as Raízes ganhas. O registro mostra "Edição 2 começou". "Começar a edição 2" fecha a janela. |
-| 43 | Olhar o resto da tela | O cabeçalho mostra "Edição 2" e as Raízes. O estágio volta a 1, Patacas e melhorias zeram e o Saci volta ao nível 1. Amuletos, Cavacos, Rastros e encantados conquistados continuam. |
-| 44 | Na aba "Juazeiro", clicar em "Fincar: 1 Raiz" no "Cerne duro" | O nó passa a "Nível 1 de 10", as Raízes livres caem 1, as fincadas continuam iguais e o galho da Força escurece no desenho. O dano do Saci na aba "Comitiva" sobe. |
-| 45 | Olhar o quadro "Rebrota" | O botão fica apagado e diz em que estágio a próxima Rebrota libera: só conta o que passar do recorde. |
-| 46 | No painel de debug, clicar em "+10 Raízes" e, no juazeiro, fincar a "Mão ligeira" | Aparece a chave "Comprar melhorias sozinho", já marcada. As melhorias passam a ser compradas sozinhas. Desmarcar para a compra. |
+| 38 | Começar um jogo novo e olhar o canto direito da clareira | Só um broto, que não se clica. |
+| 39 | No painel de debug, clicar em "+10,00K Patacas" algumas vezes, comprar melhorias e usar "Simular 1 hora fora" até "Estágio máximo" passar de 35 | De volta ao jogo, o broto virou o Juazeiro, que abre com um clique. |
+| 40 | Entrar no Juazeiro | Três galhos, cada um com o desenho dele e os nós. Embaixo do nome do lugar, as Raízes livres e a edição. No pé da folha, "+N Raízes, se rebrotar agora", o estágio da próxima Raiz, as Raízes por hora e "Rebrotar". |
+| 41 | Clicar em "Rebrotar" e depois em "Agora não" | A janela mostra o que fica e o que volta ao começo. "Agora não" fecha sem mudar nada. Com 2,1 Raízes guardadas pelas Promessas, o pé da folha diz que só Raiz inteira entra, e a janela mostra "Sobra das Promessas: 0,1 Raiz" no que volta ao começo. |
+| 42 | Clicar em "Rebrotar" e, na janela, em "Rebrotar" | A página vira e é carimbada "Edição 2", com as Raízes ganhas. O pé da clareira mostra "Edição 2 começou". "Começar a edição 2" fecha a janela. |
+| 43 | Olhar o resto do jogo | O Juazeiro mostra "Edição 2" e as Raízes. O estágio volta a 1, Patacas e melhorias zeram e o Saci volta ao nível 1. Amuletos, Cavacos, Rastros e encantados conquistados continuam. |
+| 44 | No Juazeiro, clicar em "Fincar 1" no "Cerne duro" | O nó passa a "1 de 10", as Raízes livres caem 1, as fincadas continuam iguais e o desenho do galho da Força escurece. O dano do Saci, na página dele, sobe. |
+| 45 | Olhar o pé da folha, em "Rebrotar" | O botão fica apagado, e a frase diz em que estágio a próxima Rebrota libera: só conta o que passar do recorde. |
+| 46 | No painel de debug, clicar em "+10 Raízes" e, no juazeiro, fincar a "Mão ligeira" | Aparece, no pé da folha, a chave "Comprar melhorias sozinho", já marcada. As melhorias passam a ser compradas sozinhas. Desmarcar para a compra. |
 | 47 | Recarregar a página (F5) | Edição, Raízes, nós do juazeiro e a chave da compra automática continuam iguais. |
 
 Um jogo salvo antes da Rebrota (versão 2) abre na edição 1, com tudo o que já tinha. O teste

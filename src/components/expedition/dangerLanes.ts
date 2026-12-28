@@ -2,19 +2,22 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/expedition/dangerLanes.ts
  * O que faz: pinta as faixas de perigo no chão, por baixo das visagens: a da Mula sem cabeça e
- * a da fila do Estouro. As duas falam a mesma língua, para a pessoa aprender uma vez só:
- *   - vermelho com beira amarela: saia daqui;
- *   - o laranja enche do lado de onde o perigo vem. Cheia a faixa, ele sai;
- *   - as setas correm para onde ele vai.
+ * a da fila do Estouro. As duas falam a língua dos outros riscos (groundMarks.ts), para a pessoa
+ * aprender uma vez só:
+ *   - chão pisado e riscado em 45 graus: saia daqui. Os talhos apontam para onde ele vai;
+ *   - a terra escurece do lado de onde o perigo vem;
+ *   - os talhos crescem e se fecham no meio: já vem.
  *
- * Estouro: a fila inteira vira uma faixa só (dez linhas paralelas viravam confusão). Onde uma
- * árvore ou a água para o Vulto, a faixa para também: o chão limpo atrás dela é o abrigo.
+ * A da Mula é a única com beira e dentes, porque é a que mais machuca.
+ *
+ * Estouro: a fila inteira pisa um chão só, com um caminho riscado por Vulto. Onde uma árvore ou a
+ * água para o Vulto, a faixa para também: o chão limpo atrás dela é o abrigo.
  *
  * Quem recebe o quadro e decide a ordem das camadas é mapRenderer.ts. A figura da Mula fica em
  * muleDrawing.ts.
  *
  * Mapa:
- *   1. Tipos, medidas e cores
+ *   1. Tipos e medidas
  *   2. Faixa da Mula
  *   3. Faixa do Estouro
  *   4. Pintura de uma faixa
@@ -22,20 +25,24 @@
 
 import type { SceneFrame } from '../../store/expeditionSelectors';
 import type { SceneMuleFrame } from '../../store/forestSelectors';
+import { COMING_SHARE } from '../../store/threatSelectors';
 import type { SceneChargeFrame } from '../../store/threatSelectors';
 import {
-  getRemainder,
-  strokeOutlined,
+  getGrain,
   TILE_PX,
   toScreen,
   VIEW_HEIGHT_PX,
   VIEW_WIDTH_PX,
 } from './drawingTools';
+import type { GroundCut, Point } from './groundCuts';
+import { addPathCuts, createMarkCuts, fillMarkCuts } from './groundMarks';
+import type { MarkCuts } from './groundMarks';
 import type { Camera } from './mapGround';
+import type { DangerInks } from './mapPalette';
 
 // =============================================================================
 // =============================================================================
-// T I P O S ,   M E D I D A S   E   C O R E S
+// T I P O S   E   M E D I D A S
 
 // Um trecho da faixa, em pixels: "start" é de onde o perigo vem e "end", até onde ele vai, ao
 // longo da corrida. "low" e "high" são os dois lados.
@@ -52,16 +59,16 @@ export interface DangerLane {
   direction: 1 | -1; // 1: para a direita ou para baixo
   strips: LaneStrip[];
   progress: number; // quanto do aviso já passou, de 0 a 1
-  isRunning: boolean; // o perigo já está correndo: sem enchimento e sem setas
+  isRunning: boolean; // o perigo já está correndo
+  isWide: boolean; // a da Mula: larga, com beira e dentes
 }
 
-const LANE_COLOR = 'rgba(214, 18, 26, 0.6)'; // mais fraco que isto, em cima da grama, vira terra
-const LANE_FILL_COLOR = 'rgba(255, 138, 26, 0.62)';
-export const DANGER_EDGE_COLOR = '#ffd84d'; // também a beira da marca da Neblina
-const LANE_ARROW_COLOR = 'rgba(255, 240, 184, 0.9)';
-const LANE_ARROW_GAP_PX = 120;
-const LANE_ARROW_SPEED_PX = 260; // por segundo, para o lado da corrida
-const LANE_ARROW_REACH_PX = 72; // meia largura da seta na faixa mais larga
+// Mula: talhos que saem das beiras, e dentes para fora delas
+const WIDE_CUT = { gap: 58, length: 60, width: 13 };
+const WIDE_COMING_CUT = { gap: 96, length: 96, width: 14 };
+const TOOTH = { gap: 20, length: 23, width: 6 };
+const TOOTH_COMING = { gap: 30, length: 38, width: 8 };
+const TOOTH_ANGLE = (62 * Math.PI) / 180;
 const OUTSIDE_PX = 24; // quanto a faixa passa da tela, para a beira de fora não aparecer
 
 // Meia largura de cada Vulto da fila, em ladrilhos: mais perto que isto, ele encosta
@@ -103,6 +110,7 @@ export function getMuleLane(mule: SceneMuleFrame, camera: Camera): DangerLane {
     ],
     progress: warnProgress,
     isRunning: isCrossing,
+    isWide: true,
   };
 }
 
@@ -176,6 +184,7 @@ export function getStampedeLane(row: readonly SceneChargeFrame[], camera: Camera
     })),
     progress: Math.max(...row.map((charge) => charge.progress)),
     isRunning: row.some((charge) => charge.isDashing),
+    isWide: false,
   };
 }
 
@@ -197,34 +206,40 @@ function getSide(middle: number, neighbor: number | undefined, side: 1 | -1): nu
 // P I N T U R A   D E   U M A   F A I X A
 
 /**
- * Pinta uma faixa: o chão vermelho, o laranja que enche, as setas e a beira.
+ * Pinta uma faixa: o chão pisado, a parte que já encheu e os talhos por cima.
  *
  * @param context Contexto 2D do mapa.
  * @param lane A faixa, em pixels da tela.
- * @param secondsLeft O que falta da partida, para as setas andarem.
+ * @param inks As cores do risco (mapPalette.ts).
  */
 export function drawDangerLane(
   context: CanvasRenderingContext2D,
   lane: DangerLane,
-  secondsLeft: number,
+  inks: DangerInks,
 ): void {
   if (lane.strips.length === 0) {
     return;
   }
 
   traceLane(context, lane, lane.strips);
-  context.fillStyle = LANE_COLOR;
+  context.fillStyle = lane.isRunning ? inks.filled : inks.tint;
   context.fill();
 
   if (!lane.isRunning) {
     traceLane(context, lane, getFilledStrips(lane));
-    context.fillStyle = LANE_FILL_COLOR;
+    context.fillStyle = inks.filled;
     context.fill();
-    drawArrows(context, lane, secondsLeft);
   }
 
-  traceLane(context, lane, lane.strips);
-  strokeOutlined(context, DANGER_EDGE_COLOR, 3);
+  const cuts = createMarkCuts();
+  for (const strip of lane.strips) {
+    if (lane.isWide) {
+      addWideCuts(lane, strip, cuts);
+    } else {
+      addStripCuts(lane, strip, cuts);
+    }
+  }
+  fillMarkCuts(context, cuts, inks);
 }
 
 // O caminho em volta dos trechos. Os que se encostam viram um contorno só.
@@ -271,54 +286,80 @@ function getFilledStrips({ strips, direction, progress }: DangerLane): LaneStrip
   });
 }
 
-// Setas uma atrás da outra, andando para o lado da corrida. Só dentro da faixa, e uma coluna de
-// setas para cada parte separada dela.
-function drawArrows(
-  context: CanvasRenderingContext2D,
-  lane: DangerLane,
-  secondsLeft: number,
-): void {
-  context.save();
-  traceLane(context, lane, lane.strips);
-  context.clip();
-  context.beginPath();
-  for (const group of groupTouching(lane.strips)) {
-    traceArrows(context, { ...lane, strips: group }, secondsLeft);
-  }
-  context.strokeStyle = LANE_ARROW_COLOR;
-  context.lineWidth = 9;
-  context.lineJoin = 'miter';
-  context.stroke();
-  context.restore();
+// Um Vulto da fila: o mesmo caminho de uma investida, sem vermelho
+function addStripCuts(lane: DangerLane, strip: LaneStrip, cuts: MarkCuts): void {
+  addPathCuts(
+    {
+      from: toLanePoint(lane, strip.start, (strip.low + strip.high) / 2),
+      angle: getHeading(lane),
+      length: Math.abs(strip.end - strip.start),
+      half: (strip.high - strip.low) / 2,
+      progress: lane.progress,
+      isComing: isLaneComing(lane),
+      strength: 1,
+      target: null,
+    },
+    cuts,
+  );
 }
 
-function traceArrows(
-  context: CanvasRenderingContext2D,
-  { strips, direction, isHorizontal }: DangerLane,
-  secondsLeft: number,
-): void {
-  const [low, high] = [
-    Math.min(...strips.map((strip) => strip.low)),
-    Math.max(...strips.map((strip) => strip.high)),
-  ];
-  const middle = (low + high) / 2;
-  const reach = Math.min(LANE_ARROW_REACH_PX, (high - low) * 0.28);
-  const ends = strips.flatMap(({ start, end }) => [start, end]);
-  const first = direction === 1 ? Math.min(...ends) : Math.max(...ends);
-  const length = Math.max(...ends) - Math.min(...ends);
-  const depth = reach * 0.76;
+// A Mula: talhos largos das duas beiras para o meio e, por fora, os dentes. Já vindo, os talhos
+// atravessam meia faixa e se encontram, e os dentes crescem e avermelham.
+function addWideCuts(lane: DangerLane, strip: LaneStrip, cuts: MarkCuts): void {
+  const isComing = isLaneComing(lane);
+  const length = Math.abs(strip.end - strip.start);
+  const sides = [
+    { edge: strip.low, inward: 1 },
+    { edge: strip.high, inward: -1 },
+  ] as const;
 
-  for (
-    let along = getRemainder(-secondsLeft * LANE_ARROW_SPEED_PX, LANE_ARROW_GAP_PX);
-    along < length + depth;
-    along += LANE_ARROW_GAP_PX
-  ) {
-    const tip = first + direction * along;
-    const tail = tip - direction * depth;
-    const points = [[tail, middle - reach], [tip, middle], [tail, middle + reach]] as const;
-    points.forEach(([one, other], index) => {
-      const [x, y] = isHorizontal ? [one, other] : [other, one];
-      return index === 0 ? context.moveTo(x, y) : context.lineTo(x, y);
-    });
+  for (const { edge, inward } of sides) {
+    const cut = isComing ? WIDE_COMING_CUT : WIDE_CUT;
+    for (let index = 0; index * cut.gap < length; index += 1) {
+      const along = index * cut.gap + 6 * getGrain(index, inward + 2);
+      const tone = isComing || along < length * lane.progress ? 'deep' : 'shallow';
+      cuts[tone].push(createLaneCut(lane, strip, along, edge, inward * (Math.PI / 4), cut));
+    }
+
+    const tooth = isComing ? TOOTH_COMING : TOOTH;
+    for (let index = 0; index * tooth.gap < length; index += 1) {
+      const along = index * tooth.gap + 4 * getGrain(index, inward + 5);
+      const tone = isComing ? 'ember' : along < length * lane.progress ? 'deep' : 'shallow';
+      cuts[tone].push(createLaneCut(lane, strip, along, edge, -inward * TOOTH_ANGLE, tooth));
+    }
   }
+}
+
+// Um talho da faixa: nasce na beira "across", a "along" pixels do começo, e abre "turn" radianos
+// para o lado de "low" para "high" (negativo: para o outro)
+function createLaneCut(
+  lane: DangerLane,
+  strip: LaneStrip,
+  along: number,
+  across: number,
+  turn: number,
+  { length, width }: { length: number; width: number },
+): GroundCut {
+  const ahead = Math.cos(turn) * lane.direction;
+  const aside = Math.sin(turn);
+  const angle = lane.isHorizontal ? Math.atan2(aside, ahead) : Math.atan2(ahead, aside);
+  return {
+    ...toLanePoint(lane, strip.start + lane.direction * along, across),
+    angle,
+    length,
+    width,
+  };
+}
+
+function toLanePoint({ isHorizontal }: DangerLane, along: number, across: number): Point {
+  return isHorizontal ? { x: along, y: across } : { x: across, y: along };
+}
+
+// Para onde o perigo corre, em radianos
+function getHeading({ isHorizontal, direction }: DangerLane): number {
+  return isHorizontal ? (direction === 1 ? 0 : Math.PI) : (direction * Math.PI) / 2;
+}
+
+function isLaneComing({ isRunning, progress }: DangerLane): boolean {
+  return isRunning || progress >= COMING_SHARE;
 }

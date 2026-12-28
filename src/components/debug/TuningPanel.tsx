@@ -5,7 +5,8 @@
  * código. Lista todos os números de balanceamento (src/store/tuning.ts) em
  * grupos, com busca, e troca o valor na hora. Também tem atalhos de teste
  * (nível de quem sai em expedição e Patacas) e a lista das mudanças para
- * copiar e tornar permanente no código.
+ * copiar e tornar permanente no código. Mostra também quantos golpes do Corpo-Seco
+ * acertaram no Duelo.
  *
  * O botão "Ajustes" fica no cabeçalho da clareira e da expedição. A janela
  * fecha pelo botão "Fechar" ou pela tecla Esc. Para tirar
@@ -15,13 +16,15 @@
  *   1. Botão
  *   2. Janela
  *   3. Atalhos
- *   4. Campos
+ *   4. Conta dos golpes do Corpo-Seco
+ *   5. Campos
  */
 
 import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 
+import { selectDuelTally } from '../../store/duelSelectors';
 import { selectTuningChangeCount, selectTuningView } from '../../store/selectors';
 import type { TuningGroupView } from '../../store/selectors';
 import type { TuningFieldView } from '../../store/tuning';
@@ -84,6 +87,7 @@ export function TuningPanel({ onClose }: TuningPanelProps) {
       </p>
 
       <ShortcutsSection />
+      <DuelTallySection />
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <input
@@ -185,6 +189,37 @@ function ShortcutsSection() {
       <Button size="small" onClick={() => grantGold(GRANT_GOLD_AMOUNT)}>
         +{GRANT_GOLD_AMOUNT} Patacas
       </Button>
+    </section>
+  );
+}
+
+
+// =============================================================================
+// =============================================================================
+// C O N T A   D O S   G O L P E S   D O   C O R P O - S E C O
+
+// Quantos golpes dele acertaram, nesta partida ou no último Duelo. Sem Duelo ainda, não aparece.
+function DuelTallySection() {
+  const rows = useGameStore(selectDuelTally);
+  const made = rows.reduce((sum, row) => sum + row.made, 0);
+  const hit = rows.reduce((sum, row) => sum + row.hit, 0);
+
+  if (rows.length === 0) {
+    return null;
+  }
+
+  return (
+    <section className="mt-3 border-2 border-tinta p-2 text-sm" aria-label="Golpes do Corpo-Seco">
+      <h3 className="font-bold">
+        Golpes do Corpo-Seco que acertaram: {hit} de {made}
+      </h3>
+      <ul className="flex flex-wrap gap-x-4">
+        {rows.map((row) => (
+          <li key={row.name}>
+            {row.name}: {row.hit} de {row.made}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

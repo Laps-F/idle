@@ -16,7 +16,8 @@
  *     outras.
  *   - Quem está vindo não conta como à vista, mas nunca vem mais gente ao mesmo tempo que o
  *     mínimo: um time forte limpa a tela sem esperar, e um time fraco não vê uma fila crescer.
- *   - Da hora do Corpo-Seco em diante o mínimo não vale: a tela já está cheia.
+ *   - No Duelo (do galo dele até o silêncio do fim) não nasce ninguém. Depois, a onda e o mínimo
+ *     na tela voltam (src/domain/expeditionDuel.ts).
  *   - O teto do mapa vale sempre.
  *
  * De onde vem: os jogos de horda repõem a tela quando a pessoa limpa rápido demais.
@@ -70,7 +71,7 @@ export function updateWaves(context: EnemyContext, seconds: number): void {
   const { draft } = context;
   welcomeArrivals(context);
 
-  if (draft.forest.phase === 'breath') {
+  if (draft.forest.phase === 'breath' || isDuelOn(draft)) {
     return;
   }
 
@@ -116,11 +117,17 @@ export function getMinOnScreen(elapsedSeconds: number): number {
   );
 }
 
-// Falta gente na tela, e o Corpo-Seco ainda não chegou
+// O Duelo está no mapa: do galo até o silêncio do fim
+function isDuelOn(draft: ExpeditionScene): boolean {
+  const duel = draft.duel ?? null;
+  return duel !== null && duel.phase !== 'over';
+}
+
+// Falta gente na tela, e o Corpo-Seco ainda não chegou ou o Duelo já acabou
 function isScreenThin(context: EnemyContext): boolean {
   const { draft, map } = context;
 
-  if (draft.bossState !== 'waiting') {
+  if (draft.bossState !== 'waiting' && draft.duel?.phase !== 'over') {
     return false;
   }
 

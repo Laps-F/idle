@@ -2,7 +2,7 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/store/attackSelectors.ts
  * O que faz: o jeito do golpe comum de um encantado, pronto para a tela: o nome curto e a frase
- * de src/data/attacks.ts. Aparece nos cartões da aba Comitiva (PartyCardView.attack, em
+ * de src/data/attacks.ts. Aparece na página de cada um, na Fogueira (PartyCardView.attack, em
  * src/store/selectors.ts) e no painel ao lado do mapa (ExpeditionHudView.attack, em
  * src/store/expeditionSelectors.ts).
  *

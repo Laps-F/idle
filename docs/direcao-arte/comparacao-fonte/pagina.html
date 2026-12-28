@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encantados: quatro caminhos para o mapa</title>
+<!-- Arquivo gerado por comparacao-fonte/juntar.py. Não edite aqui: mude a fonte e junte de novo. -->
+<style>
+/*ESTILO*/
+</style>
+</head>
+<body>
+<header class="topo">
+  <h1>Quatro caminhos para o mapa</h1>
+  <p>Encantados, 26/12/2026. Comparação para o CEO escolher. O jogo não mudou.</p>
+  <nav aria-label="Partes da página">
+    <a href="#um">Um de cada vez</a><a href="#quatro">Os quatro</a><a href="#doze">As 12 imagens</a><a href="#papeis">Biomas</a><a href="#figuras">Figuras</a><a href="#conserto">Conserto ou estilo</a><a href="#ganha">Ganha e perde</a><a href="#recomendacao">Recomendação</a><a href="#letras">Letras</a>
+  </nav>
+</header>
+
+<main>
+<section id="um" aria-labelledby="t-um">
+  <h2 id="t-um" class="some">Um de cada vez, em tamanho real</h2>
+  <div class="barra" id="controles">
+    <div role="group" aria-label="Caminho" id="g-versao"></div>
+    <div role="group" aria-label="Referências" id="g-extra"></div>
+    <div role="group" aria-label="Luz" id="g-luz"></div>
+    <div role="group" aria-label="Cena" id="g-cena"></div>
+  </div>
+  <div class="palco">
+    <canvas id="visor" width="960" height="576" role="img" aria-label="Mapa da expedição"></canvas>
+    <aside class="cartao ficha" aria-live="polite">
+      <p class="numero" id="f-numero"></p>
+      <h3 id="f-titulo"></h3>
+      <p id="f-ideia"></p>
+      <h4>Repare</h4>
+      <ul id="f-repare"></ul>
+      <p class="aviso" id="f-aviso" hidden></p>
+      <p class="teclas">Teclas: <kbd>1</kbd> a <kbd>4</kbd> trocam o caminho. <kbd>5</kbd>: a recomendada. <kbd>B</kbd>: a 1b. <kbd>D</kbd>, <kbd>N</kbd> e <kbd>C</kbd>: dia, noite e cinza. <kbd>S</kbd>: outra cena.</p>
+    </aside>
+  </div>
+</section>
+
+<section id="quatro" aria-labelledby="t-quatro">
+  <h2 id="t-quatro">Os quatro lado a lado</h2>
+  <p>Mesma cena, mesma posição, mesmo tamanho. Segue a luz e a cena escolhidas lá em cima. Clique numa imagem para vê-la em tamanho real.</p>
+  <div class="grade dois" id="lado"></div>
+</section>
+
+<section id="doze" aria-labelledby="t-doze">
+  <h2 id="t-doze">Dia, noite e cinza: as 12 imagens</h2>
+  <p>Cena de 30 visagens. O mapa de hoje não tem noite: a imagem sai igual à do dia. O cinza mostra o que sobra quando a cor não ajuda.</p>
+  <div class="tabela-doze" id="grade12"></div>
+</section>
+
+<section id="papeis" aria-labelledby="t-papeis">
+  <h2 id="t-papeis">Todos os papéis, de dia e à noite</h2>
+  <p>Hoje o jogo só tem a Mata Atlântica. Os outros cinco papéis já estão no tema, sem uso. O número é o contraste com o papel, de 1 a 21, medido nesta página pela fórmula da WCAG 2. Texto precisa de 4,5. Figura precisa de 3.</p>
+  <div class="barra" role="group" aria-label="Caminho das amostras" id="g-bioma"></div>
+  <div class="grade biomas" id="biomas"></div>
+  <h3>Os dois casos do pedido</h3>
+  <div class="grade dois" id="casos"></div>
+</section>
+
+<section id="figuras" aria-labelledby="t-figuras">
+  <h2 id="t-figuras">As figuras, ampliadas e no tamanho do jogo</h2>
+  <p>Em cima, ampliada. Embaixo, no tamanho real: 53 pixels, 86 no Corpo-Seco e 130 na Mula. A Mula já é grande e aparece só no tamanho real. O que só funciona ampliado não serve.</p>
+  <p class="cartao regra"><strong>Regra de respeito, para qualquer caminho:</strong> figura humana nunca vai em preto chapado com boca clara e olho branco redondo. Isso lembra caricatura racista. Nos caminhos 3 e 4, a pele tem o tom do jogo de hoje, sem clarear. No 2, de uma tinta só, o rosto é de perfil, com olho pequeno e sem boca. Vale mostrar as figuras a quem conhece o folclore antes de levar ao jogo.</p>
+  <div class="grade figuras" id="folha"></div>
+</section>
+
+<section id="conserto" aria-labelledby="t-conserto">
+  <h2 id="t-conserto">Conserto ou estilo?</h2>
+  <p>Referência à parte, fora dos quatro caminhos. A <strong>1b</strong> é o mapa de hoje só com os consertos de leitura, feita pela <code>interface-jogo</code>.</p>
+  <div class="grade dois" id="par-conserto"></div>
+  <div class="grade dois pe">
+    <div class="cartao"><h3>O recado do testador</h3>
+      <p>"O conserto vale mais da metade do ganho de dia: 3 dos 5 pontos. Em cinza, não: 4 dos 10."</p>
+      <p>"A leitura não obriga a trocar de estilo, e também não impede. A 3 e a combinada se leem melhor que a 1b."</p></div>
+    <div class="cartao"><h3>De quem é cada ganho</h3>
+      <ul><li><strong>Do conserto:</strong> linha de investida, visagem lenta, vida baixa e um pouco da pilha.</li><li><strong>De regras que caberiam no mapa de hoje</strong> (ninguém testou): trama na faixa, golpe cor de papel, recorte de quem está em campo e Corpo-Seco por cima.</li><li><strong>Do estilo:</strong> a tinta contrasta mais com o papel do que com a grama, de 6 para 10,7. E as duas telas passam a parecer do mesmo jogo.</li></ul></div>
+  </div>
+  <div class="cartao">
+    <h3>O que é conserto, e não estilo</h3>
+    <p>Os caminhos 2, 3 e 4 levam os mesmos consertos de leitura do diagnóstico. <strong>Todos poderiam ir também para o mapa de hoje.</strong> Por isso, não dê ao estilo o mérito que é do conserto.</p>
+    <ul class="colunas">
+      <li>Beira de papel em volta de cada figura, para o bando não virar um bloco.</li>
+      <li>Quem está mais embaixo passa na frente. O Corpo-Seco fica por cima do bando.</li>
+      <li>Quem está em campo tem recorte e prato de papel de outra cor.</li>
+      <li>Vida das visagens em tinta, só depois do primeiro golpe e só em quem está na frente.</li>
+      <li>Linha de investida com contorno. Mirando, ela enche. Travou, fica cheia.</li>
+      <li>Faixa de perigo com trama, setas e beira de tinta. Prêmio é redondo.</li>
+      <li>Pouca vida: coração partido em cima da cabeça.</li>
+      <li>Visagem lenta: água nos pés, sem apagar o contorno.</li>
+      <li>Golpe da comitiva claro, longe da cor do perigo.</li>
+      <li>Laço é uma fita azul. Pegada de pacto é um pé.</li>
+      <li>"!" juntos viram um só. Sem aro vermelho onde a Neblina já sumiu.</li>
+      <li>Golpe levado: um estalo atrás da figura, sem tapar o rosto.</li>
+      <li>Protegida: três lâminas de vento em volta, com a figura inteira.</li>
+      <li>Respiro do galo: só o papel escurece, e aparece um galo.</li>
+      <li>A volta para a clareira é uma porteira. Ela não aparece nestas duas cenas.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="ganha" aria-labelledby="t-ganha">
+  <h2 id="t-ganha">O que cada caminho ganha e perde</h2>
+  <div class="grade dois" id="balanco"></div>
+  <h3 class="solto">A nota e o custo, lado a lado</h3>
+  <div class="cartao rola"><table class="quadro">
+    <thead><tr><th></th><th>1. Hoje</th><th>1b. Consertado</th><th>2. Fiel</th><th>3. Chapada</th><th>4. Leve</th><th>3+4</th></tr></thead>
+    <tbody>
+      <tr><th colspan="7">Nota final do <code>testador-gameplay</code>, sem contar a pilha de visagens. De 12 pontos. É a que vale para decidir</th></tr>
+      <tr><td>De dia</td><td>7</td><td>9</td><td>11</td><td><b>12</b></td><td>11</td><td><b>12</b></td></tr>
+      <tr><td>À noite</td><td>não tem</td><td>não tem</td><td>12</td><td>12</td><td>11</td><td>12</td></tr>
+      <tr><td>Em cinza</td><td>1</td><td>4</td><td>10</td><td><b>11</b></td><td>10</td><td><b>11</b></td></tr>
+      <tr><td>Com daltonismo</td><td>1</td><td>4</td><td>10</td><td>11</td><td>11</td><td>11</td></tr>
+      <tr><th colspan="7">A mesma nota, com a pilha de visagens. De 14 pontos</th></tr>
+      <tr><td>De dia</td><td>7</td><td>10</td><td>11</td><td>13</td><td>12</td><td>12</td></tr>
+      <tr><td>À noite</td><td>não tem</td><td>não tem</td><td>12</td><td>13</td><td>12</td><td>13</td></tr>
+      <tr><td>Em cinza</td><td>1</td><td>5</td><td>10</td><td>12</td><td>11</td><td>11</td></tr>
+      <tr><td>Com daltonismo</td><td>1</td><td>5</td><td>10</td><td>12</td><td>12</td><td>11</td></tr>
+      <tr><th colspan="7">Contraste da beira de mato e de água com o chão. O corte é 3</th></tr>
+      <tr><td>De dia</td><td>2,8 e 1,8</td><td></td><td></td><td>6,3 e 3,4</td><td></td><td>2,8 e 1,8 na nota. Agora, 4,5 e 3,6 *</td></tr>
+      <tr><td>À noite</td><td>não tem</td><td>não tem</td><td></td><td>2,8 e 2,7</td><td></td><td>2,0 e 2,1 na nota. Agora, 3,3 e 3,3 *</td></tr>
+      <tr><th colspan="7">Custo, da <code>interface-jogo</code></th></tr>
+      <tr><td>Esforço e risco</td><td>nenhum</td><td>pequeno, baixo. Já feito em cópia</td><td>grande, alto</td><td>grande, médio</td><td>grande, médio</td><td>grande, médio. O mesmo da 3</td></tr>
+      <tr><td>Arquivos do jogo</td><td>0</td><td>4</td><td>17</td><td>17</td><td>17</td><td>17</td></tr>
+      <tr><td>Peças nas figuras</td><td></td><td></td><td></td><td>258</td><td>107</td><td>258</td></tr>
+      <tr><td>Tempo por quadro</td><td>2,6 a 3,0 ms</td><td>2,7 a 2,9 ms</td><td>3,9 a 4,0 ms</td><td>3,7 a 4,2 ms</td><td>3,8 a 4,2 ms</td><td>4,1 a 4,2 ms</td></tr>
+    </tbody></table>
+    <p class="legenda">* <strong>Medida de quem desenhou, a conferir na Etapa 5.</strong> Depois da nota, a combinada ganhou uma beira mais escura no mato e na água, e a lama ficou com a beira interrompida. A soma dela não mudou na minha medida.</p>
+    <p class="legenda">Diferença de 1 ponto não decide nada. Nenhum caminho separa a pilha: de 24% a 26% das visagens aparecem separadas, contra 18% hoje. À noite e em cinza, a linha de investida fica em 2,9, logo abaixo do corte. Fontes: <a href="partes/nota-leitura.md">partes/nota-leitura.md</a> e <a href="partes/custo-caminhos.md">partes/custo-caminhos.md</a>.</p>
+  </div>
+</section>
+
+<section id="recomendacao" aria-labelledby="t-recomendacao">
+  <h2 id="t-recomendacao">Recomendação: o 3, no cenário do 4</h2>
+  <p>É opinião do <code>diretor-arte</code>. Quem escolhe é o CEO. Esta é a combinação, com as mesmas cenas:</p>
+  <canvas id="escolhida" class="moldura" width="960" height="576" role="img" aria-label="Combinação recomendada, de dia, com 30 visagens"></canvas>
+  <div class="tabela-doze pe"><figure><canvas id="escolhida-noite" class="moldura" width="960" height="576" role="img" aria-label="Combinação recomendada, à noite"></canvas><figcaption>À noite</figcaption></figure><figure><canvas id="escolhida-cinza" class="moldura" width="960" height="576" role="img" aria-label="Combinação recomendada, em cinza"></canvas><figcaption>Em cinza</figcaption></figure><figure><canvas id="escolhida-38" class="moldura" width="960" height="576" role="img" aria-label="Combinação recomendada, com 38 visagens e o Corpo-Seco"></canvas><figcaption>38 visagens, com o Corpo-Seco</figcaption></figure></div>
+  <p class="pe">Momentos que não aparecem nas duas cenas:</p>
+  <div class="tabela-doze" id="momentos"></div>
+  <div class="grade dois">
+    <div class="cartao"><h3>Por quê</h3><ul>
+      <li>As figuras do 3 são as mais próximas da capa da clareira, com cor para separar o bando.</li>
+      <li>Na leitura, empata com o 3 em todas as condições, sem contar a pilha: 12 de 12 de dia e à noite.</li>
+      <li>No cenário não há tinta preta: ela fica só em quem se mexe e no que avisa. A beira de mato e água é o tom escuro da própria cor.</li>
+      <li>Quem está em campo é quem mais se destaca em cinco papéis, de dia e à noite. No Cerrado, fica em 2º. Nenhum aviso some.</li>
+      <li>É a mais fácil de entregar aos poucos: o chão novo pode entrar antes das figuras novas.</li>
+      <li>Noite e bioma saem do papel, sem redesenhar figura.</li></ul></div>
+    <div class="cartao"><h3>O que perdemos</h3><ul>
+      <li>O volume, o brilho e parte da simpatia das figuras de hoje.</li>
+      <li>O verde e o azul fortes. De dia, o miolo do mato fica mais perto da cor do chão: diferença de 12, contra 21 hoje. Quem segura a parede é a beira.</li>
+      <li>A beira de tinta no cenário: fica menos folheto que o 3 puro, e a parede do 3 salta mais de dia.</li>
+      <li>Tempo: perto de 17 arquivos, 36 desenhos e 12 testes. No meio do caminho, dois estilos na mesma tela.</li>
+      <li>Folga de cor: depois de umas cinco criaturas novas, só a forma separa.</li>
+      <li>E não resolve a pilha de visagens. Isso é regra do jogo.</li></ul></div>
+  </div>
+  <div class="cartao pe"><h3>O que me faria mudar de ideia</h3><ul>
+    <li>Você ou outra pessoa não ver, em 1 segundo, por onde não dá para passar, ou achar que a lama barra: volto ao cenário do 3, com beira de tinta.</li>
+    <li>Gente não reconhecer a Caipora ou o Curupira no tamanho do jogo: troco pelas figuras do 4, com menos da metade das peças.</li>
+    <li>Na Etapa 5, a parede ou a lama nova não passarem na conferência.</li>
+    <li>A ideia ser só ler melhor, sem unir as telas: a 1b resolve o pior, é barata e já está pronta em cópia.</li></ul></div>
+
+  <h3 class="solto">O que depende de você, em ordem</h3>
+  <div class="cartao"><h4>Travam a próxima etapa</h4>
+  <ol class="decisoes">
+    <li><strong>Qual caminho?</strong> A: o 3 no cenário do 4. B: outro dos quatro. <em>Recomendo A.</em></li>
+    <li><strong>Rostos em preto na clareira.</strong> Saci, Curupira e Iara têm rosto preto, olho redondo e boca clara, o que lembra caricatura racista. Na Caipora, são só os olhos. A: refazer os quatro de perfil. B: deixar como está. <em>Recomendo A, qualquer que seja o caminho.</em><div class="opcoes" id="op-rosto"></div></li>
+    <li><strong>Vermelho no mapa.</strong> A: só o que machuca e a vida da comitiva. A vida das visagens vira tinta e aparece depois do primeiro golpe. B: continua vermelha em todas. <em>Recomendo A.</em></li>
+    <li><strong>Urucum fora da regra</strong>, na raridade épica, no foco do teclado, no número das abas e no carimbo da Rebrota. A: sai dali. Foco e abas em anil, épico e Rebrota em tinta com borda dupla. B: fica, e o GDD passa a permitir. <em>Recomendo A.</em></li>
+    <li><strong>Gorro do Saci.</strong> A: carmim escuro, longe do vermelho do perigo. B: vermelho de hoje. <em>Recomendo A.</em><div class="opcoes" id="op-gorro"></div></li>
+    <li><strong>Recorte de quem está em campo.</strong> O amarelo <code>#f0cf6a</code> é o papel do Cerrado, mas é parecido com o ouro velho <code>#e8b93a</code>, que o GDD reserva ao lendário. A: amarelo, e o ouro continua só no carimbo de lendário. B: papel jornal, sem confusão com o ouro. A personagem cai do 1º para o 5º lugar em destaque na cena de 30. <em>Recomendo A.</em><div class="opcoes" id="op-recorte"></div></li>
+    <li><strong>Noite no mapa.</strong> A: primeiro só de dia. A noite entra depois, fixa na hora da saída. B: já na primeira entrega. <em>Recomendo A.</em></li>
+  </ol>
+  <h4>Podem esperar</h4>
+  <ol class="decisoes" start="8">
+    <li><strong>Visagens que se empurram.</strong> É regra do jogo, e não arte. Só isso desfaz a pilha. A: medir no robô antes de decidir. B: deixar como está. <em>Recomendo A.</em></li>
+    <li><strong>Consertar o mapa de hoje já.</strong> A: a 1b vira a primeira entrega, porque serve a qualquer caminho. B: esperar a arte nova. <em>Recomendo A.</em></li>
+    <li><strong>Textos de "Como jogar" que citam cor</strong> ("o bloco roxo", "pegada rosa"). A: trocar junto com o desenho, com a sua aprovação. B: trocar todos antes. <em>Recomendo A.</em></li>
+    <li><strong>Cabelo da Iara.</strong> A quadra diz verde, e o desenho é escuro. A: verde-escuro no desenho. B: fica escuro. <em>Recomendo A.</em><div class="opcoes" id="op-cabelo"></div></li>
+  </ol></div>
+</section>
+
+<section id="letras" aria-labelledby="t-letras">
+  <h2 id="t-letras">As letras do jogo no mapa</h2>
+  <p>Hoje o mapa usa a letra do sistema em quase tudo. Nos caminhos 2, 3 e 4, título e número usam Bowlby One, e o resto usa Bitter.</p>
+  <div class="grade dois">
+    <div class="cartao"><p class="t40">Cerração, Botija, Atoleiro</p><p class="t20">Bênção, Maçã, Pé, Avó, Ímã, Último, Ação</p><p class="t16">Falta 1min 38s · 31! · -11 · +12</p><p class="t16">ÁÀÂÃÇÉÊÍÓÔÕÚÜ áàâãçéêíóôõúü ºª</p><p class="legenda">Bowlby One, em três tamanhos</p></div>
+    <div class="cartao"><p class="b16">Espaço: golpe especial pronto. A névoa não cobre o perigo, e a comitiva não fica para trás.</p><p class="b14">Vida 118 / 190 · Bolsa: 58 · Rastros: 1 · Pegada: Boitatá</p><p class="b12">ÁÀÂÃÇÉÊÍÓÔÕÚÜ áàâãçéêíóôõúü ºª</p><p class="legenda">Bitter 700, 16, 14 e 12 pixels. As duas são livres (SIL Open Font License 1.1) e estão dentro deste arquivo.</p></div>
+  </div>
+</section>
+</main>
+<footer><p>Cenas: a de 30 visagens foi montada à mão pela equipe. A de 38 veio de uma partida do robô no Brejo Escuro, aos 294,75 segundos. As imagens são paradas, desenhadas na hora pelo navegador. O caminho 1 usa o desenhista de verdade do jogo.</p></footer>
+<!--CODIGO-->
+</body>
+</html>

@@ -46,9 +46,18 @@
 /* ============================================================================= */
 /* B A S E   D A   P Á G I N A */
 
+/* "Tamanho do texto: Grande", em Configurações. Quase tudo na tela é medido em rem. */
+:root[data-texto='grande'] {
+  font-size: 125%;
+}
+
 :root {
   /* Cor do papel da capa. O componente GameScreen troca conforme o bioma. */
   --capa: #a9d3a0;
+
+  /* Desenhos de src/components/art/places: a cor dos cortes e a do papel que sobra em volta */
+  --papel: var(--color-jornal);
+  --sobra: transparent;
 }
 
 body {
@@ -60,11 +69,11 @@ body {
   line-height: 1.5;
 }
 
-/* Foco de teclado sempre visível. Fica na camada base para um utilitário poder desligar
-   onde não faz sentido, como na moldura de uma janela. */
+/* Foco de teclado sempre visível, em anil: o vermelho é só do que machuca. Fica na camada base
+   para um utilitário poder desligar onde não faz sentido, como na moldura de uma janela. */
 @layer base {
   :focus-visible {
-    outline: 3px solid var(--color-urucum);
+    outline: 3px solid var(--color-anil);
     outline-offset: 2px;
   }
 }
@@ -108,9 +117,31 @@ body {
   animation: float-up 900ms ease-out forwards;
 }
 
+/* Crítico: maior e num estouro de papel, igual ao do mapa. O vermelho é só do que machuca. */
 .float-text-crit {
   font-size: 2.25rem;
-  color: var(--color-urucum);
+  -webkit-text-stroke: 0;
+  isolation: isolate;
+}
+
+.float-text-crit::before,
+.float-text-crit::after {
+  content: '';
+  position: absolute;
+  inset: -0.55em -0.75em;
+  z-index: -1;
+  background: var(--color-jornal);
+  clip-path: polygon(
+    50% 14%, 60% 0, 66% 17%, 82% 6%, 81% 25%, 100% 27%, 86% 43%, 98% 60%, 82% 63%, 86% 88%, 67% 77%,
+    58% 100%, 49% 80%, 34% 96%, 33% 77%, 12% 88%, 19% 65%, 0 58%, 15% 44%, 2% 24%, 21% 26%, 18% 5%,
+    36% 18%, 42% 1%
+  );
+}
+
+.float-text-crit::before {
+  inset: -0.64em -0.84em;
+  z-index: -2;
+  background: var(--color-tinta);
 }
 
 /* Patacas ganhas: menores e mais acima, para não cobrir o nome nem a vida */
@@ -171,6 +202,44 @@ body {
 }
 
 
+/* Carimbo do amuleto épico: três filetes de tinta em volta */
+.three-lines {
+  display: inline-block;
+  margin: 0.25rem;
+  border: 1px solid var(--color-tinta);
+  box-shadow:
+    0 0 0 1px var(--color-jornal),
+    0 0 0 2px var(--color-tinta),
+    0 0 0 3px var(--color-jornal),
+    0 0 0 4px var(--color-tinta);
+}
+
+/* Talhos da visagem da clareira: abrem conforme ela perde vida (data-talhos, em Battle.tsx) */
+.talhos path {
+  display: none;
+}
+
+[data-talhos='1'] .talho-1,
+[data-talhos='3'] :is(.talho-1, .talho-2, .talho-3),
+[data-talhos='5'] .talhos path {
+  display: inline;
+}
+
+/* A folha de dentro de um lugar tem a beira rasgada, do lado do desenho */
+@utility torn-edge {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='80' viewBox='0 0 14 80' preserveAspectRatio='none'%3E%3Cpath d='M0 0 L7 0 L4 9 L9 21 L3 30 L8 44 L5 55 L10 66 L7 80 L0 80 Z' fill='%231b1612'/%3E%3C/svg%3E");
+  background-repeat: repeat-y;
+  background-size: 0.9rem 5rem;
+}
+
+/* Prateleira, cordão e galho: um traço de tinta talhado, e não uma linha reta */
+@utility carved-line {
+  background: var(--color-tinta);
+  clip-path: polygon(
+    0 12%, 22% 0, 47% 18%, 73% 0, 100% 14%, 99% 88%, 71% 100%, 38% 82%, 12% 100%, 1% 84%
+  );
+}
+
 /* Edição nova do folheto: a página vira, e depois o número da edição é carimbado */
 .page-turn {
   transform-origin: left center;
@@ -202,7 +271,9 @@ body {
 /* ============================================================================= */
 /* M O V I M E N T O   R E D U Z I D O */
 
-@media (prefers-reduced-motion: reduce) {
+/* Quem decide é a pessoa, em Configurações, ou o computador dela. A marca na raiz é posta por
+   src/components/settings/usePageSettings.ts. */
+:root[data-movimento='reduzido'] {
   .float-text,
   .hit-shake,
   .stamp-in,

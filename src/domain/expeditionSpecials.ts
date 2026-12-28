@@ -34,6 +34,7 @@
  */
 
 import { BALANCE } from '../data/balance';
+import { DUEL } from '../data/duel';
 import { getSpecial, hasSpecial } from './catalog';
 import { getSpecialCooldownFactor, getSpecialPower } from './expeditionBlessings';
 import { spawnFootprintNow } from './expeditionFootprints';
@@ -209,12 +210,13 @@ function applyEffect(
       return;
     case 'confuse':
       for (const enemy of getEnemiesNear(context, effect.radius)) {
-        enemy.confusedSeconds = Math.max(enemy.confusedSeconds, effect.seconds);
+        const seconds = effect.seconds * getDuelShare(context, enemy);
+        enemy.confusedSeconds = Math.max(enemy.confusedSeconds, seconds);
       }
       return;
     case 'slow':
       for (const enemy of getEnemiesNear(context, effect.radius)) {
-        applySlow(enemy, effect.speedMultiplier, effect.seconds);
+        applySlow(enemy, effect.speedMultiplier, effect.seconds * getDuelShare(context, enemy));
       }
       return;
     case 'heal':
@@ -226,13 +228,23 @@ function applyEffect(
   }
 }
 
+// Quanto do tempo de um estado vale nesta visagem: só parte dele no Corpo-Seco, durante o Duelo
+function getDuelShare(context: SpecialContext, enemy: SceneEnemy): number {
+  return isDuelBoss(context, enemy) ? DUEL.specialShare : 1;
+}
+
+function isDuelBoss(context: SpecialContext, enemy: SceneEnemy): boolean {
+  return enemy.isBoss && context.draft.duel?.phase === 'fight';
+}
+
 // Visagens a até "radius" ladrilhos da personagem (cópia da lista)
 function getEnemiesNear(context: SpecialContext, radius: number): SceneEnemy[] {
   const player = getPlayerPoint(context.draft);
   return context.draft.enemies.filter((enemy) => getDistance(enemy, player) <= radius);
 }
 
-// Empurra para longe da personagem e tira vida. Árvore ou água no caminho param o empurrão.
+// Empurra para longe da personagem e tira vida. Árvore ou água no caminho param o empurrão. No
+// Duelo o Corpo-Seco leva o dano e não sai do lugar.
 function pushEnemies(context: SpecialContext, radius: number, distance: number, damage: number) {
   const player = getPlayerPoint(context.draft);
 
@@ -241,7 +253,7 @@ function pushEnemies(context: SpecialContext, radius: number, distance: number, 
     const directionX = gap > SCENE_EPSILON ? (enemy.x - player.x) / gap : 1;
     const directionY = gap > SCENE_EPSILON ? (enemy.y - player.y) / gap : 0;
 
-    for (let step = 0; step < PUSH_STEPS; step += 1) {
+    for (let step = 0; step < PUSH_STEPS && !isDuelBoss(context, enemy); step += 1) {
       const nextX = enemy.x + (directionX * distance) / PUSH_STEPS;
       const nextY = enemy.y + (directionY * distance) / PUSH_STEPS;
 

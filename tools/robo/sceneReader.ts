@@ -22,6 +22,7 @@
  */
 
 import { BALANCE } from '../../src/data/balance';
+import { DUEL } from '../../src/data/duel';
 import { ENEMY_BEHAVIORS } from '../../src/data/enemyBehaviors';
 import { FOREST_TURNS } from '../../src/data/forestTurns';
 import { getExpeditionMap, getSpecial, hasSpecial } from '../../src/domain/catalog';
@@ -33,10 +34,12 @@ import { getChasePoint } from '../../src/domain/expeditionPaths';
 import { getPlayerPoint } from '../../src/domain/sceneGeometry';
 import type { Rect } from '../../src/domain/sceneGeometry';
 import type {
+  DuelMark,
   ExpeditionMapDef,
   ExpeditionScene,
   ForestPhase,
   SceneBotija,
+  SceneDuel,
   SceneEnemy,
   SceneFixedDash,
   SceneMudPool,
@@ -55,8 +58,15 @@ import type {
  *   chargeWindup: parada, avisando que vai investir na direção da personagem.
  *   dashing: investindo em linha reta (direção e distância conhecidas).
  *   fading: sumindo; vai reaparecer em reappearAt.
+ *   harmless: o Corpo-Seco tonto, ou parado no meio da varrida: não anda e não encosta.
  */
-export type ThreatPhase = 'chasing' | 'wandering' | 'chargeWindup' | 'dashing' | 'fading';
+export type ThreatPhase =
+  | 'chasing'
+  | 'wandering'
+  | 'chargeWindup'
+  | 'dashing'
+  | 'fading'
+  | 'harmless';
 
 export interface Threat {
   uid: number;
@@ -88,6 +98,10 @@ export interface Threat {
 // Um pedaço do chão marcado: pega quem estiver nele quando o perigo passar
 export interface Hazard {
   rect: Rect; // em ladrilhos
+  // Perigo redondo (varrida e raízes do Corpo-Seco): vale o círculo, e o retângulo é o que o cerca
+  circle?: { x: number; y: number; radius: number };
+  // Linha travada da investida do Corpo-Seco: vale a distância até o trecho
+  line?: { from: { x: number; y: number }; to: { x: number; y: number }; radius: number };
   seconds: number; // até o perigo chegar na personagem (zero: está passando)
 }
 
@@ -117,7 +131,8 @@ export interface SceneReading {
   canSpawnFootprint: boolean; // ainda pode surgir pegada nesta partida
   mudPools: SceneMudPool[];
   forestPhase: ForestPhase; // respiro e virada da mata
-  // A faixa da Mula, as linhas do Estouro e as marcas da Cerração que ainda vão pegar
+  // A faixa da Mula, as linhas do Estouro, as marcas da Cerração e os golpes do Corpo-Seco no
+  // chão que ainda vão pegar
   hazards: Hazard[];
   stumps: SceneStump[]; // tocos acesos
   botija: SceneBotija | null; // a luz que foge
@@ -185,6 +200,7 @@ export function readScene(scene: ExpeditionScene): SceneReading {
       ...readMuleLane(scene, map),
       ...readStampedeLanes(scene, map),
       ...readFogMarks(scene),
+      ...readDuelMarks(scene),
     ],
     stumps: scene.forest.stumps,
     botija: scene.forest.botija,
@@ -229,9 +245,15 @@ function readThreat(scene: ExpeditionScene, enemy: SceneEnemy): Threat {
     dashY: enemy.dashY,
     dashLeft: enemy.behaviorPhase === 'dash' ? enemy.dashLeft : 0,
     dashSpeed: behavior?.kind === 'charge' ? behavior.speed * slow : 0,
-    fixedDash: enemy.fixedDash ?? null,
+    fixedDash: readFixedDash(scene, enemy),
     reappearAt: enemy.reappearAt === null ? null : { ...enemy.reappearAt },
   };
+}
+
+// O rumo já decidido. O da investida do Corpo-Seco só vale depois que a linha trava.
+function readFixedDash(scene: ExpeditionScene, enemy: SceneEnemy): SceneFixedDash | null {
+  const isAiming = enemy.isBoss && scene.duel?.isChargeLocked === false;
+  return isAiming ? null : (enemy.fixedDash ?? null);
 }
 
 // Por onde ela contorna para chegar à personagem, ou null se vem reto
@@ -247,6 +269,11 @@ function getPhase(
   enemy: SceneEnemy,
   kind: 'blink' | 'charge' | 'mud' | undefined,
 ): ThreatPhase {
+  const duel = scene.duel ?? null;
+
+  if (enemy.isBoss && duel !== null && (duel.stunnedSeconds > 0 || duel.sweep !== null)) {
+    return 'harmless';
+  }
   if (enemy.behaviorPhase === 'dash') {
     return 'dashing';
   }
@@ -320,6 +347,50 @@ function readFogMarks(scene: ExpeditionScene): Hazard[] {
       ? []
       : [{ rect: getDashRect(enemy.reappearAt, { x: 0, y: 0 }, 0), seconds: enemy.phaseSeconds }],
   );
+}
+
+// Os golpes do Corpo-Seco no chão: a roda da varrida e as marcas das raízes
+function readDuelMarks(scene: ExpeditionScene): Hazard[] {
+  const duel = scene.duel ?? null;
+
+  if (duel === null) {
+    return [];
+  }
+
+  const toHazard = (radius: number) => ({ x, y, secondsLeft }: DuelMark): Hazard => ({
+    rect: { left: x - radius, right: x + radius, top: y - radius, bottom: y + radius },
+    circle: { x, y, radius },
+    seconds: secondsLeft,
+  });
+  return [
+    ...readLockedCharge(scene, duel),
+    ...(duel.sweep === null ? [] : [duel.sweep]).map(toHazard(DUEL.sweep.radius)),
+    ...duel.roots.map(toHazard(DUEL.roots.radius)),
+  ];
+}
+
+// A linha da investida, travada ou já correndo: é hora de mudar de rumo
+function readLockedCharge(scene: ExpeditionScene, duel: SceneDuel): Hazard[] {
+  const boss = scene.enemies.find((enemy) => enemy.isBoss);
+  const isRunning = boss?.behaviorPhase === 'dash';
+  const dash = boss?.behaviorPhase === 'windup' && duel.isChargeLocked ? boss.fixedDash : null;
+
+  if (boss === undefined || (!isRunning && !dash)) {
+    return [];
+  }
+
+  const direction = dash
+    ? { x: dash.directionX, y: dash.directionY }
+    : { x: boss.dashX, y: boss.dashY };
+  const run = dash ? dash.distance : boss.dashLeft;
+  const to = { x: boss.x + direction.x * run, y: boss.y + direction.y * run };
+  return [
+    {
+      rect: getDashRect(boss, direction, run),
+      line: { from: { x: boss.x, y: boss.y }, to, radius: BALANCE.enemyContactRange },
+      seconds: isRunning ? 0 : boss.phaseSeconds,
+    },
+  ];
 }
 
 // O rumo de quem avisa com rumo decidido ou já corre por ele (sempre na horizontal ou na

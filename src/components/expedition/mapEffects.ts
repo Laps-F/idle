@@ -21,7 +21,15 @@ import type { SceneEventView } from '../../store/expeditionSelectors';
 import { formatNumber } from '../../utils/format';
 import { drawEmber, drawJump, drawSplash } from './attackDrawing';
 import { TREASURE_COLOR } from './botijaDrawing';
-import { drawCenteredText, HUD_HEIGHT, PAPER_COLOR, TILE_PX, toScreen } from './drawingTools';
+import {
+  drawCenteredText,
+  getGrain,
+  HUD_HEIGHT,
+  INK_COLOR,
+  PAPER_COLOR,
+  TILE_PX,
+  toScreen,
+} from './drawingTools';
 import { drawIcon } from './figurePainter';
 import type { Camera } from './mapGround';
 import { getPrizeShape, PRIZE_COLOR } from './stumpDrawing';
@@ -34,7 +42,8 @@ import type { ThingShape } from './thingShapes';
 
 // O que aparece num ponto do mapa. Distâncias em ladrilhos.
 type EffectLook =
-  | { kind: 'text'; text: string; color: string; isBig: boolean } // número que sobe
+  // Número que sobe. O crítico vem em tinta, num estouro de papel.
+  | { kind: 'text'; text: string; color: string; isBig: boolean; isCrit?: boolean }
   | { kind: 'ring'; color: string; radius: number } // aro que abre até o raio
   | { kind: 'splash'; radius: number } // água da Iara
   | { kind: 'jump'; toX: number; toY: number } // caititu da Caipora
@@ -58,12 +67,13 @@ const EFFECT_SECONDS: Record<EffectLook['kind'], number> = {
 };
 
 const FLOATING_TEXT_RISE = 1; // quanto o número sobe, em ladrilhos
+const ABOVE_BOSS_NAME = 1.55; // em ladrilhos: em cima do nome dele, que fica acima da cabeça
 const SPECIAL_RING_MIN_RADIUS = 1; // aro dos golpes sem área (cura, projétil)
 const MAX_ATTACK_EFFECTS = 12; // respingos, pulos e brasas ao mesmo tempo: 4 vezes o máximo medido
 const BURST_SPARKS = 14;
 const BURST_REACH_PX = 92;
 
-const CRIT_COLOR = '#e8b93a';
+const CRIT_BURST = { points: 13, padding: 11, height: 17, dent: 0.76 }; // medidas em pixels
 const HURT_COLOR = '#ff5a3c';
 const TRAIL_COLOR = '#ffb35c';
 const BOND_COLOR = '#ff8fbf';
@@ -97,9 +107,11 @@ export function toEffects(event: SceneEventView): MapEffect[] {
         return []; // só o golpe principal tem número: com os extras, a tela enchia
       }
       const damage = formatNumber(event.damage);
-      return event.isCrit
-        ? [write(`${damage}!`, CRIT_COLOR, 0.4)]
-        : [write(damage, PAPER_COLOR, 0.4, false)];
+      if (event.isCrit) {
+        const look = { text: `${damage}!`, color: INK_COLOR, isBig: true, isCrit: true };
+        return [at({ kind: 'text', ...look }, 0.4)];
+      }
+      return [write(damage, PAPER_COLOR, 0.4, false)];
     }
     case 'hurt':
       return [write(`-${formatNumber(event.damage)}`, HURT_COLOR, 0.6)];
@@ -116,8 +128,6 @@ export function toEffects(event: SceneEventView): MapEffect[] {
       return [ring(RING_COLOR, Math.max(event.radius, SPECIAL_RING_MIN_RADIUS))];
     case 'swap':
       return [ring(RING_COLOR, SPECIAL_RING_MIN_RADIUS)]; // o nome aparece no painel ao lado
-    case 'warn':
-      return [ring(HURT_COLOR, 0.6)]; // o "!" fica em cima da visagem enquanto ela avisa
 
     case 'splash':
       return [at({ kind: 'splash', radius: event.radius })];
@@ -135,7 +145,7 @@ export function toEffects(event: SceneEventView): MapEffect[] {
 
     case 'boss':
       return [
-        write(`${getEnemyName(event.enemyId)} chegou!`, HURT_COLOR, 0.8),
+        write(`${getEnemyName(event.enemyId)} chegou!`, HURT_COLOR, ABOVE_BOSS_NAME),
         ring(HURT_COLOR, 1.5),
       ];
     case 'bossDefeated':
@@ -146,6 +156,7 @@ export function toEffects(event: SceneEventView): MapEffect[] {
 
     // Calados de propósito (ver o comentário acima). Sem "default", evento novo dá erro de tipo.
     case 'defeat':
+    case 'warn': // quem investe já tem "!" e risco no chão. Onde a Neblina some não há perigo.
     case 'rooster':
     case 'forestTurn':
     case 'muleWarn':
@@ -245,7 +256,14 @@ function drawEffect(context: CanvasRenderingContext2D, effect: MapEffect, camera
       const y = place.y - progress * FLOATING_TEXT_RISE * TILE_PX;
       const font = look.isBig ? 'bold 20px sans-serif' : 'bold 14px sans-serif';
       context.globalAlpha = 1 - progress;
-      drawCenteredText(context, look.text, place.x, y, font, look.color);
+      if (look.isCrit === true) {
+        context.font = font;
+        const width = context.measureText(look.text).width;
+        drawPaperBurst(context, { x: place.x, y: y - 11 }, width / 2);
+        drawCenteredText(context, look.text, place.x, y, font, look.color, 0);
+      } else {
+        drawCenteredText(context, look.text, place.x, y, font, look.color);
+      }
       context.globalAlpha = 1;
       break;
     }
@@ -268,6 +286,34 @@ function drawEffect(context: CanvasRenderingContext2D, effect: MapEffect, camera
 
 function toPlace({ x, y }: { x: number; y: number }, camera: Camera): { x: number; y: number } {
   return { x: toScreen(x, camera.left), y: toScreen(y, camera.top) };
+}
+
+// O estouro de papel do crítico: uma estrela torta, com fio de tinta, do tamanho do número
+function drawPaperBurst(
+  context: CanvasRenderingContext2D,
+  { x, y }: { x: number; y: number },
+  halfText: number,
+): void {
+  const { points, padding, height, dent } = CRIT_BURST;
+  context.beginPath();
+  for (let index = 0; index < 2 * points; index += 1) {
+    const angle = (index * Math.PI) / points;
+    const reach = index % 2 === 0 ? 1.12 + 0.12 * getGrain(index, 3) : dent;
+    const pointX = x + Math.cos(angle) * (halfText + padding) * reach;
+    const pointY = y + Math.sin(angle) * height * reach;
+    if (index === 0) {
+      context.moveTo(pointX, pointY);
+    } else {
+      context.lineTo(pointX, pointY);
+    }
+  }
+  context.closePath();
+  context.lineJoin = 'miter';
+  context.strokeStyle = INK_COLOR;
+  context.lineWidth = 3;
+  context.stroke();
+  context.fillStyle = PAPER_COLOR;
+  context.fill();
 }
 
 // Aro que abre do centro até o raio, sumindo aos poucos

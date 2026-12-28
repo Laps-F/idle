@@ -332,6 +332,7 @@ export function endExpedition(
     expeditionTuning: null,
     sceneEvents: NO_SCENE_EVENTS,
     expeditionReport: result.report,
+    lastDuelBlows: get().expeditionScene?.duel?.blows ?? get().lastDuelBlows,
   });
   return true;
 }

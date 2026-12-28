@@ -3,7 +3,7 @@
  * Arquivo: tests/prizeScreen.test.ts
  * O que faz: testa o que o mapa mostra dos prêmios da mata e do golpe de cada encantado
  * (docs/expedicao-variada.md, partes 3 e 4): o toco com o prêmio à vista, a roda, o aro que
- * enche e a seta na borda; a Botija, o rastro e a seta dela; o vermelho na marca da Neblina; e a
+ * enche e a seta na borda; a Botija, o rastro e a seta dela; a cova da Neblina, que enche; e a
  * forma de cada golpe. As regras estão em tests/prizes.test.ts e tests/attacks.test.ts.
  *
  * Mapa:
@@ -20,6 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HUD_HEIGHT } from '../src/components/expedition/drawingTools';
 import { addEffects } from '../src/components/expedition/mapEffects';
 import type { MapEffect } from '../src/components/expedition/mapEffects';
+import { FOREST_PALETTE } from '../src/components/expedition/mapPalette';
 import {
   createDrawMemory,
   drawExpedition,
@@ -50,7 +51,7 @@ import type { SceneForestFrame, SceneStumpFrame } from '../src/store/forestSelec
 import type { GameSnapshot } from '../src/store/types';
 import { createSeededRandom } from '../src/utils/random';
 import { createFakeCanvas, FakePath2D } from './fakeCanvas';
-import type { CanvasRecord } from './fakeCanvas';
+import type { CanvasRecord, DrawnPath } from './fakeCanvas';
 
 // =============================================================================
 // =============================================================================
@@ -58,8 +59,7 @@ import type { CanvasRecord } from './fakeCanvas';
 
 const MAP_ID = 'beira-da-mata';
 const REACH = FOREST_TURNS.stumps.reach; // o raio de verdade: a roda tem de seguir o alcance
-const DANGER_RED = 'rgb(222, 30, 36)';
-const DANGER_EDGE = '#ffd84d';
+const INKS = FOREST_PALETTE.danger;
 
 function createSnapshot(): GameSnapshot {
   const scene = createExpeditionScene(
@@ -161,7 +161,7 @@ describe('tocos', () => {
     const greens = wheels.filter(({ color }) => /141, 255, 176|8dffb0/.test(color));
 
     expect(greens.some(({ kind }) => kind === 'fill')).toBe(true);
-    expect(wheels.filter(({ color }) => /^(rgb\(222|rgba\(214|#ffd84d)/.test(color))).toEqual([]);
+    expect(wheels.filter(({ color }) => Object.values(INKS).includes(color))).toEqual([]);
   });
 
   it('o aro enche de 0 a 1 com o avanço', () => {
@@ -322,29 +322,32 @@ describe('marca da Neblina', () => {
     const forest = turnId === null ? frame.forest : createForest({ turnId });
     return draw({ ...frame, threats, forest });
   }
-  const readRed = (record: CanvasRecord) =>
-    record.painted.find(({ color, kind }) => color === DANGER_RED && kind === 'fill');
+  // As três rodas da cova: a beira, o fundo claro e a terra que enche
+  const listPit = ({ areas }: CanvasRecord) => areas.filter(({ points }) => points.length === 20);
+  const getReach = (area: DrawnPath | undefined) =>
+    Math.max(0, ...(area?.points ?? []).map(({ x }) => Math.abs(x - 6.5 * TILE_PX)));
 
-  it.each([null, 'cerracao'] as const)('enche de vermelho com o aviso (virada: %s)', (turnId) => {
-    const early = readRed(drawMark(0.1, turnId));
-    const late = readRed(drawMark(0.95, turnId));
-    expect(early).toMatchObject({ x: 6.5 * TILE_PX, y: 7.5 * TILE_PX });
-    expect(late?.radius).toBeGreaterThan(1.7 * (early?.radius ?? Infinity));
-    expect(late?.radius).toBeLessThanOrEqual(0.55 * TILE_PX);
+  it.each([null, 'cerracao'] as const)('a terra enche com o aviso (virada: %s)', (turnId) => {
+    const [, , early] = listPit(drawMark(0.1, turnId));
+    const [edge, , late] = listPit(drawMark(0.45, turnId));
+    expect(getReach(late)).toBeGreaterThan(1.5 * getReach(early));
+    expect(getReach(late)).toBeLessThan(getReach(edge));
+    expect(getReach(edge)).toBeLessThanOrEqual(0.65 * TILE_PX);
   });
 
-  it('tem a beira amarela das faixas de perigo, e o fantasma continua por cima', () => {
-    const record = drawMark(0.8);
-    const middle = 6.5 * TILE_PX;
-    const edge = record.painted.find(({ color, kind }) => color === DANGER_EDGE && kind === 'stroke');
-    expect(edge).toMatchObject({ x: middle, turn: 1 });
+  // Mudou de propósito em 28/12/2026: era um disco vermelho com beira amarela, por cima das figuras
+  it('já vindo, muda de forma, e não de cor: os talhos crescem, e não há vermelho', () => {
+    const getRays = (progress: number) => {
+      const [rays] = drawMark(progress).areas.filter(({ points }) => points.length > 60);
+      const [root, ...rest] = rays?.points.slice(0, 10) ?? [];
+      const { x: rootX, y: rootY } = root ?? { x: 0, y: 0 };
+      return Math.max(0, ...rest.map(({ x, y }) => Math.hypot(x - rootX, y - rootY)));
+    };
+    expect(getRays(0.6)).toBeGreaterThan(1.4 * getRays(0.4));
 
-    const ghost = record.shapes.filter(({ color, x }) => color === '#dfeaff' && x === middle);
-    expect(ghost).toHaveLength(1);
-    expect(ghost[0]?.alpha).toBeGreaterThan(0.85);
-    const red = record.steps.findLastIndex(({ kind, x }) => kind === 'circle' && x === middle);
-    const figure = record.steps.findIndex(({ kind, x }) => kind === 'shape' && x === middle);
-    expect(figure).toBeGreaterThan(red);
+    const colors = drawMark(0.9).areas.map(({ color }) => color);
+    expect(colors).toContain(INKS.deep);
+    expect(colors).not.toContain(INKS.ember);
   });
 });
 
@@ -360,25 +363,36 @@ describe('perigo por cima do prêmio', () => {
 
   it.each(prizes)('a marca da Neblina aparece inteira em cima de: %s', (_, changes) => {
     const marked = { ...threats, reappearMarks: [{ ...mark, ...spot }] };
-    const { painted } = draw(createFrame({ threats: marked, forest: createForest(changes) }));
+    const frame = createFrame({ threats: marked, forest: createForest(changes) });
+    const { painted, steps } = draw(frame);
     const good = /141, 255, 176|8dffb0|255, 216, 77/;
-    const isGood = ({ color }: { color: string }) => good.test(color);
-    const red = painted.findIndex(({ color }) => color === DANGER_RED);
+    expect(painted.some(({ color }) => good.test(color))).toBe(true);
 
-    expect(painted.findLastIndex(isGood)).toBeGreaterThan(-1);
-    expect(red).toBeGreaterThan(painted.findLastIndex(isGood));
+    // A cova é a última coisa pintada no chão ali: nem o prêmio, que é uma forma, passa por cima
+    const pit = steps.findLastIndex(
+      ({ kind, x, color }) =>
+        kind === 'area' && color === INKS.deep && Math.abs(x - spot.x * TILE_PX) < TILE_PX,
+    );
+    const prize = steps.findLastIndex(
+      ({ kind, x, y }) =>
+        /shape|circle/.test(kind) &&
+        Math.abs(x - spot.x * TILE_PX) < TILE_PX &&
+        Math.abs(y - spot.y * TILE_PX) < 1.6 * TILE_PX,
+    );
+    expect(prize).toBeGreaterThan(-1);
+    expect(pit).toBeGreaterThan(prize);
   });
 
-  it('a faixa vermelha da Mula passa por cima da roda do toco', () => {
+  it('a faixa da Mula passa por cima da roda do toco', () => {
     const lane = { laneX: 0, laneY: 6, laneWidth: 32, laneHeight: 3, warnProgress: 0.5 };
     const run = { isCrossing: false, isHorizontal: true, direction: 1 as const, x: -1, y: 7.5 };
     const forest = createForest({ stumps: [createStump()], mule: { ...lane, ...run, length: 2 } });
     const { steps } = draw(createFrame({ forest }));
     const wheel = steps.findIndex((step) => step.kind === 'circle' && step.x === 6.5 * TILE_PX);
-    const red = steps.findIndex(({ kind, color }) => kind === 'area' && color?.startsWith('rgba(214'));
+    const trodden = steps.findIndex(({ kind, color }) => kind === 'area' && color === INKS.tint);
 
     expect(wheel).toBeGreaterThan(-1);
-    expect(red).toBeGreaterThan(wheel);
+    expect(trodden).toBeGreaterThan(wheel);
   });
 });
 

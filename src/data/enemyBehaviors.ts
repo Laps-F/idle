@@ -59,13 +59,15 @@ export const ENEMY_BEHAVIORS: Record<string, EnemyBehaviorDef> = {
     slowMultiplier: 0.55,
     maxPools: 6,
   },
-  // O chefe do fim da expedição investe mais devagar e com aviso mais longo
+  // O chefe do fim investe com aviso mais longo e corre mais. 27/12/2026: corrida de 6 para 9 e
+  // distância de 6 para 11. Quem anda de lado já andou 3 ladrilhos quando a linha trava: com 8, ele
+  // parava antes de alcançar (src/data/duel.ts).
   'corpo-seco': {
     kind: 'charge',
     cooldownSeconds: 5,
     windupSeconds: 1.1,
     triggerRange: 6,
-    speed: 6,
-    maxDistance: 6,
+    speed: 9,
+    maxDistance: 11,
   },
 };

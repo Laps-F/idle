@@ -54,7 +54,7 @@ mesmo: o robô não sorteia nada, e o motor sorteia com a seed.
 
 ### Resumir partidas de gente
 
-No jogo, aba Expedições, o Diário tem o botão **Baixar JSON**. Para ver o mesmo resumo do robô com
+No jogo, na Porteira, "Últimas saídas" tem o botão **Baixar JSON**. Para ver o mesmo resumo do robô com
 as partidas reais:
 
 ```bash

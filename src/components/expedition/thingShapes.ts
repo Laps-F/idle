@@ -96,6 +96,20 @@ export const HEART_SHAPE: ThingShape = {
   ],
 };
 
+// Vida baixa: um coração partido numa placa de papel. O de cura é rosa, inteiro e com cruz.
+export const LOW_LIFE_SHAPE: ThingShape = {
+  name: 'vida-baixa',
+  color: '#b3301a',
+  parts: [
+    patch(circle(60, 60, 54), CREAM),
+    detail(
+      'M60 100 C30 78 18 62 20 44 C22 24 50 22 60 42 C70 22 98 24 100 44 C102 62 90 78 60 100 Z',
+      '#b3301a',
+    ),
+    scratch('M60 42 L51 58 L68 66 L56 84', CREAM, 7),
+  ],
+};
+
 const STAR = star(60, 50, 50, 22, 5);
 const RIBBONS = 'M44 74 L28 116 L43 108 L52 119 L62 82 Z M76 74 L92 116 L77 108 L68 119 L58 82 Z';
 
@@ -108,6 +122,22 @@ export const BLESSING_SHAPE: ThingShape = {
     patch(RIBBONS, '#2f8fd6'),
     ...sticker(STAR, '#ffd23f'),
     detail(star(60, 50, 27, 13, 5), '#fff3b0'),
+  ],
+};
+
+// A porteira de volta para a clareira: a mesma do lugar, de tinta com a beira de papel
+const GATE =
+  'M12 27 L25 21 L29 103 L14 103 Z M79 23 L91 27 L90 103 L77 103 Z ' +
+  'M8 18 L95 15 L97 25 L10 29 Z M90 38 L112 27 L112 36 L91 48 Z ' +
+  'M90 59 L112 50 L112 59 L91 68 Z M90 79 L112 73 L112 81 L91 89 Z ' +
+  'M104 25 L110 24 L112 86 L106 86 Z';
+
+export const GATE_SHAPE: ThingShape = {
+  name: 'porteira',
+  color: INK,
+  parts: [
+    ...sticker(GATE, INK),
+    scratch('M20 40 L21 96 M85 38 L84 96 M20 23 L88 20', CREAM, 3.5),
   ],
 };
 

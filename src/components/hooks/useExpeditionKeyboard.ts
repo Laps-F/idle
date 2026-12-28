@@ -12,7 +12,8 @@
  * escondida ou por outra janela), qualquer tecla continua. A tecla que continua
  * não faz mais nada, para a personagem não sair andando ou atirando sem querer.
  * Teclas sozinhas de atalho (Shift, Ctrl, Alt, Tab) não continuam, porque
- * costumam vir antes de trocar de janela.
+ * costumam vir antes de trocar de janela. Com o Menu aberto a pausa é dele, e nenhuma
+ * tecla chega ao jogo: só "Continuar" ou Esc fecham (src/components/menu/GameMenu.tsx).
  *
  * As teclas são lidas pela posição no teclado (event.code), então W, A, S e D
  * funcionam igual em qualquer layout. Enquanto a pessoa escreve numa caixa de
@@ -21,7 +22,7 @@
  * quem mexeu no som com o mouse volta a andar sem clicar em mais nada.
  */
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { selectBlessingOffer, selectIsExpeditionPaused } from '../../store/expeditionSelectors';
 import { useGameStore } from '../../store/useGameStore';
@@ -77,14 +78,21 @@ const KEY_DIRECTIONS: Record<string, { x: number; y: number }> = {
  * Casos de borda: teclas opostas juntas (esquerda e direita) se anulam. Ao
  * trocar de janela ou de aba, as teclas são soltas, porque o navegador não
  * avisa quando elas são soltas fora da página. Ao sair da tela, a personagem para.
+ *
+ * @param isMenuOpen O Menu está aberto: o jogo não ouve tecla nenhuma. Padrão: não.
  */
-export function useExpeditionKeyboard(): void {
+export function useExpeditionKeyboard(isMenuOpen = false): void {
+  const isMenuOpenRef = useRef(isMenuOpen);
   const setMoveInput = useGameStore((store) => store.setMoveInput);
   const triggerSpecial = useGameStore((store) => store.triggerSpecial);
   const swapFighter = useGameStore((store) => store.swapFighter);
   const chooseBlessing = useGameStore((store) => store.chooseBlessing);
   const pauseExpedition = useGameStore((store) => store.pauseExpedition);
   const resumeExpedition = useGameStore((store) => store.resumeExpedition);
+
+  useEffect(() => {
+    isMenuOpenRef.current = isMenuOpen;
+  }, [isMenuOpen]);
 
   useEffect(() => {
     const pressed = new Set<string>();
@@ -102,7 +110,8 @@ export function useExpeditionKeyboard(): void {
     };
 
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (isTypingTarget(event.target) || MODIFIER_KEYS.has(event.code)) {
+      const isForGame = !isTypingTarget(event.target) && !MODIFIER_KEYS.has(event.code);
+      if (isMenuOpenRef.current || !isForGame) {
         return;
       }
 

@@ -244,12 +244,13 @@ export interface UpgradeView {
   canBuy: boolean;
 }
 
-// Contagens para os avisos das abas
+// O que há para fazer em cada lugar, para os carimbos das portas
 export interface BadgeView {
   buyableUpgrades: number;
-  sealablePacts: number;
+  sealablePactIds: string[]; // quem já dá para trazer agora
   wearableAmulets: number; // amuletos da mochila que cabem em alguém da comitiva sem amuleto
-  juazeiro: number; // 1 se dá para comprar algum nó, mais 1 se a Rebrota já vale a pena
+  canGrowTree: boolean; // dá para fincar Raiz em algum galho
+  isRebrotaWorth: boolean; // a Rebrota já renderia metade ou mais das Raízes fincadas
 }
 
 // Um nó do juazeiro pronto para mostrar
@@ -273,7 +274,7 @@ export interface JuazeiroBranchView {
   growth: number; // de 0 a 1: níveis comprados ÷ níveis possíveis do galho
 }
 
-// Tudo que a aba do juazeiro mostra
+// Tudo que o Juazeiro mostra
 export interface JuazeiroPanelView {
   edition: number;
   roots: number; // fincadas
@@ -330,7 +331,7 @@ export interface AmuletPanelView {
   autoSalvage: Rarity | null;
   rarities: Rarity[]; // da mais comum para a mais rara, para o seletor de desmanche automático
   slots: AmuletSlotView[];
-  bag: AmuletView[];
+  bag: AmuletView[]; // o melhor primeiro
   commonsInBag: number; // quantos comuns o desmanche em lote levaria
 }
 
@@ -727,23 +728,28 @@ function buildUpgradeViews(snapshot: GameSnapshot): UpgradeView[] {
 function buildBadges(snapshot: GameSnapshot): BadgeView {
   return {
     buyableUpgrades: buildUpgradeViews(snapshot).filter((upgrade) => upgrade.canBuy).length,
-    sealablePacts: buildPacts(snapshot).filter((pact) => pact.canSeal).length,
+    sealablePactIds: buildPacts(snapshot)
+      .filter(({ canSeal }) => canSeal)
+      .map(({ id }) => id),
     wearableAmulets: countWearableAmulets(snapshot),
-    juazeiro: countJuazeiroNews(snapshot),
+    ...getTreeNews(snapshot),
   };
 }
 
-// Até 2 avisos: algum nó que dá para comprar, e a Rebrota quando já renderia metade ou mais
-// das Raízes fincadas. Contar cada nó viraria um número grande que não diz nada.
-function countJuazeiroNews(snapshot: GameSnapshot): number {
+// O que há para fazer no juazeiro. A Rebrota só chama quando já renderia metade ou mais das Raízes
+// fincadas: antes disso ela existe, mas não vale a pena.
+function getTreeNews(
+  snapshot: GameSnapshot,
+): Pick<BadgeView, 'canGrowTree' | 'isRebrotaWorth'> {
   if (!isJuazeiroRevealed(snapshot)) {
-    return 0;
+    return { canGrowTree: false, isRebrotaWorth: false };
   }
 
-  const hasBuyableNode = JUAZEIRO_NODES.some((node) => canBuyNode(snapshot, node.id));
   const worthThreshold = snapshot.roots * BALANCE.rebrotaWorthRatio;
-  const isRebrotaWorth = canRebrota(snapshot) && getRebrotaGain(snapshot) >= worthThreshold;
-  return (hasBuyableNode ? 1 : 0) + (isRebrotaWorth ? 1 : 0);
+  return {
+    canGrowTree: JUAZEIRO_NODES.some((node) => canBuyNode(snapshot, node.id)),
+    isRebrotaWorth: canRebrota(snapshot) && getRebrotaGain(snapshot) >= worthThreshold,
+  };
 }
 
 // Quantos amuletos da mochila já poderiam estar vestidos: um por encantado da comitiva sem amuleto
@@ -757,7 +763,7 @@ function countWearableAmulets(snapshot: GameSnapshot): number {
 // =============================================================================
 // A M U L E T O S
 
-// Tudo que a aba de amuletos mostra: Cavacos, quem veste o quê e a mochila
+// Tudo que o baú dos amuletos mostra: Cavacos, quem veste o quê e o que está guardado
 function buildAmuletPanel(snapshot: GameSnapshot): AmuletPanelView {
   const bag = getBagAmulets(snapshot);
   const toView = (amulet: Amulet): AmuletView => buildAmuletView(snapshot, amulet);
@@ -779,9 +785,20 @@ function buildAmuletPanel(snapshot: GameSnapshot): AmuletPanelView {
         amulet: amulet === undefined ? null : toView(amulet),
       };
     }),
-    bag: bag.map(toView),
+    bag: bag.map(toView).sort(compareAmulets),
     commonsInBag: bag.filter((amulet) => amulet.rarity === BULK_SALVAGE_RARITY).length,
   };
+}
+
+const RARITY_ORDER = AMULET_RARITIES.map(({ rarity }) => rarity); // da mais comum à mais rara
+
+// O melhor primeiro: o mais raro, depois o mais entalhado e, por fim, o de bônus principal maior
+function compareAmulets(one: AmuletView, other: AmuletView): number {
+  const getRank = ({ rarity }: AmuletView): number => RARITY_ORDER.indexOf(rarity);
+  const getMain = ({ bonuses }: AmuletView): number => bonuses[0]?.value ?? 0;
+  return (
+    getRank(other) - getRank(one) || other.level - one.level || getMain(other) - getMain(one)
+  );
 }
 
 // Um amuleto pronto para mostrar: nome, bônus com entalhe, custo e valor de desmanche
@@ -809,7 +826,7 @@ function buildAmuletView(snapshot: GameSnapshot, amulet: Amulet): AmuletView {
 // =============================================================================
 // J U A Z E I R O   E   R E B R O T A
 
-// Tudo que a aba do juazeiro mostra: Raízes, Rebrota e os três galhos
+// Tudo que o Juazeiro mostra: Raízes, Rebrota e os três galhos
 function buildJuazeiroPanel(snapshot: GameSnapshot): JuazeiroPanelView {
   return {
     edition: snapshot.edition,

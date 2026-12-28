@@ -33,6 +33,8 @@
  *   6. Registro
  */
 
+import { cutBetween, toCutPath } from './groundCuts';
+
 // =============================================================================
 // =============================================================================
 // T I P O S   E   F E R R A M E N T A S   D E   D E S E N H O
@@ -59,10 +61,13 @@ export interface ShapeMotion {
 export interface CreatureShape {
   poses: readonly (readonly ShapePart[])[]; // uma, ou duas que se alternam a cada passo
   motion: ShapeMotion;
+  // Talhos de quem está quase caindo (toCutPath). Nunca no rosto, e nunca em encantado.
+  wounds?: readonly string[];
 }
 
 export const INK = '#1b1612';
 const EYE_WHITE = '#fbf6e6';
+const WOUND_WIDTH = 10; // na prancha: no mapa, uns 4 pixels
 
 // Mancha com um risco escuro fino em volta, que separa uma parte da outra
 export function patch(path: string, fill: string): ShapePart {
@@ -91,6 +96,13 @@ export function ellipse(x: number, y: number, radiusX: number, radiusY: number):
 
 export function circle(x: number, y: number, radius: number): string {
   return ellipse(x, y, radius, radius);
+}
+
+// Talhos de baixo para cima: de onde a goiva entra, na beira do corpo, até onde a ponta morre
+function openWounds(cuts: readonly (readonly [number, number, number, number])[]): string[] {
+  return cuts.map(([fromX, fromY, toX, toY]) =>
+    toCutPath(cutBetween({ x: fromX, y: fromY }, { x: toX, y: toY }, WOUND_WIDTH, 1.5)),
+  );
 }
 
 // Dois olhos claros com a pupila puxada para a direita, o lado para onde a figura olha
@@ -264,6 +276,13 @@ const BOITATA: CreatureShape = {
 // Visagem da Neblina: um lençol de névoa com olhos vazios. Não tem pés: flutua.
 const VISAGEM_DA_NEBLINA: CreatureShape = {
   motion: { hop: 5, sway: 4, squash: 0.04, isFloating: true },
+  wounds: openWounds([
+    [38, 115, 40, 86],
+    [60, 115, 56, 92],
+    [83, 115, 86, 84],
+    [12, 104, 32, 86],
+    [108, 105, 93, 86],
+  ]),
   poses: [
     [
       patch(
@@ -287,6 +306,13 @@ const VISAGEM_DA_NEBLINA: CreatureShape = {
 // Vulto da Capoeira: sombra encurvada para a frente, de braços compridos e olhos em fresta
 const VULTO_DA_CAPOEIRA: CreatureShape = {
   motion: { hop: 3, sway: 7, squash: 0.03, isFloating: false },
+  wounds: openWounds([
+    [32, 117, 40, 80],
+    [52, 118, 55, 78],
+    [73, 118, 71, 76],
+    [103, 114, 86, 88],
+    [8, 104, 34, 78],
+  ]),
   poses: [
     [
       patch('M36 56 L8 88 L4 108 L15 101 L19 112 L27 99 L50 78 Z', '#33234a'),
@@ -307,6 +333,13 @@ const VULTO_DA_CAPOEIRA: CreatureShape = {
 // Assombro do Brejo: um monte de lama que sobe da água, com taboas nas costas
 const ASSOMBRO_DO_BREJO: CreatureShape = {
   motion: { hop: 0, sway: 2, squash: 0.09, isFloating: true },
+  wounds: openWounds([
+    [14, 113, 27, 86],
+    [36, 114, 39, 92],
+    [58, 114, 60, 99],
+    [86, 114, 84, 99],
+    [113, 110, 99, 86],
+  ]),
   poses: [
     [
       limb('M26 70 L18 26 M42 56 L40 18', '#7f9a3c', 6),

@@ -46,7 +46,9 @@
  * src/domain/expeditionSpecials.ts, as pegadas de Rastro em
  * src/domain/expeditionFootprints.ts, as visagens (perseguição, passeio, jeito
  * de cada uma, poças de lama e o chefe do fim) em src/domain/expeditionEnemies.ts, o
- * caminho delas até a personagem em src/domain/expeditionPaths.ts, as ondas em
+ * caminho delas até a personagem em src/domain/expeditionPaths.ts, o Duelo com o Corpo-Seco em
+ * src/domain/expeditionDuel.ts, o espaço entre elas em
+ * src/domain/expeditionCrowd.ts, as ondas em
  * src/domain/expeditionWaves.ts,
  * as viradas da mata em src/domain/expeditionForest.ts,
  * o nível e o dano das visagens em
@@ -62,6 +64,7 @@
  */
 
 import { BALANCE } from '../data/balance';
+import { DUEL } from '../data/duel';
 import { rollChance } from '../utils/random';
 import type { RandomSource } from '../utils/random';
 import { getExpeditionMap } from './catalog';
@@ -71,12 +74,13 @@ import {
   maybeDropFootprint,
   updateFootprints,
 } from './expeditionFootprints';
+import { reviveRest, updateDuel, winDuel } from './expeditionDuel';
 import { hitWithAttack, launchAttack } from './expeditionAttacks';
 import { updateProjectiles } from './expeditionProjectiles';
 import { countBlessingKill } from './expeditionBlessings';
+import { separateEnemies } from './expeditionCrowd';
 import {
   getTerrainSpeedMultiplier,
-  updateBoss,
   updateEnemy,
   updateMudPools,
 } from './expeditionEnemies';
@@ -209,6 +213,8 @@ export function createExpeditionScene(setup: SceneSetup, random: RandomSource): 
       mudPools: [],
       nextMudUid: 1,
       bossState: 'waiting',
+      duel: null,
+      promise: setup.promise ?? 0,
       forest: createSceneForest([]),
       team,
       activeIndex: 0,
@@ -236,9 +242,10 @@ export function createExpeditionScene(setup: SceneSetup, random: RandomSource): 
  * Em cada passo, na ordem: o tempo corre (também as recargas de quem espera a
  * vez), a troca pedida acontece (se der), a personagem anda (com colisão), a
  * passagem de volta é conferida, a virada da mata anda (os tocos enchem e pagam, a
- * Botija foge, a Mula fere quem está na faixa), as visagens passeiam ou perseguem e
- * batem ao encostar, quem caiu dá lugar ao próximo de pé, o golpe especial sai (se
- * pedido e pronto), o golpe comum sai (se a barra encheu e há visagem no alcance), os
+ * Botija foge, a Mula fere quem está na faixa), as visagens passeiam ou perseguem,
+ * batem ao encostar e se empurram (src/domain/expeditionCrowd.ts), o Duelo com o Corpo-Seco
+ * anda (src/domain/expeditionDuel.ts), quem caiu dá lugar ao próximo de pé, o golpe especial
+ * sai (se pedido e pronto), o golpe comum sai (se a barra encheu e há visagem no alcance), os
  * projéteis voam e acertam, as ondas trazem visagens novas, as pegadas são pegas ou surgem e o
  * fim do tempo é conferido.
  * Quando a expedição acaba, o resto do intervalo é ignorado. Quando a barra de
@@ -360,9 +367,14 @@ function runStep(context: StepContext, input: ExpeditionInput, seconds: number):
   for (const enemy of draft.enemies) {
     updateEnemy(context, enemy, seconds);
   }
-  if (draft.playerHp <= 0 && !replaceFallen(context)) {
-    context.outcome = 'caiu';
-    return;
+  separateEnemies(draft, context.map, seconds);
+  updateDuel(context, seconds, () => pickSpawnSpot(context));
+  if (draft.playerHp <= 0) {
+    if (!replaceFallen(context)) {
+      context.outcome = 'caiu';
+      return;
+    }
+    reviveRest(draft);
   }
 
   fireSpecialIfPending(context);
@@ -376,7 +388,6 @@ function runStep(context: StepContext, input: ExpeditionInput, seconds: number):
     applyBurn(enemy, projectile.burnDps, projectile.burnSeconds);
   });
   updateWaves(context, seconds);
-  updateBoss(context, () => pickSpawnSpot(context));
   updateMudPools(draft, seconds);
   updateFootprints(context, seconds);
 
@@ -519,10 +530,14 @@ function findNearestEnemies(draft: ExpeditionScene, range: number, count: number
     .map((entry) => entry.enemy);
 }
 
-// Quanto um golpe da comitiva vale nesta visagem: o dano contra chefes no Corpo-Seco, e 1 nas
-// comuns. O bônus é da comitiva inteira, então tanto faz quem bateu.
+// Quanto um golpe da comitiva vale nesta visagem: o dano contra chefes no Corpo-Seco, mais com
+// ele tonto, e 1 nas comuns. O bônus é da comitiva inteira, então tanto faz quem bateu.
 function getBossDamage(context: StepContext, enemy: SceneEnemy): number {
-  return enemy.isBoss ? (context.fighters[0]?.bossDamage ?? 1) : 1;
+  if (!enemy.isBoss) {
+    return 1;
+  }
+  const isStunned = (context.draft.duel?.stunnedSeconds ?? 0) > 0;
+  return (context.fighters[0]?.bossDamage ?? 1) * (isStunned ? DUEL.stun.damageTaken : 1);
 }
 
 // Tira vida da visagem. Se zerar, ela sai do mapa e vai para a lista de derrotas, enche a
@@ -559,6 +574,7 @@ function damageEnemy(
   context.events.push({ type: 'defeat', x: enemy.x, y: enemy.y, enemyId: enemy.enemyId });
   if (enemy.isBoss) {
     draft.bossState = 'defeated';
+    winDuel(draft);
     context.events.push({ type: 'bossDefeated', x: enemy.x, y: enemy.y, enemyId: enemy.enemyId });
   }
   maybeDropFootprint(context, { x: enemy.x, y: enemy.y });

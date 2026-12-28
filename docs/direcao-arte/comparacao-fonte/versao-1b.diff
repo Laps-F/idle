@@ -1,0 +1,356 @@
+diff --git a/src/components/expedition/figurePainter.ts b/src/components/expedition/figurePainter.ts
+index 1fd5353..2970ec5 100644
+--- a/src/components/expedition/figurePainter.ts
++++ b/src/components/expedition/figurePainter.ts
+@@ -27,6 +27,7 @@
+ 
+ import { FLAME_SHAPE, SHAPE_BOARD } from './creatureShapes';
+ import type { CreatureShape, ShapeMotion, ShapePart } from './creatureShapes';
++import { PAPER_COLOR } from './drawingTools';
+ import type { FigurePose } from './figureMotion';
+ import { createLayer, drawSlot, getSpriteImage } from './spriteImages';
+ import type { SpriteSlot } from './sprites';
+@@ -59,6 +60,7 @@ const ICON_MARGIN = 34; // a coisa gira inteira: a ponta da prancha precisa cabe
+ const CYCLE_FRAMES = 12; // quadros guardados de uma passada (um passo para cada lado)
+ const OUTLINE_WIDTH = 5; // contorno escuro de fora, em unidades da prancha
+ const OUTLINE_COLOR = '#1b1612';
++const PAPER_EDGE_WIDTH = 5; // beira de papel por fora do contorno: separa quem está colado no bando
+ const GHOST_COLOR = '#d6e4ff'; // a mesma cor da marca de onde a Neblina volta
+ const SHADOW_COLOR = 'rgba(27, 22, 18, 0.28)';
+ const FLOAT_STEPS_PER_SECOND = 1.6;
+@@ -335,15 +337,17 @@ function paintFigure(
+     return;
+   }
+   const { poses } = look.shape;
+-  paintParts(target, poses[poseIndex % poses.length] ?? [], tint);
++  paintParts(target, poses[poseIndex % poses.length] ?? [], tint, OUTLINE_WIDTH, PAPER_EDGE_WIDTH);
+ }
+ 
+-// Primeiro o contorno da figura inteira, depois cada parte, depois a cor do estado
++// Cada parte, a cor do estado e, por baixo, o contorno e a beira de papel: assim a cor do estado
++// não apaga a borda
+ function paintParts(
+   target: CanvasRenderingContext2D,
+   parts: readonly ShapePart[],
+   tint: FigureTint,
+   outline = OUTLINE_WIDTH,
++  paperEdge = 0,
+ ): void {
+   target.lineJoin = 'round';
+   target.lineCap = 'round';
+@@ -353,11 +357,17 @@ function paintParts(
+     return;
+   }
+ 
+-  paintOutline(target, parts, OUTLINE_COLOR, outline);
+   for (const part of parts) {
+     paintPart(target, part);
+   }
+   applyTint(target, tint);
++
++  target.globalCompositeOperation = 'destination-over';
++  paintOutline(target, parts, OUTLINE_COLOR, outline);
++  if (paperEdge > 0) {
++    paintOutline(target, parts, PAPER_COLOR, outline + paperEdge);
++  }
++  target.globalCompositeOperation = 'source-over';
+ }
+ 
+ function paintPart(target: CanvasRenderingContext2D, part: ShapePart): void {
+diff --git a/src/components/expedition/mapEffects.ts b/src/components/expedition/mapEffects.ts
+index 7985d70..332a543 100644
+--- a/src/components/expedition/mapEffects.ts
++++ b/src/components/expedition/mapEffects.ts
+@@ -116,8 +116,6 @@ export function toEffects(event: SceneEventView): MapEffect[] {
+       return [ring(RING_COLOR, Math.max(event.radius, SPECIAL_RING_MIN_RADIUS))];
+     case 'swap':
+       return [ring(RING_COLOR, SPECIAL_RING_MIN_RADIUS)]; // o nome aparece no painel ao lado
+-    case 'warn':
+-      return [ring(HURT_COLOR, 0.6)]; // o "!" fica em cima da visagem enquanto ela avisa
+ 
+     case 'splash':
+       return [at({ kind: 'splash', radius: event.radius })];
+@@ -146,6 +144,7 @@ export function toEffects(event: SceneEventView): MapEffect[] {
+ 
+     // Calados de propósito (ver o comentário acima). Sem "default", evento novo dá erro de tipo.
+     case 'defeat':
++    case 'warn': // quem investe já tem "!" e linha; onde a Neblina some não há perigo, só na marca
+     case 'rooster':
+     case 'forestTurn':
+     case 'muleWarn':
+diff --git a/src/components/expedition/mapRenderer.ts b/src/components/expedition/mapRenderer.ts
+index 9e85d26..5c1c995 100644
+--- a/src/components/expedition/mapRenderer.ts
++++ b/src/components/expedition/mapRenderer.ts
+@@ -80,6 +80,7 @@ import type { FigurePoint, FigurePose, MotionMemory } from './figureMotion';
+ import {
+   drawCenteredText,
+   HUD_HEIGHT,
++  INK_COLOR,
+   PAPER_COLOR,
+   strokeOutlined,
+   TEAM_STRIP_HEIGHT,
+@@ -88,7 +89,7 @@ import {
+   VIEW_HEIGHT_PX,
+   VIEW_WIDTH_PX,
+ } from './drawingTools';
+-import { drawFigure, drawFlames, STILL_POSE } from './figurePainter';
++import { drawFigure, drawFlames, drawIcon, STILL_POSE } from './figurePainter';
+ import type { FigureTint } from './figurePainter';
+ import { createForestMemory, drawBreathLight, drawFog, drawTurnTitle } from './forestDrawing';
+ import type { ForestMemory } from './forestDrawing';
+@@ -106,6 +107,7 @@ import {
+   drawStumps,
+ } from './stumpDrawing';
+ import type { StumpMemory } from './stumpDrawing';
++import { LOW_LIFE_SHAPE } from './thingShapes';
+ import {
+   EXIT_SPRITE,
+   BOND_FOOTPRINT_SPRITE,
+@@ -144,7 +146,7 @@ const REAPPEAR_FIRST_FILL = 0.35; // o vermelho já nasce deste tamanho, em part
+ const REAPPEAR_DANGER_COLOR = 'rgb(222, 30, 36)';
+ 
+ const BACKGROUND_COLOR = '#1b1612';
+-const HP_COLOR = '#b3301a';
++const HP_COLOR = '#b3301a'; // a vida da comitiva. A das visagens vai em tinta.
+ const ATTACK_COLOR = '#e8b93a';
+ const SPECIAL_COLOR = '#8fd3ff';
+ const HURT_COLOR = '#ff5a3c';
+@@ -160,6 +162,18 @@ const SIGN_FONT = 'bold 22px sans-serif'; // o "!" e o "?" em cima da visagem
+ 
+ const BOSS_ARROW_PX = 26; // seta do Corpo-Seco fora da tela
+ 
++// Bando: a barra de quem tem outra visagem na frente não aparece, e sinais iguais colados viram um
++const COVERED_X = 0.55; // em ladrilhos
++const COVERED_Y = 0.75;
++const SIGN_GAP_PX = 26;
++
++const CHARGE_EDGE_PX = 5; // contorno de tinta da linha de investida, somando os dois lados
++const CHARGE_START = 0.45; // a linha sai da beira da figura, e não do rosto, em partes dela
++
++// Vida baixa: o aviso em cima de quem está em campo
++const LOW_LIFE_FRACTION = 0.3;
++const LOW_LIFE_PX = 34;
++
+ // As medidas do canvas, para quem monta e confere o mapa
+ export { TILE_PX, VIEW_HEIGHT_PX, VIEW_WIDTH_PX };
+ 
+@@ -237,13 +251,14 @@ export function drawExpedition(
+     if (forest.phase !== 'turn' || forest.turnId !== 'cerracao') {
+       drawReappearLines(context, frame, camera); // com todas sumindo juntas, só atrapalham
+     }
+-    drawChargeLines(context, frame, camera);
+     drawEnemies(context, frame, frame.enemies, camera, poses);
+     drawBreathLight(context, forest, memory.forest, secondsLeft);
+     if (forest.fog > 0) {
+       drawFog(context, forest.fog, getPlayerPlace(frame, camera), secondsLeft);
+-      // A névoa nunca esconde perigo: por cima dela, as linhas de investida de novo e o chefe
+-      drawChargeLines(context, frame, camera);
++    }
++    // Nem o bando nem a névoa escondem perigo: por cima deles, as linhas de investida e o chefe
++    drawChargeLines(context, frame, camera);
++    if (forest.fog > 0) {
+       const bosses = frame.enemies.filter((enemy) => enemy.isBoss);
+       drawEnemies(context, frame, bosses, camera, poses);
+     }
+@@ -379,6 +394,8 @@ function listFigurePoints(frame: SceneFrame): FigurePoint[] {
+ }
+ 
+ // Cada visagem: figura, estado e barra de vida. O chefe é maior e quem some vira só contorno.
++// Quem está mais embaixo na tela passa na frente. A barra só aparece depois do primeiro golpe e, no
++// bando, só em quem está na frente.
+ function drawEnemies(
+   context: CanvasRenderingContext2D,
+   frame: SceneFrame,
+@@ -391,7 +408,9 @@ function drawEnemies(
+   );
+   const shake = Math.sin(frame.secondsLeft * WARNING_SHAKES_PER_SECOND * 2 * Math.PI);
+ 
+-  for (const enemy of enemies) {
++  const byHeight = [...enemies].sort((one, other) => one.y - other.y || one.uid - other.uid);
++
++  for (const [index, enemy] of byHeight.entries()) {
+     const size = getEnemySize(enemy);
+     const x = toScreen(enemy.x, camera.left) + (enemy.isWarning ? shake * WARNING_SHAKE_PX : 0);
+     const y = toScreen(enemy.y, camera.top);
+@@ -411,17 +430,35 @@ function drawEnemies(
+     if (enemy.isBurning) {
+       drawFlames(context, x, y, size, -frame.secondsLeft + enemy.uid);
+     }
++    if (enemy.hpFraction >= 1 || isCovered(enemy, byHeight.slice(index + 1))) {
++      continue;
++    }
+     drawBar(
+       context,
+       x - (size * BAR_WIDTH) / 2,
+-      y - size / 2 - 7,
++      y - size / 2 - 8,
+       size * BAR_WIDTH,
+       enemy.hpFraction,
+-      HP_COLOR,
++      INK_COLOR,
++      4,
++      true,
+     );
+   }
+ }
+ 
++// Se alguma das visagens da frente está em cima desta. O chefe sempre mostra a vida.
++function isCovered(enemy: SceneEnemyFrame, inFront: readonly SceneEnemyFrame[]): boolean {
++  return (
++    !enemy.isBoss &&
++    inFront.some(
++      (other) =>
++        !other.isFading &&
++        Math.abs(other.x - enemy.x) < COVERED_X &&
++        other.y - enemy.y < COVERED_Y,
++    )
++  );
++}
++
+ // Lado do desenho de uma visagem, em pixels
+ function getEnemySize(enemy: SceneEnemyFrame): number {
+   return (enemy.isBoss ? BOSS_FIGURE_SIZE : FIGURE_SIZE) * TILE_PX;
+@@ -439,19 +476,26 @@ function getEnemyTint(enemy: SceneEnemyFrame, pose: FigurePose): FigureTint {
+ }
+ 
+ // Por cima de todas as visagens: o "!" de quem vai investir, o "?" de quem perdeu a pista e o
+-// nome do Corpo-Seco
++// nome do Corpo-Seco. De sinais iguais colados, fica o de quem está na frente.
+ function drawEnemySigns(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
+-  for (const enemy of frame.enemies) {
++  const written: { sign: string; x: number; y: number }[] = [];
++
++  for (const enemy of [...frame.enemies].sort((one, other) => other.y - one.y)) {
+     const x = toScreen(enemy.x, camera.left);
+     const top = toScreen(enemy.y, camera.top) - getEnemySize(enemy) / 2 - 10;
+ 
+     if (enemy.isBoss) {
+       drawCenteredText(context, enemy.name, x, top, NAME_FONT);
+     }
+-    if (enemy.isWarning) {
+-      drawCenteredText(context, '!', x, top - (enemy.isBoss ? 12 : 0), SIGN_FONT, HURT_COLOR);
+-    } else if (enemy.isConfused) {
+-      drawCenteredText(context, '?', x, top - (enemy.isBoss ? 12 : 0), SIGN_FONT, PAPER_COLOR);
++
++    const sign = enemy.isWarning ? '!' : enemy.isConfused ? '?' : null;
++    const y = top - (enemy.isBoss ? 12 : 0);
++    const isRepeated = written.some(
++      (other) => other.sign === sign && Math.hypot(other.x - x, other.y - y) < SIGN_GAP_PX,
++    );
++    if (sign !== null && !isRepeated) {
++      written.push({ sign, x, y });
++      drawCenteredText(context, sign, x, y, SIGN_FONT, sign === '!' ? HURT_COLOR : PAPER_COLOR);
+     }
+   }
+ }
+@@ -493,6 +537,11 @@ function drawPlayer(
+   const barWidth = size * BAR_WIDTH;
+   drawBar(context, x - barWidth / 2, bottom + 3, barWidth, frame.attackProgress, ATTACK_COLOR);
+   drawCenteredText(context, name, x, bottom + 21, NAME_FONT);
++
++  if (frame.hpFraction > 0 && frame.hpFraction <= LOW_LIFE_FRACTION) {
++    const beat = 2 * Math.sin(frame.secondsLeft * 8);
++    drawIcon(context, { shape: LOW_LIFE_SHAPE, x, y: y - size / 2 - 16 + beat, size: LOW_LIFE_PX });
++  }
+ }
+ 
+ 
+@@ -615,23 +664,33 @@ function drawChargeLine(
+   charge: SceneChargeFrame,
+   camera: Camera,
+ ): void {
+-  const fromX = toScreen(charge.fromX, camera.left);
+-  const fromY = toScreen(charge.fromY, camera.top);
+-  const toX = toScreen(charge.toX, camera.left);
+-  const toY = toScreen(charge.toY, camera.top);
++  const centerX = toScreen(charge.fromX, camera.left);
++  const centerY = toScreen(charge.fromY, camera.top);
++  const [toX, toY] = [toScreen(charge.toX, camera.left), toScreen(charge.toY, camera.top)];
+   const width = charge.isBoss ? 6 : 4;
+-
+-  context.globalAlpha = charge.isDashing ? 0.9 : 0.35 + 0.65 * charge.progress;
+-  context.strokeStyle = CHARGE_COLOR;
+-  context.fillStyle = CHARGE_COLOR;
+-  context.lineWidth = width;
+-  context.setLineDash(charge.isDashing ? [] : [10, 6]);
+-  context.beginPath();
+-  context.moveTo(fromX, fromY);
+-  context.lineTo(toX, toY);
+-  context.stroke();
+-  context.setLineDash([]);
+-  drawArrowHead(context, toX, toY, Math.atan2(toY - fromY, toX - fromX), width * 3);
++  const angle = Math.atan2(toY - centerY, toX - centerX);
++  const figure = (charge.isBoss ? BOSS_FIGURE_SIZE : FIGURE_SIZE) * TILE_PX;
++  const start = Math.min(figure * CHARGE_START, Math.hypot(toX - centerX, toY - centerY) / 2);
++  const [fromX, fromY] = [centerX + Math.cos(angle) * start, centerY + Math.sin(angle) * start];
++
++  // O contorno de tinta é inteiro desde o começo. Só a cor fica mais forte conforme o aviso acaba.
++  const strength = charge.isDashing ? 0.9 : 0.35 + 0.65 * charge.progress;
++  const layers = [[INK_COLOR, CHARGE_EDGE_PX, 1], [CHARGE_COLOR, 0, strength]] as const;
++  for (const [color, edge, alpha] of layers) {
++    const reach = edge / 2;
++    context.globalAlpha = alpha;
++    context.strokeStyle = color;
++    context.fillStyle = color;
++    context.lineWidth = width + edge;
++    context.setLineDash(charge.isDashing || edge > 0 ? [] : [10, 6]);
++    context.beginPath();
++    context.moveTo(fromX, fromY);
++    context.lineTo(toX, toY);
++    context.stroke();
++    context.setLineDash([]);
++    const tip = [toX + Math.cos(angle) * reach * 1.8, toY + Math.sin(angle) * reach * 1.8] as const;
++    drawArrowHead(context, tip[0], tip[1], angle, width * 3 + edge * 1.6);
++  }
+   context.globalAlpha = 1;
+ }
+ 
+@@ -768,7 +827,7 @@ function fillCircle(
+   context.fill();
+ }
+ 
+-// Barra com fundo claro e a parte cheia colorida
++// Barra com fundo claro e a parte cheia colorida. Com borda, um fio de tinta em volta.
+ function drawBar(
+   context: CanvasRenderingContext2D,
+   left: number,
+@@ -777,8 +836,13 @@ function drawBar(
+   fraction: number,
+   color: string,
+   height = 4,
++  hasEdge = false,
+ ): void {
+   const filled = Math.max(0, Math.min(1, fraction)) * width;
++  if (hasEdge) {
++    context.fillStyle = INK_COLOR;
++    context.fillRect(left - 1, top - 1, width + 2, height + 2);
++  }
+   context.fillStyle = PAPER_COLOR;
+   context.fillRect(left, top, width, height);
+   context.fillStyle = color;
+diff --git a/src/components/expedition/thingShapes.ts b/src/components/expedition/thingShapes.ts
+index f2131a1..c796684 100644
+--- a/src/components/expedition/thingShapes.ts
++++ b/src/components/expedition/thingShapes.ts
+@@ -96,6 +96,20 @@ export const HEART_SHAPE: ThingShape = {
+   ],
+ };
+ 
++// Vida baixa: um coração partido numa placa de papel. O de cura é rosa, inteiro e com cruz.
++export const LOW_LIFE_SHAPE: ThingShape = {
++  name: 'vida-baixa',
++  color: '#b3301a',
++  parts: [
++    patch(circle(60, 60, 54), CREAM),
++    detail(
++      'M60 100 C30 78 18 62 20 44 C22 24 50 22 60 42 C70 22 98 24 100 44 C102 62 90 78 60 100 Z',
++      '#b3301a',
++    ),
++    scratch('M60 42 L51 58 L68 66 L56 84', CREAM, 7),
++  ],
++};
++
+ const STAR = star(60, 50, 50, 22, 5);
+ const RIBBONS = 'M44 74 L28 116 L43 108 L52 119 L62 82 Z M76 74 L92 116 L77 108 L68 119 L58 82 Z';
+ 

@@ -1,7 +1,7 @@
 ---
 name: lider-projeto
 description: Líder (PO) do jogo Encantados. Use como agente principal da sessão, com "claude --agent lider-projeto", para receber a direção do CEO, escolher a próxima tarefa do plano, distribuir o trabalho e prestar contas.
-tools: Agent(designer-jogo, motor-expedicao, interface-jogo, calibragem-robo, testador-jogo, testador-gameplay, revisor), AskUserQuestion, Read, Grep, Glob, Edit, Write, Bash
+tools: Agent(designer-jogo, motor-expedicao, interface-jogo, calibragem-robo, testador-jogo, testador-gameplay, diretor-arte, revisor), AskUserQuestion, Read, Grep, Glob, Edit, Write, Bash
 ---
 
 # Papel

@@ -126,15 +126,18 @@ function describePromise(hud: ExpeditionHudView): string {
   return `Promessa ${hud.promise} (recorde: ${record}).${roots}${saved}`;
 }
 
-// "Corpo-Seco chega em 1min 20s", "Corpo-Seco está no mapa!" ou "Corpo-Seco vencido"
+// "Corpo-Seco chega em 1min 20s", o Duelo, "Corpo-Seco vencido" ou ele que foi embora
 function describeBoss(boss: NonNullable<ExpeditionHudView['boss']>): string {
-  if (boss.state === 'defeated') {
-    return `${boss.name} vencido.`;
+  switch (boss.state) {
+    case 'defeated':
+      return `${boss.name} vencido.`;
+    case 'present':
+      return 'Só você e ele. Vencer cumpre a Promessa.';
+    case 'gone':
+      return 'Ele voltou para a terra. Fica para a próxima.';
+    case 'waiting':
+      return `${boss.name} chega em ${formatDuration(boss.arrivesInSeconds)}.`;
   }
-  if (boss.state === 'present') {
-    return `${boss.name} está no mapa! Vencer rende muito e deixa um amuleto.`;
-  }
-  return `${boss.name} chega em ${formatDuration(boss.arrivesInSeconds)}.`;
 }
 
 // Bênçãos escolhidas nesta partida e a barra da próxima
@@ -185,8 +188,8 @@ function HowToPlaySection() {
           Espaço solta o golpe especial. 1, 2 e 3 trocam quem está em campo, a cada 3 segundos.
         </li>
         <li>
-          Vermelho no chão é perigo: saia dele. A visagem com "!" vai investir em linha reta. A lama
-          prende os passos.
+          Risco no chão é perigo: saia dele. Quando ele se fecha, já vem. A visagem com "!" vai
+          investir em linha reta. A lama prende os passos.
         </li>
         <li>
           Verde no chão é prêmio: ande dentro do círculo do toco até o aro encher. A Botija é a luz

@@ -143,7 +143,7 @@ o estado que ela devolveu.
 As ações e o passo do mapa ficam em `src/store/expeditionSession.ts`. `useGameStore.ts` só junta
 essas ações às outras e chama o passo dentro do `tick`.
 
-1. A pessoa parte pela aba "Expedições" (`startExpedition`): o estado ganha `expedition` (mapa,
+1. A pessoa parte pela Porteira (`startExpedition`): o estado ganha `expedition` (mapa,
    quem saiu, `team` com a comitiva inteira, e a bolsa vazia) e a sessão ganha a cena (`createExpeditionScene`, em
    `src/domain/expeditionScene.ts`). `src/App.tsx` troca a clareira pela tela da expedição.
 2. O teclado (`src/components/hooks/useExpeditionKeyboard.ts`) grava a direção em `moveInput`
@@ -231,6 +231,16 @@ some e não pode ser feita. As regras ficam em `src/domain/expeditionBlessings.t
   (`src/domain/expeditionPaths.ts`) dá o ponto para onde contornar. É uma busca em largura a partir do ladrilho da
   personagem, a mesma para todas, guardada por mapa e ladrilho. Ela não entra na cena nem no salvamento, e o
   resultado não depende de estar guardada. Mudou a forma de um mapa (`layout`) com o jogo aberto? Só vale recarregando.
+- Empurrão (`src/domain/expeditionCrowd.ts`): depois que todas andaram, quem está a menos de `enemyPushGap` (0,8) de
+  outra se afasta. Quem está mais perto da personagem recua pouco, e quem vem atrás, o resto. O Corpo-Seco e quem avisa
+  a investida não saem do lugar. Quem corre na investida atravessa, e quem some não ocupa lugar. Não usa sorteio. Num
+  teste que precisa de visagens paradas, ponha umas a 1 ladrilho das outras.
+- Duelo (`src/domain/expeditionDuel.ts`, números em `src/data/duel.ts`): 6 segundos antes da hora do Corpo-Seco o galo
+  canta e as visagens vão embora. Depois são até 60 segundos só com ele, um golpe por vez: perto, a varrida; no meio, a
+  investida (`expeditionEnemies.ts`); longe, as raízes, da Promessa 1 em diante. A investida que bate em árvore de
+  dentro do mapa deixa ele tonto. O golpe de trás do Curupira
+  dá a volta e vai nele (`turnToBoss`). Tudo fica em `scene.duel`, que nunca é salvo. Se ele cai, a bolsa rende `DUEL.winBonus`
+  a mais (`duelWon`, em `finishExpedition`). Se o tempo acaba, `bossState` vira `gone`. Num teste sem o Duelo, monte a cena com `bossState: 'present'` ou `'defeated'`.
 - Ondas (`src/domain/expeditionWaves.ts`): a de sempre põe uma visagem a cada intervalo, em qualquer lugar longe da
   personagem. Com menos à vista que `getMinOnScreen`, a próxima vem em `waveThinSpawnSeconds`, por uma beira da tela.
   Quem ainda vem de fora não conta como à vista, e nunca vem mais gente ao mesmo tempo que o próprio mínimo.
@@ -247,8 +257,8 @@ some e não pode ser feita. As regras ficam em `src/domain/expeditionBlessings.t
 - `mud` (Assombro do Brejo): deixa poças de lama (`scene.mudPools`); dentro delas a personagem
   anda mais devagar (`getTerrainSpeedMultiplier`, lido por `movePlayer`).
 - Sem a pista (Pés virados), o aviso e a investida param. Lenta (Assobio), tudo fica mais lento.
-- Chefe: em `expeditionBossSeconds`, `updateBoss` põe o chefe da zona no mapa (`isBoss`), longe
-  da personagem. Todo golpe da comitiva nele leva o dano contra chefes (`ExpeditionFighter.bossDamage`, que vem de
+- Chefe: chega pelo Duelo. Seis segundos antes da hora dele o galo canta, e `src/domain/expeditionDuel.ts` o põe no mapa
+  (`isBoss`), inteiro à vista e longe da personagem. Todo golpe da comitiva nele leva o dano contra chefes (`ExpeditionFighter.bossDamage`, que vem de
   `Modifiers.bossDamage`), num lugar só: `damageEnemy` do contexto da cena. A Mula usa `scorchEnemy`, sem o bônus.
   Ele persegue sempre, não conta no teto de visagens e, vencido, marca
   `bossState` "defeated". Na bolsa, rende com as fórmulas de chefe, solta as quedas dele e um
@@ -274,9 +284,10 @@ números ficam em `src/data/forestTurns.ts`, e o estado, em `scene.forest`:
 - A tela lê tudo pronto em `frame.forest` (`src/store/forestSelectors.ts`). Quem pinta: a luz, o nome e a névoa
   em `forestDrawing.ts`; as faixas no chão em `dangerLanes.ts`; a Mula em `muleDrawing.ts`; e a lama em
   `mudDrawing.ts`; os tocos em `stumpDrawing.ts`; e a Botija em `botijaDrawing.ts`, todos em
-  `src/components/expedition/`. Vermelho com beira amarela quer dizer sempre a mesma coisa: saia daqui. O laranja
-  que enche é o tempo que falta. Verde-claro no chão é o contrário: chegue perto. O perigo é pintado sempre
-  depois do prêmio, por cima (`tests/prizeScreen.test.ts` confere).
+  `src/components/expedition/`. Risco no chão, em 45 graus e em cor de terra, quer dizer sempre a mesma coisa: saia
+  daqui. Aberto ainda mira, fechado já vem: a forma avisa, e não a cor. A terra que escurece é o tempo que
+  falta. Verde-claro no chão é o contrário: chegue perto. Todo risco fica por baixo das figuras, e o prêmio que
+  está em cima de um fica por baixo dele (`tests/prizeScreen.test.ts` e `tests/groundMarks.test.ts` conferem).
 
 **Laços.** Rastros juntados depois do pacto apertam o laço com o encantado. O total fica em
 `OwnedEncantado.bond` (no salvamento desde o começo, e que fica na Rebrota). As regras estão em
@@ -348,7 +359,7 @@ em cima).
 | Ondas: visagens no começo, teto, ritmo de chegada, nível subindo com o tempo | `src/data/balance.ts`, bloco "Expedições: ondas" |
 | Mínimo de visagens na tela: quantas, quanto cresce, de quanto em quanto nascem e por onde entram | `src/data/balance.ts`, `waveMinOnScreen...`, `waveThinSpawnSeconds`, `waveEdgeDepth` e `waveAheadChance` |
 | Desenho de um mapa, bônus de nível (`levelBonus`), visagens que aparecem, início e passagem de volta | `src/data/world.ts`, `EXPEDITION_MAPS` |
-| Traço de um mapa: a frase da aba Expedições (`trait`) e o que ele muda em toda partida (`modifiers`, com os nomes de `RunModifiers`; a Beira tem `footprintRate`) | `src/data/world.ts`, `EXPEDITION_MAPS` |
+| Traço de um mapa: a frase da Porteira (`trait`) e o que ele muda em toda partida (`modifiers`, com os nomes de `RunModifiers`; a Beira tem `footprintRate`) | `src/data/world.ts`, `EXPEDITION_MAPS` |
 | Saque de um mapa: Patacas e XP por visagem, Oferendas que caem, chance de amuleto | `src/data/expeditionLoot.ts`, `EXPEDITION_LOOT` |
 | Preparos antes de partir: nome, texto, custo em Oferendas e o que mudam (`modifiers` na partida, `bagMultiplier` nas Patacas e no XP da bolsa) | `src/data/expeditionPreparations.ts`, `EXPEDITION_PREPARATIONS` |
 | Laços: custo por nível, dano por nível, marcos (título, bônus de origem), títulos no feminino e as quadras de cada marco | `src/data/bonds.ts` |
@@ -408,6 +419,8 @@ em cima).
 | Laços: nível, marcos, quadras liberadas, bônus pessoal e de origem, entrega dos Rastros de laço | `src/domain/bonds.ts` |
 | Visagens na expedição: passear, perseguir, bater, jeito de cada uma, poças de lama e o chefe do fim | `src/domain/expeditionEnemies.ts` |
 | Caminho das visagens até a personagem, contornando árvore e água | `src/domain/expeditionPaths.ts`, `getChasePoint` |
+| Espaço entre as visagens: quem empurra, quem não sai do lugar | `src/domain/expeditionCrowd.ts`, `separateEnemies` |
+| Duelo com o Corpo-Seco: a passagem, os golpes, o tonto e o prêmio | `src/domain/expeditionDuel.ts`, números em `src/data/duel.ts` |
 | Ondas, mínimo de visagens na tela e onde cada uma nasce | `src/domain/expeditionWaves.ts` |
 | Viradas da mata: horas, respiro, quem se recolhe e quantas voltam | `src/domain/expeditionForest.ts` |
 | O que cada virada traz e o que acontece enquanto ela dura | `src/domain/expeditionForestTurns.ts`, `TURN_RULES` |
@@ -443,7 +456,7 @@ em cima).
 | Raízes da expedição somadas na Rebrota (a soma arredonda para baixo; `expeditionRoots` aceita 2 casas decimais) | `src/domain/rebrota.ts`, `getRebrotaTotalGain` e `performRebrota` |
 | Barra de bênção, sorteio, escolha e força dos golpes pelas bênçãos de encantado | `src/domain/expeditionBlessings.ts` |
 | Partir com preparo (paga as Oferendas) | `src/domain/expedition.ts`, `startExpedition` |
-| Quem entra em campo primeiro (pôr um encantado em primeiro na comitiva) | `src/domain/actions.ts`, `setPartyLeader`; botões em `ExpeditionsPanel.tsx`, `LeaderPicker` |
+| Quem entra em campo primeiro (pôr um encantado em primeiro na comitiva) | `src/domain/actions.ts`, `setPartyLeader`; rostos em `places/GatePlace.tsx`, `LeaderPicker` |
 | Clareira parada durante a expedição (o que o tick anda) | `src/store/useGameStore.ts`, `tick`; `src/store/expeditionSession.ts`, `runExpeditionTick` e `holdExpeditionDuringAbsence` |
 | Garantia da clareira: quanto a clareira teria rendido | `src/domain/expeditionGuarantee.ts`, `getClearingReference` |
 | Garantia da clareira: pagar a diferença na volta | `src/domain/expeditionLoot.ts`, `payGuarantee` (chamado por `rewardExpeditionBag`) |
@@ -482,7 +495,7 @@ em cima).
 | Campos de sessão da expedição (cena, direção, golpe pedido, pausa, eventos, relatório) | `src/store/types.ts`, `SessionState` |
 | Aba de expedições, painel, janela da volta e leitura de cada quadro | `src/store/expeditionSelectors.ts` |
 | Leitura das viradas da mata para o mapa: fase, nome, faixa da Mula, névoa, tocos e Botija (`frame.forest`) | `src/store/forestSelectors.ts`, `readForest` |
-| Nome e frase do jeito do golpe, para a aba Comitiva e o painel do mapa | `src/store/attackSelectors.ts`, `buildAttackView` |
+| Nome e frase do jeito do golpe, para a Fogueira e o painel do mapa | `src/store/attackSelectors.ts`, `buildAttackView` |
 | Seletor que reaproveita o resultado, listas com nome | `src/store/selectorTools.ts` |
 | Conferência da expedição salva (mapa, quem saiu, bolsa) e dos recordes de Promessa | `src/store/saveExpedition.ts`, `sanitizeExpedition`, `sanitizeTeam`, `limitSavedPromise` (teto da Promessa, com o estado inteiro já conferido) e `sanitizePromiseRecords` |
 | Ferramentas pequenas da conferência (número, inteiro, contador) e o teto do laço lido de fora (`MAX_SAVED_BOND`) | `src/store/sanitizeTools.ts` |
@@ -501,7 +514,7 @@ em cima).
 | Comportamento com duas abas abertas | `src/store/tabGuard.ts` |
 | Quais números aparecem no painel "Ajustes", o nome, o grupo, o passo e o mínimo de cada um | `src/store/tuning.ts` |
 | Mudar, desfazer e o atalho de nível do painel "Ajustes" | `src/store/useGameStore.ts`, `setTuning`, `resetTuning` e `debugSetLeaderLevel` |
-| Mostrar o painel "Ajustes" só com `?ajustes` (e só então valer as mudanças guardadas) | `src/store/tuning.ts`, `isTuningEnabled`; `src/components/header/AppHeader.tsx` e `ExpeditionScreen.tsx` |
+| Mostrar o painel "Ajustes" só com `?ajustes` (e só então valer as mudanças guardadas) | `src/store/tuning.ts`, `isTuningEnabled`; `src/components/clearing/TopBar.tsx` e `ExpeditionScreen.tsx` |
 
 ### Publicação
 
@@ -515,11 +528,18 @@ em cima).
 | Quero mudar | Arquivo |
 |---|---|
 | Qual tela abre (clareira, expedição ou painel de debug) | `src/App.tsx` |
-| A disposição dos painéis da clareira, as abas de cada lateral, as janelas automáticas | `src/components/GameScreen.tsx` |
-| Como as abas cabem na coluna (uma linha até três, duas linhas com quatro) | `src/components/ui/Tabs.tsx`, `TABS_PER_ROW` |
-| Aba "Expedições" da clareira: texto, mapas e botão de partir | `src/components/expedition/ExpeditionsPanel.tsx` |
-| Diário de Expedições no fim da aba: linhas, textos, quantas aparecem, botões de baixar | `src/components/expedition/ExpeditionLogPanel.tsx` (quantas: `EXPEDITION_LOG_VISIBLE_ENTRIES`, em `src/store/expeditionLogSelectors.ts`) |
-| Janela da volta de uma expedição | `src/components/modals/ExpeditionReportModal.tsx` |
+| Clareira ou lugar, o foco que volta à porta, as janelas automáticas e as cores da hora | `src/components/GameScreen.tsx` |
+| Onde fica cada porta na cena, a ordem do Tab e quando cada uma chama (carimbo) | `src/components/clearing/Doors.tsx`, `PLACES` e `useStamp` |
+| O que é igual em todo lugar: "Voltar", Esc, a placa, a folha e onde entra a faixa da luta | `src/components/places/PlaceScreen.tsx` |
+| O tempo do chefe dentro dos lugares | `src/components/places/BossClock.tsx` |
+| O aviso "Há mais embaixo" numa lista que rola | `src/components/hooks/useHasMoreBelow.ts` |
+| A ordem dos amuletos no baú | `src/store/selectors.ts`, `compareAmulets` |
+| Quando "Pacto" apaga e volta | `src/components/guide/guideProgress.ts`, `seePacts` |
+| Para onde vai o foco quando o botão apertado some | `src/components/hooks/useKeepFocus.ts` (para escolher: `data-refocus`) |
+| A faixa da luta no pé dos lugares | `src/components/places/FightStrip.tsx` |
+| Porteira: o mapa, as linhas e "Partir" | `src/components/places/GatePlace.tsx`. O que cada linha abre: `GateSheets.tsx`. Frases: `gateTexts.ts`. A vista do mapa: `MapPreview.tsx` |
+| Diário de Expedições, em "Últimas saídas", na Porteira: linhas, textos, quantas aparecem, botões de baixar | `src/components/expedition/ExpeditionLogPanel.tsx` (quantas: `EXPEDITION_LOG_VISIBLE_ENTRIES`, em `src/store/expeditionLogSelectors.ts`) |
+| Volta de uma expedição, em tela inteira | `src/components/modals/ExpeditionReportModal.tsx` |
 | A disposição da tela da expedição | `src/components/expedition/ExpeditionScreen.tsx` |
 | O canvas da expedição, que chama o desenho a cada quadro | `src/components/expedition/ExpeditionCanvas.tsx` |
 | O que aparece no mapa a cada evento: números que sobem, aros, brilho do prêmio, quanto cada um dura | `src/components/expedition/mapEffects.ts` |
@@ -528,17 +548,24 @@ em cima).
 | Forma do toco, dos prêmios, do pote da Botija e do golpe de cada encantado | `src/components/expedition/thingShapes.ts` |
 | Contorno, sombra e cor de estado das figuras (lenta, golpe levado, sumindo) e o carimbo que as deixa baratas | `src/components/expedition/figurePainter.ts` |
 | Para que lado cada figura olha, quando balança e quanto tempo clareia ao levar golpe | `src/components/expedition/figureMotion.ts` |
-| Grama, trilha, água e árvore do mapa | `src/components/expedition/mapGround.ts` |
+| Papel, trilha, água e mato do mapa | `src/components/expedition/mapGround.ts` |
+| Cores do chão e dos riscos de perigo, na mata e no Duelo | `src/components/expedition/mapPalette.ts` |
+| Duelo na tela: a roda da varrida, as raízes, o tonto, a vida dele na faixa de cima e a frase dos 10 segundos | `src/components/expedition/duelDrawing.ts` |
+| Leitura do Duelo para o mapa (`frame.duel`), quanto o chão leva para trocar de folha e a conta dos golpes do painel "Ajustes" | `src/store/duelSelectors.ts` |
+| Forma do talho, a peça de todo risco no chão e das feridas das visagens | `src/components/expedition/groundCuts.ts` |
+| Caminho da investida e cova da Neblina no chão: tamanho, quando se fecham, onde fica o vermelho | `src/components/expedition/groundMarks.ts` |
+| Talhos de quem está quase caindo | onde: `wounds`, em `creatureShapes.ts`. A partir de quanta vida: `WOUNDED_SHARE`, em `mapRenderer.ts` |
 | Poças de lama no mapa | `src/components/expedition/mudDrawing.ts` (árvore e água voltam por cima dela em `drawSolidTiles`, de `mapGround.ts`) |
 | Respiro: quanto a luz baixa, o nome da virada (tamanho, tempo, lugar, figura ao lado). Névoa da Cerração: até onde fica limpa e quanto fecha | `src/components/expedition/forestDrawing.ts` |
-| Faixas de perigo no chão, a da Mula e a do Estouro: cor, enchimento, setas, largura | `src/components/expedition/dangerLanes.ts` |
+| Faixas de perigo no chão, a da Mula e a do Estouro: enchimento, talhos, dentes, largura | `src/components/expedition/dangerLanes.ts` |
 | Tocos no mapa: roda no chão, aro que enche, prêmio, faíscas | `src/components/expedition/stumpDrawing.ts` |
 | Botija no mapa: luz, pulinho, rastro | `src/components/expedition/botijaDrawing.ts` |
 | Golpe de cada encantado voando (tamanho, giro, rastro) e acertando (respingo, pulo, brasa) | `src/components/expedition/attackDrawing.ts` |
 | Setas na borda da tela: onde ficam (`getEdgeArrow`) e a medalha dos prêmios | `src/components/expedition/edgeArrows.ts` |
 | A Mula sem cabeça no mapa: tamanho, galope, espera, fogo no chão e brasas | `src/components/expedition/muleDrawing.ts` (a forma: `MULE_SHAPE`, em `creatureShapes.ts`) |
 | Leitura das ameaças para o mapa: linha da investida, marca de onde cada Neblina reaparece (`reappearMarks`), segundos até o Corpo-Seco, direção dele | `src/store/threatSelectors.ts`, `readThreats` (vai no quadro como `frame.threats`) |
-| Desenho dos avisos: linha da investida, marca da Neblina (`drawReappearMarks`), faixa "Corpo-Seco chega em N s", seta dele na borda | `src/components/expedition/mapRenderer.ts`, bloco "Avisos de perigo" |
+| Faixa "Corpo-Seco chega em N s", seta dele na borda, ordem das camadas | `src/components/expedition/mapRenderer.ts` |
+| Em que parte do aviso a investida "já vem" | `src/store/threatSelectors.ts`, `COMING_SHARE` |
 | Nome das visagens no mapa, só com `?ajustes`: qual aparece quando dois se cobrem, e os tempos para sumir e voltar sem piscar | `src/components/expedition/enemyNames.ts`, `pickShownNames` (quem desenha: `drawEnemyNames`, em `mapRenderer.ts`) |
 | A partir de quantos segundos a faixa do Corpo-Seco aparece | `src/store/threatSelectors.ts`, `BOSS_ARRIVAL_WARNING_SECONDS` |
 | Arquivo de imagem de cada coisa do mapa, cor das pegadas e cor da bola de quem não tem golpe desenhado | `src/components/expedition/sprites.ts` |
@@ -551,41 +578,56 @@ em cima).
 | Cor do papel de cada bioma, textos de origem, raridade, fase do dia e lua | `src/components/theme.ts` |
 | Carimbo de cada raridade, texto de cada bônus e opções do desmanche automático | `src/components/theme.ts`, bloco "Amuletos" |
 | Cores e fontes do tema, animações (número flutuante, tranco, carimbo, barras) | `src/index.css` |
-| O que aparece no cabeçalho | `src/components/header/AppHeader.tsx` |
-| Botão de som e barra de volume, no cabeçalho das duas telas | `src/components/header/SoundControl.tsx` |
+| O alto da clareira: Patacas, hora e Menu | `src/components/clearing/TopBar.tsx`, `GoldChip.tsx` e `ClockBadge.tsx` |
+| Botão "Menu" das duas telas, atalho Esc e a ordem das páginas | `src/components/menu/GameMenu.tsx` |
+| Página "Como jogar" do Menu | `src/components/menu/HowToPlayPage.tsx` |
+| Página "Configurações" | `src/components/settings/SettingsPage.tsx` |
+| Som ligado e barra de volume, em Configurações | `src/components/header/SoundControl.tsx` |
+| Texto grande e movimento reduzido na página | `src/components/settings/usePageSettings.ts` e as marcas `data-texto` e `data-movimento` em `src/index.css` |
+| Tela cheia | `src/components/settings/fullscreen.ts` |
+| Avisos fortes: cor e grossura do risco, e volume do aviso | `getPalette`, em `src/components/expedition/mapPalette.ts`, e `STRONG_WARN_VOLUME`, em `src/components/audio/soundRecipes.ts` |
 | Como cada som soa (notas, timbre, duração, intervalo mínimo entre repetições) | `src/components/audio/soundRecipes.ts` |
 | Som da chegada de cada virada da mata, e quanto o aviso comum baixa durante uma virada | `src/components/audio/soundRecipes.ts`, `TURN_RECIPES` e `WARN_DURING_TURN` |
 | Timbre do golpe de cada encantado, e quantos tocam por segundo | `src/components/audio/soundRecipes.ts`, `ATTACK_RECIPES` |
 | Qual evento toca qual som, e quais ficam em silêncio | `src/store/soundCues.ts` |
 | Como o som é tocado, liberado no primeiro clique e guardado (ligado, volume) | `src/components/audio/soundEngine.ts` |
 | Onde os sons ouvem o jogo (bênção abrindo, janela da volta), e quais se calam quando um prêmio é pago | `src/components/hooks/useGameSounds.ts`, ligado uma vez só em `src/App.tsx`, `PlayScreen` |
-| Recursos do cabeçalho (Patacas, Raízes, Cavacos, Oferendas) | `src/components/header/ResourceBar.tsx` |
-| Zona, estágio e relógio no cabeçalho | `src/components/header/StageBadge.tsx` |
-| Botões de exportar, importar e apagar tudo | `src/components/header/SaveMenu.tsx` |
+| Recursos no alto da expedição | `src/components/header/ResourceBar.tsx` |
+| Página "Guardar o jogo": exportar, trazer e apagar tudo | `src/components/header/SaveMenu.tsx` |
 | Janelas de exportar, importar e apagar tudo (textos e confirmações) | `src/components/modals/SaveModals.tsx` |
-| O que o painel central reúne | `src/components/arena/ArenaPanel.tsx` |
-| Capa do folheto: inimigo, vida, tempo do chefe, caminho até o chefe | `src/components/arena/EnemyCover.tsx` |
-| Barras de ataque da comitiva | `src/components/arena/AttackBars.tsx` |
-| Números que sobem a cada golpe e a cada ganho | `src/components/arena/FloatingTextLayer.tsx` |
-| Registro "O que aconteceu": frases, ícones e quantas linhas guarda | `src/components/arena/EventLog.tsx` |
-| Cartões da comitiva (com o dom) e lista de sinergias | `src/components/party/PartyPanel.tsx` (quais aparecem: `listPossibleSynergies`, em `src/store/selectors.ts`) |
-| Almanaque: folha de cada pacto e a lista do que falta | `src/components/party/AlmanacPanel.tsx` |
-| Almanaque: seção "Laços", uma folha por encantado conquistado | `src/components/party/BondsSection.tsx` (dados em `src/store/bondSelectors.ts`) |
-| Lista de melhorias e botão de compra | `src/components/progress/UpgradesPanel.tsx` |
-| Navegação de estágios, avanço automático e desafio ao chefe | `src/components/progress/StagesPanel.tsx` |
-| Aba de amuletos: quem veste, mochila, entalhe, desmanche e desmanche automático | `src/components/progress/AmuletsPanel.tsx` |
-| Aba do juazeiro: Raízes, quadro da Rebrota, galhos e nós | `src/components/rebrota/JuazeiroPanel.tsx` |
-| Desenho do juazeiro e como os galhos e as raízes crescem | `src/components/rebrota/JuazeiroTree.tsx` |
+| O que a cena da clareira reúne | `src/components/clearing/Clearing.tsx` |
+| A luta: onde a comitiva está, visagem, talhos, vida, tempo do chefe, caminho até o chefe | `src/components/clearing/Battle.tsx` |
+| Barras de ataque da comitiva | `src/components/clearing/AttackBars.tsx` |
+| Números que sobem a cada golpe e a cada ganho | `src/components/clearing/FloatingTextLayer.tsx` |
+| Último achado, no pé da clareira: frases e ícones | `src/components/clearing/LastFind.tsx` (o que conta: `src/components/hooks/useLastFind.ts`) |
+| Fogueira: a roda, as sinergias e quando o baú abre primeiro | `src/components/places/FirePlace.tsx` (sinergias que aparecem: `listPossibleSynergies`, em `src/store/selectors.ts`) |
+| Página de cada encantado: quadra, pacto, chamar, golpe, dom | `src/components/places/EncantadoPage.tsx` (dados juntos em `src/store/encantadoSelectors.ts`) |
+| O laço, na página de cada encantado | `src/components/places/BondBlock.tsx` (dados em `src/store/bondSelectors.ts`) |
+| Venda: a prateleira, o desenho de cada melhoria e o botão de compra | `src/components/places/ShopPlace.tsx` |
+| Voltar um estágio, chamar o chefe e a chave do avanço | `src/components/clearing/StageControls.tsx` |
+| Baú dos amuletos: quem veste, barbante, entalhe, desmanche e desmanche automático | `src/components/places/AmuletChest.tsx` |
+| Juazeiro: galhos, nós, Rebrota e compra automática | `src/components/places/TreePlace.tsx` |
+| Desenho do juazeiro com galhos que crescem (sem uso desde 28/12/2026: cada galho tem o próprio desenho) | `src/components/rebrota/JuazeiroTree.tsx` |
 | Janela de confirmação da Rebrota (o que fica e o que recomeça) | `src/components/rebrota/RebrotaConfirmModal.tsx` |
 | Cerimônia da edição nova | `src/components/rebrota/RebrotaCeremony.tsx` e as animações `.page-turn` e `.stamp-late` em `src/index.css` |
-| Quando a aba do juazeiro aparece na lateral | `src/components/GameScreen.tsx`, `PartyTabs` |
+| Quando cada lugar, o preparo, o segundo mapa e as Promessas aparecem para quem começa, a ordem e a frase de cada um | `src/store/onboardingSelectors.ts`, tabela `DOORS`. Quantas saídas e quanto espera: `src/data/doors.ts` |
+| O que já nasceu e o que a pessoa já viu (navegador, `encantados-guia`), e quem abre com tudo | `src/components/guide/guideProgress.ts` |
+| O papel com a frase | `src/components/guide/GuidePaper.tsx`. Qual frase, quanto espera e a hora de cada porta: `useGuide.ts` |
+| Escolhas da pessoa guardadas no navegador (`encantados-configuracoes`) | `src/components/settings/preferences.ts` |
+| Quando o Juazeiro abre em jogo de antes | `src/components/clearing/Doors.tsx`, `isTreeAwake` |
 | Janela de boas-vindas de volta | `src/components/modals/OfflineModal.tsx` |
-| Janela de escolha do encantado inicial | `src/components/modals/StarterModal.tsx` |
+| Capa: frases, botões e o que abre cada um | `src/components/cover/CoverScreen.tsx` |
+| Desenho da capa: onde fica cada lenda e quem está na comitiva | `src/components/cover/CoverArt.tsx` |
+| Escolha de quem começa, em tela cheia | `src/components/cover/StarterScreen.tsx` (a frase de cada um: `ENCANTADO_STYLES`, em `src/components/theme.ts`) |
+| Figuras de corpo inteiro da capa, da escolha e da Fogueira | `src/components/art/coverFigures.ts`. Os `.svg` saem de `docs/direcao-arte/abertura-fonte/exportar-capa.py`: não edite à mão |
+| Desenhos da clareira: paisagem, lugares, visagens de capa, ícones, rosto do Boitatá | `src/components/art/placeArt.ts`. Os `.svg` de `art/places/` saem de `docs/direcao-arte/abertura-fonte/exportar-lugares.py`: não edite à mão |
+| Tons da clareira, de dia e à noite | `CLEARING_TONES`, em `src/components/theme.ts` |
+| Qual tela aparece: capa, escolha, clareira ou mata | `src/App.tsx`, `PlayScreen` |
 | Aviso de jogo aberto em outra aba | `src/components/modals/OtherTabNotice.tsx` |
 | Base de todas as janelas (fundo, foco, Esc) | `src/components/modals/Modal.tsx` |
 | Desenho de um encantado, inimigo ou amuleto | `src/components/art/figures.tsx` |
-| Como a figura é mostrada e o filtro de borda irregular | `src/components/ui/Figure.tsx` |
-| Aparência das barras, dos botões e das abas | `src/components/ui/Meter.tsx`, `Button.tsx`, `Tabs.tsx` |
+| Como a figura é mostrada e o filtro de borda irregular | `src/components/ui/Figure.tsx` (o recorte do rosto dos encantados: `FACE_FRAMES`, em `src/components/art/coverFigures.ts`) |
+| Aparência das barras e dos botões | `src/components/ui/Meter.tsx`, `Button.tsx` |
 | Como uma barra anda sem redesenhar o componente | `src/components/hooks/useStoreMeter.ts` |
 | Como um componente recebe os eventos de combate | `src/components/hooks/useCombatFeed.ts` |
 | Painel de debug: métricas, botões, seções | `src/components/DebugView.tsx` |
@@ -675,17 +717,21 @@ Campo que só existe com o jogo aberto (não é salvo) vai em `SessionState`, em
    `src/store/selectorTools.ts`). É aqui que entram as consultas a `data` e as contas do `domain`.
 2. No componente, leia com `useGameStore(seletor)` e só formate o valor.
 
-### Acrescentar um painel ou uma aba à tela
+### Acrescentar algo a um lugar, ou um lugar novo
 
-1. Monte a visão em `src/store/selectors.ts`, com `createStableSelector`. Junte só dados que
-   mudam no mesmo ritmo.
-2. Escreva o componente na pasta do assunto (`header`, `arena`, `party`, `progress`, `modals`).
-   Ele lê com `useGameStore(seletor)`, chama ações da store e só formata.
-3. Encaixe em `src/components/GameScreen.tsx`: como painel na grade ou como uma aba nova nas
-   listas de `PartyTabs` ou `ProgressTabs`. Para avisar com um número na aba, acrescente a
-   contagem em `selectBadges`.
-4. Atualize a árvore de componentes no cabeçalho de `GameScreen.tsx` e a tabela da seção 3.
-5. Teste em `tests/GameScreen.test.tsx`.
+1. Monte a visão num arquivo de `src/store/`, com `createStableSelector`. Junte só dados que mudam
+   no mesmo ritmo.
+2. Escreva o componente em `src/components/places`. Ele lê com `useGameStore(seletor)`, chama ações
+   da store e só formata. Uma ação principal por tela, com `data-autofocus`.
+3. Lugar novo: acrescente o id em `PlaceId` (`src/store/onboardingSelectors.ts`), o nome em
+   `PLACE_NAMES` (`theme.ts`), a folha em `CONTENTS` (`PlaceScreen.tsx`), a porta em `PLACES`
+   (`clearing/Doors.tsx`) e os desenhos, aberto e fechado, em `exportar-lugares.py`. Não ponha um
+   lugar dentro de outro.
+4. Para a porta chamar, devolva uma palavra em `useStamp` (`clearing/Doors.tsx`), só quando há algo a
+   fazer. A contagem vem de `selectBadges`.
+5. Atualize a árvore no cabeçalho de `GameScreen.tsx` e a tabela da seção 3.
+6. Teste em `tests/clearing.test.tsx` e `tests/GameScreen.test.tsx`. Para entrar e sair de um lugar
+   no teste, use `tests/places.ts`.
 
 ### Acrescentar uma barra que anda a cada tick
 
@@ -724,7 +770,7 @@ atributo em `src/domain/modifiers.ts`, usá-lo na conta certa do domínio e dar 
    `createEmptyJuazeiroBonuses` (`src/domain/juazeiro.ts`), e use o bônus onde ele vale: em
    `getModifiers` (`src/domain/modifiers.ts`) para dano e chances, ou numa regra do bloco
    "Regras que dependem do juazeiro".
-3. Rode `npm test`. A aba mostra o nó sozinha.
+3. Rode `npm test`. O Juazeiro mostra o nó sozinho.
 
 ### Mudar o ritmo da Rebrota
 
@@ -760,7 +806,7 @@ atributo em `src/domain/modifiers.ts`, usá-lo na conta certa do domínio e dar 
 1. Acrescente uma entrada em `src/data/expeditionPreparations.ts`: `id`, `name`, `description`,
    `cost` (Oferendas de `src/data/items.ts`) e `modifiers` (só o que muda; o resto vale 1).
 2. Os efeitos possíveis são os campos de `RunModifiers` (`src/domain/types.ts`). A aba
-   "Expedições" e o painel "Ajustes" mostram o preparo sozinhos.
+   "Porteira" e o painel "Ajustes" mostram o preparo sozinhos.
 3. Rode `npm test`. O teste de dados confere ids, Oferendas e efeitos.
 
 ### Dar um jeito a uma visagem
@@ -829,7 +875,7 @@ atributo em `src/domain/modifiers.ts`, usá-lo na conta certa do domínio e dar 
 4. Dê a âncora de nível das Promessas do mapa em `src/data/promises.ts` (`mapAnchors`). Sem
    âncora, `tests/promises.test.ts` falha. O recorde do mapa nasce sozinho (-1) no salvamento.
 5. Rode `npm test`. O teste de dados confere o desenho, os ids, o início, a passagem e o saque. A
-   aba "Expedições" mostra o mapa sozinha.
+   Porteira mostra o mapa sozinha.
 
 ### Acrescentar um tipo de ladrilho
 
@@ -910,7 +956,7 @@ O passo a passo está em [SPRITES.md](SPRITES.md). Em resumo: arquivos em `publi
   Compare com a linha de base de `claude/calibragem-v7.md` (no Projeto), rodada com a mesma seed,
   depois de mexer nos números. O robô antigo (`npm run calibrate`, `tests/calibration.test.ts`)
   foi removido em 07/12/2026.
-- Para medir com partidas de gente: aba Expedições, Diário, "Baixar JSON", e depois
+- Para medir com partidas de gente: Porteira, "Últimas saídas", "Baixar JSON", e depois
   `npm run robo -- --diario arquivo.json` (vários arquivos: `--diario a.json,b.json`, um grupo por
   arquivo). Desde a versão 3 do Diário (Fatia 6), a linha de gente tem o nível de partida, o nível
   das visagens, golpes levados, trocas, especiais, pausas, tempo de jogo, `tuned` e a versão do
@@ -948,7 +994,7 @@ Siga esta ordem. Cada passo só depende dos anteriores.
    `src/domain/rewards.ts` (clareira) ou `src/domain/expeditionLoot.ts` (expedição) se o sistema
    reage a uma derrota, e a visão da tela em
    `src/store/selectors.ts`.
-4. Tela: componente burro na pasta do assunto e a aba em `GameScreen.tsx`.
+4. Tela: componente burro na pasta do assunto, dentro de um lugar (`src/components/places`).
 5. Testes: um arquivo de teste do domínio (`tests/amulets.test.ts` é o modelo), casos de
    salvamento em `tests/store.test.ts` e casos de tela em `tests/GameScreen.test.tsx`.
 
@@ -958,7 +1004,7 @@ Siga esta ordem. Cada passo só depende dos anteriores.
    em `CombatEvent` (`src/domain/types.ts`).
 2. Traduza o evento em `src/store/eventViews.ts`: tipo novo em `LogEntryKind` e um caso em
    `toLogEntry`. O TypeScript acusa se faltar.
-3. Dê a frase e o ícone em `src/components/arena/EventLog.tsx`.
+3. Dê a frase e o ícone em `src/components/clearing/LastFind.tsx`.
 
 ### Acrescentar um dado ao Diário de Expedições
 

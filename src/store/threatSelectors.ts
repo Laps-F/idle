@@ -40,6 +40,10 @@ import type {
 // A partir de quantos segundos antes da chegada do Corpo-Seco o mapa mostra a faixa
 export const BOSS_ARRIVAL_WARNING_SECONDS = 10;
 
+// Com esta parte do aviso, a investida "já vem": o risco no chão muda de forma. No Duelo, quem
+// diz é a trava da linha (scene.duel.isChargeLocked).
+export const COMING_SHARE = 0.5;
+
 // De quanto em quanto a linha da investida é conferida contra árvore e água, em ladrilhos
 const CHARGE_TRACE_STEP = 0.1;
 
@@ -53,6 +57,7 @@ export interface SceneChargeFrame {
   toY: number;
   isDashing: boolean; // false: ainda avisando; true: já correndo (a linha é o que falta)
   progress: number; // aviso: de 0 (começou) a 1 (vai sair agora). Correndo: 1.
+  isComing: boolean; // já vem: passou de COMING_SHARE, ou a linha dele travou, ou está correndo
 }
 
 // A marca no chão onde uma Neblina que some vai reaparecer. Não anda com a personagem.
@@ -140,15 +145,18 @@ function readCharge(
 
   if (enemy.behaviorPhase === 'dash') {
     const end = traceCharge(map, enemy, enemy.dashX, enemy.dashY, enemy.dashLeft);
-    return [buildCharge(enemy, end, true, 1)];
+    return [buildCharge(enemy, end, true, 1, true)];
   }
 
-  // Na fila do Estouro o rumo já está decidido: a linha não acompanha a personagem
+  // Na fila do Estouro e no Duelo o rumo vem do motor: a linha não acompanha a personagem. O tempo
+  // de aviso é o da fila, ou o do jeito dele.
   if (enemy.fixedDash) {
     const { directionX, directionY, distance } = enemy.fixedDash;
     const end = traceCharge(map, enemy, directionX, directionY, distance);
-    const { windupSeconds } = FOREST_TURNS.stampede;
-    return [buildCharge(enemy, end, false, getWindupProgress(enemy.phaseSeconds, windupSeconds))];
+    const { windupSeconds } = enemy.isBoss ? behavior : FOREST_TURNS.stampede;
+    const progress = getWindupProgress(enemy.phaseSeconds, windupSeconds);
+    const isLocked = enemy.isBoss && scene.duel ? scene.duel.isChargeLocked : null;
+    return [buildCharge(enemy, end, false, progress, isLocked ?? progress >= COMING_SHARE)];
   }
 
   const player = getPlayerPoint(scene);
@@ -162,7 +170,7 @@ function readCharge(
   const directionY = (player.y - enemy.y) / distance;
   const end = traceCharge(map, enemy, directionX, directionY, behavior.maxDistance);
   const progress = getWindupProgress(enemy.phaseSeconds, behavior.windupSeconds);
-  return [buildCharge(enemy, end, false, progress)];
+  return [buildCharge(enemy, end, false, progress, progress >= COMING_SHARE)];
 }
 
 // Monta o quadro de uma investida
@@ -171,6 +179,7 @@ function buildCharge(
   end: { x: number; y: number },
   isDashing: boolean,
   progress: number,
+  isComing: boolean,
 ): SceneChargeFrame {
   return {
     uid: enemy.uid,
@@ -181,6 +190,7 @@ function buildCharge(
     toY: end.y,
     isDashing,
     progress,
+    isComing,
   };
 }
 

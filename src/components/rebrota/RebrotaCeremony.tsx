@@ -19,10 +19,10 @@ import { Button } from '../ui/Button';
 // =============================================================================
 // C E R I M Ô N I A
 
-// Carimbo da edição: urucum, levemente torto, como um carimbo batido à mão
+// Carimbo da edição: em tinta, levemente torto, como um carimbo batido à mão
 const STAMP_CLASS =
-  'stamp-late mx-auto my-4 inline-block -rotate-3 border-4 border-urucum px-4 py-2 ' +
-  'font-display text-4xl text-urucum';
+  'stamp-late mx-auto my-4 inline-block -rotate-3 border-4 border-tinta px-4 py-2 ' +
+  'font-display text-4xl';
 
 // Janela da edição nova. Não aparece fora do momento da Rebrota.
 export function RebrotaCeremony() {
@@ -34,7 +34,12 @@ export function RebrotaCeremony() {
   }
 
   return (
-    <Modal title="A clareira rebrotou" onClose={dismiss} panelClassName="page-turn text-center">
+    <Modal
+      title="A clareira rebrotou"
+      onClose={dismiss}
+      closesOnEnter
+      panelClassName="page-turn text-center"
+    >
       <p className={STAMP_CLASS}>Edição {ceremony.edition}</p>
       <p className="text-sm">
         O Estio levou a clareira, mas as raízes ficaram.{' '}

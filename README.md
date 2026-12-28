@@ -9,18 +9,19 @@ Estio. Roda inteiro no navegador e salva no `localStorage`.
 
 Estado atual: o jogo tem duas partes.
 
-- **Clareira** (a parte idle): a comitiva luta sozinha por estágios, com uma zona (Mata
+- **Clareira** (a parte idle): um lugar com quatro portas, Venda, Porteira, Fogueira e Juazeiro, que
+  aparecem uma por vez para quem começa. A comitiva luta sozinha por estágios, com uma zona (Mata
   Atlântica), cinco encantados, melhorias, pactos, amuletos, Rebrota com o juazeiro, salvamento e
   progresso offline. Ela rende com o jogo aberto ou fechado, mas só com a comitiva na clareira:
   durante uma expedição, ela para.
-- **Expedições** (a parte ativa, em protótipo): da aba "Expedições", a comitiva sai por um mapa
+- **Expedições** (a parte ativa, em protótipo): da Porteira, a comitiva sai por um mapa
   visto de cima, um encantado em campo por vez (as teclas 1, 2 e 3 trocam, e quem cai fica fora). As visagens perseguem e batem, e as ondas ficam mais fortes com o tempo. O
   golpe comum é um projétil que sai sozinho na visagem mais perto. Na tecla espaço sai o golpe
   especial, um para cada encantado: o Redemoinho do Saci, os Pés virados do Curupira, o Canto da
   Iara, o Assobio da Caipora e o Rastro de fogo do Boitatá. A cada tantas visagens derrotadas,
   a partida para e a pessoa escolhe uma bênção, que vale até o fim da expedição. A bolsa volta
-  inteira, e quem aguenta os 5 minutos ganha um bônus. Dois mapas, sem imagens
-  ainda (cada coisa é um bloco colorido).
+  inteira, e quem aguenta os 5 minutos ganha um bônus. Perto do fim vem o Duelo: a mata esvazia, e a
+  pessoa enfrenta o Corpo-Seco sozinha por até 60 segundos. São dois mapas, desenhados no canvas.
 
 O visual segue o folheto de cordel: página de papel pardo, painéis de papel jornal e a arena
 como capa do folheto, em papel colorido (uma cor por bioma) com as figuras em xilogravura.
@@ -35,6 +36,8 @@ como capa do folheto, em papel colorido (uma cor por bioma) com as figuras em xi
   equilíbrio (`npm run robo`).
 - [docs/DIRECAO.md](docs/DIRECAO.md): as decisões do projeto, com data.
 - [docs/plano-desenvolvimento.md](docs/plano-desenvolvimento.md): as tarefas até a próxima entrega.
+- [docs/direcao-arte/README.md](docs/direcao-arte/README.md): como o visual, a abertura e o Duelo foram
+  decididos, com as provas e o que falta.
 - [docs/analise-projeto.md](docs/analise-projeto.md): o estado do projeto em 24/12/2026 e os
   problemas conhecidos.
 - [CLAUDE.md](CLAUDE.md) e `.claude/agents/`: as regras e a equipe de agentes do Claude Code. Para
@@ -66,7 +69,7 @@ aparece na aba Actions do repositório.
   `vite.config.ts`). Se o repositório mudar de nome, troque ali.
 - Configuração feita uma vez no GitHub: Settings, Pages, Source "GitHub Actions".
 - O salvamento fica no `localStorage` do endereço. Jogo salvo no `localhost` não aparece no site
-  e vice-versa. Para levar de um para o outro, use Exportar e Importar.
+  e vice-versa. Para levar de um para o outro, use Menu, "Guardar o jogo".
 
 ## Como o código está dividido
 
@@ -99,6 +102,8 @@ src/
     expeditionBlessings.ts  bênçãos: a barra que enche, a escolha e o efeito na partida
     expeditionEnemies.ts  visagens no mapa: perseguir, bater, o jeito de cada uma e o Corpo-Seco
     expeditionPaths.ts  o caminho das visagens até a personagem, contornando árvore e água
+    expeditionCrowd.ts  as visagens se empurram: duas nunca ficam no mesmo ponto
+    expeditionDuel.ts  o Duelo com o Corpo-Seco: o galo, os golpes dele e a volta da mata
     expeditionWaves.ts  as ondas e o mínimo de visagens na tela
     expeditionForest.ts  viradas da mata: a hora do galo, o respiro e a virada
     expeditionForestTurns.ts  o que cada virada traz
@@ -118,6 +123,7 @@ src/
     enemies.ts         visagens e chefes, com as tabelas de itens
     items.ts           Oferendas
     upgrades.ts        melhorias compradas com Patacas
+    doors.ts           quando cada lugar da clareira aparece para quem começa
     synergies.ts       bônus de origem da comitiva
     gifts.ts           dom de cada encantado, que vale com ele na comitiva
     specials.ts        golpe especial de cada encantado na expedição
@@ -143,6 +149,8 @@ src/
     expeditionSelectors.ts  dados prontos da expedição (aba, painel, volta, cada quadro)
     expeditionLogSelectors.ts  Diário de Expedições pronto para a tela e para baixar
     threatSelectors.ts perigos que o mapa mostra a tempo (investida, sumiço e Corpo-Seco)
+    onboardingSelectors.ts  quando cada lugar da clareira aparece para quem começa, e a frase
+    duelSelectors.ts   o Duelo com o Corpo-Seco pronto para o mapa, e a conta dos golpes dele
     forestSelectors.ts viradas da mata prontas para o mapa
     attackSelectors.ts nome e frase do jeito do golpe de cada encantado
     bondSelectors.ts   laços prontos para a tela
@@ -156,23 +164,28 @@ src/
     tuning.ts          ajustes de teste: troca números de balanceamento com o jogo aberto
     soundCues.ts       qual som cada evento do jogo pede
   components/          componentes visuais burros
-    expedition/        expedições: aba da clareira, tela, painel e canvas do mapa (mapRenderer.ts), com
-                       as figuras (creatureShapes, figurePainter, figureMotion), o chão (mapGround), a
-                       lama (mudDrawing), as viradas da mata (forestDrawing, dangerLanes, muleDrawing),
+    expedition/        expedições: Diário, tela, painel e canvas do mapa (mapRenderer.ts), com
+                       as figuras (creatureShapes, figurePainter, figureMotion), o chão (mapGround), as
+                       cores dele (mapPalette), os riscos de perigo (groundCuts, groundMarks), a
+                       lama (mudDrawing), o Duelo (duelDrawing), as viradas da mata
+                       (forestDrawing, dangerLanes, muleDrawing),
                        os prêmios (stumpDrawing, botijaDrawing, edgeArrows), os golpes (attackDrawing), a
                        forma das coisas (thingShapes), os efeitos curtos (mapEffects) e as vagas de
                        imagem (sprites, spriteImages)
-    GameScreen.tsx     a clareira: cabeçalho, arena, abas laterais e janelas
-    theme.ts           cor do papel de cada bioma e textos de origem, raridade e relógio
-    header/            cabeçalho: recursos, zona e estágio, som, controles de salvamento
+    cover/             a capa e a escolha de quem começa
+    GameScreen.tsx     a clareira ou um dos lugares dela, e as janelas
+    theme.ts           tons da clareira, cor do papel de cada bioma e textos de origem, raridade e relógio
+    guide/             lugares que nascem um a um: o papel com a frase e o que já nasceu
+    menu/              botão "Menu" das duas telas, suas páginas e "Como jogar"
+    settings/          Configurações: a página, o que fica no navegador e o que muda na tela
+    header/            recursos da expedição, e as páginas de som e de guardar
     audio/             sons feitos na hora pela Web Audio API (receitas e toque)
-    arena/             capa com o inimigo, barras de ataque, números flutuantes e registro
-    party/             comitiva, sinergias e Almanaque de pactos
-    progress/          melhorias, navegação de estágios e amuletos
-    rebrota/           aba do juazeiro, desenho da árvore, confirmação e cerimônia da Rebrota
-    modals/            janelas: escolha inicial, boas-vindas de volta, salvamento, outra aba
-    ui/                peças reutilizáveis: figura, barras, botão e abas
-    art/               xilogravuras em SVG
+    clearing/          a cena: paisagem, luta, as quatro portas, o alto e o último achado
+    places/            por dentro de cada lugar: Venda, Porteira, Fogueira e Juazeiro
+    rebrota/           confirmação e cerimônia da Rebrota
+    modals/            janelas: boas-vindas de volta, salvamento, outra aba
+    ui/                peças reutilizáveis: figura, desenho, barras, botão e escolha
+    art/               xilogravuras em SVG. cover/ e places/ são gerados
     debug/             painel "Ajustes" (números de balanceamento para testes)
     hooks/             barra movida por ref, escuta dos eventos de combate, sons e teclado da expedição
     DebugView.tsx      painel de debug: métricas, indicador de tick, ausência e controles
@@ -186,7 +199,7 @@ src/
   App.tsx              liga o laço e escolhe a tela: clareira, expedição ou debug
 public/sprites/        onde entram as imagens do mapa (lista em docs/SPRITES.md)
 tests/                 testes automáticos, incluindo o que vigia a arquitetura (fakeCanvas.ts: canvas
-                       de mentira para testar o desenho do mapa)
+                       de mentira para o mapa. places.ts: entrar e sair dos lugares)
 tools/robo/            robô de testes da expedição (fora do jogo; src nunca importa daqui)
 docs/                  guia de manutenção, roteiro de teste e histórico
 .github/workflows/     publicação automática no GitHub Pages
@@ -235,7 +248,7 @@ rendido no tempo andado.
   velocidade, Patacas, chance de Oferenda, de Rastro ou dano contra chefes. Os dons entram na conta
   dos multiplicadores (`src/domain/modifiers.ts`), na clareira e na expedição.
 - Cada encantado tem um golpe especial próprio na expedição (`src/data/specials.ts`, aplicado por
-  `src/domain/expeditionSpecials.ts`). O golpe de quem sai aparece na aba "Expedições".
+  `src/domain/expeditionSpecials.ts`). O golpe de quem sai aparece na Porteira, em "Como é a saída".
 - O golpe comum também muda com quem bate (`src/data/attacks.ts`): o do Saci atravessa, o do Curupira sai também
   para trás de quem anda, o da Iara respinga, o da Caipora pula e o do Boitatá queima.
 - Até quatro vezes por partida a mata muda (`src/data/forestTurns.ts`, regras em `src/domain/expeditionForest.ts`). Em
@@ -286,7 +299,7 @@ O mapa é desenhado num canvas, fora do React, a cada quadro do navegador
   diário) começa com o Diário de Expedições vazio, e a 6 (antes das Promessas) começa sem Raízes da
   expedição e com recorde 0 nos mapas em que o Diário mostra o Corpo-Seco vencido. O mesmo vale para códigos exportados.
 - O Diário de Expedições guarda as últimas 100 expedições (`expeditionLogMaxEntries`) dentro do
-  salvamento. A aba Expedições baixa o diário inteiro em CSV ou JSON.
+  salvamento. A Porteira baixa, em "Últimas saídas", o diário inteiro em CSV ou JSON.
 
 ## Amuletos
 
@@ -300,7 +313,7 @@ a três bônus secundários, conforme a raridade. Quanto mais alto o estágio, m
 - O desmanche automático transforma em Cavacos, na hora, o que cair até a raridade escolhida.
 
 As regras ficam em `src/domain/amulets.ts`, os números em `src/data/amulets.ts` e em
-`src/data/balance.ts`, e a tela em `src/components/progress/AmuletsPanel.tsx`.
+`src/data/balance.ts`, e a tela em `src/components/places/AmuletChest.tsx`.
 
 ## Rebrota e juazeiro
 
@@ -315,7 +328,7 @@ nova edição do folheto, e a pessoa finca Raízes.
   Oferendas, amuletos). Gastar não tira o bônus das Raízes.
 - Fica: encantados, Almanaque, Rastros, amuletos, Cavacos, Raízes e juazeiro. Volta ao começo:
   estágio, Patacas, melhorias, nível dos encantados e Oferendas.
-- A aba "Juazeiro" só aparece quando a Rebrota libera ou no primeiro chefe perdido.
+- O Juazeiro só abre quando a Rebrota libera ou no primeiro chefe perdido.
 
 As regras ficam em `src/domain/rebrota.ts` e `src/domain/juazeiro.ts`, os nós em
 `src/data/juazeiro.ts`, os números em `src/data/balance.ts`, e a tela em
@@ -325,41 +338,39 @@ As regras ficam em `src/domain/rebrota.ts` e `src/domain/juazeiro.ts`, os nós e
 
 ```
 App                          liga o laço do jogo e os sons e escolhe a tela
+├─ CoverScreen               a capa: Começar ou Continuar (sempre a primeira tela)
+│  ├─ CoverArt               a mata seca, quem está na comitiva ou o broto
+│  └─ MenuPages, OfflineModal  abertos pelos botões menores
+├─ StarterScreen             quem começa com você, em tela cheia, só em jogo novo
 ├─ ExpeditionScreen          expedição em andamento (fica no lugar da clareira)
-│  ├─ ResourceBar, SoundControl, SaveMenu  recursos, som e salvamento, como na clareira
+│  ├─ ResourceBar, GameMenu  recursos e o Menu, que aqui pausa a partida
 │  ├─ ExpeditionCanvas       mapa, efeitos, vida e tempo no canvas (mapRenderer.ts)
 │  │  └─ BlessingChoice     escolha de bênção por cima do mapa
 │  ├─ ExpeditionSidePanel    bolsa, bênçãos, voltar agora e como jogar
 │  └─ OtherTabNotice
-├─ GameScreen                a clareira
-│  ├─ AppHeader
-│  │  ├─ ResourceBar         Patacas, Raízes, Cavacos e Oferendas
-│  │  ├─ StageBadge          zona, estágio e relógio do sertão
-│  │  ├─ SoundControl        ligar e desligar o som e barra de volume
-│  │  └─ SaveMenu            Exportar, Importar e Apagar tudo
-│  │     └─ ExportModal, ImportModal, ResetModal
-│  ├─ ArenaPanel             centro
-│  │  ├─ EnemyCover          capa do folheto
-│  │  │  ├─ EnemyFigure      xilogravura e nome do inimigo
-│  │  │  ├─ EnemyHealth      barra de vida
-│  │  │  ├─ BossTimer        tempo do chefe (barra por ref)
-│  │  │  ├─ BossTrack        visagens até o chefe
+├─ GameScreen                a clareira ou um lugar dela
+│  ├─ Clearing               a cena inteira
+│  │  ├─ Landscape           a paisagem, nos tons da hora
+│  │  ├─ TopBar              Patacas, dia ou noite e GameMenu ("Menu", também com Esc)
+│  │  │  ├─ HowToPlayPage    teclas e uma frase por coisa da mata
+│  │  │  ├─ SettingsPage     som, texto, movimento, avisos fortes, tela cheia, lugares
+│  │  │  └─ SaveMenu         guardar, trazer e apagar (ExportModal, ImportModal, ResetModal)
+│  │  ├─ Battle              visagem, vida, caminho até o chefe ou tempo dele
+│  │  │  ├─ StageControls    voltar um estágio, chamar o chefe e a chave do avanço
+│  │  │  ├─ AttackBars       quem luta, com a barra do golpe (por ref)
 │  │  │  └─ FloatingTextLayer  números que sobem (fora do React)
-│  │  ├─ AttackBars          barras de ataque (por ref)
-│  │  └─ EventLog            registro compacto
-│  ├─ Tabs "Comitiva"        lateral esquerda
-│  │  ├─ ExpeditionsPanel    mapas e o botão de partir em expedição
-│  │  │  └─ ExpeditionLogPanel  Diário de Expedições e os botões de baixar
-│  │  ├─ PartyPanel          elenco e sinergias
-│  │  ├─ AlmanacPanel        pactos
-│  │  └─ JuazeiroPanel       Rebrota e juazeiro (aparece no primeiro muro)
-│  │     ├─ JuazeiroTree     desenho da árvore
-│  │     └─ RebrotaConfirmModal
-│  ├─ Tabs "Progresso"       lateral direita
-│  │  ├─ UpgradesPanel       melhorias
-│  │  ├─ StagesPanel         estágios e chefe
-│  │  └─ AmuletsPanel        amuletos: quem veste, mochila, entalhe e desmanche
-│  └─ StarterModal, OfflineModal, ExpeditionReportModal, RebrotaCeremony, OtherTabNotice
+│  │  ├─ Doors               as quatro portas, fechadas ou abertas, com o carimbo
+│  │  └─ GuidePaper ou LastFind  a frase de um lugar novo ou o último achado
+│  ├─ PlaceScreen            dentro de um lugar: "Voltar", o desenho e a folha
+│  │  ├─ ShopPlace           Venda: melhorias na prateleira
+│  │  ├─ GatePlace           Porteira: MapPreview, quem entra primeiro e "Partir"
+│  │  │  └─ GateSheets       Promessa, preparo, como é a saída. ExpeditionLogPanel: o Diário
+│  │  ├─ FirePlace           Fogueira: a roda e as sinergias
+│  │  │  ├─ EncantadoPage    quadra, pacto, números e laço (BondBlock)
+│  │  │  └─ AmuletChest      baú dos amuletos
+│  │  ├─ TreePlace           Juazeiro: galhos, Rebrota (RebrotaConfirmModal), compra automática
+│  │  └─ FightStrip          a luta no pé, menos na Porteira
+│  └─ OfflineModal, ExpeditionReportModal, RebrotaCeremony, OtherTabNotice
 └─ DebugView                 painel de debug, em /?debug
 ```
 
@@ -383,7 +394,8 @@ de balanceamento: vida, dano e recompensas das visagens, vida e dano da personag
 projéteis, nível dos mapas, chances de queda, melhorias, amuletos, Rebrota e mais. Cada número
 muda na hora, fica guardado no navegador (chave `encantados-ajustes`, separada do salvamento) e
 volta ao valor do código com "Voltar" ou "Desfazer tudo". O painel também lista as mudanças com
-o arquivo onde mudar de vez, para um ajuste bom virar permanente.
+o arquivo onde mudar de vez, para um ajuste bom virar permanente. Depois de um Duelo, mostra
+quantos golpes do Corpo-Seco acertaram.
 
 - Lista de campos e como cada um é lido e escrito: `src/store/tuning.ts`. Constante nova em
   `src/data/balance.ts` precisa de um campo em `BALANCE_FIELDS` (o TypeScript acusa se faltar).

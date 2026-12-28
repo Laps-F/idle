@@ -26,3 +26,6 @@ dist-ssr
 
 # Saída do robô de testes (npm run robo)
 tools/robo/saida/
+
+# Python das medidas de docs/direcao-arte
+__pycache__/

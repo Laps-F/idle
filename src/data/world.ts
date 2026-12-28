@@ -11,8 +11,8 @@
  * passagem de volta para a clareira (exit) fica por cima do desenho, num
  * ladrilho que dá para pisar.
  *
- * Traço de cada mapa (Fatia 3, 07/12/2026): "trait" é a frase que a aba
- * Expedições mostra, e "modifiers" é o que o mapa muda em toda partida nele,
+ * Traço de cada mapa (Fatia 3, 07/12/2026): "trait" é a frase que a
+ * Porteira mostra, e "modifiers" é o que o mapa muda em toda partida nele,
  * com os mesmos nomes de RunModifiers dos preparos. A Beira da Mata é o mapa
  * das pegadas (footprintRate). O Brejo Escuro é o mapa do saque e da brasa:
  * o traço dele já vem do nível a mais, da lama, do saque maior e da brasa viva
@@ -49,7 +49,7 @@ export const TILES: TileDef[] = [
 // =============================================================================
 // M A P A S
 
-// Aparecem na aba "Expedições" da clareira, nesta ordem
+// Aparecem na Porteira, nesta ordem
 export const EXPEDITION_MAPS: ExpeditionMapDef[] = [
   {
     id: 'beira-da-mata',

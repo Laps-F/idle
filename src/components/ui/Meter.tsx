@@ -15,13 +15,17 @@ import { useStoreMeter } from '../hooks/useStoreMeter';
 // =============================================================================
 // B A R R A S
 
-const TRACK_CLASS = 'h-full w-full overflow-hidden border-2 border-tinta bg-jornal';
+type MeterTone = 'tinta' | 'jornal';
 
-type MeterTone = 'tinta' | 'urucum';
+// Tinta no papel ou, na faixa escura da luta, papel na tinta
+const TRACK_CLASSES: Record<MeterTone, string> = {
+  tinta: 'h-full w-full overflow-hidden border-2 border-tinta bg-jornal',
+  jornal: 'h-full w-full overflow-hidden border-2 border-jornal bg-tinta',
+};
 
 const FILL_CLASSES: Record<MeterTone, string> = {
   tinta: 'h-full bg-tinta',
-  urucum: 'h-full bg-urucum',
+  jornal: 'h-full bg-jornal',
 };
 
 interface MeterProps {
@@ -44,7 +48,7 @@ export function Meter({ fraction, label, tone = 'tinta', className = 'h-3' }: Me
       aria-valuemax={100}
       aria-valuenow={Math.round(safeFraction * 100)}
     >
-      <div className={TRACK_CLASS}>
+      <div className={TRACK_CLASSES[tone]}>
         <div
           className={`meter-fill-soft ${FILL_CLASSES[tone]}`}
           style={{ transform: `scaleX(${safeFraction})` }}
@@ -67,7 +71,7 @@ export function LiveMeter({ read, label, tone = 'tinta', className = 'h-3' }: Li
 
   return (
     <div className={className} role="img" aria-label={label}>
-      <div className={TRACK_CLASS}>
+      <div className={TRACK_CLASSES[tone]}>
         <div ref={fillRef} className={`meter-fill ${FILL_CLASSES[tone]}`} />
       </div>
     </div>

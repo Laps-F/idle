@@ -8,7 +8,9 @@
 
 import type { CSSProperties } from 'react';
 
+import { getCoverFigure, getFaceFrame } from '../art/coverFigures';
 import { getFigureArt } from '../art/figures';
+import { getDrawing } from '../art/placeArt';
 
 // =============================================================================
 // =============================================================================
@@ -24,8 +26,39 @@ interface FigureProps {
   className?: string;
 }
 
-// Xilogravura do id pedido
+// Xilogravura do id pedido. Encantado com figura nova aparece de rosto, que é o que se lê num
+// quadro pequeno.
 export function Figure({ figureId, label, paper, className }: FigureProps) {
+  const face = getDrawing(`rosto-${figureId}`);
+  const faceFrame = getFaceFrame(figureId);
+
+  // Quem é comprido tem o rosto desenhado à parte: recortar o corpo cortava o focinho do Boitatá
+  if (face !== null) {
+    return (
+      <svg
+        viewBox={face.viewBox}
+        role="img"
+        aria-label={label}
+        className={className}
+        style={{ '--papel': paper, '--sobra': 'transparent' } as CSSProperties}
+        dangerouslySetInnerHTML={{ __html: face.inside }}
+      />
+    );
+  }
+
+  if (faceFrame !== null) {
+    return (
+      <svg
+        viewBox={faceFrame}
+        role="img"
+        aria-label={label}
+        className={className}
+        style={{ color: paper }}
+        dangerouslySetInnerHTML={{ __html: getCoverFigure(figureId) }}
+      />
+    );
+  }
+
   return (
     <svg
       viewBox="0 0 120 120"

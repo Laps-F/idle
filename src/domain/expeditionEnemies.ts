@@ -30,17 +30,17 @@
  *     no Estouro a investida tem rumo próprio (fixedDash) e não mira a personagem; na
  *     Cerração a Neblina só some quando todas somem juntas; no Atoleiro cabem mais
  *     poças, mas a lama nova nunca fecha a saída da personagem (leavesWayOut).
- *   - O chefe chega em scene.bossArrivalSeconds (BALANCE.expeditionBossSeconds,
- *     ou mais cedo nas Promessas altas), num lugar longe da personagem. Ele
- *     persegue sempre (não passeia), mais devagar, bate mais forte e investe. Não
- *     conta no teto de visagens. Vencido, a cena marca bossState "defeated".
+ *   - O chefe persegue sempre (não passeia), mais devagar, e bate mais forte. Não conta no teto
+ *     de visagens. Quando ele chega, os golpes e o ritmo dele são do Duelo
+ *     (src/domain/expeditionDuel.ts). Aqui ficam só o andar, a encostada e a corrida da investida:
+ *     se ela bate em árvore de dentro do mapa, ele fica tonto.
  *
  * Pureza: as funções alteram só a cena de trabalho (o "draft" de advanceScene)
  * e a lista de eventos do contexto.
  *
  * Mapa:
  *   1. Tipos
- *   2. Visagem nova e chefe
+ *   2. Visagem nova e quantas cabem
  *   3. Passo de uma visagem
  *   4. Jeitos: sumir, investir, lama
  *   5. Poças de lama
@@ -48,11 +48,12 @@
  */
 
 import { BALANCE } from '../data/balance';
+import { DUEL } from '../data/duel';
 import { ENEMY_BEHAVIORS } from '../data/enemyBehaviors';
 import { FOREST_TURNS } from '../data/forestTurns';
 import { pickRandom } from '../utils/random';
 import type { RandomSource } from '../utils/random';
-import { getEnemy, getExpeditionMap, getZone } from './catalog';
+import { getEnemy, getExpeditionMap, getMapSize, getTileAt } from './catalog';
 import { getEnemyContactDamage, getWaveLevel } from './expeditionScaling';
 import { getSpeedMultiplier, isConfused, updateEnemyStatus } from './expeditionSpecials';
 import type { SpecialContext } from './expeditionSpecials';
@@ -97,7 +98,7 @@ const WAY_OUT_STEP = 0.5;
 
 // =============================================================================
 // =============================================================================
-// V I S A G E M   N O V A   E   C H E F E
+// V I S A G E M   N O V A   E   Q U A N T A S   C A B E M
 
 /**
  * Monta uma visagem nova no ponto pedido, no nível da onda atual.
@@ -120,7 +121,7 @@ export function createSceneEnemy(
   const enemyDef = getEnemy(enemyId);
   const map = getExpeditionMap(draft.mapId);
   const level = getWaveLevel(draft.baseLevel, map, draft.elapsedSeconds, draft.fixedStartLevel);
-  const hpMultiplier = isBoss ? BALANCE.expeditionBossHpMultiplier : 1;
+  const hpMultiplier = isBoss ? DUEL.hpMultiplier : 1;
   const maxHp = Math.max(1, Math.ceil(getEnemyMaxHp(level, enemyDef, isBoss) * hpMultiplier));
   const contact = getEnemyContactDamage(draft.contactBaseHp, level, draft.baseLevel, enemyDef);
   const behavior = ENEMY_BEHAVIORS[enemyId];
@@ -159,37 +160,6 @@ export function createSceneEnemy(
   return enemy;
 }
 
-/**
- * Faz o chefe do fim chegar, na hora (draft.bossArrivalSeconds), longe da personagem.
- * A hora sai da Promessa (src/domain/expeditionPromises.ts): 4:00 nas Promessas 0 e 1,
- * mais cedo nas seguintes.
- *
- * @param context Contexto do passo. Altera draft.enemies, draft.bossState e os eventos.
- * @param pickSpot Escolhe o lugar onde ele nasce (o mesmo das visagens), ou null sem lugar.
- *
- * Caso de borda: sem lugar livre, ele não vem nesta expedição (bossState fica
- * "present", sem chefe no mapa).
- */
-export function updateBoss(context: EnemyContext, pickSpot: () => Point | null): void {
-  const { draft, map } = context;
-
-  if (draft.bossState !== 'waiting' || draft.elapsedSeconds < draft.bossArrivalSeconds) {
-    return;
-  }
-
-  const bossId = getZone(map.zoneId).bossId;
-  const spot = pickSpot();
-  draft.bossState = 'present';
-
-  if (spot === null) {
-    return; // sem lugar: ele não vem nesta expedição
-  }
-
-  const boss = createSceneEnemy(draft, bossId, spot, context.random, true);
-  draft.enemies.push(boss);
-  context.events.push({ type: 'boss', x: boss.x, y: boss.y, enemyId: bossId });
-}
-
 // Quantas visagens contam no teto (o chefe não conta)
 export function countRegularEnemies(draft: ExpeditionScene): number {
   return draft.enemies.filter((enemy) => !enemy.isBoss).length;
@@ -200,6 +170,17 @@ export function getEnemyCap(draft: ExpeditionScene): number {
   const minutes = draft.elapsedSeconds / SECONDS_PER_MINUTE;
   const extraEnemies = Math.floor(minutes * BALANCE.waveMaxEnemiesPerMinute);
   return Math.round((BALANCE.waveMaxEnemiesStart + extraEnemies) * draft.modifiers.maxEnemies);
+}
+
+// O Corpo-Seco está lutando no Duelo: os golpes e o ritmo são de lá
+function isDueling(draft: ExpeditionScene, enemy: SceneEnemy): boolean {
+  return enemy.isBoss && draft.duel?.phase === 'fight';
+}
+
+// Tonto ou no meio da varrida, ele não anda e não bate
+function isHeldByDuel(draft: ExpeditionScene, enemy: SceneEnemy): boolean {
+  const duel = draft.duel ?? null;
+  return enemy.isBoss && duel !== null && (duel.stunnedSeconds > 0 || duel.sweep !== null);
 }
 
 // A virada pedida está no mapa agora (no respiro antes dela, ainda não)
@@ -255,7 +236,7 @@ export function updateEnemy(context: EnemyContext, enemy: SceneEnemy, seconds: n
   enemy.hitCooldown = Math.max(0, enemy.hitCooldown - seconds);
   updateEnemyStatus(context, enemy, seconds);
 
-  if (enemy.hp <= 0) {
+  if (enemy.hp <= 0 || isHeldByDuel(context.draft, enemy)) {
     return;
   }
 
@@ -337,7 +318,18 @@ function touchPlayer(context: EnemyContext, enemy: SceneEnemy): void {
   }
 
   enemy.hitCooldown = BALANCE.enemyHitCooldownSeconds;
+
+  if (enemy.behaviorPhase === 'dash' && draft.duel && isDueling(draft, enemy)) {
+    draft.duel.blows.charge.hit += 1;
+    hurtPlayer(context, getShareDamage(draft, DUEL.charge.damage));
+    return;
+  }
   hurtPlayer(context, Math.max(1, Math.ceil(enemy.damage * draft.modifiers.damageTaken)));
+}
+
+// Dano de um golpe que tira uma parte da vida máxima de quem está em campo
+export function getShareDamage(draft: ExpeditionScene, share: number): number {
+  return Math.max(1, Math.ceil(draft.playerMaxHp * share * draft.modifiers.damageTaken));
 }
 
 // Tira vida de quem está em campo, pisca, conta o golpe e avisa a tela. Quem chama já conferiu se
@@ -373,7 +365,7 @@ function getBehaviorCooldown(draft: ExpeditionScene, behavior: EnemyBehaviorDef)
 function startBehaviorIfReady(context: EnemyContext, enemy: SceneEnemy, distance: number): void {
   const behavior = getBehavior(enemy);
 
-  if (behavior === undefined || enemy.behaviorCooldown > 0) {
+  if (behavior === undefined || enemy.behaviorCooldown > 0 || isDueling(context.draft, enemy)) {
     return;
   }
 
@@ -505,6 +497,21 @@ function beginDash(
   enemy.dashLeft = behavior.maxDistance;
 }
 
+// O corpo neste ponto encosta numa árvore de dentro do mapa. A beira e a água não contam: nelas o
+// Corpo-Seco só para.
+function hitsInnerTree(map: ExpeditionMapDef, x: number, y: number): boolean {
+  const { width, height } = getMapSize(map);
+
+  return [-1, 1].some((sideX) =>
+    [-1, 1].some((sideY) => {
+      const column = Math.floor(x + sideX * BALANCE.bodyRadius);
+      const row = Math.floor(y + sideY * BALANCE.bodyRadius);
+      const isInside = column > 0 && row > 0 && column < width - 1 && row < height - 1;
+      return isInside && getTileAt(map, column, row)?.id === 'arvore';
+    }),
+  );
+}
+
 // Anda reto e rápido. Para ao bater em árvore ou água, ou ao acabar a distância.
 function dash(
   context: EnemyContext,
@@ -520,7 +527,13 @@ function dash(
     const nextY = enemy.y + enemy.dashY * piece;
 
     if (!isWalkablePosition(context.map, nextX, nextY)) {
+      const left = enemy.dashLeft;
       enemy.dashLeft = 0;
+      if (context.draft.duel && isDueling(context.draft, enemy)) {
+        const run = behavior.maxDistance - left;
+        const isStunned = run >= DUEL.stun.minRun && hitsInnerTree(context.map, nextX, nextY);
+        context.draft.duel.stunnedSeconds = isStunned ? DUEL.stun.seconds : 0;
+      }
       break;
     }
 

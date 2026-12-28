@@ -258,7 +258,8 @@ describe('Caipora: pula para mais uma', () => {
 
 describe('Boitatá: deixa queimando', () => {
   it('a queimadura inteira soma o extra em 2 segundos', () => {
-    const start = createScene([[17.5, 11.5], [18, 11.5]]);
+    // As duas ficam longe o bastante para não se empurrarem (src/domain/expeditionCrowd.ts)
+    const start = createScene([[17.5, 11.5], [18.5, 11.5]]);
     const { scene, damages, events } = strike(start, 'boitata', 3);
     expect(damages).toEqual([DAMAGE + EXTRA, 0]);
     expect(scene.enemies[0]).toMatchObject({ burnSeconds: 0, burnDps: 0 });
@@ -419,7 +420,7 @@ describe('o que a tela recebe', () => {
     }
   });
 
-  it('nome e frase na aba Comitiva e no painel do mapa, e o dono em cada projétil', () => {
+  it('nome e frase na Fogueira e no painel do mapa, e o dono em cada projétil', () => {
     useGameStore.getState().hardReset();
     useGameStore.getState().chooseStarter('iara');
     const view = buildAttackView('iara');

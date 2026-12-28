@@ -363,6 +363,9 @@ export const TURN_RECIPES: Partial<Record<ForestTurnName, SoundRecipe>> = {
 // Com uma virada no mapa, o aviso comum de visagem fica em segundo plano
 export const WARN_DURING_TURN = { volume: 0.45, minGapSeconds: 1.2 } as const;
 
+// Com "Avisos fortes" ligado, quanto o aviso de visagem sobe
+export const STRONG_WARN_VOLUME = 1.6;
+
 
 // =============================================================================
 // =============================================================================

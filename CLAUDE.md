@@ -13,6 +13,7 @@ https://laps-f.github.io/idle/.
 | Onde mexer e como | `docs/GUIA_DE_MANUTENCAO.md` (seção 3: onde. Seção 4: receitas) |
 | O que mudou em cada etapa | `docs/HISTORICO.md` |
 | Problemas conhecidos | `docs/analise-projeto.md` |
+| Visual, abertura e Duelo: processo e decisões | `docs/direcao-arte/README.md` |
 | Testar na tela | `docs/COMO_TESTAR.md` |
 | Medir equilíbrio | `docs/ROBO_DE_TESTES.md` |
 
@@ -47,7 +48,8 @@ Mudança que não deve mexer no equilíbrio: rode
 
 `tests/architecture.test.ts` vigia essas regras. Não o afrouxe para um código passar.
 
-`src/App.tsx` mostra a clareira (`GameScreen`) **ou** a expedição (`ExpeditionScreen`), nunca as duas.
+`src/App.tsx` mostra a capa (`CoverScreen`, e `StarterScreen` em jogo novo), a clareira (`GameScreen`) **ou** a
+expedição (`ExpeditionScreen`), uma por vez. A clareira tem quatro lugares, em `src/components/places`.
 
 ## Padrões
 
@@ -68,6 +70,7 @@ Só mudam com decisão do CEO.
 2. A volta entrega pelo menos as Patacas e o XP que a clareira renderia no mesmo tempo.
 3. A clareira não rende durante a expedição. A expedição não rende com o jogo fechado.
 4. O bônus de conclusão só vale para quem chega ao fim. O da Promessa, só com o Corpo-Seco vencido.
+   Vencer o Duelo soma 12% à bolsa, em qualquer desfecho e também na Promessa 0.
 
 **Promessas**
 
@@ -77,6 +80,13 @@ Só mudam com decisão do CEO.
    níveis abaixo de quem sai, a Promessa rende quase nada: 10% das Raízes dela.
 7. O recorde nunca desce e atravessa a Rebrota. A Rebrota zera as Raízes guardadas da expedição, que não
    liberam a Rebrota sozinhas.
+
+**Expedição** (pedidas pelo CEO em 27/12/2026. Os detalhes são da equipe, e ele aceitou o conjunto em 28/12)
+
+- As visagens não dividem o mesmo ponto: elas se empurram. A pessoa nunca é empurrada.
+- Aviso de perigo é marca no chão, por baixo de todas as figuras. A forma muda quando o golpe vem, e nunca só a cor.
+- Visagem comum não tem barra de vida. Só o Corpo-Seco tem.
+- O Duelo com o Corpo-Seco é um por partida, um contra um, por até 60 segundos.
 
 **Salvamento**
 
@@ -101,6 +111,7 @@ A pessoa dona do projeto é o CEO. Ela dá a direção. O líder organiza e pres
 | `interface-jogo` | `src/components`, mapa, teclado, som |
 | `calibragem-robo` | Ajustar números até as metas |
 | `testador-jogo` | Algo mudou para quem vê, ouve ou joga |
+| `diretor-arte` | Estilo visual, amostra em SVG ou HTML, guia visual |
 | `testador-gameplay` | Mudou o jeito de jogar: ritmo, pressão, escolhas. Diário para analisar |
 | `revisor` | Sempre, antes de dar uma tarefa por pronta |
 

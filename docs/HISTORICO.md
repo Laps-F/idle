@@ -2,6 +2,341 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: consertos do teste dos lugares
+
+Achados do `testador-jogo` na clareira com lugares. `saveVersion` continua 7, e nenhum número mudou.
+
+- **Tempo do chefe dentro dos lugares:** a faixa do pé diz "Escapa em N s", em papel cheio nos últimos 10. Na Porteira,
+  que não tem faixa, um aviso embaixo do nome.
+- **Texto grande em 1024:** as portas não cobrem mais as barras de ataque; os galhos do Juazeiro ficam um embaixo do
+  outro quando não cabem lado a lado; e "Saber mais" cresce com a folha, com a ação antes dos números.
+- **Menu no celular:** fica dentro da tela com qualquer número de Patacas. Se não couber, o alto quebra em duas linhas.
+- **Baú:** "Vestir" continua na mesma pessoa e mostra o que ela vestiu. Ele diz quantos amuletos há, mostra três por
+  linha, avisa "Há mais embaixo" e traz os melhores primeiro (raridade, entalhe e bônus principal).
+- **"Pacto"** apaga depois que a pessoa viu na Fogueira quem dá para trazer. Volta só com alguém novo. A lembrança fica no
+  navegador (`encantados-guia`), e não no salvamento.
+
+Arquivos alterados: `src/components/places/BossClock.tsx` e `hooks/useHasMoreBelow.ts` (novos);
+`places/AmuletChest.tsx`, `EncantadoPage.tsx`, `FightStrip.tsx`, `FirePlace.tsx`, `PlaceScreen.tsx` e `TreePlace.tsx`;
+`clearing/AttackBars.tsx`, `Doors.tsx`, `FloatingTextLayer.tsx`, `GoldChip.tsx` e `TopBar.tsx`; `guide/guideProgress.ts`;
+`src/store/selectors.ts`; os testes `clearing`, `GameScreen` e `doors`; `docs/COMO_TESTAR.md` e
+`docs/GUIA_DE_MANUTENCAO.md`.
+
+## 28/12/2026: consertos da revisão dos lugares
+
+Achados de `docs/direcao-arte/partes/revisao-lugares.md`. `saveVersion` continua 7, e nenhum número mudou.
+
+- **O Menu da clareira** abre por cima das portas. Elas apareciam desenhadas em cima dele.
+- **O foco do teclado** não cai mais no nada quando o botão apertado some: "Abrir", "Ver a comitiva", "Vestir em".
+- **Na Porteira,** a frase do guia aparece embaixo do nome do lugar. Antes, contava como vista sem ninguém ler.
+- **O número de dano** nasce à esquerda da visagem, e não em cima dela.
+- **"Avançar sozinho"** é explicado ao passar o mouse e em "Como jogar".
+- **O último achado** usa os nossos desenhos, e o rosto de quem subiu de nível.
+- **A moeda** dos botões da Venda tem furo também no botão de contorno.
+- **Textos:** "Bornal fundo" fala em baú, e não em mochila. Saiu a palavra "aba" do que já é lugar.
+- **Testes** para três regras: dentro de um lugar só nasce o que é dele, o baú cede a um pacto pronto, e antes das
+  Promessas a saída é na 0.
+
+Arquivos alterados: `src/components/hooks/useKeepFocus.ts` (novo); `clearing/TopBar.tsx`, `LastFind.tsx`,
+`FloatingTextLayer.tsx` e `StageControls.tsx`; `places/PlaceScreen.tsx`, `FirePlace.tsx` e `ShopPlace.tsx`;
+`guide/GuidePaper.tsx`, `menu/HowToPlayPage.tsx`, `theme.ts`, `hooks/useLastFind.ts`; `src/store/eventViews.ts`,
+`tuning.ts`; `src/data/juazeiro.ts` (texto); comentários em `src/data`, `src/store` e `src/domain/types.ts`; os testes
+`GameScreen`, `clearing` e `doors`; `docs/COMO_TESTAR.md`, `docs/GUIA_DE_MANUTENCAO.md`.
+
+## 28/12/2026: a clareira é um lugar, e as abas saíram
+
+Entrega 9: a estrutura A de `docs/direcao-arte/01c-abertura.md`, seção 5. `saveVersion` continua 7, e nenhuma regra do
+jogo mudou.
+
+- **Clareira em tela cheia:** a luta no meio e, no próprio desenho, Venda, Porteira, Fogueira e Juazeiro. Fechados, são a
+  lenha apagada, a porteira com tábua e o broto. No alto, só Patacas, dia ou noite e Menu. A visagem ganha talhos conforme
+  perde vida.
+- **Cada lugar é uma tela inteira,** a um clique, com "Voltar" ou Esc. O foco volta à porta. Na Venda, na Fogueira e no
+  Juazeiro, a luta segue numa faixa no pé.
+- **A porta só chama com algo a fazer:** "Novo", "Gastar" (uma vez por expedição), "Pacto", "Vestir", "Rebrotar", "Fincar".
+- **Porteira:** a vista do mapa e "Partir". Promessa, preparo, Diário ("Últimas saídas") e regras ("Como é a saída") são
+  uma linha cada, que abre no lugar do mapa.
+- **Fogueira:** a página de cada encantado junta quadra, pacto, golpe, dom e laço. A mochila virou o baú, com os amuletos
+  num barbante.
+- **Estágios** ficam embaixo das marcas: "Voltar um estágio", "Próximo", "Mais alto", "Chamar o chefe", "Avançar sozinho".
+- **O registro** virou o último achado. Derrota comum não aparece mais.
+- **A volta da expedição** é uma tela inteira: quem saiu na frente entra pela porteira, e o resto fica em "Ver tudo".
+- **A passagem de volta** no mapa é a porteirinha de papel, e não mais um quadrado roxo.
+- **Boitatá:** o rosto pequeno não corta mais o focinho.
+- **Jogo de antes** abre com as portas todas, sem frase.
+
+Arquivos novos: `src/components/clearing/` e `places/` (várias peças vieram de `arena/`, `party/`, `progress/`, `header/`,
+`rebrota/`, `expedition/ExpeditionsPanel.tsx` e `ui/Tabs.tsx`), `art/placeArt.ts` e `art/places/`, `ui/Drawing.tsx`,
+`guide/useGuide.ts`, `hooks/useLastFind.ts`, `src/store/encantadoSelectors.ts`, `tests/clearing.test.tsx`,
+`tests/places.ts`, `docs/direcao-arte/abertura-fonte/exportar-lugares.py`, capturas 40 a 71 em
+`docs/direcao-arte/capturas/jogo/`. Alterados: `GameScreen.tsx`, `theme.ts`, `src/index.css`, `guide/`, `ui/Figure.tsx` e
+`Meter.tsx`, `modals/Modal.tsx` e `ExpeditionReportModal.tsx`, `cover/StarterScreen.tsx`,
+`expedition/ExpeditionLogPanel.tsx`, `mapRenderer.ts` e `thingShapes.ts`, `src/store/onboardingSelectors.ts`,
+`selectors.ts` e `expeditionSelectors.ts`; os testes de tela; `README.md` e os guias.
+
+## 28/12/2026: última leva antes de o CEO jogar
+
+Achados de `docs/direcao-arte/partes/revisao-codigo-1.md` e `teste-abertura.md`. `saveVersion` continua 7.
+
+- **Uma novidade por volta.** Depois da primeira expedição, abrir um lugar não solta o próximo: ele espera um minuto ou a
+  volta seguinte. Nada nasce com uma janela aberta. A tabela de `01c-abertura.md` tem a nota.
+- **Porteira:** os mapas vêm primeiro, com "Partir" à vista. O preparo fica recolhido, e a linha diz o escolhido.
+- **Um Saci só:** os rostos aprovados aparecem também nas barras de ataque, na Comitiva e no Almanaque.
+- **Janelas:** o Tab dá a volta dentro delas. Enter fecha a volta, a ausência e a Rebrota, e o espaço não. Janela mais alta
+  que a tela começa no título.
+- **Urucum só no que machuca** (decisão 4): o número das abas virou contorno; o amuleto épico, três filetes de tinta; e o
+  carimbo da Rebrota, tinta.
+- **Frases:** a do preparo voltou a aparecer. "Travou?" só para quem viu um chefe escapar. A da Porteira não some mais
+  para a da Venda.
+- **Textos:** "Apagar tudo" cita laços, Raízes e amuletos. "Trazer um jogo", sem jogo, não fala em "jogo atual".
+  "Movimento" avisa que o mapa ainda não muda.
+- **Tela:** texto grande em 1024 não esmaga mais a arena. Em 390, o nome do jogo cabe na capa.
+- **Números** das portas foram para `src/data/doors.ts`.
+
+Arquivos alterados: `src/data/doors.ts` (novo) e `index.ts`; `src/store/onboardingSelectors.ts`;
+`src/components/guide/GuidePaper.tsx` e `guideProgress.ts`, `expedition/ExpeditionsPanel.tsx` e `duelDrawing.ts`,
+`art/coverFigures.ts`, `ui/Figure.tsx` e `Tabs.tsx`, `modals/Modal.tsx`, `SaveModals.tsx`, `OfflineModal.tsx` e
+`ExpeditionReportModal.tsx`, `rebrota/RebrotaCeremony.tsx`, `settings/SettingsPage.tsx`, `cover/CoverScreen.tsx`,
+`arena/AttackBars.tsx`, `GameScreen.tsx`, `theme.ts`; `src/App.tsx`; `src/index.css`; os testes `doors`, `menu`, `cover`,
+`gameSounds`, `GameScreen` e `ExpeditionScreen`; `README.md`, `docs/GUIA_DE_MANUTENCAO.md`, `docs/COMO_TESTAR.md`,
+`docs/ROBO_DE_TESTES.md`, `docs/direcao-arte/01c-abertura.md`.
+
+## 28/12/2026: o Corpo-Seco nasce sempre à vista
+
+Em 5 de 16 chegadas ele nascia atrás da faixa de cima da tela. Agora o lugar desconta as faixas de cima e de baixo, a figura
+e o aviso dele (`DUEL.arrivalInset`), também com a câmera na beira do mapa.
+
+Arquivos alterados: `src/data/duel.ts`, `src/domain/expeditionDuel.ts`, `types.ts`, `tests/duel.test.ts`.
+
+## 28/12/2026: consertos de tela do teste jogado
+
+Achados em `docs/direcao-arte/partes/teste-versao-1.md`. `saveVersion` continua 7.
+
+- **Lago encostado na lama** troca de cor junto com o chão, no Duelo.
+- **"Ele vai embora em 10 s."** aparece embaixo dos pés de quem joga. Vai para cima se o Corpo-Seco está embaixo.
+- **"Corpo-Seco chegou!"** nasce acima do nome dele.
+- **A volta diz o prêmio do Duelo:** "As que fugiram caíram junto: +12% na bolsa".
+- **Partir com a página rolada** volta ao topo, onde está o mapa.
+- **O Diário de Expedições** fica fechado, numa linha que abre.
+- **Texto grande:** a figura da clareira cede altura, e a barra de ataque cabe no começo do jogo.
+
+Arquivos alterados: `src/components/expedition/mapGround.ts`, `mapRenderer.ts`, `duelDrawing.ts`, `mapEffects.ts`,
+`ExpeditionScreen.tsx` e `ExpeditionLogPanel.tsx`; `src/components/modals/ExpeditionReportModal.tsx`;
+`src/components/arena/EnemyCover.tsx`; `src/store/expeditionSelectors.ts`; `tests/duelScreen.test.ts`,
+`tests/ExpeditionScreen.test.tsx`; `docs/COMO_TESTAR.md`.
+
+## 28/12/2026: a capa e a escolha em tela cheia
+
+Entrega 5 de `docs/direcao-arte/partes/custo-2c.md`, pela seção 2 de `01c-abertura.md` e pela arte de `abertura.html`.
+`saveVersion` continua 7.
+
+- **O jogo abre numa capa.** Quem nunca jogou lê "Começar", com a mata seca e o broto. Quem volta lê "Continuar", com a
+  comitiva na frente e quanto a ausência rendeu. O foco já está no botão: `Enter` basta.
+- **Escolha em tela cheia,** com os três rostos aprovados em 28/12, e a quadra só de quem está escolhido.
+- **A clareira rende por baixo da capa,** no mesmo laço. Os golpes dela ficam calados ali.
+- **A janela da ausência e a da volta interrompida** aparecem depois de "Continuar". Quem já abriu "Ver tudo" não vê a da
+  ausência de novo.
+- **Tela cheia escolhida antes** volta no clique de "Começar" ou "Continuar".
+- **"Apagar tudo" leva à capa,** e o Menu da clareira tem "Capa".
+- **O foco do teclado** virou anil. Era urucum, que é só do que machuca (decisão 4).
+
+Medido no navegador, em 1366 x 768. Palavras e botões na primeira tela: de 406 e 19 para 14 e 3. Na escolha: 48 e 4. Na
+clareira do segundo zero: de 274 e 15 para 25 e 1.
+
+**Ficou de fora:** a folha de passagem entre as telas.
+
+Arquivos alterados: `src/components/cover/CoverScreen.tsx` e `CoverArt.tsx`, `src/components/menu/MenuPages.tsx`,
+`src/components/art/coverFigures.ts` e `art/cover/*.svg` (novos); `modals/StarterModal.tsx` virou
+`cover/StarterScreen.tsx`; `src/App.tsx`, `GameScreen.tsx`, `header/AppHeader.tsx`, `menu/GameMenu.tsx`,
+`modals/OfflineModal.tsx`, `ui/Button.tsx`, `theme.ts`, `hooks/useGameSounds.ts`, `guide/GuidePaper.tsx`;
+`src/index.css`; `tests/cover.test.tsx` (novo), `tests/ExpeditionScreen.test.tsx`, `tests/gameSounds.test.tsx`,
+`tests/menu.test.tsx`, `tests/GameScreen.test.tsx`, `tests/doors.test.tsx`;
+`docs/direcao-arte/abertura-fonte/exportar-capa.py` (novo); `README.md`, `docs/GUIA_DE_MANUTENCAO.md`,
+`docs/COMO_TESTAR.md`.
+
+## 28/12/2026: um botão "Menu" e as Configurações
+
+Entrega 4 de `docs/direcao-arte/partes/custo-2c.md`, pelas seções 2 e 3 de `01c-abertura.md`. `saveVersion` continua 7: as
+escolhas moram no navegador (`encantados-configuracoes`), fora do salvamento.
+
+- **Um botão "Menu"** no lugar de Som, volume, Exportar, Importar e Apagar tudo, nas duas telas. Abre também com Esc.
+- **Na clareira a luta segue. Na mata a partida pausa,** e só "Continuar" ou Esc voltam. P continua sendo a pausa rápida.
+- **Configurações:** som, volume, tamanho do texto, movimento, avisos fortes, tela cheia e "Abrir todos os lugares", que só
+  aparece para quem ainda tem lugar fechado.
+- **Avisos fortes** muda mesmo o mapa: o risco no chão fica quase tinta e 55% mais grosso, e o aviso soa mais alto.
+- **"Como jogar"** tem as teclas e uma frase por coisa da mata.
+- **"Guardar o jogo"** junta exportar, trazer e apagar. Não aparece na mata.
+
+**Ficou de fora:** texto grande e movimento reduzido dentro do mapa, trocar teclas (entrega 10) e "Dicas do guia"
+(entrega 8).
+
+**Testes antigos que mudaram de propósito:** os que achavam som, exportar, importar e apagar no cabeçalho
+(`tests/gameSounds.test.tsx`, `tests/GameScreen.test.tsx`).
+
+Arquivos alterados: `src/components/menu/GameMenu.tsx` e `HowToPlayPage.tsx`, `src/components/settings/SettingsPage.tsx`,
+`SettingRow.tsx`, `fullscreen.ts` e `usePageSettings.ts`, `src/components/ui/Choice.tsx` (novos); `settings/preferences.ts`,
+`header/AppHeader.tsx`, `SaveMenu.tsx` e `SoundControl.tsx`, `modals/Modal.tsx` e `SaveModals.tsx`, `ui/Button.tsx`,
+`expedition/ExpeditionScreen.tsx`, `ExpeditionCanvas.tsx`, `mapPalette.ts`, `mapRenderer.ts` e `groundMarks.ts`,
+`hooks/useExpeditionKeyboard.ts` e `useGameSounds.ts`, `audio/soundRecipes.ts`; `src/App.tsx`; `src/index.css`;
+`tests/menu.test.tsx` (novo), `tests/gameSounds.test.tsx`, `tests/GameScreen.test.tsx`, `tests/doors.test.tsx`; `README.md`,
+`docs/GUIA_DE_MANUTENCAO.md`, `docs/COMO_TESTAR.md`.
+
+## 28/12/2026: os lugares da clareira nascem um a um
+
+O CEO achou que o jogo "tem MUITA informação logo após abrir". Entrega 3 de `docs/direcao-arte/partes/custo-2c.md`, pela
+tabela da seção 6 de `01c-abertura.md`. `saveVersion` continua 7: nada novo é salvo.
+
+- **Jogo novo abre só com a luta.** Cada aba nasce quando passa a servir, uma novidade por vez, com um carimbo "Novo" e uma
+  frase curta no pé da tela. A próxima espera a pessoa abrir a anterior, ou 60 segundos.
+- **Dentro das abas também:** as melhorias aparecem conforme as Patacas ganhas; o preparo e o Brejo Escuro, na 2ª saída; as
+  Promessas, na 3ª ou quando o Corpo-Seco chega. Antes disso a saída é na Promessa 0, sem dizer.
+- **O gatilho só lê dado que nunca volta atrás,** e o que nasceu não fecha, nem na Rebrota.
+- **Jogo de antes abre com tudo,** sem frase. A marca de jogo novo fica no navegador, gravada na escolha de quem começa.
+  Jogo trazido de fora também abre com tudo.
+- **Nomes:** "Melhorias" virou "Venda", e "Expedições" virou "Porteira" (decisão A9).
+- **A Porteira abre com uma frase.** O texto longo foi para "Como funciona", fechado (decisão T3).
+- **Cabeçalho:** "Patacas" ganhou o nome por extenso.
+
+A frase do amuleto perdeu o fim ("na Fogueira"), porque a Fogueira ainda não existe.
+
+Arquivos alterados: `src/store/onboardingSelectors.ts`, `src/components/guide/GuidePaper.tsx`, `guideProgress.ts` e
+`src/components/settings/preferences.ts` (novos); `src/components/GameScreen.tsx`, `ui/Tabs.tsx`,
+`expedition/ExpeditionsPanel.tsx`, `progress/UpgradesPanel.tsx`, `party/AlmanacPanel.tsx`, `arena/ArenaPanel.tsx`,
+`arena/EnemyCover.tsx`, `header/AppHeader.tsx`, `header/ResourceBar.tsx`, `modals/StarterModal.tsx`,
+`modals/SaveModals.tsx`; `tests/doors.test.tsx` (novo), `tests/GameScreen.test.tsx`; `README.md`,
+`docs/GUIA_DE_MANUTENCAO.md`, `docs/COMO_TESTAR.md`.
+
+## 28/12/2026: o Duelo com o Corpo-Seco aparece na tela
+
+A regra do Duelo já valia, mas a tela não mostrava nem a roda nem as raízes. Entrega 2 de
+`docs/direcao-arte/partes/custo-2c.md`, só o mínimo para jogar. `saveVersion` continua 7.
+
+- **Golpes no chão, por baixo das figuras:** a varrida é uma roda de lâminas em volta dele, que enche como ponteiro. As
+  raízes são galhos que crescem do meio. Na metade do aviso a roda fecha o anel, os galhos buscam o vizinho, e só então
+  aparece o vermelho, nas pontas. A beira de fora é a de verdade.
+- **A linha da investida dele** muda de forma quando trava, e não na metade do aviso. O par vermelho fica no trecho que
+  está na tela, perto de quem joga, mesmo com a linha de 11 ladrilhos.
+- **Tonto:** ele tomba para a frente, com "Tonto!" em cima e cinco marcas que se apagam.
+- **Faixa de cima:** na luta, a vida dele, em cor de osso, e quanto falta para ele ir embora, no lugar do tempo da partida
+  e da bolsa. A barra sai de cima da cabeça dele. Faltando 10 segundos, a frase aparece uma vez em cima de quem joga, por
+  1,5 segundo. Se há golpe avisado, ela espera.
+- **Outra folha de chão** do galo ao silêncio, apagada, para só os dois terem cor.
+- **Painel "Ajustes":** quantos golpes do Corpo-Seco saíram e quantos acertaram, na partida ou no último Duelo.
+- **Consertos:** o painel dizia "Corpo-Seco chega em 0 s" depois que ele ia embora. O aviso da investida dele era medido
+  com o tempo do Estouro. Quem fugia do galo ganhava um "?".
+
+**Ficou para a entrega 6:** o varal, a folha que cai, o cartaz, as lições, a casca que racha e a sombra. O mapa continua sem
+noite própria (decisão 7).
+
+Arquivos alterados: `src/store/duelSelectors.ts` e `src/components/expedition/duelDrawing.ts` (novos); `src/store/types.ts`,
+`useGameStore.ts`, `expeditionSession.ts`, `expeditionSelectors.ts`; `src/components/expedition/mapRenderer.ts`,
+`ExpeditionSidePanel.tsx`; `src/components/debug/TuningPanel.tsx`; `tests/duelScreen.test.ts` (novo),
+`tests/ExpeditionScreen.test.tsx`, `tests/TuningPanel.test.tsx`; `README.md`, `docs/GUIA_DE_MANUTENCAO.md`,
+`docs/COMO_TESTAR.md`.
+
+## 28/12/2026: o golpe de trás do Curupira volta, no Duelo
+
+No Duelo não há ninguém atrás, e o segundo golpe do Curupira ia embora sem acertar. Agora ele dá a volta e vai no
+Corpo-Seco, com a mesma força de antes (0,6 de um golpe). Fora do Duelo nada muda. `saveVersion` continua 7.
+
+- **Números:** `DUEL.backShot`, em `src/data/duel.ts`: quanto ele vira e até onde voa.
+- **Medido com o robô,** Curupira sozinho, 48 partidas por perfil, diferença de nível 0: no agressivo, de 67% para 93% de
+  vitórias. No cauteloso, de 0% para 2%.
+
+Arquivos alterados: `src/domain/expeditionAttacks.ts`, `expeditionProjectiles.ts`, `types.ts`; `src/data/duel.ts`;
+`src/store/tuning.ts`; `tests/duel.test.ts`; `docs/GUIA_DE_MANUTENCAO.md`.
+
+## 28/12/2026: o mapa de papel e o perigo riscado no chão
+
+O CEO achou a linha de investida clara demais e por cima das figuras, e pediu algo "marcado no chão, mais leve de ver".
+Também tirou a barra de vida das visagens (T8) e o vermelho do crítico e da vida do inimigo (T11). Entrega 1 de
+`docs/direcao-arte/partes/custo-2c.md`. `saveVersion` continua 7.
+
+- **Chão de papel:** a cor da capa da Mata Atlântica, com capim riscado, trilha clara, água com ondas e mato em leque. A
+  beira do que barra é a única linha forte. As cores moram num arquivo só (`mapPalette.ts`).
+- **Perigo no chão, por baixo de todas as figuras:** investida, cova da Neblina, faixa do Estouro e da Mula. São talhos em
+  45 graus, em cor de terra. Aberto ainda mira, fechado já vem: na metade do aviso os talhos crescem e se encontram, e a
+  Neblina abre os olhos. Vale em cinza.
+- **O vermelho** ficou num par de talhos da investida, o mais perto de quem joga que esteja à vista, antes dos pés dela, e
+  nos dentes da faixa da Mula. A Neblina não tem nenhum.
+- **Visagem sem barra de vida:** com 40% da vida ou menos, abrem cinco talhos no corpo, nunca no rosto.
+- **Crítico em tinta, num estouro de papel,** igual na clareira e no mapa. A vida do inimigo na capa é de tinta.
+- **Consertos de leitura:** beira de papel em volta das figuras, quem está mais embaixo passa na frente, "!" colados viram um,
+  sai o aro vermelho onde a Neblina some, e um coração partido avisa a vida baixa (30%).
+- **Prêmio em cima de um risco fica por baixo dele.** Perigo continua ganhando de prêmio.
+- **Na névoa,** os riscos voltam por cima dela, com quem investe, o Corpo-Seco e quem está no claro.
+- **"Como jogar"** diz "Risco no chão é perigo". Dizia "Vermelho no chão".
+
+**Testes antigos que mudaram de propósito:** a marca da Neblina ficava por cima das visagens e agora fica por baixo
+(`tests/threats.test.ts`), e os que citavam o vermelho, o amarelo e a linha antigos (`tests/prizeScreen.test.ts`,
+`tests/forestScreen.test.ts`).
+
+**A noite do mapa não existe ainda** (decisão 7): o chão é o mesmo de dia e à noite.
+
+Arquivos alterados: `src/components/expedition/mapPalette.ts`, `groundCuts.ts` e `groundMarks.ts` (novos), `mapGround.ts`,
+`dangerLanes.ts`, `mapRenderer.ts`, `figurePainter.ts`, `creatureShapes.ts`, `thingShapes.ts`, `mapEffects.ts`,
+`muleDrawing.ts`, `drawingTools.ts`, `forestDrawing.ts`, `sprites.ts`, `ExpeditionSidePanel.tsx`;
+`src/components/arena/EnemyCover.tsx`; `src/index.css`; `src/store/threatSelectors.ts`; `tests/groundMarks.test.ts` (novo);
+`README.md`, `docs/GUIA_DE_MANUTENCAO.md`, `docs/COMO_TESTAR.md`.
+
+## 27/12/2026: o Duelo com o Corpo-Seco
+
+O CEO decidiu ter o Duelo em 27/12, "fazer já e com o Duelo único", e aceitou a regra (D1 a D6) em 28/12. O perigo dele (D7)
+espera a partida do CEO. Regra em `docs/direcao-arte/partes/duelo.md`, medidas em `duelo-medidas.md`. `saveVersion` continua 7:
+a cena não é salva.
+
+- **A passagem:** 6 segundos antes da hora dele o galo canta, e as visagens vão embora. Ele nasce entre 6 e 9 ladrilhos,
+  dentro da tela. São até 60 segundos, e não nasce ninguém. Depois, 3 segundos de silêncio, e a mata volta.
+- **Três golpes, um por vez, sem sorteio.** Perto, a varrida, com três raízes por fora da Promessa 1 em diante, no
+  caminho de quem foge reto. No meio, a investida, que mira onde a pessoa vai estar e trava 0,35 segundo antes da
+  corrida. Longe, as raízes secas, da Promessa 1 em diante.
+- **A investida dele:** corrida de 6 para 9, e distância de 6 para 11 (`src/data/enemyBehaviors.ts`). Mira até 7
+  ladrilhos à frente.
+- **Tonto:** a investida que bate em árvore de dentro do mapa, depois de 2 ladrilhos de corrida, para ele por 2,5
+  segundos, levando 1,5 vez o dano. Na beira e na água ele só para.
+- **Prêmio:** vencer rende 12% a mais em Patacas e XP, em qualquer Promessa. Quem fugiu volta com a mesma vida se ele não
+  cair.
+- **Vida dele:** de 0,6 para 1,3 vez a de chefe da clareira, agora em `DUEL.hpMultiplier`.
+- **Especiais nele:** Pés virados e Assobio duram metade, e o Redemoinho não o tira do lugar.
+- **Robô:** vê a roda, as marcas e a linha travada como perigo no chão, e sabe que ele tonto não é perigo.
+- **A tela** entrou em 28/12, na entrada mais acima.
+
+Medido com o robô, já com a corrida de 11, 48 partidas por perfil, reação 0,3, na diferença de nível 0: o cauteloso foi de
+2% para 48% de vitórias, e o agressivo, de 81% para 94%. **O robô quase nunca cai no Duelo:** 0 de 257, e 1 de 257 vendo os
+golpes com 0,6 segundo de atraso.
+
+Arquivos alterados: `src/domain/expeditionDuel.ts` e `src/data/duel.ts` (novos), `expeditionEnemies.ts`,
+`expeditionScene.ts`, `expeditionSpecials.ts`, `expeditionWaves.ts`, `expedition.ts`, `expeditionClose.ts`, `types.ts`;
+`src/data/balance.ts`, `enemyBehaviors.ts`, `index.ts`; `src/store/tuning.ts`; `tools/robo/sceneReader.ts`,
+`steering.ts`; `tests/duel.test.ts` (novo); `README.md`, `docs/GUIA_DE_MANUTENCAO.md`.
+
+## 27/12/2026: as visagens se empurram
+
+Decisão do CEO: "visagens devem realmente empurrar, ou seja, nao se acumular no mesmo pixel". Em 26/12 o empurrão foi
+avaliado para o travamento, e não foi preciso. Agora o motivo é outro: ler o bando. `saveVersion` continua 7.
+
+- **Regra:** entre os centros de duas visagens cabem 0,8 ladrilho (`enemyPushGap`), e 1 entre uma visagem e o
+  Corpo-Seco (`enemyPushBossGap`). Mais perto que isso, elas se afastam, a até 4 ladrilhos por segundo.
+- **Quem não sai do lugar:** o Corpo-Seco, que abre caminho, e quem avisa a investida. Quem corre na investida
+  atravessa. Quem some não ocupa lugar e volta na marca.
+- **Sem sorteio.** Mesma seed, mesmo resultado, mas as partidas do robô deixam de ser as de antes.
+- **Teste antigo que mudou:** em `tests/attacks.test.ts`, a segunda visagem da queimadura do Boitatá foi de 0,5 para 1
+  ladrilho da primeira. A meio ladrilho elas se empurram.
+
+Medido com o robô, 64 partidas, reação 0,3, com 20 visagens ou mais no mapa:
+
+| | Antes | Depois |
+|---|---|---|
+| Distância até a vizinha mais perto, metade e pior 10% | 0,14 e 0 | 0,80 e 0,77 |
+| Dividem o mesmo ponto (menos de 0,1 e de 0,3) | 35% e 50% | 0,1% e 0,8% |
+| Chegam ao fim | 66% | 63% |
+| Encostadas por minuto | 10,4 | 10,1 |
+| Encostam ao mesmo tempo em quem fica parada (30 visagens) | 30 | 3 |
+
+Arquivos alterados: `src/domain/expeditionCrowd.ts` (novo), `expeditionScene.ts`; `src/data/balance.ts`;
+`src/store/tuning.ts`; `tests/crowd.test.ts` (novo), `tests/attacks.test.ts`; `README.md`,
+`docs/GUIA_DE_MANUTENCAO.md`.
+
 ## 26/12/2026: acertos da revisão e encostada mais leve para quem sai com menos gente
 
 - **O caminho dependia de quem pisou primeiro:** o campo de caminho é guardado por ladrilho, mas partia do ponto exato da

@@ -70,7 +70,7 @@ export const BALANCE = {
   rootsExponent: 1.5,
   rebrotaMinRoots: 3, // a Rebrota só libera quando renderia pelo menos isto
   rebrotaFirstStage: 35, // a primeira Rebrota pede este estágio (o freio natural da 1ª edição)
-  rebrotaWorthRatio: 0.5, // a aba avisa quando a Rebrota renderia 50% das Raízes já fincadas
+  rebrotaWorthRatio: 0.5, // o Juazeiro chama quando a Rebrota rende 50% das Raízes já fincadas
   rebrotaStageMargin: 10, // o atalho da trilha nunca começa a menos disto do recorde
   startGoldKills: 40, // cada nível de "Bolsa herdada" dá as Patacas de 40 visagens do início
 
@@ -173,15 +173,20 @@ export const BALANCE = {
   // 26/12/2026: 0 -> 0,15. Com a encostada de 3%, o trio volta a levar quase os 4% de antes (3,9%)
   // e só quem sai com menos gente fica com a parte mais leve.
   enemyContactTeamBonus: 0.15,
+  // Empurrão (expeditionCrowd.ts, decisão do CEO de 27/12/2026): as visagens se afastam umas das
+  // outras, para não se acumularem no mesmo ponto.
+  enemyPushGap: 0.8, // distância mínima entre os centros de duas visagens. 0 desliga.
+  enemyPushBossGap: 1, // o Corpo-Seco abre caminho: as outras ficam a esta distância dele
+  enemyPushSpeed: 4, // o mais rápido que uma é empurrada
   enemyWanderRadius: 2.5, // até onde a visagem passeia a cada vez que anda
   enemyWaitSecondsMin: 1, // tempo parada entre dois passeios: de 1...
   enemyWaitSecondsMax: 3, // ...a 3 segundos
   enemyMinSpawnDistance: 6, // visagem nova não nasce mais perto da personagem do que isto
 
-  // Expedições: o chefe do fim (Corpo-Seco, expeditionEnemies.ts). Chega aos 4 minutos e
-  // persegue sempre. Vencer rende como chefe da clareira, com amuleto garantido.
+  // Expedições: o chefe do fim (Corpo-Seco). Chega aos 4 minutos, com o galo e a mata vazia, para o
+  // Duelo (src/data/duel.ts). Vencer rende como chefe da clareira, com amuleto garantido.
   expeditionBossSeconds: 240,
-  expeditionBossHpMultiplier: 0.6, // vezes a vida de chefe da clareira no nível em que chega
+  // A vida dele fica em src/data/duel.ts (hpMultiplier).
   expeditionBossContactMultiplier: 1.5, // a encostada dele bate 1,5 vez a de uma visagem
   expeditionBossSpeedMultiplier: 0.7, // persegue mais devagar que as visagens
 

@@ -24,6 +24,7 @@ import {
   VIEW_HEIGHT_PX,
   VIEW_WIDTH_PX,
 } from '../src/components/expedition/mapRenderer';
+import { FOREST_PALETTE } from '../src/components/expedition/mapPalette';
 import type { DrawMemory } from '../src/components/expedition/mapRenderer';
 import { NEUTRAL_RUN_MODIFIERS } from '../src/domain/expeditionModifiers';
 import { createExpeditionScene } from '../src/domain/expeditionScene';
@@ -191,7 +192,8 @@ function createCharge(row: number, changes: Partial<SceneChargeFrame> = {}): Sce
     toX: 4.5,
     toY: row + 0.5,
     isDashing: false,
-    progress: 0.5,
+    progress: 0.4,
+    isComing: false,
     ...changes,
   };
 }
@@ -202,14 +204,22 @@ function drawCharges(charges: SceneChargeFrame[], turnId: SceneForestFrame['turn
   return draw(createFrame({ forest, threats: { ...threats, charges } }));
 }
 
-// As linhas vermelhas de investida, uma por visagem
-function countChargeLines({ lines }: CanvasRecord): number {
-  return lines.filter((line) => line.color === 'rgba(255, 90, 60, 0.95)').length;
+const INKS = FOREST_PALETTE.danger;
+
+// As faixas são chão pisado. O caminho de uma investida é só risco, sem chão por baixo.
+const isTrodden = ({ color }: DrawnPath) => color === INKS.tint || color === INKS.filled;
+
+// Se há risco de perigo em volta do meio de uma linha do mapa, fora das faixas
+function hasPathOnRow({ areas }: CanvasRecord, row: number): boolean {
+  const cuts = areas.filter(({ color }) => color === INKS.shallow || color === INKS.deep);
+  return cuts.some(({ points }) =>
+    points.some(({ y }) => Math.abs(y / TILE_PX - (row + 0.5)) < 0.3),
+  );
 }
 
-// As faixas de perigo no chão. As pontas de seta são triângulos e ficam de fora.
+// As faixas de perigo no chão: a inteira e, no aviso, a parte que já encheu
 function listLanes({ areas }: CanvasRecord): DrawnPath[] {
-  return areas.filter((area) => area.points.length >= 4);
+  return areas.filter(isTrodden);
 }
 
 describe('Estouro', () => {
@@ -219,7 +229,7 @@ describe('Estouro', () => {
     const record = drawCharges(rows.map((row) => createCharge(row)), 'estouro');
     const [lane] = listLanes(record);
 
-    expect(countChargeLines(record)).toBe(0);
+    expect(listLanes(record).every(({ points }) => points.length >= 4)).toBe(true);
     expect(lane && getBox(lane)).toMatchObject({ left: 4.5 * TILE_PX, right: 18.5 * TILE_PX });
     expect(lane && getBox(lane).top).toBeCloseTo((2.5 - 0.6) * TILE_PX);
     expect(lane && getBox(lane).bottom).toBeCloseTo((8.5 + 0.6) * TILE_PX);
@@ -241,17 +251,22 @@ describe('Estouro', () => {
   });
 
   it('com o mapa cheio, a fila de um Vulto só também ganha faixa', () => {
-    const record = drawCharges([createCharge(4)], 'estouro');
-    expect(countChargeLines(record)).toBe(0);
-    expect(listLanes(record).length).toBeGreaterThan(0);
+    expect(listLanes(drawCharges([createCharge(4)], 'estouro')).length).toBeGreaterThan(0);
   });
 
-  it('quem mira a personagem, e investida fora do Estouro, continuam com a linha', () => {
-    expect(countChargeLines(drawCharges([createCharge(4), createCharge(5)], 'mula'))).toBe(2);
+  it('investida fora do Estouro só risca o caminho dela, sem chão pisado', () => {
+    const record = drawCharges([createCharge(3), createCharge(7)], 'mula');
+    expect(listLanes(record)).toEqual([]);
+    expect([3, 5, 7].map((row) => hasPathOnRow(record, row))).toEqual([true, false, true]);
+  });
 
-    const aimed = createCharge(4, { toY: 7.2 }); // mira a personagem, de lado
-    const row = [createCharge(2), createCharge(3)];
-    expect(countChargeLines(drawCharges([...row, aimed], 'estouro'))).toBe(1);
+  it('no Estouro, quem mira a personagem não entra na faixa e tem o próprio caminho', () => {
+    const aimed = createCharge(6, { toY: 9.2 }); // de lado
+    const record = drawCharges([createCharge(2), createCharge(3), aimed], 'estouro');
+    const [lane] = listLanes(record);
+
+    expect(lane && getBox(lane).bottom).toBeLessThan(4.2 * TILE_PX);
+    expect(hasPathOnRow(record, 7)).toBe(true);
   });
 });
 
@@ -295,8 +310,8 @@ describe('Cerração', () => {
     stubPage();
     const record = drawFoggy(1);
     const fog = findFog(record);
-    const markStep = record.steps.findIndex(
-      (step) => step.kind === 'circle' && Math.abs(step.x - spot.x * TILE_PX) < 1e-6,
+    const markStep = record.steps.findLastIndex(
+      (step) => step.kind === 'area' && Math.abs(step.x - spot.x * TILE_PX) < TILE_PX,
     );
     const nameStep = record.steps.findLastIndex((step) => step.kind === 'text');
 

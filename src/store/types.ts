@@ -18,6 +18,7 @@ import type {
   GameState,
   OfflineReport,
   Rarity,
+  SceneDuel,
   SceneEvent,
 } from '../domain/types';
 import type { TuningWatch } from './tuning';
@@ -59,6 +60,7 @@ export interface SessionState {
   expeditionTuning: TuningWatch | null;
   sceneEvents: readonly SceneEvent[]; // golpes e derrotas do último tick, para o mapa animar
   expeditionReport: ExpeditionReport | null; // saque da última volta, até a pessoa fechar
+  lastDuelBlows: SceneDuel['blows'] | null; // golpes do último Duelo, para o painel "Ajustes"
   offlineReport: OfflineReport | null; // preenchido quando a pessoa volta de uma ausência
   combatEvents: readonly CombatEvent[]; // o que aconteceu no último tick, para a interface animar
   isOpenInAnotherTab: boolean; // outra aba assumiu o jogo: esta para de simular e de gravar

@@ -25,17 +25,29 @@ diverte, depois calibrar tudo e empacotar. Os números das tarefas são os mesmo
 | 3 | 3. Promessa liberada pelo nível | motor | publicada (PR #12) |
 | 4 | 9. Tirar da tela o que não vale | interface | publicada (PR #12) |
 | feito | 16. Visagens que caem mais rápido | | sem prioridade: o CEO disse que o problema é a repetição |
-| **agora** | **17. Cara própria para visagens e encantados** | interface | publicada (PR #13) |
-| **agora** | **18. Viradas da mata** | motor, interface | publicada (PR #13) |
-| **agora** | **19. Tocos e Botija** | motor, interface | publicada (PR #13) |
-| **agora** | **20. Cada encantado bate do seu jeito** | motor, interface | publicada (PR #13) |
+| feito | **17. Cara própria para visagens e encantados** | interface | publicada (PR #13) |
+| feito | **18. Viradas da mata** | motor, interface | publicada (PR #13) |
+| feito | **19. Tocos e Botija** | motor, interface | publicada (PR #13) |
+| feito | **20. Cada encantado bate do seu jeito** | motor, interface | publicada (PR #13) |
 | feito | 15. Conferência com as comitivas reais, e calibragem das novidades | calibragem, robô | feita: `docs/calibragem-v8.md` |
 | 6 | 7. Sessão do CEO | CEO, gameplay e designer analisam | jogada em 25 e 26/12: `docs/leitura-26-12.md` |
-| **agora** | **21. Consertos da sessão: caminho, tocos, tela vazia, dano contra chefes** | motor, calibragem | pronta, no PR, esperando o CEO |
-| **PARADA** | **O CEO decide se segue ou se muda o jogo** | **CEO** | |
+| feito | **21. Consertos da sessão: caminho, tocos, tela vazia, dano contra chefes** | motor, calibragem | publicada (PR #14) |
+| feito | Parada: o CEO decide se segue ou se muda o jogo | CEO | seguiu, com direção de arte, abertura nova e Duelo |
+| feito | **22. Visagens que se empurram e perigo riscado no chão** | motor, interface | no PR da branch `direcao-de-arte-e-duelo` |
+| feito | **23. Duelo com o Corpo-Seco, jogável** | motor, interface | no mesmo PR |
+| feito | **24. Capa, escolha, Menu e Configurações** | interface | no mesmo PR |
+| feito | **25. Clareira com quatro lugares, um por vez** | interface | no mesmo PR |
+| **PARADA** | **O CEO junta o PR, joga o Duelo e escolhe a D7** | **CEO** | |
+| 6 | 26. Tela da mata com menos texto | designer, diretor-arte, interface | a fazer |
+| 6 | 27. Primeira saída mais fácil (A4) | motor, calibragem | a fazer. Medida em `docs/direcao-arte/partes/primeira-saida.md` |
+| 6 | 28. Guia dentro da mata (A3) | designer, interface, motor | a fazer |
+| 7 | 29. Ajuste do Duelo, conforme a D7, e o Curupira cauteloso | designer, motor | espera o CEO |
+| 7 | 30. Duelo bonito: folha, cartaz, varal e broto | interface | a fazer |
+| 7 | 31. Trocar teclas de ação (A8) e movimento reduzido no mapa | interface | a fazer |
+| 7 | 32. Figuras novas no mapa, e depois a noite | diretor-arte, interface | a fazer |
 | 7 | 6. Calibrar de novo, completo | calibragem | quase toda feita na v8. Falta o que a sessão mostrar |
 | 7 | 8. Proteger o salvamento | motor, interface | depois da parada |
-| 7 | 10. Primeiros minutos | designer, interface | depois da parada |
+| 7 | 10. Primeiros minutos | designer, interface | quase toda feita pelas tarefas 24 e 25. O resto virou 26 a 28 |
 | 7 | 11. Pacote para terceiros | interface | depois da parada |
 | 7 | 12. Teste com terceiros | CEO convida, designer analisa | depois da parada |
 | folga | 2. Conferência automática em PR | motor | a fazer |
@@ -150,7 +162,9 @@ O robô `--carreira` (Fatia 12 do roteiro) fica para depois da tarefa 12, como j
 - **Arquivos:** `src/store/onboardingSelectors.ts` e `src/components/onboarding/NextStepCard.tsx`
   (novos), `src/components/GameScreen.tsx`, `src/components/expedition/ExpeditionsPanel.tsx`, testes
   de tela.
-- **Aceite:** jogo novo mostra só as abas do começo e o primeiro passo. O botão de partir aparece sem
+- **O que mudou em 28/12/2026:** o cartão "Próximo passo" deu lugar à capa, aos lugares que nascem um a um e ao guia na mata, por pedido
+  do CEO. Os arquivos citados aqui não foram criados com esses nomes: veja as tarefas 22 a 32.
+- **Aceite antigo:** jogo novo mostra só as abas do começo e o primeiro passo. O botão de partir aparece sem
   rolar em 1366 × 768. Preparos e Promessas entram depois da primeira volta. O seletor não abre
   mais de 2 níveis acima. Sem campo novo no salvamento.
 - **Risco:** médio. É a maior mudança de tela, e pode ser dividida em duas.
@@ -232,6 +246,24 @@ O robô `--carreira` (Fatia 12 do roteiro) fica para depois da tarefa 12, como j
 - **Para a tarefa 10:** jogadores de mentira sem jeito nenhum (andam em quadrado, ao acaso ou fogem assustados) caem quase
   sempre perto dos 52 segundos, na primeira virada da mata, antes e depois destes consertos. A primeira virada talvez
   precise ser mansa em quem está começando.
+
+### 22 a 25. Direção de arte, abertura e Duelo
+
+- **Objetivo:** ler o mapa de relance, dar um rosto ao chefe e parar de despejar informação em quem abre o jogo.
+- **Processo e decisões:** `docs/direcao-arte/README.md`. **O que mudou no código:** as entradas de 27 e 28/12 em `docs/HISTORICO.md`.
+- **Aceite cumprido:** 951 testes, `typecheck`, `lint` e `build` sem erro, teste jogado no navegador e revisão. Salvamento antigo abre
+  com tudo, e `saveVersion` continua 7.
+- **Aceite que falta:** gente jogando. O robô quase nunca cai no Duelo (1 em 257), então ele não diz se há perigo.
+- **Preço medido:** o empurrão deixou o trio mais fraco sem o Duelo (de 81% para 68% de chegada ao fim). Com o Duelo, do jogo antigo para o
+  novo, o trio vai de 81% para 87%.
+
+### 26 a 32. O que vem depois
+
+- **26. Tela da mata:** o painel ao lado do mapa tem texto demais. Só fica à vista o que muda durante a partida, e o resto vai para o Menu.
+- **27. Primeira saída (A4):** até os 2 minutos, no máximo 4 visagens e metade do dano ao encostar. Nos robôs sem jeito, a queda antes dos
+  60 s foi de 79% para 3%.
+- **28. Guia (A3):** as lições de `docs/direcao-arte/01c-abertura.md`, seção 4, dentro da primeira saída.
+- **29 a 32:** ordem, custo e risco em `docs/direcao-arte/partes/custo-2c.md`, seção 4.
 
 ## A equipe
 

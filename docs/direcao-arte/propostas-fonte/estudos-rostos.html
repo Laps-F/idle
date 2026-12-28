@@ -1,0 +1,25 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Estudos de rosto da clareira</title>
+<style>body{margin:0;background:#f1ead8;color:#1b1612;font:700 13px Georgia,serif;width:1240px}main{padding:16px}h2{margin:12px 0 6px;font-size:20px}
+.l{display:flex;gap:10px;margin-bottom:8px;align-items:flex-end}.c{border:2px solid #1b1612;padding:4px;display:flex;align-items:flex-end;gap:6px}figure{margin:0}figcaption{font-size:12px;margin-top:2px}
+.f{border:2px solid #1b1612;display:flex;gap:5px;padding:4px;background:#f1ead8;align-items:center}</style>
+<main id="m"></main>
+<script src="entalhe.js"></script><script src="rostos.js"></script><script src="figuras.js"></script><script src="visagens.js"></script><script src="hoje.js"></script>
+<script>
+// Uma linha por pessoa: hoje, A, B e C na capa de dia (160 px) e à noite (110), no cartão e no retrato do mapa (40 px)
+const E = ENTALHE, DIA = '#a9d3a0', NOITE = '#7a9b8c', NOMES = { saci: 'Saci', curupira: 'Curupira', iara: 'Iara', caipora: 'Caipora' };
+const COR = { saci: { gorro: '#a3284e', barra: '#f1ead8' }, curupira: { cabelo: '#e2741c' }, iara: { cabelo: '#1f5a48' }, caipora: { cabelo: '#4c8a2c' } };
+const quem = new URLSearchParams(location.search).get('q'), sobraNoite = '#c3c4c0';
+const hoje = (q, papel, px) => `<svg width="${px}" height="${px}" viewBox="0 0 120 120" style="--corte:${papel};color:#1b1612"><defs>${FILTRO_HOJE}</defs><g fill="currentColor" filter="url(#xilo)">${HOJE[q]}</g></svg>`;
+const b = (q, j, papel, px, mais = {}) => E.svg(ROSTOS.busto(q, j, { papel, sobraCor: papel === NOITE ? sobraNoite : E.COR.jornal, ...mais }), { px, folga: 6 });
+let h = '';
+for (const q of (quem ? [quem] : Object.keys(NOMES))) {
+  h += `<h2>${NOMES[q]}</h2><div class="l">`;
+  for (const [nome, papel, px] of [['dia', DIA, 160], ['noite', NOITE, 116]]) h += `<figure><div class="c" style="background:${papel}">${hoje(q, papel, px)}${'ABC'.split('').map((j) => b(q, j, papel, px)).join('')}</div><figcaption>Capa, ${nome}: hoje, A, B e C</figcaption></figure>`;
+  h += `</div><div class="l"><figure><div class="c" style="background:${DIA}">${hoje(q, DIA, 160)}${E.svg(FIGURAS.inteira(q, { papel: DIA }), { px: 160, folga: 4 })}</div><figcaption>Corpo inteiro: hoje e B</figcaption></figure>`;
+  h += `<figure><div class="c" style="background:${NOITE}">${E.svg(FIGURAS.inteira(q, { papel: NOITE, sobraCor: sobraNoite }), { px: 116, folga: 4 })}</div><figcaption>B, noite</figcaption></figure>`;
+  h += `<figure><div class="f">${hoje(q, '#f1ead8', 40)}${'ABC'.split('').map((j) => b(q, j, '#f1ead8', 40)).join('')}</div><figcaption>Cartão, 40 px: hoje, A, B, C</figcaption></figure>`;
+  h += `<figure><div class="f">${b(q, 'B', '#f1ead8', 40, { cores: COR[q] })}${b(q, 'B', '#f1ead8', 28, { cores: COR[q] })}</div><figcaption>Mapa, 40 e 28 px</figcaption></figure>`;
+  h += `<figure><div class="f" style="background:#1b1612">${b(q, 'B', '#f1ead8', 40, { cores: COR[q] })}</div><figcaption>Sobre tinta</figcaption></figure></div>`;
+}
+document.getElementById('m').innerHTML = h;
+</script></html>
