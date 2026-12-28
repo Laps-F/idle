@@ -70,6 +70,10 @@ export const DUEL: DuelConfig = {
   // Tonto: a investida bateu em árvore de dentro do mapa, depois de correr minRun
   stun: { seconds: 2.5, damageTaken: 1.5, minRun: 2 },
 
+  // O golpe de trás do Curupira dá a volta e vai no Corpo-Seco: quanto ele vira por segundo (em
+  // radianos) e até onde voa. Fora do Duelo, ele segue reto (src/data/attacks.ts).
+  backShot: { turnPerSecond: 14, maxDistance: 10 },
+
   // Pés virados e Assobio duram esta parte do tempo nele
   specialShare: 0.5,
 };

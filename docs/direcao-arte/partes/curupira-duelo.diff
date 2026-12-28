@@ -1,0 +1,251 @@
+diff --git a/docs/GUIA_DE_MANUTENCAO.md b/docs/GUIA_DE_MANUTENCAO.md
+index 4f3e2a5..cee2158 100644
+--- a/docs/GUIA_DE_MANUTENCAO.md
++++ b/docs/GUIA_DE_MANUTENCAO.md
+@@ -238,7 +238,8 @@ some e não pode ser feita. As regras ficam em `src/domain/expeditionBlessings.t
+ - Duelo (`src/domain/expeditionDuel.ts`, números em `src/data/duel.ts`): 6 segundos antes da hora do Corpo-Seco o galo
+   canta e as visagens vão embora. Depois são até 60 segundos só com ele, um golpe por vez: perto, a varrida; no meio, a
+   investida (`expeditionEnemies.ts`); longe, as raízes, da Promessa 1 em diante. A investida que bate em árvore de
+-  dentro do mapa deixa ele tonto. Tudo fica em `scene.duel`, que nunca é salvo. Se ele cai, a bolsa rende `DUEL.winBonus`
++  dentro do mapa deixa ele tonto. O golpe de trás do Curupira
++  dá a volta e vai nele (`turnToBoss`). Tudo fica em `scene.duel`, que nunca é salvo. Se ele cai, a bolsa rende `DUEL.winBonus`
+   a mais (`duelWon`, em `finishExpedition`). Se o tempo acaba, `bossState` vira `gone`. Num teste sem o Duelo, monte a cena com `bossState: 'present'` ou `'defeated'`.
+ - Ondas (`src/domain/expeditionWaves.ts`): a de sempre põe uma visagem a cada intervalo, em qualquer lugar longe da
+   personagem. Com menos à vista que `getMinOnScreen`, a próxima vem em `waveThinSpawnSeconds`, por uma beira da tela.
+diff --git a/src/data/duel.ts b/src/data/duel.ts
+index b34cb53..2ed5bcf 100644
+--- a/src/data/duel.ts
++++ b/src/data/duel.ts
+@@ -70,6 +70,10 @@ export const DUEL: DuelConfig = {
+   // Tonto: a investida bateu em árvore de dentro do mapa, depois de correr minRun
+   stun: { seconds: 2.5, damageTaken: 1.5, minRun: 2 },
+ 
++  // O golpe de trás do Curupira dá a volta e vai no Corpo-Seco: quanto ele vira por segundo (em
++  // radianos) e até onde voa. Fora do Duelo, ele segue reto (src/data/attacks.ts).
++  backShot: { turnPerSecond: 14, maxDistance: 10 },
++
+   // Pés virados e Assobio duram esta parte do tempo nele
+   specialShare: 0.5,
+ };
+diff --git a/src/domain/expeditionAttacks.ts b/src/domain/expeditionAttacks.ts
+index 3d30b1e..513ba89 100644
+--- a/src/domain/expeditionAttacks.ts
++++ b/src/domain/expeditionAttacks.ts
+@@ -31,6 +31,7 @@
+ 
+ import { ATTACKS } from '../data/attacks';
+ import { BALANCE } from '../data/balance';
++import { DUEL } from '../data/duel';
+ import { findAttackStyle } from './catalog';
+ import { launchProjectile } from './expeditionProjectiles';
+ import { applyBurn, applySlow } from './expeditionSpecials';
+@@ -59,7 +60,8 @@ export interface AttackShot {
+  * Solta o golpe comum na direção do alvo, do jeito de quem bate.
+  *
+  * @param draft Cena de trabalho. Ganha um projétil, ou dois com o jeito "back": o segundo sai para
+- *              trás de quem anda, e não para o lado oposto ao do alvo.
++ *              trás de quem anda, e não para o lado oposto ao do alvo. No Duelo com o Corpo-Seco
++ *              não há ninguém atrás: ele dá a volta e vai no Corpo-Seco, com a mesma força.
+  * @param shot Quem bate, para onde e com que dano.
+  */
+ export function launchAttack(draft: ExpeditionScene, shot: AttackShot): void {
+@@ -76,8 +78,12 @@ export function launchAttack(draft: ExpeditionScene, shot: AttackShot): void {
+   launchProjectile(draft, { ...flight, direction, damage, isCrit, extraTargets, ...burn });
+ 
+   if (effect?.kind === 'back') {
++    const comesBack = draft.duel?.phase === 'fight';
+     launchProjectile(draft, {
+       ...flight,
++      ...(comesBack
++        ? { maxDistance: DUEL.backShot.maxDistance, turnToBoss: DUEL.backShot.turnPerSecond }
++        : {}),
+       direction: { x: -draft.facingX, y: -draft.facingY },
+       damage: damage * ATTACKS.extraShare,
+       isCrit: false,
+diff --git a/src/domain/expeditionProjectiles.ts b/src/domain/expeditionProjectiles.ts
+index 204e46d..bf6ee5b 100644
+--- a/src/domain/expeditionProjectiles.ts
++++ b/src/domain/expeditionProjectiles.ts
+@@ -13,6 +13,7 @@
+  *   - O comum para na primeira visagem que acerta, ou atravessa mais algumas (extraTargets), se
+  *     for esse o jeito de quem atirou (src/domain/expeditionAttacks.ts).
+  *   - O especial atravessa todas, mas acerta cada uma uma vez só.
++ *   - O de trás do Curupira, no Duelo, dá a volta na direção do Corpo-Seco (turnToBoss).
+  *
+  * Pureza: as funções recebem a cena de trabalho (o "draft" de advanceScene) e
+  * alteram só ela, como o resto do passo da cena.
+@@ -50,6 +51,7 @@ export interface LaunchOptions {
+   burnSeconds?: number;
+   extraTargets?: number; // visagens a mais que o comum atravessa. Padrão: nenhuma.
+   isExtra?: boolean; // golpe a mais do jeito de quem atirou. Padrão: não.
++  turnToBoss?: number; // vira na direção do Corpo-Seco, em radianos por segundo. Padrão: reto.
+ }
+ 
+ // Avisa que um projétil acertou uma visagem. Quem chama tira a vida, cuida da derrota e
+@@ -81,6 +83,7 @@ export function launchProjectile(draft: ExpeditionScene, options: LaunchOptions)
+     ownerId: options.ownerId,
+     extraTargets: options.extraTargets ?? 0,
+     isExtra: options.isExtra ?? false,
++    ...(options.turnToBoss === undefined ? {} : { turnToBoss: options.turnToBoss }),
+   };
+ 
+   draft.nextProjectileUid += 1;
+@@ -104,6 +107,25 @@ export function updateProjectiles(
+   );
+ }
+ 
++// Vira o projétil que dá a volta, sempre pelo lado mais curto. Quanto mais ele voa, mais fecha a
++// curva: assim não fica rodando em volta de quem está perto. Sem Corpo-Seco no mapa, segue reto.
++function turnToBoss(draft: ExpeditionScene, projectile: SceneProjectile, seconds: number): void {
++  const boss = draft.enemies.find((enemy) => enemy.isBoss);
++
++  if (projectile.turnToBoss === undefined || boss === undefined) {
++    return;
++  }
++
++  const wanted = Math.atan2(boss.y - projectile.y, boss.x - projectile.x);
++  const current = Math.atan2(projectile.directionY, projectile.directionX);
++  const gap = Math.atan2(Math.sin(wanted - current), Math.cos(wanted - current));
++  const limit = projectile.turnToBoss * seconds;
++  const angle = current + Math.max(-limit, Math.min(limit, gap));
++  projectile.turnToBoss += projectile.turnToBoss * seconds;
++  projectile.directionX = Math.cos(angle);
++  projectile.directionY = Math.sin(angle);
++}
++
+ /**
+  * Faz um projétil voar um trecho e acertar as visagens no caminho.
+  *
+@@ -125,6 +147,7 @@ function flyProjectile(
+   seconds: number,
+   onHit: ProjectileHit,
+ ): boolean {
++  turnToBoss(draft, projectile, seconds);
+   const distance = Math.min(projectile.speed * seconds, projectile.remainingDistance);
+   const start = { x: projectile.x, y: projectile.y };
+   const end = {
+diff --git a/src/domain/types.ts b/src/domain/types.ts
+index fa6e384..f9fa30b 100644
+--- a/src/domain/types.ts
++++ b/src/domain/types.ts
+@@ -873,6 +873,7 @@ export interface DuelConfig {
+   };
+   // damageTaken: vezes o dano enquanto tonto. minRun: ladrilhos de corrida antes da árvore.
+   stun: { seconds: number; damageTaken: number; minRun: number };
++  backShot: { turnPerSecond: number; maxDistance: number };
+   specialShare: number;
+ }
+ 
+@@ -1040,6 +1041,9 @@ export interface SceneProjectile {
+   ownerId: string; // encantado que atirou
+   extraTargets: number; // visagens a mais que o comum atravessa (0: para na primeira)
+   isExtra: boolean; // o golpe a mais do jeito dele (o de trás do Curupira): não dá outro extra
++  // Radianos por segundo que ele vira na direção do Corpo-Seco (o de trás do Curupira, no Duelo).
++  // Ausente: voa reto.
++  turnToBoss?: number;
+ }
+ 
+ /*
+diff --git a/src/store/tuning.ts b/src/store/tuning.ts
+index 37428f5..ec7af7b 100644
+--- a/src/store/tuning.ts
++++ b/src/store/tuning.ts
+@@ -796,7 +796,7 @@ function createDuelFields(): TuningField[] {
+   return [...shared, ...each];
+ }
+ 
+-type DuelPart = 'charge' | 'sweep' | 'arc' | 'roots' | 'stun';
++type DuelPart = 'charge' | 'sweep' | 'arc' | 'roots' | 'stun' | 'backShot';
+ 
+ const DUEL_INTEGERS: ReadonlySet<string> = new Set([
+   'fromPromise',
+@@ -866,6 +866,13 @@ const DUEL_PART_LABELS: Record<DuelPart, { name: string; labels: Record<string,
+       maxHits: 'marcas que podem acertar',
+     },
+   },
++  backShot: {
++    name: 'Golpe de trás do Curupira',
++    labels: {
++      turnPerSecond: 'quanto vira na volta (radianos por segundo)',
++      maxDistance: 'até onde voa (ladrilhos)',
++    },
++  },
+   stun: {
+     name: 'Tonto',
+     labels: {
+diff --git a/tests/duel.test.ts b/tests/duel.test.ts
+index 1a1053c..0e57d68 100644
+--- a/tests/duel.test.ts
++++ b/tests/duel.test.ts
+@@ -8,9 +8,9 @@
+ 
+ import { describe, expect, it } from 'vitest';
+ 
+-import { BALANCE, DUEL, EXPEDITION_MAPS } from '../src/data';
++import { ATTACKS, BALANCE, DUEL, EXPEDITION_MAPS } from '../src/data';
+ import { chooseStarter } from '../src/domain/actions';
+-import { getEnemy } from '../src/domain/catalog';
++import { getEnemy, getExpeditionMap } from '../src/domain/catalog';
+ import { addKillsToLoot, finishExpedition, startExpedition } from '../src/domain/expedition';
+ import { closeExpedition } from '../src/domain/expeditionClose';
+ import { createSceneEnemy } from '../src/domain/expeditionEnemies';
+@@ -481,6 +481,59 @@ describe('os especiais no Duelo', () => {
+ });
+ 
+ 
++// =============================================================================
++// =============================================================================
++// O   C U R U P I R A
++
++describe('o golpe de trás do Curupira', () => {
++  const DAMAGE = 10;
++  const EXTRA = DAMAGE * ATTACKS.extraShare;
++  const archer = { ...fighterOf('curupira', DAMAGE), attackInterval: 1e9 };
++
++  // Um golpe só, com ele parado (tonto não: levaria mais dano) no ângulo pedido
++  const shootAt = (scene: ExpeditionScene) => {
++    const held = { ...bossOf(scene), slowSeconds: 99, slowMultiplier: 0, behaviorCooldown: 99 };
++    const ready = {
++      ...scene,
++      attackProgress: 1,
++      enemies: [held],
++      duel: { ...duelOf(scene), restSeconds: 99 },
++    };
++    const { events } = play(ready, 1.5, STOPPED, archer);
++    return events.flatMap((event) => (event.type === 'hit' ? [event.damage] : []));
++  };
++
++  it('no Duelo dá a volta e acerta o Corpo-Seco, de qualquer lado e distância', () => {
++    const missed: string[] = [];
++    for (const distance of [0.6, 1, 1.5, 2, 3, 3.9]) {
++      for (let turn = 0; turn < 16; turn += 1) {
++        const angle = (turn / 16) * 2 * Math.PI;
++        const spot = { x: 20.5, y: 11 };
++        const boss = { x: spot.x + distance * Math.cos(angle), y: spot.y + distance * Math.sin(angle) };
++        const facing = { facingX: 1, facingY: 0, playerX: spot.x, playerY: spot.y };
++        if (!isWalkablePosition(getExpeditionMap(BEIRA), boss.x, boss.y)) {
++          continue;
++        }
++        const hits = shootAt(createFight(boss, facing)).map((damage) => Math.round(damage * 10) / 10);
++        if (hits.sort((one, other) => other - one).join() !== `${DAMAGE},${EXTRA}`) {
++          missed.push(`${distance} ${turn}: ${hits.join()}`);
++        }
++      }
++    }
++    expect(missed).toEqual([]);
++  });
++
++  it('fora do Duelo segue reto para trás, como sempre', () => {
++    const scene = createFight(right(2), { facingX: 1, facingY: 0 });
++    const outside = { ...scene, duel: null, attackProgress: 1 };
++    const { scene: after } = play(outside, 2 * STEP, STOPPED, archer);
++    const back = after.projectiles.find((projectile) => projectile.isExtra);
++    expect(back).toMatchObject({ directionX: -1, y: OPEN.y });
++    expect(back?.turnToBoss).toBeUndefined();
++  });
++});
++
++
+ // =============================================================================
+ // =============================================================================
+ // O   F I M

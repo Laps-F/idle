@@ -238,7 +238,8 @@ some e não pode ser feita. As regras ficam em `src/domain/expeditionBlessings.t
 - Duelo (`src/domain/expeditionDuel.ts`, números em `src/data/duel.ts`): 6 segundos antes da hora do Corpo-Seco o galo
   canta e as visagens vão embora. Depois são até 60 segundos só com ele, um golpe por vez: perto, a varrida; no meio, a
   investida (`expeditionEnemies.ts`); longe, as raízes, da Promessa 1 em diante. A investida que bate em árvore de
-  dentro do mapa deixa ele tonto. Tudo fica em `scene.duel`, que nunca é salvo. Se ele cai, a bolsa rende `DUEL.winBonus`
+  dentro do mapa deixa ele tonto. O golpe de trás do Curupira
+  dá a volta e vai nele (`turnToBoss`). Tudo fica em `scene.duel`, que nunca é salvo. Se ele cai, a bolsa rende `DUEL.winBonus`
   a mais (`duelWon`, em `finishExpedition`). Se o tempo acaba, `bossState` vira `gone`. Num teste sem o Duelo, monte a cena com `bossState: 'present'` ou `'defeated'`.
 - Ondas (`src/domain/expeditionWaves.ts`): a de sempre põe uma visagem a cada intervalo, em qualquer lugar longe da
   personagem. Com menos à vista que `getMinOnScreen`, a próxima vem em `waveThinSpawnSeconds`, por uma beira da tela.

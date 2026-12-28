@@ -13,6 +13,7 @@
  *   - O comum para na primeira visagem que acerta, ou atravessa mais algumas (extraTargets), se
  *     for esse o jeito de quem atirou (src/domain/expeditionAttacks.ts).
  *   - O especial atravessa todas, mas acerta cada uma uma vez só.
+ *   - O de trás do Curupira, no Duelo, dá a volta na direção do Corpo-Seco (turnToBoss).
  *
  * Pureza: as funções recebem a cena de trabalho (o "draft" de advanceScene) e
  * alteram só ela, como o resto do passo da cena.
@@ -50,6 +51,7 @@ export interface LaunchOptions {
   burnSeconds?: number;
   extraTargets?: number; // visagens a mais que o comum atravessa. Padrão: nenhuma.
   isExtra?: boolean; // golpe a mais do jeito de quem atirou. Padrão: não.
+  turnToBoss?: number; // vira na direção do Corpo-Seco, em radianos por segundo. Padrão: reto.
 }
 
 // Avisa que um projétil acertou uma visagem. Quem chama tira a vida, cuida da derrota e
@@ -81,6 +83,7 @@ export function launchProjectile(draft: ExpeditionScene, options: LaunchOptions)
     ownerId: options.ownerId,
     extraTargets: options.extraTargets ?? 0,
     isExtra: options.isExtra ?? false,
+    ...(options.turnToBoss === undefined ? {} : { turnToBoss: options.turnToBoss }),
   };
 
   draft.nextProjectileUid += 1;
@@ -104,6 +107,25 @@ export function updateProjectiles(
   );
 }
 
+// Vira o projétil que dá a volta, sempre pelo lado mais curto. Quanto mais ele voa, mais fecha a
+// curva: assim não fica rodando em volta de quem está perto. Sem Corpo-Seco no mapa, segue reto.
+function turnToBoss(draft: ExpeditionScene, projectile: SceneProjectile, seconds: number): void {
+  const boss = draft.enemies.find((enemy) => enemy.isBoss);
+
+  if (projectile.turnToBoss === undefined || boss === undefined) {
+    return;
+  }
+
+  const wanted = Math.atan2(boss.y - projectile.y, boss.x - projectile.x);
+  const current = Math.atan2(projectile.directionY, projectile.directionX);
+  const gap = Math.atan2(Math.sin(wanted - current), Math.cos(wanted - current));
+  const limit = projectile.turnToBoss * seconds;
+  const angle = current + Math.max(-limit, Math.min(limit, gap));
+  projectile.turnToBoss += projectile.turnToBoss * seconds;
+  projectile.directionX = Math.cos(angle);
+  projectile.directionY = Math.sin(angle);
+}
+
 /**
  * Faz um projétil voar um trecho e acertar as visagens no caminho.
  *
@@ -125,6 +147,7 @@ function flyProjectile(
   seconds: number,
   onHit: ProjectileHit,
 ): boolean {
+  turnToBoss(draft, projectile, seconds);
   const distance = Math.min(projectile.speed * seconds, projectile.remainingDistance);
   const start = { x: projectile.x, y: projectile.y };
   const end = {

@@ -8,9 +8,9 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { BALANCE, DUEL, EXPEDITION_MAPS } from '../src/data';
+import { ATTACKS, BALANCE, DUEL, EXPEDITION_MAPS } from '../src/data';
 import { chooseStarter } from '../src/domain/actions';
-import { getEnemy } from '../src/domain/catalog';
+import { getEnemy, getExpeditionMap } from '../src/domain/catalog';
 import { addKillsToLoot, finishExpedition, startExpedition } from '../src/domain/expedition';
 import { closeExpedition } from '../src/domain/expeditionClose';
 import { createSceneEnemy } from '../src/domain/expeditionEnemies';
@@ -477,6 +477,59 @@ describe('os especiais no Duelo', () => {
     const scene = createFight(right(3), {}, { restSeconds: 1 });
     const { scene: after } = play(scene, 1, special, fighterOf('curupira'));
     expect(duelOf(after).restSeconds).toBeGreaterThan(0.9);
+  });
+});
+
+
+// =============================================================================
+// =============================================================================
+// O   C U R U P I R A
+
+describe('o golpe de trás do Curupira', () => {
+  const DAMAGE = 10;
+  const EXTRA = DAMAGE * ATTACKS.extraShare;
+  const archer = { ...fighterOf('curupira', DAMAGE), attackInterval: 1e9 };
+
+  // Um golpe só, com ele parado (tonto não: levaria mais dano) no ângulo pedido
+  const shootAt = (scene: ExpeditionScene) => {
+    const held = { ...bossOf(scene), slowSeconds: 99, slowMultiplier: 0, behaviorCooldown: 99 };
+    const ready = {
+      ...scene,
+      attackProgress: 1,
+      enemies: [held],
+      duel: { ...duelOf(scene), restSeconds: 99 },
+    };
+    const { events } = play(ready, 1.5, STOPPED, archer);
+    return events.flatMap((event) => (event.type === 'hit' ? [event.damage] : []));
+  };
+
+  it('no Duelo dá a volta e acerta o Corpo-Seco, de qualquer lado e distância', () => {
+    const missed: string[] = [];
+    for (const distance of [0.6, 1, 1.5, 2, 3, 3.9]) {
+      for (let turn = 0; turn < 16; turn += 1) {
+        const angle = (turn / 16) * 2 * Math.PI;
+        const spot = { x: 20.5, y: 11 };
+        const boss = { x: spot.x + distance * Math.cos(angle), y: spot.y + distance * Math.sin(angle) };
+        const facing = { facingX: 1, facingY: 0, playerX: spot.x, playerY: spot.y };
+        if (!isWalkablePosition(getExpeditionMap(BEIRA), boss.x, boss.y)) {
+          continue;
+        }
+        const hits = shootAt(createFight(boss, facing)).map((damage) => Math.round(damage * 10) / 10);
+        if (hits.sort((one, other) => other - one).join() !== `${DAMAGE},${EXTRA}`) {
+          missed.push(`${distance} ${turn}: ${hits.join()}`);
+        }
+      }
+    }
+    expect(missed).toEqual([]);
+  });
+
+  it('fora do Duelo segue reto para trás, como sempre', () => {
+    const scene = createFight(right(2), { facingX: 1, facingY: 0 });
+    const outside = { ...scene, duel: null, attackProgress: 1 };
+    const { scene: after } = play(outside, 2 * STEP, STOPPED, archer);
+    const back = after.projectiles.find((projectile) => projectile.isExtra);
+    expect(back).toMatchObject({ directionX: -1, y: OPEN.y });
+    expect(back?.turnToBoss).toBeUndefined();
   });
 });
 

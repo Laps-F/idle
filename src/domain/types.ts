@@ -873,6 +873,7 @@ export interface DuelConfig {
   };
   // damageTaken: vezes o dano enquanto tonto. minRun: ladrilhos de corrida antes da árvore.
   stun: { seconds: number; damageTaken: number; minRun: number };
+  backShot: { turnPerSecond: number; maxDistance: number };
   specialShare: number;
 }
 
@@ -1040,6 +1041,9 @@ export interface SceneProjectile {
   ownerId: string; // encantado que atirou
   extraTargets: number; // visagens a mais que o comum atravessa (0: para na primeira)
   isExtra: boolean; // o golpe a mais do jeito dele (o de trás do Curupira): não dá outro extra
+  // Radianos por segundo que ele vira na direção do Corpo-Seco (o de trás do Curupira, no Duelo).
+  // Ausente: voa reto.
+  turnToBoss?: number;
 }
 
 /*

@@ -31,6 +31,7 @@
 
 import { ATTACKS } from '../data/attacks';
 import { BALANCE } from '../data/balance';
+import { DUEL } from '../data/duel';
 import { findAttackStyle } from './catalog';
 import { launchProjectile } from './expeditionProjectiles';
 import { applyBurn, applySlow } from './expeditionSpecials';
@@ -59,7 +60,8 @@ export interface AttackShot {
  * Solta o golpe comum na direção do alvo, do jeito de quem bate.
  *
  * @param draft Cena de trabalho. Ganha um projétil, ou dois com o jeito "back": o segundo sai para
- *              trás de quem anda, e não para o lado oposto ao do alvo.
+ *              trás de quem anda, e não para o lado oposto ao do alvo. No Duelo com o Corpo-Seco
+ *              não há ninguém atrás: ele dá a volta e vai no Corpo-Seco, com a mesma força.
  * @param shot Quem bate, para onde e com que dano.
  */
 export function launchAttack(draft: ExpeditionScene, shot: AttackShot): void {
@@ -76,8 +78,12 @@ export function launchAttack(draft: ExpeditionScene, shot: AttackShot): void {
   launchProjectile(draft, { ...flight, direction, damage, isCrit, extraTargets, ...burn });
 
   if (effect?.kind === 'back') {
+    const comesBack = draft.duel?.phase === 'fight';
     launchProjectile(draft, {
       ...flight,
+      ...(comesBack
+        ? { maxDistance: DUEL.backShot.maxDistance, turnToBoss: DUEL.backShot.turnPerSecond }
+        : {}),
       direction: { x: -draft.facingX, y: -draft.facingY },
       damage: damage * ATTACKS.extraShare,
       isCrit: false,

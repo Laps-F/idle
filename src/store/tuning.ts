@@ -796,7 +796,7 @@ function createDuelFields(): TuningField[] {
   return [...shared, ...each];
 }
 
-type DuelPart = 'charge' | 'sweep' | 'arc' | 'roots' | 'stun';
+type DuelPart = 'charge' | 'sweep' | 'arc' | 'roots' | 'stun' | 'backShot';
 
 const DUEL_INTEGERS: ReadonlySet<string> = new Set([
   'fromPromise',
@@ -864,6 +864,13 @@ const DUEL_PART_LABELS: Record<DuelPart, { name: string; labels: Record<string, 
       radius: 'raio (ladrilhos)',
       damage: 'parte da vida que cada marca tira (0 a 1)',
       maxHits: 'marcas que podem acertar',
+    },
+  },
+  backShot: {
+    name: 'Golpe de trás do Curupira',
+    labels: {
+      turnPerSecond: 'quanto vira na volta (radianos por segundo)',
+      maxDistance: 'até onde voa (ladrilhos)',
     },
   },
   stun: {

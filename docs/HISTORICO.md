@@ -2,6 +2,18 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: o golpe de trás do Curupira volta, no Duelo
+
+No Duelo não há ninguém atrás, e o segundo golpe do Curupira ia embora sem acertar. Agora ele dá a volta e vai no
+Corpo-Seco, com a mesma força de antes (0,6 de um golpe). Fora do Duelo nada muda. `saveVersion` continua 7.
+
+- **Números:** `DUEL.backShot`, em `src/data/duel.ts`: quanto ele vira e até onde voa.
+- **Medido com o robô,** Curupira sozinho, 48 partidas por perfil, diferença de nível 0: no agressivo, de 67% para 93% de
+  vitórias. No cauteloso, de 0% para 2%.
+
+Arquivos alterados: `src/domain/expeditionAttacks.ts`, `expeditionProjectiles.ts`, `types.ts`; `src/data/duel.ts`;
+`src/store/tuning.ts`; `tests/duel.test.ts`; `docs/GUIA_DE_MANUTENCAO.md`.
+
 ## 28/12/2026: o mapa de papel e o perigo riscado no chão
 
 O CEO achou a linha de investida clara demais e por cima das figuras, e pediu algo "marcado no chão, mais leve de ver".

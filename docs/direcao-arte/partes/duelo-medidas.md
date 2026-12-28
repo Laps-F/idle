@@ -79,7 +79,7 @@ hora da corrida está mais longe, e o encontro fica a uns 9 ladrilhos. A corrida
 | Concluem a Promessa 0 (sem o Duelo, 72%) | 85% | 86% |
 | Raízes por hora, cauteloso e agressivo (sem o Duelo, 0,1 e 7,5) | 3,6 e 9,5 | 3,7 e 9,4 |
 | Investida acerta | 0% | 18% |
-| Curupira sozinho, no ataque: diferença 0 e Promessa 0 | 75% em 56 s, e 7% (1 de 14) | 58% e 7% |
+| Curupira sozinho, no ataque, antes do conserto: diferença 0 e Promessa 0 | 75% em 56 s, e 7% (1 de 14) | 58% e 7% |
 | Curupira nos outros quatro casos | 0% | 0% |
 
 - **Quem foge reto para longe** nunca é alcançada em chão aberto. É a jogada que as raízes cobrem.
@@ -90,12 +90,63 @@ hora da corrida está mais longe, e o encontro fica a uns 9 ladrilhos. A corrida
 diferença 0, em 55 s, e 14% na Promessa 0. Nas outras quatro casas, 0%, e sobra de 18% a 70% da vida do chefe. Não medi quanto disso é o golpe lento e quanto é o Pés virados, que
 atrasa os dois. Na diferença 0, no ataque, o Saci sozinho vence 100%.
 
+### Os dois consertos, medidos em 28/12
+
+Um de cada vez, Curupira sozinho, reação 0,3. Na diferença 0 são 48 partidas por perfil. Nas outras, só 16. Os números abaixo trocam os
+75% e 7% de cima, que vinham de 16 partidas.
+
+| Vitórias, de quem chega ao Duelo | Meta | Sem conserto | Só o 1, golpe que volta | Só o 2, de costas | Os dois |
+|---|---|---|---|---|---|
+| Diferença 0, ataque | 60% a 95% | 67%, em 52 s | **93%, em 38 s** | 88%, em 45 s | 93%, em 33 s |
+| Diferença 0, cautela | 25% a 55% | 0% | **2%** | 0% | 2% |
+| Vida que sobra nele, na cautela | | 60% | 40% | 53% | 30% |
+| Promessa 0, ataque | | 7% | 79% | não medi | 100% |
+| Diferença +2, ataque | | 0% | 57% (4 de 7) | não medi | 86% (6 de 7) |
+
+- **Fica só o 1.** Ele põe o ataque na meta, perto do teto. O 2 não muda nenhuma das duas metas, e seria mais uma regra para ensinar.
+- **A meta da cautela falhou com os dois.** O Curupira cauteloso ainda sobra com 30% da vida do chefe. O Saci cauteloso, sozinho, vence 38%.
+- **Remendo:** `curupira-duelo.diff`. Aplica na branch `direcao-de-arte-e-duelo` (bc4d31b) e depois dos outros dois sobre o 0893e3f. São 816 testes,
+  com tipos e lint. O `HISTORICO.md` ficou de fora, porque está mudando na branch: o texto para colar está logo abaixo.
+- **Tela:** o golpe de trás já é desenhado, e agora faz a curva. Falta alguém ver.
+- O item 2 está guardado na cópia, no ramo local `curupira-item2`.
+
+Para o topo do `docs/HISTORICO.md`:
+
+```markdown
+## 28/12/2026: o golpe de trás do Curupira volta, no Duelo
+
+No Duelo não há ninguém atrás, e o segundo golpe do Curupira ia embora sem acertar. Agora ele dá a volta e vai no
+Corpo-Seco, com a mesma força de antes (0,6 de um golpe). Fora do Duelo nada muda. `saveVersion` continua 7.
+
+- **Números:** `DUEL.backShot`, em `src/data/duel.ts`: quanto ele vira e até onde voa.
+- **Medido com o robô,** Curupira sozinho, 48 partidas por perfil, diferença de nível 0: no agressivo, de 67% para 93% de
+  vitórias. No cauteloso, de 0% para 2%.
+
+Arquivos alterados: `src/domain/expeditionAttacks.ts`, `expeditionProjectiles.ts`, `types.ts`; `src/data/duel.ts`;
+`src/store/tuning.ts`; `tests/duel.test.ts`; `docs/GUIA_DE_MANUTENCAO.md`.
+```
+
 ## 6. O que eu acho (opinião)
 
 - **Pare nos números, como você escreveu.** Com saída garantida em todo golpe, um inimigo só e 60 segundos, quem lê o chão não cai. Para dar
   queda com atraso de 0,6 s, os golpes teriam de tirar várias vezes mais, e isso castiga gente.
 - **A luta melhorou mesmo assim.** Dar voltas e fugir reto deixaram de resolver tudo. Os bonecos mostram, o robô não.
 - **Antes da escolha do CEO, vale uma partida dele.** O robô com atraso já leva 16% das investidas. Gente também erra o chão, e erra mais.
+
+## 6b. O trio ficou mais fraco com o empurrão?
+
+**Sim, e o Duelo devolve.** Pedido do `testador-gameplay` (06-12). Trio do Saci, Promessa 0, reação 0,1, três perfis, dois mapas, 204 partidas por
+casa, com as mesmas seeds.
+
+| Chegam ao fim | Sem empurrão | Com empurrão | Partida por partida |
+|---|---|---|---|
+| Sem o Duelo | 81% | **68%** | 44 só chegaram antes, 17 só depois. Não é acaso (p 0,001) |
+| Com o Duelo | 92% | **87%** | 22 e 13. Pode ser acaso (p 0,18) |
+
+- **Eu tinha dito "cabe no erro". Não cabia:** a queda de 77% para 67% era de verdade.
+- **Do jogo de antes para o da branch, o trio sobe de 81% para 87%.** O minuto do Duelo é mais calmo que o do bando, e paga a diferença.
+- **Onde pesa:** o agressivo no Brejo vai de 79% para 65%, com o Duelo. São 34 partidas, e isso balança uns 8 pontos.
+- **Não mexi em nada.** *Opinião:* não pede conserto agora. Se a D7 trouxer a mata de volta no meio do Duelo, meça de novo.
 
 ## 7. A primeira saída mansa (01c, decisão A4)
 
