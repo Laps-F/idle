@@ -25,7 +25,7 @@ import { Drawing } from '../ui/Drawing';
 
 export function ClockSigns({ clock }: { clock: ForestSignsView['clock'] }) {
   return (
-    <div className="mata-alto" data-abre-caminho>
+    <div className="mata-alto" data-abre-caminho data-peca>
       {clock.stage === 'duel' ? <BossLife clock={clock} /> : <TimeString clock={clock} />}
     </div>
   );

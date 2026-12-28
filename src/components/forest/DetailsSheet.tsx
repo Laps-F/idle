@@ -59,7 +59,8 @@ export function DetailsSheet({ onClose }: { onClose: () => void }) {
   // O foco volta a "Continuar" também quando uma página de dentro fecha
   useEffect(() => {
     if (openPage === null) {
-      panelRef.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+      const button = panelRef.current?.querySelector<HTMLElement>('[data-autofocus]');
+      button?.focus({ preventScroll: true }); // a folha abre no título, mesmo quando não cabe
     }
   }, [openPage]);
 
@@ -172,47 +173,36 @@ function MemberPage({ member }: { member: TeamPageView }) {
 // =============================================================================
 // B Ê N Ç Ã O S
 
-const FULL_LINE = 5; // com mais que isto no varal, as folhas encolhem
+const FULL_LINE = 5; // com mais que isto, há outro varal embaixo, e as folhas encolhem
 
-// As figuras no varal, e por extenso só a que está escolhida
+// As figuras no varal, com o nome, e por extenso só a que está escolhida
 function BlessingLine({ hud }: { hud: ExpeditionHudView }) {
   const [chosenId, setChosenId] = useState<string | null>(null);
   const { blessings } = hud;
   const chosen = blessings.find(({ id }) => id === chosenId) ?? blessings[0];
   const missing = Math.max(0, hud.blessingKillsNeeded - hud.blessingKills);
-  const isFull = blessings.length + 1 > FULL_LINE;
+  const lines = splitLines([...blessings, null]); // null: a vaga da próxima, a última do varal
 
   return (
     <section aria-label="Bênçãos">
-      <div className={`mata-varal ${isFull ? 'mata-varal-cheio' : ''}`}>
-        <Wire />
-        {blessings.map((blessing, index) => (
-          <button
-            key={blessing.id}
-            type="button"
-            className="mata-pendurada"
-            style={getTilt(index)}
-            aria-label={blessing.name}
-            aria-pressed={blessing === chosen}
-            onClick={() => setChosenId(blessing.id)}
-            onFocus={() => setChosenId(blessing.id)}
-            onMouseEnter={() => setChosenId(blessing.id)}
-          >
-            <Peg />
-            <BlessingDrawing blessingId={blessing.id} />
-            <Marks filled={blessing.stacks} total={blessing.maxStacks} />
-          </button>
-        ))}
-        <span
-          className="mata-pendurada mata-falta"
-          style={getTilt(1)}
-          role="img"
-          aria-label={describeNext(missing)}
-        >
-          <Peg />
-          <b>{formatNumber(missing)}</b>
-        </span>
-      </div>
+      {lines.map((line, at) => (
+        <div key={at} className={`mata-varal ${lines.length > 1 ? 'mata-varal-cheio' : ''}`}>
+          <Wire />
+          {line.map((blessing, index) =>
+            blessing === null ? (
+              <NextBlessing key="proxima" missing={missing} />
+            ) : (
+              <HungBlessing
+                key={blessing.id}
+                blessing={blessing}
+                index={index}
+                isChosen={blessing === chosen}
+                onChoose={() => setChosenId(blessing.id)}
+              />
+            ),
+          )}
+        </div>
+      ))}
       <p className="mata-frase">
         {chosen === undefined ? (
           `${describeNext(missing)}.`
@@ -223,6 +213,57 @@ function BlessingLine({ hud }: { hud: ExpeditionHudView }) {
         )}
       </p>
     </section>
+  );
+}
+
+type HeldBlessing = ExpeditionHudView['blessings'][number];
+
+// Em fileiras do mesmo tamanho, ou quase: 6 viram 3 e 3, e não 5 e 1
+function splitLines<Item>(items: readonly Item[]): Item[][] {
+  const count = Math.ceil(items.length / FULL_LINE);
+  const size = Math.ceil(items.length / count);
+  return Array.from({ length: count }, (_, at) => items.slice(at * size, (at + 1) * size));
+}
+
+interface HungBlessingProps {
+  blessing: HeldBlessing;
+  index: number;
+  isChosen: boolean;
+  onChoose: () => void;
+}
+
+function HungBlessing({ blessing, index, isChosen, onChoose }: HungBlessingProps) {
+  return (
+    <button
+      type="button"
+      className="mata-pendurada"
+      style={getTilt(index)}
+      aria-label={blessing.name}
+      aria-pressed={isChosen}
+      onClick={onChoose}
+      onFocus={onChoose}
+      onMouseEnter={onChoose}
+    >
+      <Peg />
+      <BlessingDrawing blessingId={blessing.id} />
+      <span className="mata-nome">{blessing.name}</span>
+      <Marks filled={blessing.stacks} total={blessing.maxStacks} />
+    </button>
+  );
+}
+
+// A vaga vazia: quantas visagens faltam
+function NextBlessing({ missing }: { missing: number }) {
+  return (
+    <span
+      className="mata-pendurada mata-falta"
+      style={getTilt(1)}
+      role="img"
+      aria-label={describeNext(missing)}
+    >
+      <Peg />
+      <b>{formatNumber(missing)}</b>
+    </span>
   );
 }
 

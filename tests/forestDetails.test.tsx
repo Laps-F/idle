@@ -148,10 +148,18 @@ describe('abrir e fechar', () => {
 // O   Q U E   H Á   P A R A   L E R
 
 describe('o que há para ler', () => {
-  // Cada pedaço de texto à vista, sem o que só o leitor de tela diz
+  const bless = (blessings: Record<string, number>) =>
+    act(async () =>
+      useGameStore.setState(({ expeditionScene: scene }) => ({
+        expeditionScene: scene && { ...scene, blessings },
+      })),
+    );
+
+  // Cada pedaço de texto à vista, sem o que só o leitor de tela diz. O nome das bênçãos não conta:
+  // são da pessoa, e crescem com a partida
   function countWords(): number {
     const copy = getSheet()?.cloneNode(true) as HTMLElement;
-    copy.querySelectorAll('.sr-only, svg').forEach((hidden) => hidden.remove());
+    copy.querySelectorAll('.sr-only, svg, .mata-nome').forEach((hidden) => hidden.remove());
     const texts: string[] = [];
     const walk = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
     while (walk.nextNode() !== null) {
@@ -161,9 +169,37 @@ describe('o que há para ler', () => {
   }
 
   it('cabe em até 70 palavras, com os textos de hoje', async () => {
-    await enter();
+    await enter(['saci', 'iara', 'caipora']);
+    await bless({ 'mao-benta': 2, 'pe-ligeiro': 1, 'paciencia-de-santo': 1 });
     await press('KeyP');
     expect(countWords()).toBeLessThanOrEqual(70);
+  });
+
+  it('cada bênção tem o nome à vista, e com 6 ou mais há outro varal embaixo', async () => {
+    await enter();
+    const five = ['mao-benta', 'vento-a-favor', 'olho-comprido', 'dois-caminhos', 'corpo-fechado'];
+    await bless({ 'mao-benta': 2, 'pe-ligeiro': 1 });
+    await press('KeyP');
+    const readLines = () =>
+      [...document.querySelectorAll('.mata-varal')].map((line) => ({
+        names: [...line.querySelectorAll('.mata-nome')].map(({ textContent }) => textContent),
+        wires: line.querySelectorAll('.mata-fio').length,
+      }));
+    expect(readLines()).toEqual([{ names: ['Mão benta', 'Pé ligeiro'], wires: 1 }]);
+    await press('KeyP');
+    await bless(Object.fromEntries([...five, 'agua-benta'].map((id) => [id, 1])));
+    await press('KeyP');
+    const lines = readLines();
+    expect(lines.map(({ wires }) => wires)).toEqual([1, 1]);
+    expect(lines.map(({ names }) => names.length)).toEqual([4, 2]); // e a vaga da próxima
+  });
+
+  it('abre no título: o foco em "Continuar" não rola a folha', async () => {
+    await enter();
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    await press('KeyP');
+    expect(getFocus()).toBe('Continuar');
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
   });
 
   it('1, 2 e 3 mudam de quem a folha fala, e não quem está em campo', async () => {
@@ -182,11 +218,7 @@ describe('o que há para ler', () => {
 
   it('cada bênção pendurada mostra o texto dela ao receber o foco', async () => {
     await enter();
-    await act(async () =>
-      useGameStore.setState(({ expeditionScene: scene }) => ({
-        expeditionScene: scene && { ...scene, blessings: { 'mao-benta': 2, 'pe-ligeiro': 1 } },
-      })),
-    );
+    await bless({ 'mao-benta': 2, 'pe-ligeiro': 1 });
     await press('KeyP');
     const region = () => getSheet()?.querySelector('[aria-label="Bênçãos"]');
     const buttons = [...(region()?.querySelectorAll('button') ?? [])];

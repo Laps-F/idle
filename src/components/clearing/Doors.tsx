@@ -16,8 +16,9 @@
  */
 
 import { useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 
-import { getDoorPlace } from '../../store/onboardingSelectors';
+import { getDoorPlace, getNewestPlace } from '../../store/onboardingSelectors';
 import type { DoorId, PlaceId } from '../../store/onboardingSelectors';
 import { selectBadges, selectIsJuazeiroRevealed } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
@@ -68,10 +69,14 @@ export function Doors({ cameFrom, onEnter }: DoorsProps) {
     doors.some(has) && (id !== 'juazeiro' || isTreeAwake);
 
   const stamps = useStamps();
-  const callingId = findCalling(stamps, isOpen);
+  const progress = useGuideProgress();
+  const newest = useGameStore((snapshot) => getNewestPlace(progress, snapshot));
+  const callingId = findCalling(stamps, newest, isOpen);
+  const listRef = useRef<HTMLElement | null>(null);
+  useFocusAfterTrip(listRef, callingId);
 
   return (
-    <nav className={GRID_CLASS} aria-label="Lugares da clareira">
+    <nav ref={listRef} className={GRID_CLASS} aria-label="Lugares da clareira">
       {PLACES.map((place) => {
         const { id, className } = place;
         return isOpen(place) ? (
@@ -90,6 +95,24 @@ export function Doors({ cameFrom, onEnter }: DoorsProps) {
       })}
     </nav>
   );
+}
+
+
+// Quem fecha a janela da volta da mata cai numa porta: a que chama ou, sem nenhuma, a Porteira. O
+// foco se perdia, e o Tab recomeçava no alto da tela.
+function useFocusAfterTrip(listRef: RefObject<HTMLElement | null>, callingId: PlaceId | null) {
+  const hasReport = useGameStore((store) => store.expeditionReport !== null);
+  const wasOpen = useRef(hasReport);
+
+  useEffect(() => {
+    if (wasOpen.current && !hasReport && document.querySelector('[aria-modal=true]') === null) {
+      const door = listRef.current?.querySelector<HTMLElement>(
+        `[data-lugar=${callingId ?? 'porteira'}]`,
+      );
+      door?.focus({ preventScroll: true });
+    }
+    wasOpen.current = hasReport;
+  }, [listRef, hasReport, callingId]);
 }
 
 
@@ -139,8 +162,14 @@ function Door({ id, className, stamp, isCalling, hasFocus, onEnter }: DoorProps)
     <button
       ref={buttonRef}
       type="button"
+      data-lugar={id}
       className={`group flex cursor-pointer flex-col items-center ${DOOR_CLASS} ${className}`}
       onClick={onEnter}
+      onKeyDown={(event) => {
+        if (event.repeat) {
+          event.preventDefault(); // o Enter que fechou a janela da volta, ainda apertado, não entra
+        }
+      }}
     >
       {/* Dois saltos curtos quando a novidade nasce e quando a pessoa volta à clareira */}
       <span
@@ -223,9 +252,15 @@ const STAMP_ORDER = ['Novo', 'Pacto', 'Vestir', 'Rebrotar', 'Fincar', 'Gastar'] 
 type Stamp = (typeof STAMP_ORDER)[number];
 type Stamps = Record<PlaceId, Stamp | null>;
 
-function findCalling(stamps: Stamps, isOpen: (place: PlaceDoor) => boolean): PlaceId | null {
+// "newest": o lugar da novidade mais nova. Entre dois "Novo", é ele: o mesmo de que a frase fala.
+function findCalling(
+  stamps: Stamps,
+  newest: PlaceId | null,
+  isOpen: (place: PlaceDoor) => boolean,
+): PlaceId | null {
   for (const stamp of STAMP_ORDER) {
-    const place = PLACES.find((door) => stamps[door.id] === stamp && isOpen(door));
+    const places = PLACES.filter((door) => stamps[door.id] === stamp && isOpen(door));
+    const place = places.find(({ id }) => stamp === 'Novo' && id === newest) ?? places[0];
     if (place !== undefined) {
       return place.id;
     }

@@ -254,18 +254,33 @@ export function getDoorPhrase(id: DoorId, snapshot: GameSnapshot): string | null
  * @returns A frase, ou null se não há nenhuma.
  */
 export function getCurrentPhrase(
-  { opened, seen }: DoorProgress,
+  progress: DoorProgress,
   snapshot: GameSnapshot,
   place: DoorPlace,
 ): string | null {
+  const phrases = listNewDoors(progress, place).map((id) => getDoorPhrase(id, snapshot));
+  return phrases.find((phrase) => phrase !== null) ?? null;
+}
+
+/**
+ * O lugar novo que chama na clareira: o da frase que está na tela ou, sem frase, o que abriu por
+ * último. Assim a frase e o desenho falam do mesmo lugar. Null: nenhum lugar novo.
+ */
+export function getNewestPlace(progress: DoorProgress, snapshot: GameSnapshot): PlaceId | null {
+  const doors = listNewDoors(progress, 'clareira').filter((id) => getDoorPlace(id) !== 'clareira');
+  const newest = doors.find((id) => getDoorPhrase(id, snapshot) !== null) ?? doors[0];
+  const place = newest === undefined ? null : getDoorPlace(newest);
+  return place === 'clareira' ? null : place;
+}
+
+// As que a pessoa ainda não viu, da mais nova para a mais antiga. As quietas vêm depois.
+function listNewDoors({ opened, seen }: DoorProgress, place: DoorPlace): DoorId[] {
   const waiting = opened
     .filter((id) => !seen.includes(id))
     .filter((id) => place === 'clareira' || getDoorPlace(id) === place)
     .reverse();
   const isQuiet = (id: DoorId) => getDoor(id).isQuiet === true;
-  const byWeight = [...waiting.filter((id) => !isQuiet(id)), ...waiting.filter(isQuiet)];
-  const phrases = byWeight.map((id) => getDoorPhrase(id, snapshot));
-  return phrases.find((phrase) => phrase !== null) ?? null;
+  return [...waiting.filter((id) => !isQuiet(id)), ...waiting.filter(isQuiet)];
 }
 
 // Se o texto é o id de uma porta que existe, para conferir o que veio do navegador

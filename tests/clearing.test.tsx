@@ -311,6 +311,40 @@ describe('a porta parece uma coisa que se aperta', () => {
     expect(listCalling()).toEqual(['Venda']);
   });
 
+  it('ao fechar a janela da volta, o foco cai na porta que chama ou na Porteira', async () => {
+    const comeBack = async () => {
+      await act(async () => {
+        getState().startExpedition('beira-da-mata');
+        getState().leaveExpedition();
+      });
+      expect(document.querySelector('[aria-modal=true]')).not.toBeNull();
+      await press('Enter');
+      expect(document.querySelector('[aria-modal=true]')).toBeNull();
+    };
+    await comeBack();
+    expect(listCalling()).toEqual([]);
+    expect(document.activeElement).toBe(findDoor('Porteira'));
+
+    await act(async () =>
+      useGameStore.setState({ trails: { caipora: 3 }, inventory: { 'mel-silvestre': 50 } }),
+    );
+    await comeBack();
+    expect(listCalling()).toEqual(['Fogueira']);
+    expect(document.activeElement).toBe(findDoor('Fogueira'));
+  });
+
+  it('a batida que fechou a janela não aperta a porta, nem segurada', async () => {
+    const door = findDoor('Porteira');
+    const strike = async (repeat: boolean) => {
+      const options = { key: 'Enter', repeat, bubbles: true, cancelable: true };
+      const event = new KeyboardEvent('keydown', options);
+      await act(async () => void door.dispatchEvent(event));
+      return event.defaultPrevented;
+    };
+    expect(await strike(true)).toBe(true);
+    expect(await strike(false)).toBe(false); // solta e apertada de novo, entra
+  });
+
   it('a fechada é chão: não se clica, e nem o Tab nem o leitor de tela param nela', async () => {
     await act(async () => useGameStore.setState({ edition: 1, recordStage: 1, maxStage: 1 }));
     expect(listPlaces()).not.toContain('Juazeiro');
@@ -329,7 +363,7 @@ describe('a porta parece uma coisa que se aperta', () => {
     await act(async () => useGameStore.setState({ lastSaveTimestamp: NIGHT }));
     papers.add(readPaper());
     expect(papers.size).toBe(2);
-    expect(readPaper()).toBe('#b9b5a2');
+    expect(readPaper()).toBe('#d6d3c1');
   });
 });
 

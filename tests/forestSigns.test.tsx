@@ -204,6 +204,38 @@ describe('o que fica à vista', () => {
     expect(isFaded()).toBe(false);
   });
 
+  it('em cima da porteira ou de um prêmio, só clareia a peça que tapa', async () => {
+    await enter(['saci', 'iara', 'caipora']);
+    const { left, top, scale } = getForestView(innerWidth, innerHeight, devicePixelRatio);
+    const place = (sign: Element | null | undefined, column: number, row: number) =>
+      vi
+        .spyOn(sign as Element, 'getBoundingClientRect')
+        .mockReturnValue(
+          new DOMRect(left + column * 48 * scale, top + row * 48 * scale, 40 * scale, 40 * scale),
+        );
+    const [first, second, third] = host.querySelectorAll('.mata-gente li');
+    const isFaded = (sign?: Element) => sign?.classList.contains('mata-tapa');
+    const wait = () => act(async () => void vi.advanceTimersByTime(150));
+
+    // Com a pessoa no alto, a porteira da Beira cai na linha 9 da vista, na coluna 1
+    place(first, 0, 7);
+    place(second, 1, 9);
+    place(third, 6, 9);
+    await putScene({ playerX: 8, playerY: 3 });
+    await wait();
+    expect([first, second, third].map(isFaded)).toEqual([false, true, false]);
+    expect(host.querySelector('.mata-atras')).toBeNull(); // a vida e o resto continuam inteiros
+
+    const stump = { x: 6.5, y: 9.5, prize: 'cura' as const, heldSeconds: 0 };
+    await putScene({ forest: { ...getScene().forest, stumps: [stump] } });
+    await wait();
+    expect(isFaded(third)).toBe(true);
+
+    await putScene({ playerY: 18, forest: { ...getScene().forest, stumps: [] } }); // o mapa rolou
+    await wait();
+    expect([first, second, third].map(isFaded)).toEqual([false, false, false]);
+  });
+
   it('a mata parada guarda os sinais: só há a folha', async () => {
     await enter();
     await act(async () => getState().pauseExpedition());

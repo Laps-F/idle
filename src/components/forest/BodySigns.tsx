@@ -39,7 +39,7 @@ export function BodySigns({ signs }: { signs: ForestSignsView }) {
   return (
     <div className={`mata-corpo ${lowHp === null ? '' : 'mata-baixa'}`} data-abre-caminho>
       {team.length === 1 && (
-        <div className="mata-so">
+        <div className="mata-so" data-peca>
           <Face member={active} isActive />
         </div>
       )}
@@ -59,7 +59,9 @@ export function BodySigns({ signs }: { signs: ForestSignsView }) {
         )}
         <Health lowHp={lowHp} />
       </div>
-      <SpecialMedal encantadoId={active.encantadoId} />
+      <div className="mata-golpe-pronto" data-peca>
+        <SpecialMedal encantadoId={active.encantadoId} />
+      </div>
     </div>
   );
 }
@@ -89,7 +91,7 @@ function Health({ lowHp }: { lowHp: number | null }) {
   const fillRef = useStoreMeter(readLife);
 
   return (
-    <div className="mata-saude">
+    <div className="mata-saude" data-peca>
       <svg className="mata-coracao" viewBox="0 0 120 120" aria-hidden="true">
         <path
           d={HEART}
@@ -139,7 +141,7 @@ function TeamFace({ member, index, isActive, isWaiting }: TeamFaceProps) {
   ];
 
   return (
-    <li className={states.filter(Boolean).join(' ')}>
+    <li className={states.filter(Boolean).join(' ')} data-peca>
       <Face member={member} isActive={isActive} />
       <kbd className="mata-tecla">{member.key}</kbd>
       {member.isDown && <span className="sr-only">caiu</span>}

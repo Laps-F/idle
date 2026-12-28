@@ -72,7 +72,7 @@ export const CLEARING_TONES: Record<DayPhase, ClearingTones> = {
     folha: '#5e7b6e',
     lugar: '#36423a',
     sobra: '#c3c4c0',
-    porta: '#b9b5a2',
+    porta: '#d6d3c1',
   },
 };
 

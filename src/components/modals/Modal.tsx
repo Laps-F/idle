@@ -80,6 +80,7 @@ export function Modal({
         closesOnEnter && !event.repeat && document.activeElement === panelRef.current;
 
       if (event.key === 'Escape' || (event.key === 'Enter' && isEnterOnPanel)) {
+        event.preventDefault(); // o foco vai para o que está atrás, e a mesma batida o apertaria
         onClose();
       }
     };

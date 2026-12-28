@@ -21,7 +21,7 @@ export function KeyHints({ view, teamSize }: { view: KeyHintsView; teamSize: num
     return null;
   }
   return (
-    <ul className="mata-teclas" aria-label="Controles" data-abre-caminho>
+    <ul className="mata-teclas" aria-label="Controles" data-abre-caminho data-peca>
       {view.slots.map((id, slot) => (
         // A vaga vazia continua ali: as outras linhas não pulam
         <li key={slot} aria-hidden={id === null || undefined}>

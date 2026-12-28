@@ -351,10 +351,15 @@ export function drawExpedition(
 
 type PlayerPlace = Pick<SceneFrame, 'playerX' | 'playerY'>;
 
-// Onde os pés de quem está em campo caem, em pixels do mapa à vista
-export function getPlayerSpot(map: MapView, place: PlayerPlace): { x: number; y: number } {
+interface Spot {
+  x: number;
+  y: number;
+}
+
+// Onde um ponto do mapa, em ladrilhos, cai na vista de agora, em pixels do mapa
+export function getSpotInView(map: MapView, place: PlayerPlace, point: Spot): Spot {
   const camera = getCamera(map, place);
-  return { x: place.playerX * TILE_PX - camera.left, y: place.playerY * TILE_PX - camera.top };
+  return { x: toScreen(point.x, camera.left), y: toScreen(point.y, camera.top) };
 }
 
 // A câmera segue a personagem sem mostrar o lado de fora do mapa. Em ponto inteiro do canvas: o
