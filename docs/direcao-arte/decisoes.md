@@ -6,7 +6,7 @@
 
 - **A1 a A9 e D1 a D7: sim,** como na coluna "Recomendo" da tabela mais abaixo. Na **D7**, ele joga uma partida antes de escolher.
 - **D8:** o Corpo-Seco fica em tinta na clareira, e em osso no mapa e no Duelo.
-- **Rostos aprovados** (decisão 2): Saci, Curupira e Iara. A T2 continua valendo: mostrar a quem estuda ou vive as histórias antes de
+- **Rostos aprovados** (decisão 2): a pergunta citava Saci, Curupira e Iara. A Caipora está no mesmo estudo, e falta confirmar. A T2 continua valendo: mostrar a quem estuda ou vive as histórias antes de
   mandar o jogo para terceiros.
 - **T2 a T6, T9 e T10:** o líder entende que o "recomendado" inclui estas, todas em A. Se não for isso, é só dizer.
 - **Branch separada:** `direcao-de-arte-e-duelo`. O `main` só muda com outro sim.

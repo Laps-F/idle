@@ -79,7 +79,7 @@ Só mudam com decisão do CEO.
 7. O recorde nunca desce e atravessa a Rebrota. A Rebrota zera as Raízes guardadas da expedição, que não
    liberam a Rebrota sozinhas.
 
-**Expedição** (decididas em 27 e 28/12/2026)
+**Expedição** (pedidas pelo CEO em 27/12/2026. Os detalhes são da equipe, e ele aceitou o conjunto em 28/12)
 
 - As visagens não dividem o mesmo ponto: elas se empurram. A pessoa nunca é empurrada.
 - Aviso de perigo é marca no chão, por baixo de todas as figuras. A forma muda quando o golpe vem, e nunca só a cor.

@@ -257,8 +257,8 @@ some e não pode ser feita. As regras ficam em `src/domain/expeditionBlessings.t
 - `mud` (Assombro do Brejo): deixa poças de lama (`scene.mudPools`); dentro delas a personagem
   anda mais devagar (`getTerrainSpeedMultiplier`, lido por `movePlayer`).
 - Sem a pista (Pés virados), o aviso e a investida param. Lenta (Assobio), tudo fica mais lento.
-- Chefe: em `expeditionBossSeconds`, `updateBoss` põe o chefe da zona no mapa (`isBoss`), longe
-  da personagem. Todo golpe da comitiva nele leva o dano contra chefes (`ExpeditionFighter.bossDamage`, que vem de
+- Chefe: chega pelo Duelo. Seis segundos antes da hora dele o galo canta, e `src/domain/expeditionDuel.ts` o põe no mapa
+  (`isBoss`), inteiro à vista e longe da personagem. Todo golpe da comitiva nele leva o dano contra chefes (`ExpeditionFighter.bossDamage`, que vem de
   `Modifiers.bossDamage`), num lugar só: `damageEnemy` do contexto da cena. A Mula usa `scorchEnemy`, sem o bônus.
   Ele persegue sempre, não conta no teto de visagens e, vencido, marca
   `bossState` "defeated". Na bolsa, rende com as fórmulas de chefe, solta as quedas dele e um

@@ -17,7 +17,8 @@ CEO disse na conversa. Este arquivo é público, como o repositório.
 
 O quadro completo está em `docs/direcao-arte/decisoes.md`.
 
-- **Caminho visual:** cordel, com figuras de recorte próprio no cenário de papel. Rostos do Saci, do Curupira e da Iara aprovados.
+- **Caminho visual:** cordel, com figuras de recorte próprio no cenário de papel. "Aprovo os rostos": a pergunta citava Saci, Curupira e
+  Iara. A Caipora está no mesmo estudo e na capa, e falta o CEO dizer se vale para ela.
 - **Investida:** risco no chão, leve, por baixo de todas as figuras.
 - **As visagens se empurram:** "devem realmente empurrar, ou seja, nao se acumular no mesmo pixel".
 - **Visagem comum não tem barra de vida.** Crítico e vida do inimigo deixam de ser vermelhos.
