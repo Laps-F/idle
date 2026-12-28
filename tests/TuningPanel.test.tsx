@@ -14,7 +14,7 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TuningButton } from '../src/components/debug/TuningPanel';
-import { AppHeader } from '../src/components/header/AppHeader';
+import { TopBar } from '../src/components/clearing/TopBar';
 import { BALANCE } from '../src/data';
 import type { SceneDuel } from '../src/domain/types';
 import { isTuningEnabled, resetTuning, TUNING_STORAGE_KEY } from '../src/store/tuning';
@@ -177,7 +177,7 @@ describe('"Ajustes" fora da vista', () => {
   // Cabeçalho com o endereço pedido; devolve se o botão "Ajustes" aparece
   async function headerHasTuning(search: string): Promise<boolean> {
     window.history.replaceState(null, '', `/${search}`);
-    await act(async () => root.render(<AppHeader />));
+    await act(async () => root.render(<TopBar />));
     const buttons = [...document.querySelectorAll('button')];
     return buttons.some((button) => button.textContent?.trim().startsWith('Ajustes'));
   }

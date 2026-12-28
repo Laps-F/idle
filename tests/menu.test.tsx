@@ -27,6 +27,7 @@ import { clearGuide, startGuide } from '../src/components/guide/guideProgress';
 import { getPreferences, setPreferences } from '../src/components/settings/preferences';
 import { useGameStore } from '../src/store/useGameStore';
 import { createFakeCanvas } from './fakeCanvas';
+import { depart, listPlaces } from './places';
 
 // =============================================================================
 // =============================================================================
@@ -181,7 +182,7 @@ describe('Menu na clareira', () => {
 describe('Menu na mata', () => {
   async function enterForest(): Promise<void> {
     await mount();
-    await click('Partir para Beira da Mata');
+    await depart();
   }
 
   it('pausa a partida, sem o aviso de pausa por baixo, e "Continuar" volta', async () => {
@@ -282,9 +283,9 @@ describe('Configurações', () => {
     await openSettings();
     expect(document.querySelector('[aria-label="Abrir todos os lugares"]')).toBeNull();
     await act(async () => startGuide());
-    expect(host.querySelectorAll('[role=tab]')).toHaveLength(0);
+    expect(listPlaces()).toEqual([]);
     await choose('Abrir todos os lugares', 'Sim');
-    expect(host.querySelectorAll('[role=tab]')).toHaveLength(7);
+    expect(listPlaces()).toEqual(['Venda', 'Juazeiro', 'Fogueira', 'Porteira']);
   });
 
   it('tela cheia só aparece se o navegador deixa, e recusa não quebra', async () => {
@@ -349,7 +350,7 @@ describe('avisos fortes', () => {
 
   it('ligar nas Configurações da mata guarda a escolha que o mapa lê', async () => {
     await mount();
-    await click('Partir para Beira da Mata');
+    await depart();
     await click('Menu');
     await click('Configurações');
     await choose('Avisos fortes', 'Sim');

@@ -2,15 +2,13 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: tests/ExpeditionScreen.test.tsx
- * O que faz: testa as telas da expedição num navegador simulado: a aba
- * "Expedições" da clareira, a troca de tela ao partir, o painel ao lado do
- * mapa, o teclado (direção, golpe especial e pausa), a pausa ao trocar de
- * aba ou de janela, a escolha de bênção, o botão de voltar e a janela da volta.
- * Promessas: o seletor por mapa na aba, a linha no painel do mapa, na janela da
- * volta e no painel do juazeiro. Nomes de arquivo de imagem só com "?ajustes".
- * O navegador simulado não tem canvas, então o desenho do mapa é testado com um
- * canvas de mentira (tests/fakeCanvas.ts), aqui e em tests/threats.test.ts. As
- * regras do mapa estão em tests/expedition.test.ts.
+ * O que faz: testa as telas da expedição num navegador simulado: a Porteira da clareira, a troca
+ * de tela ao partir, o painel ao lado do mapa, o teclado (direção, golpe especial e pausa), a
+ * pausa ao trocar de aba ou de janela, a escolha de bênção, o botão de voltar e a janela da volta.
+ * Promessas: o seletor por mapa na Porteira, a linha no painel do mapa, na janela da volta e no
+ * painel do juazeiro. Nomes de arquivo de imagem só com "?ajustes". O navegador simulado não tem
+ * canvas, então o desenho do mapa é testado com um canvas de mentira (tests/fakeCanvas.ts), aqui e
+ * em tests/threats.test.ts. As regras do mapa estão em tests/expedition.test.ts.
  */
 
 import { act } from 'react';
@@ -19,13 +17,16 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import App from '../src/App';
-import { JuazeiroPanel } from '../src/components/rebrota/JuazeiroPanel';
+import { EXIT_SPRITE } from '../src/components/expedition/sprites';
+import { GATE_SHAPE } from '../src/components/expedition/thingShapes';
+import { TreePlace } from '../src/components/places/TreePlace';
 import { getStartLevel } from '../src/domain/expedition';
 import { getRebrotaGain } from '../src/domain/rebrota';
 import { selectJuazeiroPanel } from '../src/store/selectors';
 import { createOwnedEncantado } from '../src/domain/state';
 import { useGameStore } from '../src/store/useGameStore';
-import { createFakeCanvas } from './fakeCanvas';
+import { createFakeCanvas, FakePath2D } from './fakeCanvas';
+import { depart, enterPlace } from './places';
 
 let host: HTMLDivElement;
 let root: Root;
@@ -86,14 +87,18 @@ afterEach(async () => {
   window.history.replaceState(null, '', '/');
 });
 
-describe('aba Porteira da clareira', () => {
+describe('Porteira', () => {
   it('mostra quem sai e os mapas, e troca para a tela da expedição ao partir', async () => {
     await mount();
+    await enterPlace('Porteira');
+    expect(host.textContent).toContain('Brejo Escuro');
+    await click('Como é a saída');
     expect(host.textContent).toContain('Entra em campo primeiro: Saci, com 100 de vida.');
     expect(host.textContent).toContain('Golpe especial (espaço): Redemoinho.');
-    expect(host.textContent).toContain('Brejo Escuro');
+    expect(host.textContent).toContain('Em Beira da Mata: Visagem da Neblina, Vulto da Capoeira');
+    expect(host.textContent).toContain('Pegadas: Caipora (faltam 3)');
 
-    await click('Partir para Beira da Mata');
+    await depart();
 
     expect(useGameStore.getState().expedition?.mapId).toBe('beira-da-mata');
     expect(host.querySelector('canvas')).not.toBeNull();
@@ -104,13 +109,15 @@ describe('aba Porteira da clareira', () => {
 });
 
 describe('quem sai primeiro', () => {
-  it('troca quem sai pela aba, e quem sai é quem aparece no mapa', async () => {
+  it('troca quem sai pelo rosto, e quem sai é quem aparece no mapa', async () => {
     const state = useGameStore.getState();
     useGameStore.setState({
       roster: { ...state.roster, iara: createOwnedEncantado('iara') },
       party: ['saci', 'iara'],
     });
     await mount();
+    await enterPlace('Porteira');
+    await click('Como é a saída');
     expect(host.textContent).toContain('Entra em campo primeiro: Saci');
     expect(host.textContent).toContain('Revezam com ele: Iara (tecla 2, Canto da Iara).');
 
@@ -119,7 +126,7 @@ describe('quem sai primeiro', () => {
     expect(host.textContent).toContain('Entra em campo primeiro: Iara');
     expect(host.textContent).toContain('Canto da Iara');
 
-    await click('Partir para Beira da Mata');
+    await depart();
     expect(useGameStore.getState().expedition?.encantadoId).toBe('iara');
     expect(useGameStore.getState().expedition?.team).toEqual(['iara', 'saci']);
     expect(host.textContent).toContain('Tecla 2: Saci (Redemoinho)');
@@ -129,6 +136,8 @@ describe('quem sai primeiro', () => {
 describe('preparo antes de partir', () => {
   it('sem Oferendas o preparo fica apagado; com elas, escolhe e paga ao partir', async () => {
     await mount();
+    await enterPlace('Porteira');
+    await click('Preparo: nenhum');
     expect(findButton('Favo no toco').disabled).toBe(true);
     expect(host.textContent).toContain('Custa 3 Mel silvestre (você tem 0).');
 
@@ -147,9 +156,11 @@ describe('preparo antes de partir', () => {
   it('clicar de novo no preparo escolhido desfaz a escolha', async () => {
     useGameStore.setState({ inventory: { 'brasa-viva': 1 } });
     await mount();
+    await enterPlace('Porteira');
+    await click('Preparo: nenhum');
     await click('Brasa no bornal');
     await click('Brasa no bornal (escolhido)');
-    await click('Partir para Beira da Mata');
+    await depart();
 
     expect(useGameStore.getState().expedition?.preparationId).toBeNull();
     expect(useGameStore.getState().inventory['brasa-viva']).toBe(1);
@@ -166,6 +177,26 @@ describe('tela da expedição', () => {
     await vi.waitFor(() => expect(record.texts).toContain('← Clareira'));
     return record.texts;
   }
+
+  it('a passagem de volta é a porteira de papel, no mapa e na vista da Porteira', async () => {
+    vi.stubGlobal('Path2D', FakePath2D);
+    const { context, record } = createFakeCanvas();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
+    const gate = GATE_SHAPE.parts[0]?.path;
+    const countGates = () => record.shapes.filter(({ path }) => path === gate).length;
+
+    await mount();
+    await enterPlace('Porteira');
+    expect(record.texts).toContain('← Clareira');
+    expect(countGates()).toBeGreaterThan(0);
+
+    await depart();
+    await vi.waitFor(() => expect(record.texts).toContain('Saci'));
+    // O bloco colorido que guardava o lugar dela não aparece em nenhum dos dois
+    const isBlock = ({ color }: { color?: string }) => color === EXIT_SPRITE.color;
+    expect(record.steps.some(isBlock)).toBe(false);
+    vi.unstubAllGlobals();
+  });
 
   it('para quem joga, nenhum nome de arquivo, no mapa nem no painel', async () => {
     const texts = await readMapTexts();
@@ -491,40 +522,50 @@ describe('tela da expedição', () => {
   it('partir com a página rolada volta ao topo, onde está o mapa', async () => {
     await mount();
     document.documentElement.scrollTop = 500;
-    await click('Partir para Beira da Mata');
+    await depart();
     expect(document.documentElement.scrollTop).toBe(0);
   });
 
-  it('os mapas vêm antes do preparo, que fica recolhido e diz o escolhido', async () => {
+  it('o preparo fica numa linha, que diz o escolhido e abre no lugar do mapa', async () => {
     useGameStore.setState({ inventory: { 'mel-silvestre': 3 } });
     await mount();
-    const text = host.querySelector('#painel-expedicoes')?.textContent ?? '';
-    const leave = text.indexOf('Partir para Brejo Escuro');
-    expect(leave).toBeGreaterThan(0);
-    expect(leave).toBeLessThan(text.indexOf('Preparo (opcional)'));
-    const picker = host.querySelector<HTMLDetailsElement>('[aria-label="Preparo antes de partir"]');
-    expect(picker?.open).toBe(false);
+    await enterPlace('Porteira');
+    const hasMap = () => host.querySelector('canvas') !== null;
+    expect(hasMap()).toBe(true);
+    expect(findButton('Preparo: nenhum').getAttribute('aria-expanded')).toBe('false');
+    await click('Preparo: nenhum');
+    expect(hasMap()).toBe(false);
     await click('Favo no toco');
-    expect(picker?.querySelector('summary')?.textContent).toBe('Preparo (opcional): Favo no toco');
+    await click('Ver o mapa');
+    expect(hasMap()).toBe(true);
+    expect(findButton('Preparo: Favo no toco')).toBeDefined();
   });
 
-  it('o Diário começa fechado, numa linha', async () => {
+  it('o Diário começa fechado, em "Últimas saídas", e uma folha fecha a outra', async () => {
     await mount();
-    const log = host.querySelector<HTMLDetailsElement>('[aria-label="Diário de Expedições"]');
-    expect(log?.open).toBe(false);
-    expect(log?.querySelector('summary')?.textContent).toBe('Diário de Expedições');
+    await enterPlace('Porteira');
+    const log = () => host.querySelector('[aria-label="Diário de Expedições"]');
+    expect(log()).toBeNull();
+    await click('Últimas saídas');
+    expect(log()).not.toBeNull();
+    await click('Como é a saída');
+    expect(log()).toBeNull();
   });
 
-  it('a volta entra no Diário de Expedições da aba, com os botões de baixar', async () => {
+  it('a volta entra no Diário de Expedições, com os botões de baixar', async () => {
     await mount();
+    await enterPlace('Porteira');
+    await click('Últimas saídas');
     expect(host.textContent).toContain('Cada expedição que terminar aparece aqui.');
 
-    useGameStore.getState().startExpedition('beira-da-mata');
+    await act(async () => void useGameStore.getState().startExpedition('beira-da-mata'));
     await act(async () => {
       useGameStore.getState().leaveExpedition();
       useGameStore.getState().dismissExpeditionReport();
     });
 
+    await enterPlace('Porteira');
+    await click('Últimas saídas');
     expect(host.textContent).toContain('#1 Beira da Mata');
     expect(host.textContent).toContain('Voltou pela passagem');
     expect(host.textContent).toContain('A clareira teria rendido');
@@ -559,28 +600,30 @@ describe('Promessas na tela', () => {
 
   it('sem recorde, só a Promessa 0, que acompanha o seu nível e não rende Raízes', async () => {
     await mount();
+    await enterPlace('Porteira');
+    expect(host.textContent).toContain('Mapa das pegadas'); // o traço de cada mapa
+    expect(host.textContent).toContain('Promessa 0. Não cobra nada e não rende Raízes.');
+    await openPromise();
     expect(document.querySelector('[aria-label="Promessa em Beira da Mata"]')).toBeNull();
     expect(host.textContent).toContain('a Promessa 0 acompanha a força de quem sai');
     expect(host.textContent).toContain(
       'cumpre a Promessa e libera a Promessa 1. A Promessa 0 não rende Raízes.',
     );
     expect(host.textContent).toContain('Recorde: nenhuma Promessa cumprida ainda.');
-    // Traço de cada mapa e o texto do Favo no toco (Fatia 3)
-    expect(host.textContent).toContain('Mapa das pegadas');
-    expect(host.textContent).toContain('Mapa do saque e da brasa');
+    await click('Preparo: nenhum');
     expect(host.textContent).toContain('a bolsa rende 40% a mais de Patacas e XP');
+    await click('Brejo Escuro');
+    expect(host.textContent).toContain('Mapa do saque e da brasa');
+    await click('Beira da Mata');
 
-    await click('Partir para Beira da Mata');
+    await depart();
     expect(useGameStore.getState().expedition?.promise).toBe(0);
     expect(host.textContent).toContain('Promessa 0 (recorde: nenhum).');
   });
 
-  // Texto do cartão de um mapa na aba
-  function getMapCard(mapName: string): string {
-    const cards = [...host.querySelectorAll('li')];
-    return cards.find((card) => card.querySelector('h3')?.textContent === mapName)
-      ?.textContent ?? '';
-  }
+  // "Mudar", na linha da Promessa
+  const openPromise = () => click('Mudar');
+  const readPromise = () => host.querySelector('[aria-label="Promessa"]')?.textContent ?? '';
 
   // Põe o Saci no nível de partida pedido
   function setStartLevel(startLevel: number): void {
@@ -598,6 +641,9 @@ describe('Promessas na tela', () => {
     setBeiraRecord(1);
     setStartLevel(14); // a Promessa 2 (nível 16) fica 2 acima, e o nível só libera a 0
     await mount();
+    await enterPlace('Porteira');
+    expect(host.textContent).toContain('Promessa 2. Cobra: Cerco. Paga: +30% e 1 Raiz.');
+    await openPromise();
 
     // Liberadas: 0, 1 e 2. Sem escolha, fica a maior.
     expect(promiseButton('Beira da Mata', 2).getAttribute('aria-pressed')).toBe('true');
@@ -613,7 +659,7 @@ describe('Promessas na tela', () => {
     expect(host.textContent).not.toContain('já vieram');
     await act(async () => promiseButton('Beira da Mata', 2).click());
 
-    await click('Partir para Beira da Mata');
+    await depart();
     expect(useGameStore.getState().expedition?.promise).toBe(2);
     expect(host.textContent).toContain('Promessa 2 (recorde: 1). Cumprir guarda 1 Raiz.');
 
@@ -625,11 +671,13 @@ describe('Promessas na tela', () => {
   it('comitiva fraca com recorde alto (depois da Rebrota): abre na 0, e a 2 ainda dá', async () => {
     setBeiraRecord(1);
     await mount();
+    await enterPlace('Porteira');
+    await openPromise();
 
     expect(promiseButton('Beira da Mata', 0).getAttribute('aria-pressed')).toBe('true');
     expect(promiseButton('Beira da Mata', 2).getAttribute('aria-pressed')).toBe('false');
     await act(async () => promiseButton('Beira da Mata', 2).click());
-    await click('Partir para Beira da Mata');
+    await depart();
     expect(useGameStore.getState().expedition?.promise).toBe(2);
   });
 
@@ -637,22 +685,24 @@ describe('Promessas na tela', () => {
     setStartLevel(20);
     useGameStore.setState({ expeditionRoots: 0.2 });
     await mount();
+    await enterPlace('Porteira');
+    await openPromise();
 
     // Nível 20: libera até a 3 (nível 18). A 1 (nível 14) está mais de 4 abaixo, e diz por que
     // rende pouco. A 2 (nível 16) está exatamente 4 abaixo e rende tudo.
     expect(promiseButton('Beira da Mata', 3).getAttribute('aria-pressed')).toBe('true');
     expect(() => promiseButton('Beira da Mata', 4)).toThrow();
     await act(async () => promiseButton('Beira da Mata', 0).click());
-    expect(getMapCard('Beira da Mata')).toContain('cumpre a Promessa. A Promessa 0 não rende');
-    expect(getMapCard('Beira da Mata')).not.toContain('libera a Promessa 1');
+    expect(readPromise()).toContain('cumpre a Promessa. A Promessa 0 não rende');
+    expect(readPromise()).not.toContain('libera a Promessa 1');
     await act(async () => promiseButton('Beira da Mata', 2).click());
-    expect(getMapCard('Beira da Mata')).toContain('e 1 Raiz guardada para a próxima Rebrota.');
+    expect(readPromise()).toContain('e 1 Raiz guardada para a próxima Rebrota.');
     await act(async () => promiseButton('Beira da Mata', 1).click());
-    expect(getMapCard('Beira da Mata')).toContain(
+    expect(readPromise()).toContain(
       '+15% de Patacas e XP na bolsa e só 0,1 Raiz, por estar muito abaixo da sua força.',
     );
 
-    await click('Partir para Beira da Mata');
+    await depart();
     expect(host.textContent).toContain('Cumprir guarda 0,1 Raiz. Raízes guardadas: 0,2.');
   });
 
@@ -661,7 +711,7 @@ describe('Promessas na tela', () => {
     const panel = selectJuazeiroPanel(useGameStore.getState());
     expect(panel.gain).toBe(getRebrotaGain(useGameStore.getState()) + 3);
 
-    await act(async () => root.render(<JuazeiroPanel />));
+    await act(async () => root.render(<TreePlace />));
     expect(host.textContent).toContain(
       'Guardadas pelas Promessas: 3 Raízes, que entram na próxima Rebrota.',
     );

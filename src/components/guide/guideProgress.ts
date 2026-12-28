@@ -19,7 +19,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { isDoorId } from '../../store/onboardingSelectors';
-import type { DoorId, DoorProgress } from '../../store/onboardingSelectors';
+import type { DoorId, DoorProgress, PlaceId } from '../../store/onboardingSelectors';
 import { getPreferences, readStored, usePreferences, writeStored } from '../settings/preferences';
 
 // =============================================================================
@@ -80,6 +80,7 @@ export function clearGuide(): void {
 
 function clearPace(): void {
   pace.openedAt.clear();
+  visits.clear();
   pace.tripsAtLast = 0;
 }
 
@@ -96,6 +97,19 @@ export function seeDoors(ids: readonly DoorId[]): void {
   if (fresh.length > 0) {
     write({ ...progress, seen: [...progress.seen, ...fresh] });
   }
+}
+
+// Quantas expedições já tinham terminado na última visita a cada lugar, nesta página. Serve ao
+// carimbo "Gastar" da Venda: ele chama quem voltou da mata, e não fica aceso para sempre.
+const visits = new Map<PlaceId, number>();
+
+export function visitPlace(place: PlaceId, trips: number): void {
+  visits.set(place, trips);
+}
+
+// Se houve expedição desde a última visita. Sem visita nesta página, não se sabe: não chama.
+export function hasTripSinceVisit(place: PlaceId, trips: number): boolean {
+  return trips > (visits.get(place) ?? trips);
 }
 
 export function getGuideProgress(): GuideProgress {

@@ -3,7 +3,7 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: tests/GameScreen.test.tsx
  * O que faz: testa a interface de produção em um navegador simulado: o que
- * cada painel mostra, o que cada botão faz na store e, principalmente, que as
+ * a clareira e cada lugar mostram, o que cada botão faz na store e, principalmente, que as
  * animações de alta frequência não redesenham os componentes.
  */
 
@@ -13,10 +13,12 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import GameScreen from '../src/components/GameScreen';
-import { AttackBars } from '../src/components/arena/AttackBars';
 import { getCoverFigure } from '../src/components/art/coverFigures';
+import { getDrawing } from '../src/components/art/placeArt';
+import { AttackBars } from '../src/components/clearing/AttackBars';
 import { clearGuide } from '../src/components/guide/guideProgress';
 import { useGameStore } from '../src/store/useGameStore';
+import { enterPlace, getStamp, leavePlace, listPlaces } from './places';
 
 const ONE_HOUR_MS = 3600 * 1000;
 
@@ -75,7 +77,7 @@ async function mount(): Promise<void> {
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   localStorage.clear();
-  clearGuide(); // jogo de antes: todas as abas abertas. O jogo novo está em doors.test.tsx
+  clearGuide(); // jogo de antes: todas as portas abertas. O jogo novo está em doors.test.tsx
   useGameStore.getState().hardReset();
   useGameStore.getState().dismissOfflineReport();
   host = document.createElement('div');
@@ -88,23 +90,28 @@ afterEach(async () => {
   host.remove();
 });
 
-describe('cabeçalho', () => {
-  it('mostra os recursos formatados, a zona e o estágio', async () => {
+describe('alto da clareira', () => {
+  it('tem só as Patacas, a hora e o Menu, e o estágio fica em cima da visagem', async () => {
     useGameStore.getState().chooseStarter('saci');
     useGameStore.getState().debugGrantGold(12_345);
     useGameStore.setState({ inventory: { 'mel-silvestre': 7 } });
     await mount();
 
     const header = host.querySelector('header')?.textContent ?? '';
-    expect(header).toContain('12,35K');
-    expect(header).toContain('Mel silvestre7');
-    expect(header).toContain('Mata Atlântica, estágio 1');
+    expect(header).toMatch(/12,35KPatacas\s*(Dia|Noite)\s*Menu$/);
+    expect(host.textContent?.match(/Mata Atlântica, estágio 1/g)).toHaveLength(1);
+
+    // As Oferendas saem do alto e aparecem onde se gastam
+    expect(host.textContent).not.toContain('Mel silvestre');
+    await enterPlace('Porteira');
+    await click('Preparo: nenhum');
+    expect(host.textContent).toContain('3 Mel silvestre (você tem 7)');
   });
 
   it('do relógio, mostra só dia ou noite, sem a lua', async () => {
     useGameStore.getState().chooseStarter('saci');
     await mount();
-    expect(host.querySelector('header')?.textContent).toMatch(/estágio 1(Dia|Noite)/);
+    expect(host.querySelector('header')?.textContent).toMatch(/(Dia|Noite)/);
     expect(host.querySelector('header')?.textContent).not.toMatch(/lua/i);
   });
 
@@ -181,18 +188,23 @@ describe('arena', () => {
     await mount();
 
     expect(host.textContent).toContain('Corpo-Seco');
-    expect(host.textContent).toContain('Chefe do estágio');
-    expect(host.textContent).toContain('Faltam 30 s para o chefe escapar');
+    expect(host.textContent).toContain('30 s para o chefe escapar');
   });
 
-  it('registra o que aconteceu e solta números a cada golpe', async () => {
+  it('solta números a cada golpe e guarda só o último achado', async () => {
     useGameStore.getState().chooseStarter('saci');
     await mount();
-    expect(host.textContent).toContain('As novidades do combate aparecem aqui.');
-
     await runTicks(50);
-    expect(host.textContent).toMatch(/caiu: \+\d+ Patacas|visagens caíram/);
     expect(host.querySelectorAll('.float-text').length).toBeGreaterThan(0);
+    expect(host.textContent).not.toContain('caiu:'); // derrota comum não vira linha
+
+    // O que cai com a pessoa dentro de um lugar também conta, e ela vê ao voltar
+    await enterPlace('Venda');
+    await act(async () => useGameStore.getState().debugGrantAmulet());
+    await leavePlace();
+    const amulet = Object.values(useGameStore.getState().amulets)[0];
+    expect(amulet).toBeDefined();
+    expect(getStamp('Fogueira')).toBe('Vestir');
   });
 
   it('anda a barra de ataque por ref, sem redesenhar o componente', async () => {
@@ -222,16 +234,21 @@ describe('arena', () => {
   });
 });
 
-describe('melhorias e estágios', () => {
-  it('liga o botão de compra conforme as Patacas e avisa na aba', async () => {
+describe('Venda e estágios', () => {
+  it('liga o botão de compra conforme as Patacas, e a mais barata é a principal', async () => {
     useGameStore.getState().chooseStarter('saci');
     await mount();
+    await enterPlace('Venda');
     expect(findButton('Comprar por 10 Patacas').disabled).toBe(true);
-    expect(host.querySelector('#tab-melhorias span')).toBeNull();
 
     await act(async () => useGameStore.getState().debugGrantGold(30));
     expect(findButton('Comprar por 10 Patacas').disabled).toBe(false);
-    expect(host.querySelector('#tab-melhorias span')?.textContent).toBe('2');
+    expect(findButton('Comprar por 25 Patacas').disabled).toBe(false);
+    expect(findButton('Comprar por 40 Patacas').disabled).toBe(true);
+    const main = host.querySelectorAll('[aria-label="Venda"] [data-autofocus]');
+    expect([...main].map(({ textContent }) => textContent.trim())).toEqual([
+      'Comprar por 10 Patacas',
+    ]);
 
     await click('Comprar por 10 Patacas');
     expect(useGameStore.getState().upgrades['reza-forte']).toBe(1);
@@ -242,75 +259,86 @@ describe('melhorias e estágios', () => {
     useGameStore.getState().chooseStarter('saci');
     useGameStore.setState({ maxStage: 3 });
     await mount();
-    await click('Estágios');
+    const has = (label: string) =>
+      [...host.querySelectorAll('button')].some(({ textContent }) => textContent === label);
 
-    expect(findButton('Anterior').disabled).toBe(true);
+    expect(has('Voltar um estágio')).toBe(false); // no estágio 1 não há para onde
+    expect(host.textContent).toContain('estágio 1 de 3');
     await click('Próximo');
     expect(useGameStore.getState().stage).toBe(2);
     await click('Mais alto');
     expect(useGameStore.getState().stage).toBe(3);
-    expect(findButton('Próximo').disabled).toBe(true);
-    await click('Anterior');
+    expect(has('Próximo')).toBe(false);
+    await click('Voltar um estágio');
     expect(useGameStore.getState().stage).toBe(2);
-
-    expect(findButton('Desafiar o chefe').disabled).toBe(true);
-    expect(host.textContent).toContain('Faltam 10 visagens para o chefe aparecer.');
+    expect(has('Chamar o chefe')).toBe(false); // com o avanço ligado, ele vem sozinho
 
     const checkbox = host.querySelector<HTMLInputElement>('input[type=checkbox]');
     await act(async () => checkbox?.click());
     expect(useGameStore.getState().autoProgress).toBe(false);
+    expect(findButton('Chamar o chefe').disabled).toBe(true);
+    expect(host.textContent).toContain('0 de 10 visagens até o chefe');
 
     for (let kill = 0; kill < 10; kill += 1) {
       await act(async () => useGameStore.getState().debugHitEnemy(1));
     }
-    await click('Desafiar o chefe');
+    await click('Chamar o chefe');
     expect(useGameStore.getState().combat.isBoss).toBe(true);
-    expect(host.textContent).toContain('O chefe já está em campo.');
+    expect(has('Chamar o chefe')).toBe(false);
+    expect(host.textContent).toContain('s para o chefe escapar');
   });
 });
 
 describe('rostos dos encantados', () => {
-  it('são os aprovados na capa, nas barras, na Comitiva e no Almanaque', async () => {
+  it('são os aprovados na capa, nas barras e na Fogueira, e o do Boitatá vem inteiro', async () => {
     useGameStore.getState().chooseStarter('saci');
     await mount();
-    const drawings = () =>
-      [...host.querySelectorAll('svg[aria-label="Saci"], svg[aria-label="Caipora"]')].map(
-        (svg) => svg.innerHTML.length,
-      );
-    // Comparado com o que o navegador monta a partir do desenho da capa
-    const getSize = (id: string) => {
+    // Comparado com o que o navegador monta a partir do desenho aprovado
+    const getSize = (drawing: string) => {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.innerHTML = getCoverFigure(id);
+      svg.innerHTML = drawing;
       return svg.innerHTML.length;
     };
-    expect(drawings()).toEqual([getSize('saci')]);
-    await click('Comitiva');
-    expect(drawings()).toEqual([getSize('saci'), getSize('saci')]);
-    await click('Almanaque');
-    expect(drawings()).toContain(getSize('caipora'));
+    const drawings = () => [...host.querySelectorAll('svg')].map((svg) => svg.innerHTML.length);
+    expect(drawings()).toContain(getSize(getCoverFigure('saci')));
+
+    await enterPlace('Fogueira');
+    const saci = getSize(getCoverFigure('saci'));
+    expect(drawings().filter((size) => size === saci)).toHaveLength(2); // na roda e na página
+    expect(drawings()).toContain(getSize(getCoverFigure('caipora')));
+    // Recortado do corpo, o rosto dele perdia o focinho: na roda entra o desenho só do rosto
+    const face = getDrawing('rosto-boitata')?.inside ?? '';
+    expect(face.length).toBeGreaterThan(100);
+    expect(drawings()).toContain(getSize(face));
   });
 });
 
-describe('comitiva e Almanaque', () => {
+describe('Fogueira', () => {
   it('fecha um pacto quando tudo está juntado e põe o encantado na comitiva', async () => {
     useGameStore.getState().chooseStarter('saci');
     await mount();
-    await click('Almanaque');
+    expect(getStamp('Fogueira')).toBeNull();
+    await enterPlace('Fogueira');
+    await click('Caipora');
     expect(findButton('Fechar pacto').disabled).toBe(true);
     expect(host.textContent).toContain('Rastros: 0 de 3');
+    await leavePlace();
 
     await act(async () =>
       useGameStore.setState({ trails: { caipora: 3 }, inventory: { 'mel-silvestre': 5 } }),
     );
-    expect(host.querySelector('#tab-almanaque span')?.textContent).toBe('1');
+    expect(getStamp('Fogueira')).toBe('Pacto');
+    await enterPlace('Fogueira'); // abre já em quem dá para trazer
     await click('Fechar pacto');
 
     expect(useGameStore.getState().party).toEqual(['saci', 'caipora']);
-    expect(host.textContent).toContain('Pacto fechado. Já está no seu elenco.');
+    expect(host.querySelector('[aria-label="Quem vai"]')?.textContent).toContain('Caipora');
+    await leavePlace();
+    expect(getStamp('Fogueira')).toBeNull();
     expect(host.querySelectorAll('[aria-label="Golpes da comitiva"] li')).toHaveLength(2);
   });
 
-  it('mostra o laço de cada encantado no Almanaque e na comitiva', async () => {
+  it('junta na página de cada um a quadra, os números e o laço', async () => {
     useGameStore.getState().chooseStarter('saci');
     const saci = useGameStore.getState().roster.saci;
 
@@ -321,7 +349,11 @@ describe('comitiva e Almanaque', () => {
     // 80 Rastros de laço: nível 5 (Compadre), 5 de 30 rumo ao nível 6
     useGameStore.setState({ roster: { saci: { ...saci, bond: 80 } } });
     await mount();
-    await click('Almanaque');
+    await enterPlace('Fogueira');
+    expect(host.textContent).toContain('Num pé só, de vento e riso');
+    expect(host.textContent).toContain('Rápido. O golpe atravessa.');
+    expect(host.textContent).toContain('Vento, comum, nível 1');
+    await click('Saber mais');
     const sheet = host.querySelector('[aria-label="Laço com Saci"]');
 
     expect(sheet?.textContent).toContain('Laço 5, Compadre');
@@ -331,21 +363,24 @@ describe('comitiva e Almanaque', () => {
     expect(sheet?.textContent).toContain('Próximo marco: Parente, no nível 10');
     expect(sheet?.textContent).toContain('Batizou meu redemoinho');
     expect(sheet?.textContent).not.toContain('Hoje o vento é da família');
-
-    await click('Comitiva');
-    expect(host.textContent).toContain('nível 1, laço 5');
+    await click('Ver a quadra');
+    expect(host.querySelector('[aria-label="Laço com Saci"]')).toBeNull();
   });
 
-  it('cada cartão diz, em uma linha, como aquele encantado bate na expedição', async () => {
+  it('cada página diz, em uma linha, como aquele encantado bate na expedição', async () => {
     useGameStore.getState().chooseStarter('saci');
     useGameStore.setState({ trails: { caipora: 3 }, inventory: { 'mel-silvestre': 5 } });
     useGameStore.getState().sealPact('caipora');
     await mount();
-    await click('Comitiva');
+    await enterPlace('Fogueira');
 
-    const lines = [...host.querySelectorAll('li p')]
-      .map((line) => line.textContent ?? '')
-      .filter((text) => text.startsWith('Na expedição: '));
+    const lines: string[] = [];
+    for (const name of ['Saci', 'Caipora']) {
+      await click(name);
+      await click('Saber mais');
+      const texts = [...host.querySelectorAll('article p')].map((line) => line.textContent ?? '');
+      lines.push(...texts.filter((text) => text.startsWith('Na expedição: ')));
+    }
     expect(lines).toHaveLength(2);
     expect(lines[0]).toMatch(/^Na expedição: Pé de vento\. \S/);
     expect(lines[1]).toMatch(/^Na expedição: Salto do caititu\. \S/);
@@ -356,30 +391,36 @@ describe('comitiva e Almanaque', () => {
     useGameStore.setState({ trails: { caipora: 3 }, inventory: { 'mel-silvestre': 5 } });
     useGameStore.getState().sealPact('caipora');
     await mount();
-    await click('Comitiva');
-
-    expect(host.textContent).toContain('Dom: Ligeireza.');
+    await enterPlace('Fogueira');
+    await click('Caipora');
+    await click('Saber mais');
     expect(host.textContent).toContain('Faro de caça. +15% de chance de Rastro. Valendo agora.');
+    await click('Saci');
+    await click('Saber mais');
+    expect(host.textContent).toContain('Dom: Ligeireza.');
 
-    await click('Tirar da comitiva');
+    await click('Deixar em casa');
     expect(useGameStore.getState().party).toEqual(['caipora']);
+    expect(host.querySelector('[aria-label="Quem ficou"]')?.textContent).toContain('Saci');
     expect(host.textContent).toContain(
       'Dom: Ligeireza. +10% de velocidade de ataque da comitiva. Vale quando está na comitiva.',
     );
-    expect(findButton('Tirar da comitiva').disabled).toBe(true);
+    await click('Caipora');
+    expect(findButton('Deixar em casa').disabled).toBe(true);
 
+    await click('Saci');
     await click('Chamar para a comitiva');
     expect(useGameStore.getState().party).toEqual(['caipora', 'saci']);
   });
 });
 
-describe('sinergias na aba Comitiva', () => {
-  // Nomes das sinergias que a aba lista para quem começou com este encantado
+describe('sinergias na Fogueira', () => {
+  // Nomes das sinergias que ela lista para quem começou com este encantado
   async function readSynergies(starterId: string): Promise<string[]> {
     useGameStore.getState().hardReset();
     useGameStore.getState().chooseStarter(starterId);
-    await mount();
-    await click('Comitiva', '[role=tablist]');
+    await act(async () => root.render(<GameScreen key={starterId} />));
+    await enterPlace('Fogueira');
     const names = ['Guarda da Mata', 'Maré Cheia', 'Redemoinho', 'Fogo Corredor', 'Hora Morta'];
     return names.filter((name) => host.textContent?.includes(`${name} (`));
   }
@@ -403,7 +444,7 @@ describe('sinergias na aba Comitiva', () => {
       expect(await readSynergies(starterId)).toEqual([]);
       await sealCaipora(); // o segundo da mata seria o Curupira, que não entra mais
       expect(host.textContent).toContain('Caipora');
-      expect(host.textContent).not.toContain('Sinergias');
+      expect(host.querySelector('[aria-label="Sinergias de origem"]')).toBeNull();
     }
   });
 });
@@ -439,7 +480,12 @@ describe('janelas automáticas', () => {
   });
 });
 
-describe('amuletos', () => {
+describe('baú dos amuletos', () => {
+  async function openChest(): Promise<void> {
+    await enterPlace('Fogueira');
+    await click('Abrir o baú');
+  }
+
   // Coloca na mochila um amuleto comum de dano, com valores conhecidos
   async function giveKnownAmulet(): Promise<void> {
     await act(async () =>
@@ -463,34 +509,35 @@ describe('amuletos', () => {
     );
   }
 
-  it('mostra a mochila vazia e avisa na aba quando há amuleto para vestir', async () => {
+  it('mostra o baú vazio e chama na porta quando há amuleto para vestir', async () => {
     useGameStore.getState().chooseStarter('saci');
     await mount();
-    await click('Amuletos');
-    expect(host.textContent).toContain('A mochila está vazia.');
-    expect(host.querySelector('#tab-amuletos span')).toBeNull();
+    await openChest();
+    expect(host.textContent).toContain('O baú está vazio.');
+    await leavePlace();
+    expect(getStamp('Fogueira')).toBeNull();
 
     await giveKnownAmulet();
-    expect(host.querySelector('#tab-amuletos span')?.textContent).toBe('1');
+    expect(getStamp('Fogueira')).toBe('Vestir');
+    await enterPlace('Fogueira'); // foi o amuleto que chamou: o baú já vem aberto
     expect(host.textContent).toContain('Ferradura');
     expect(host.textContent).toContain('Raro');
     expect(host.textContent).toContain('+5,2% de chance de crítico');
     expect(host.textContent).toContain('+12% de Patacas');
-    expect(host.textContent).toContain('Mochila com 1 de 20 amuletos');
+    expect(host.textContent).toContain('No baú: 1 de 20.');
   });
 
   it('veste, tira e desmancha um amuleto', async () => {
     useGameStore.getState().chooseStarter('saci');
     await mount();
-    await click('Amuletos');
+    await openChest();
     await giveKnownAmulet();
 
     await click('Vestir em Saci');
     expect(useGameStore.getState().equipped).toEqual({ saci: 'amuleto-1' });
-    expect(host.textContent).toContain('A mochila está vazia.');
-    expect(host.querySelector('#tab-amuletos span')).toBeNull();
+    expect(host.textContent).toContain('O baú está vazio.');
 
-    await click('Guardar na mochila');
+    await click('Guardar no baú');
     expect(useGameStore.getState().equipped).toEqual({});
 
     await click('Desmanchar: +3 Cavacos');
@@ -502,7 +549,7 @@ describe('amuletos', () => {
   it('só deixa entalhar com Cavacos suficientes', async () => {
     useGameStore.getState().chooseStarter('saci');
     await mount();
-    await click('Amuletos');
+    await openChest();
     await giveKnownAmulet();
     expect(findButton('Entalhar por 8 Cavacos').disabled).toBe(true);
 
@@ -517,7 +564,7 @@ describe('amuletos', () => {
   it('liga o desmanche automático pelo seletor', async () => {
     useGameStore.getState().chooseStarter('saci');
     await mount();
-    await click('Amuletos');
+    await openChest();
     const select = host.querySelector<HTMLSelectElement>('select');
 
     await act(async () => {
@@ -534,46 +581,31 @@ describe('amuletos', () => {
     });
     expect(useGameStore.getState().autoSalvage).toBeNull();
   });
-
-  it('mostra os Cavacos no cabeçalho depois do primeiro amuleto', async () => {
-    useGameStore.getState().chooseStarter('saci');
-    await mount();
-    expect(host.querySelector('header [title="Cavacos"]')).toBeNull();
-
-    await act(async () => useGameStore.getState().debugGrantAmulet());
-    expect(host.querySelector('header [title="Cavacos"]')).not.toBeNull();
-  });
 });
 
 describe('Rebrota e juazeiro', () => {
-  it('esconde a aba do juazeiro até o primeiro muro', async () => {
+  it('o juazeiro é só um broto até o primeiro muro', async () => {
     useGameStore.getState().chooseStarter('saci');
     await mount();
-    expect(host.querySelector('#tab-juazeiro')).toBeNull();
-
-    const tabList = () => host.querySelector('[role=tablist][aria-label="Comitiva"]');
-    expect(tabList()?.className).not.toContain('grid-cols-2');
-
-    // As quatro abas não cabem lado a lado na coluna: viram duas linhas de duas. Antes, a do
-    // juazeiro ficava atrás da arena, e o mouse não a alcançava.
+    expect(listPlaces()).not.toContain('Juazeiro');
     await act(async () => useGameStore.setState({ maxStage: 35 }));
-    expect(host.querySelector('#tab-juazeiro')).not.toBeNull();
-    expect(tabList()?.className).toContain('lg:grid-cols-2');
+    expect(listPlaces()).toContain('Juazeiro');
   });
 
-  it('rebrota pela aba, com confirmação e cerimônia', async () => {
+  it('rebrota pelo Juazeiro, com confirmação e cerimônia', async () => {
     useGameStore.getState().chooseStarter('saci');
     await act(async () => useGameStore.setState({ maxStage: 40, stage: 39 }));
     await mount();
-    await click('Juazeiro');
-    expect(host.textContent).toContain('Rebrotar agora rende 8 Raízes');
+    expect(getStamp('Juazeiro')).toBe('Rebrotar');
+    await enterPlace('Juazeiro');
+    expect(host.textContent).toContain('+8 Raízes, se rebrotar agora');
 
-    await click('Rebrotar', '#painel-juazeiro');
+    await click('Rebrotar', 'section[aria-label="Juazeiro"]');
     expect(getDialogTitle()).toBe('Rebrotar a clareira?');
     await click('Agora não');
     expect(useGameStore.getState().edition).toBe(1);
 
-    await click('Rebrotar', '#painel-juazeiro');
+    await click('Rebrotar', 'section[aria-label="Juazeiro"]');
     await click('Rebrotar', '[role=dialog]');
     expect(useGameStore.getState().edition).toBe(2);
     expect(getDialogTitle()).toBe('A clareira rebrotou');
@@ -581,7 +613,7 @@ describe('Rebrota e juazeiro', () => {
 
     await click('Começar a edição 2');
     expect(document.querySelector('[role=dialog]')).toBeNull();
-    expect(host.querySelector('header')?.textContent).toContain('Edição 2');
+    expect(host.textContent).toContain('Edição 2.');
     expect(host.textContent).toContain('8 Raízes fincadas');
   });
 
@@ -589,9 +621,9 @@ describe('Rebrota e juazeiro', () => {
     useGameStore.getState().chooseStarter('saci');
     await act(async () => useGameStore.setState({ maxStage: 40, expeditionRoots: 2.1 }));
     await mount();
-    await click('Juazeiro');
-    expect(host.textContent).toContain('Rebrotar agora rende 10 Raízes');
-    await click('Rebrotar', '#painel-juazeiro');
+    await enterPlace('Juazeiro');
+    expect(host.textContent).toContain('+10 Raízes, se rebrotar agora');
+    await click('Rebrotar', 'section[aria-label="Juazeiro"]');
     const dialog = () => document.querySelector('[role=dialog]')?.textContent;
     expect(dialog()).toContain('10 Raízes a mais');
     expect(dialog()).toContain('Sobra das Promessas: 0,1 Raiz');
@@ -604,19 +636,20 @@ describe('Rebrota e juazeiro', () => {
     useGameStore.getState().chooseStarter('saci');
     await act(async () => useGameStore.setState({ roots: 9, edition: 2 }));
     await mount();
-    await click('Juazeiro');
-    expect(host.querySelector('#tab-juazeiro span')?.textContent).toBeTruthy();
+    expect(getStamp('Juazeiro')).toBe('Fincar');
+    await enterPlace('Juazeiro');
     expect(host.textContent).not.toContain('Comprar melhorias sozinho');
 
-    const nodeButtons = [...host.querySelectorAll<HTMLButtonElement>('#painel-juazeiro li button')];
-    const autoBuyButton = nodeButtons.find((button) => button.textContent === 'Fincar: 8 Raízes');
+    const nodeButtons = [...host.querySelectorAll<HTMLButtonElement>('section li button')];
+    const label = 'Fincar 8 Raízes em Mão ligeira';
+    const autoBuyButton = nodeButtons.find((button) => button.textContent === label);
     await act(async () => autoBuyButton?.click());
 
     expect(useGameStore.getState().juazeiro).toEqual({ 'mao-ligeira': 1 });
-    const checkbox = host.querySelector<HTMLInputElement>('#painel-juazeiro input[type=checkbox]');
+    const checkbox = host.querySelector<HTMLInputElement>('input[type=checkbox]');
     expect(checkbox?.checked).toBe(true);
     await act(async () => checkbox?.click());
     expect(useGameStore.getState().autoBuy).toBe(false);
-    expect(host.textContent).toContain('1 Raiz livre para o juazeiro');
+    expect(host.textContent).toContain('1Raiz livre');
   });
 });

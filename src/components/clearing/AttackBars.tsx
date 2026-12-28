@@ -1,6 +1,6 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
- * Arquivo: src/components/arena/AttackBars.tsx
+ * Arquivo: src/components/clearing/AttackBars.tsx
  * O que faz: as barras de ação da comitiva. Cada encantado tem uma barra que
  * enche até o próximo golpe.
  *
@@ -14,7 +14,6 @@ import { readAttackProgress, selectFighters } from '../../store/selectors';
 import type { FighterView } from '../../store/selectors';
 import type { GameSnapshot } from '../../store/types';
 import { useGameStore } from '../../store/useGameStore';
-import { ORIGIN_LABELS } from '../theme';
 import { Figure } from '../ui/Figure';
 import { LiveMeter } from '../ui/Meter';
 
@@ -22,9 +21,11 @@ import { LiveMeter } from '../ui/Meter';
 // =============================================================================
 // B A R R A S   D E   A T A Q U E
 
-const LIST_CLASS = 'grid gap-2 border-2 border-tinta bg-jornal p-3 sm:grid-cols-3';
+const LIST_CLASS =
+  'mt-1 flex max-w-full flex-wrap justify-center gap-x-5 gap-y-1 border-2 border-tinta bg-jornal ' +
+  'px-3 py-1.5 lg:w-max lg:max-w-[40rem] lg:shrink-0 lg:flex-nowrap';
 
-// Uma linha por encantado da comitiva
+// Um rosto por encantado da comitiva, com a barra que enche até o próximo golpe
 export function AttackBars() {
   const fighters = useGameStore(selectFighters);
 
@@ -37,8 +38,31 @@ export function AttackBars() {
   );
 }
 
-// Figura, nome e a barra que enche até o próximo golpe
 function FighterBar({ fighter }: { fighter: FighterView }) {
+  return (
+    <li className="flex items-center gap-2 text-left">
+      <Figure
+        figureId={fighter.id}
+        label={fighter.name}
+        paper="var(--color-jornal)"
+        className="size-9 shrink-0"
+      />
+      <div>
+        <p className="text-sm font-bold leading-tight">{fighter.name}</p>
+        <AttackMeter fighter={fighter} className="mt-0.5 h-2 w-20 lg:w-24" />
+      </div>
+    </li>
+  );
+}
+
+interface AttackMeterProps {
+  fighter: FighterView;
+  tone?: 'tinta' | 'jornal';
+  className: string;
+}
+
+// Só a barra do próximo golpe. A faixa da luta, dentro dos lugares, usa a mesma.
+export function AttackMeter({ fighter, tone, className }: AttackMeterProps) {
   // A função de leitura é criada uma vez por encantado, para a barra não refazer a escuta
   const readProgress = useMemo(
     () => (snapshot: GameSnapshot) => readAttackProgress(snapshot, fighter.id),
@@ -46,24 +70,11 @@ function FighterBar({ fighter }: { fighter: FighterView }) {
   );
 
   return (
-    <li className="flex items-center gap-2">
-      <Figure
-        figureId={fighter.id}
-        label={fighter.name}
-        paper="var(--color-jornal)"
-        className="h-10 w-10 shrink-0"
-      />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold leading-tight">
-          {fighter.name}{' '}
-          <span className="font-normal text-tinta/70">{ORIGIN_LABELS[fighter.origin]}</span>
-        </p>
-        <LiveMeter
-          read={readProgress}
-          label={`Próximo golpe de ${fighter.name}`}
-          className="mt-1 h-2.5"
-        />
-      </div>
-    </li>
+    <LiveMeter
+      read={readProgress}
+      label={`Próximo golpe de ${fighter.name}`}
+      tone={tone}
+      className={className}
+    />
   );
 }

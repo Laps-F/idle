@@ -1,9 +1,10 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/store/onboardingSelectors.ts
- * O que faz: diz o que já pode aparecer para quem está começando. O jogo novo abre só com a luta, e
- * cada lugar (aqui, uma "porta": aba ou bloco dentro de uma aba) nasce quando passa a servir, com
- * uma frase curta. A tabela é a da seção 6 de docs/direcao-arte/01c-abertura.md.
+ * O que faz: diz o que já pode aparecer para quem está começando. O jogo novo abre só com a luta,
+ * e cada coisa (aqui, uma "porta": um lugar da clareira ou um bloco dentro dele) nasce quando
+ * passa a servir, com uma frase curta. A tabela é a da seção 6 de docs/direcao-
+ * arte/01c-abertura.md.
  *
  * O gatilho só lê dado que nunca volta atrás, nem na Rebrota: estatísticas, Diário, Rastros,
  * amuletos, laços, edição e recordes. Nada disso é gravado de novo: sai do salvamento de hoje.
@@ -28,14 +29,11 @@ import type { GameSnapshot } from './types';
 // =============================================================================
 // P O R T A S
 
-// Abas da clareira em que uma porta mora
-export type DoorTab =
-  | 'melhorias'
-  | 'expedicoes'
-  | 'amuletos'
-  | 'almanaque'
-  | 'estagios'
-  | 'juazeiro';
+// Os quatro lugares da clareira, cada um uma tela
+export type PlaceId = 'venda' | 'porteira' | 'fogueira' | 'juazeiro';
+
+// Onde uma porta mora: num lugar ou na própria clareira
+export type DoorPlace = PlaceId | 'clareira';
 
 export type DoorId =
   | 'venda'
@@ -53,7 +51,7 @@ export type DoorId =
 
 interface DoorDef {
   id: DoorId;
-  tab: DoorTab; // onde a pessoa vê a novidade
+  place: DoorPlace; // onde a pessoa vê a novidade
   isReady: (snapshot: GameSnapshot) => boolean;
   getPhrase: (snapshot: GameSnapshot) => string | null; // null: nasce calada, só com o carimbo
   isQuiet?: boolean; // não segura a fila: as outras não esperam por ela
@@ -63,25 +61,25 @@ interface DoorDef {
 const DOORS: readonly DoorDef[] = [
   {
     id: 'venda',
-    tab: 'melhorias',
+    place: 'venda',
     isReady: ({ stats }) => stats.totalGoldEarned >= getUpgradePrice(0),
     getPhrase: () => 'Já dá para comprar. Abra a Venda.',
   },
   {
     id: 'porteira',
-    tab: 'expedicoes',
+    place: 'porteira',
     isReady: ({ stats }) => stats.bossesDefeated + stats.bossesFailed >= 1,
     getPhrase: () => 'A porteira abriu. A mata espera por você.',
   },
   {
     id: 'amuletos',
-    tab: 'amuletos',
+    place: 'fogueira',
     isReady: (snapshot) => hasReturned(snapshot) && snapshot.stats.amuletsFound >= 1,
-    getPhrase: () => 'Um amuleto! Vista em alguém.',
+    getPhrase: () => 'Um amuleto! Vista em alguém, na Fogueira.',
   },
   {
     id: 'fogueira',
-    tab: 'almanaque',
+    place: 'fogueira',
     isReady: (snapshot) =>
       hasReturned(snapshot) &&
       (snapshot.stats.amuletsFound >= 1 ||
@@ -92,20 +90,20 @@ const DOORS: readonly DoorDef[] = [
   },
   {
     id: 'preparo',
-    tab: 'expedicoes',
+    place: 'porteira',
     isReady: ({ expeditionLog }) => expeditionLog.length >= DOORS_CONFIG.preparationTrips,
     getPhrase: () => 'Leve algo no bornal. É opcional.',
   },
   {
     id: 'brejo',
-    tab: 'expedicoes',
+    place: 'porteira',
     isReady: (snapshot) =>
       snapshot.expeditionLog.length >= DOORS_CONFIG.secondMapTrips || hasPromiseRecord(snapshot),
     getPhrase: () => 'Achou outro caminho: Brejo Escuro.',
   },
   {
     id: 'promessas',
-    tab: 'expedicoes',
+    place: 'porteira',
     isReady: (snapshot) =>
       snapshot.expeditionLog.length >= DOORS_CONFIG.promiseTrips ||
       snapshot.expeditionLog.some(({ bossReached }) => bossReached) ||
@@ -114,7 +112,7 @@ const DOORS: readonly DoorDef[] = [
   },
   {
     id: 'lacos',
-    tab: 'almanaque',
+    place: 'fogueira',
     isReady: (snapshot) => findBonded(snapshot) !== null,
     getPhrase: (snapshot) => {
       const id = findBonded(snapshot);
@@ -123,7 +121,7 @@ const DOORS: readonly DoorDef[] = [
   },
   {
     id: 'estagios',
-    tab: 'estagios',
+    place: 'clareira',
     isReady: ({ maxStage, recordStage, stats }) =>
       Math.max(maxStage, recordStage) >= DOORS_CONFIG.stageChoiceStage || stats.bossesFailed >= 1,
     // Só para quem travou. Quem só avançou vê a aba nascer, sem frase
@@ -132,19 +130,19 @@ const DOORS: readonly DoorDef[] = [
   },
   {
     id: 'juazeiro',
-    tab: 'juazeiro',
+    place: 'juazeiro',
     isReady: (snapshot) => hasReturned(snapshot) && isJuazeiroRevealed(snapshot),
     getPhrase: () => 'O juazeiro acordou. Ele guarda o que fica.',
   },
   {
     id: 'rebrota',
-    tab: 'juazeiro',
+    place: 'juazeiro',
     isReady: (snapshot) => canRebrota(snapshot),
     getPhrase: () => 'Dá para recomeçar, com raiz mais funda.',
   },
   {
     id: 'venda-nova',
-    tab: 'melhorias',
+    place: 'venda',
     isReady: ({ stats }) => stats.totalGoldEarned >= getUpgradePrice(1),
     getPhrase: () => 'Chegou coisa nova na Venda.',
     isQuiet: true,
@@ -235,9 +233,9 @@ function getDoor(id: DoorId): DoorDef {
   return door;
 }
 
-// Aba em que a novidade está
-export function getDoorTab(id: DoorId): DoorTab {
-  return getDoor(id).tab;
+// Lugar em que a novidade está
+export function getDoorPlace(id: DoorId): DoorPlace {
+  return getDoor(id).place;
 }
 
 // A frase que apresenta a porta, ou null se ela nasce calada
@@ -247,15 +245,23 @@ export function getDoorPhrase(id: DoorId, snapshot: GameSnapshot): string | null
 
 /**
  * A frase para mostrar agora: a da porta mais nova que a pessoa ainda não abriu. "Chegou coisa nova
- * na Venda" cede a qualquer outra, senão ela cobriria a da Porteira.
+ * na Venda" cede a qualquer outra, senão ela cobriria a da Porteira. Dentro de um lugar, só as
+ * dele: as outras esperam a volta.
  *
+ * @param progress O que já nasceu e o que já foi visto.
+ * @param snapshot Estado atual.
+ * @param place Onde a pessoa está.
  * @returns A frase, ou null se não há nenhuma.
  */
 export function getCurrentPhrase(
   { opened, seen }: DoorProgress,
   snapshot: GameSnapshot,
+  place: DoorPlace,
 ): string | null {
-  const waiting = opened.filter((id) => !seen.includes(id)).reverse();
+  const waiting = opened
+    .filter((id) => !seen.includes(id))
+    .filter((id) => place === 'clareira' || getDoorPlace(id) === place)
+    .reverse();
   const isQuiet = (id: DoorId) => getDoor(id).isQuiet === true;
   const byWeight = [...waiting.filter((id) => !isQuiet(id)), ...waiting.filter(isQuiet)];
   const phrases = byWeight.map((id) => getDoorPhrase(id, snapshot));
@@ -291,6 +297,23 @@ export function selectFirstPhrase(snapshot: GameSnapshot): string | null {
   return leaderId === undefined
     ? null
     : `${getEncantadoName(leaderId)} já está lutando. Visagem que cai deixa Patacas.`;
+}
+
+/**
+ * O que se diz na primeira vez dentro da Venda, até a pessoa entender para que ela serve.
+ *
+ * @returns A frase, ou null para quem já saiu em expedição ou já comprou mais de uma vez.
+ */
+export function selectShopPhrase(snapshot: GameSnapshot): string | null {
+  const leaderId = snapshot.party[0];
+  const bought = Object.values(snapshot.upgrades).reduce((sum, level) => sum + level, 0);
+
+  if (leaderId === undefined || hasReturned(snapshot) || bought > 1) {
+    return null;
+  }
+  return bought === 0
+    ? `Reza forte: ${getEncantadoName(leaderId)} bate mais.`
+    : 'Boa! Volte e veja a luta.';
 }
 
 // Já voltou de alguma expedição

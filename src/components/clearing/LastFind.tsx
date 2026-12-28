@@ -1,13 +1,13 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
- * Arquivo: src/components/arena/EventLog.tsx
- * O que faz: o registro compacto do que acabou de acontecer na arena:
- * derrotas, chefes, Oferendas, Rastros, níveis, amuletos e Rebrotas. Golpes ficam de fora, porque
- * já aparecem como números na capa.
+ * Arquivo: src/components/clearing/LastFind.tsx
+ * O que faz: a última coisa que aconteceu na luta, numa linha no pé da clareira: amuleto, Rastro,
+ * Oferenda, nível, chefe, estágio e Rebrota. Derrota de visagem comum não entra: já aparece nas
+ * marcas e nas Patacas. Até 28/12/2026 era uma lista de seis linhas.
  *
  * Mapa:
- *   1. Registro
- *   2. Texto e ícone de cada linha
+ *   1. Último achado
+ *   2. Texto e ícone de cada tipo
  */
 
 import {
@@ -18,76 +18,46 @@ import {
   Hourglass,
   Skull,
   Sparkles,
-  Swords,
   TreeDeciduous,
   TrendingUp,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useState } from 'react';
 
-import { appendToLog } from '../../store/eventViews';
-import type { LogEntry, LogEntryKind } from '../../store/eventViews';
+import type { LogEntry } from '../../store/eventViews';
 import { formatCount, formatNumber } from '../../utils/format';
-import { useCombatFeed } from '../hooks/useCombatFeed';
+import type { Find, FindKind } from '../hooks/useLastFind';
 import { RARITY_LABELS } from '../theme';
 
 // =============================================================================
 // =============================================================================
-// R E G I S T R O
+// Ú L T I M O   A C H A D O
 
-// Quantas linhas o registro guarda. As mais antigas saem.
-const MAX_LOG_ENTRIES = 6;
-const ICON_SIZE = 15;
+const ICON_SIZE = 20;
 
-const EMPTY_LOG: readonly LogEntry[] = [];
+const LINE_CLASS =
+  'relative z-10 mx-auto flex w-max max-w-full items-center gap-2 px-3 pb-4 font-bold ' +
+  'lg:absolute lg:bottom-4 lg:left-1/2 lg:-translate-x-1/2 lg:p-0';
 
-// Lista das últimas linhas, com a mais nova em cima
-export function EventLog() {
-  const [log, setLog] = useState(EMPTY_LOG);
+export function LastFind({ find }: { find: Find | null }) {
+  if (find === null) {
+    return null;
+  }
 
-  useCombatFeed((feed) => {
-    if (feed.entries.length > 0) {
-      setLog((current) => appendToLog(current, feed.entries, MAX_LOG_ENTRIES));
-    }
-  });
-
-  const newestFirst = [...log].reverse();
-
+  const Icon = FIND_ICONS[find.kind];
   return (
-    <div className="min-h-24 flex-1 border-2 border-tinta bg-jornal p-3">
-      <h3 className="mb-1 text-sm font-bold">O que aconteceu</h3>
-      {newestFirst.length === 0 ? (
-        <p className="text-sm text-tinta/70">As novidades do combate aparecem aqui.</p>
-      ) : (
-        <ol className="space-y-0.5 text-sm" aria-live="off">
-          {newestFirst.map((entry, index) => (
-            <LogLine key={log.length - index} entry={entry} />
-          ))}
-        </ol>
-      )}
-    </div>
-  );
-}
-
-// Uma linha do registro: ícone do tipo e o texto
-function LogLine({ entry }: { entry: LogEntry }) {
-  const Icon = LOG_ICONS[entry.kind];
-
-  return (
-    <li className="flex items-center gap-1.5">
+    <p className={LINE_CLASS} aria-label="O que aconteceu">
       <Icon size={ICON_SIZE} aria-hidden="true" className="shrink-0" />
-      <span>{describeEntry(entry)}</span>
-    </li>
+      {describeFind(find)}
+    </p>
   );
 }
 
 
 // =============================================================================
 // =============================================================================
-// T E X T O   E   Í C O N E   D E   C A D A   L I N H A
+// T E X T O   E   Í C O N E   D E   C A D A   T I P O
 
-const LOG_ICONS: Record<LogEntryKind, LucideIcon> = {
-  kills: Swords,
+const FIND_ICONS: Record<FindKind, LucideIcon> = {
   bossDefeated: Crown,
   bossAppeared: Skull,
   bossFailed: Hourglass,
@@ -100,17 +70,12 @@ const LOG_ICONS: Record<LogEntryKind, LucideIcon> = {
   rebrota: TreeDeciduous,
 };
 
-// Frase de uma linha do registro
-function describeEntry(entry: LogEntry): string {
+function describeFind(entry: Find): string {
   const amount = formatNumber(entry.amount);
   const shavings = formatCount(entry.amount, 'Cavaco', 'Cavacos');
   const roots = formatCount(entry.count, 'Raiz nova', 'Raízes novas');
 
   switch (entry.kind) {
-    case 'kills':
-      return entry.count === 1
-        ? `${entry.name} caiu: +${amount} Patacas`
-        : `${entry.count} visagens caíram: +${amount} Patacas`;
     case 'bossDefeated':
       return `${entry.name} foi vencido: +${amount} Patacas`;
     case 'bossAppeared':

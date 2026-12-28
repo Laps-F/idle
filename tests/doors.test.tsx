@@ -4,8 +4,8 @@
  * Arquivo: tests/doors.test.tsx
  * O que faz: testa os lugares da clareira que nascem um a um para quem começa
  * (src/store/onboardingSelectors.ts e src/components/guide/): o gatilho de cada um, uma novidade
- * por vez, a frase, a aba que só abre com um clique, e que nada fecha depois. E o mais importante:
- * jogo de antes, de qualquer versão, abre com tudo e sem frase.
+ * por vez, a frase, a porta que só abre com um clique, e que nada fecha depois. E o mais
+ * importante: jogo de antes, de qualquer versão, abre com tudo e sem frase.
  *
  * Mapa:
  *   1. Montagem
@@ -43,12 +43,13 @@ import type { DoorId, DoorPace } from '../src/store/onboardingSelectors';
 import { SAVE_STORAGE_KEY } from '../src/store/saveManager';
 import type { GameSnapshot } from '../src/store/types';
 import { useGameStore } from '../src/store/useGameStore';
+import { depart, enterPlace, getStamp, leavePlace, listPlaces } from './places';
 
 // =============================================================================
 // =============================================================================
 // M O N T A G E M
 
-const ALL_TABS = ['Porteira', 'Comitiva', 'Almanaque', 'Juazeiro', 'Venda', 'Estágios', 'Amuletos'];
+const ALL_PLACES = ['Venda', 'Juazeiro', 'Fogueira', 'Porteira']; // na ordem do Tab
 
 let host: HTMLDivElement;
 let root: Root;
@@ -75,8 +76,6 @@ const mount = async () => act(async () => root.render(<GameScreen />));
 const wait = async (seconds: number) =>
   act(async () => void vi.advanceTimersByTime(seconds * 1000));
 
-const listTabs = () =>
-  [...host.querySelectorAll('[role=tab]')].map((tab) => tab.childNodes[0]?.textContent);
 const readPhrase = () => host.querySelector('p[role=status]')?.textContent ?? null;
 
 async function click(labelStart: string): Promise<void> {
@@ -223,9 +222,14 @@ describe('uma novidade por vez', () => {
     const opened: DoorId[] = ['venda', 'porteira', 'venda-nova'];
     expect(pick(['venda', 'venda-nova'], ['venda'], 1)).toBe('porteira');
     getState().chooseStarter('saci');
-    expect(getCurrentPhrase({ opened, seen: ['venda'] }, getState())).toBe(
+    expect(getCurrentPhrase({ opened, seen: ['venda'] }, getState(), 'clareira')).toBe(
       'A porteira abriu. A mata espera por você.',
     );
+    // Dentro de um lugar, só a frase que é dali
+    expect(getCurrentPhrase({ opened, seen: ['venda'] }, getState(), 'venda')).toBe(
+      'Chegou coisa nova na Venda.',
+    );
+    expect(getCurrentPhrase({ opened, seen: ['venda'] }, getState(), 'fogueira')).toBeNull();
   });
 });
 
@@ -241,9 +245,9 @@ describe('jogo novo', () => {
     await mount();
   }
 
-  it('abre só com a luta e uma frase: nenhuma aba, nenhuma Oferenda, nenhum registro', async () => {
+  it('abre só com a luta e uma frase: nenhuma porta, Oferenda ou registro', async () => {
     await begin();
-    expect(listTabs()).toEqual([]);
+    expect(listPlaces()).toEqual([]);
     expect(readPhrase()).toBe('Saci já está lutando. Visagem que cai deixa Patacas.');
     expect(host.textContent).not.toContain('Mel silvestre');
     expect(host.textContent).not.toContain('O que aconteceu');
@@ -254,16 +258,18 @@ describe('jogo novo', () => {
     await act(async () => getState().debugGrantGold(10));
     setStats({ totalGoldEarned: 10 });
     await wait(1);
-    expect(listTabs()).toEqual(['Venda']);
-    expect(host.querySelector('#tab-melhorias')?.textContent).toBe('VendaNovo');
+    expect(listPlaces()).toEqual(['Venda']);
+    expect(getStamp('Venda')).toBe('Novo');
     expect(readPhrase()).toBe('Já dá para comprar. Abra a Venda.');
     expect(host.textContent).not.toContain('Reza forte');
 
-    await click('Venda');
+    await enterPlace('Venda');
     expect(host.textContent).toContain('Reza forte');
     expect(host.textContent).not.toContain('Passo ligeiro');
-    expect(readPhrase()).toBeNull(); // abriu, já viu
+    expect(readPhrase()).toBe('Reza forte: Saci bate mais.');
     expect(getGuideProgress().seen).toEqual(['venda']);
+    await leavePlace();
+    expect(getStamp('Venda')).toBeNull(); // abriu, já viu
   });
 
   // Volta de uma expedição com tudo pronto de uma vez, e a Porteira aberta
@@ -282,12 +288,18 @@ describe('jogo novo', () => {
     await begin();
     setStats({ totalGoldEarned: 10, bossesDefeated: 1 });
     await wait(1);
-    await click('Venda');
+    await enterPlace('Venda');
+    await leavePlace();
     await wait(1);
-    await click('Porteira');
+    await enterPlace('Porteira');
+    await leavePlace();
     await returnWithEverything(1);
     expect(getGuideProgress().opened).toEqual(['venda', 'porteira', 'amuletos']);
-    await click('Amuletos');
+    expect(getStamp('Fogueira')).toBe('Novo');
+    await enterPlace('Fogueira');
+    expect(host.textContent).toContain('Baú dos amuletos');
+    expect(host.textContent).not.toContain('Ver a comitiva'); // ela ainda não nasceu
+    await leavePlace();
     await wait(30);
     expect(getGuideProgress().opened).toHaveLength(3);
     expect(readPhrase()).toBeNull();
@@ -301,19 +313,22 @@ describe('jogo novo', () => {
     expect(getGuideProgress().opened).toHaveLength(5);
   });
 
-  it('a frase do preparo aparece mesmo com a Porteira já aberta ao voltar', async () => {
+  it('coisa nova num lugar que já existe também chama e tem frase', async () => {
     await begin();
     openDoor('porteira');
     seeDoors(['porteira']);
     useGameStore.setState({ expeditionLog: [trip(), trip()] });
     await act(async () => root.render(<GameScreen key="volta" />));
-    expect(host.querySelector('#painel-expedicoes')).not.toBeNull();
     await wait(1);
     expect(readPhrase()).toBe('Leve algo no bornal. É opcional.');
-    await wait(4);
-    expect(readPhrase()).toBe('Leve algo no bornal. É opcional.');
-    await wait(3);
+    expect(getStamp('Porteira')).toBe('Novo');
+    await wait(8);
+    expect(readPhrase()).toBe('Leve algo no bornal. É opcional.'); // só sai quando a pessoa vai lá
+    await enterPlace('Porteira');
+    expect(host.textContent).toContain('Preparo: nenhum');
+    await leavePlace();
     expect(readPhrase()).toBeNull();
+    expect(getStamp('Porteira')).toBeNull();
   });
 
   it('com uma janela aberta, nada nasce por baixo dela', async () => {
@@ -321,19 +336,21 @@ describe('jogo novo', () => {
     await click('Menu');
     setStats({ totalGoldEarned: 10 });
     await wait(5);
-    expect(listTabs()).toEqual([]);
+    expect(listPlaces()).toEqual([]);
     await click('Continuar');
     await wait(1);
-    expect(listTabs()).toEqual(['Venda']);
+    expect(listPlaces()).toEqual(['Venda']);
   });
 
-  it('quem só chegou longe vê a aba Estágios nascer sem "Travou?"', async () => {
+  it('quem só chegou longe vê a escolha de estágio nascer sem "Travou?"', async () => {
     await begin();
     openDoor('venda');
     seeDoors(['venda']);
+    const hasControls = () => host.querySelector('[aria-label="Estágios"]') !== null;
+    expect(hasControls()).toBe(false);
     useGameStore.setState({ maxStage: 5 });
     await wait(1);
-    expect(host.querySelector('#tab-estagios')?.textContent).toBe('EstágiosNovo');
+    expect(hasControls()).toBe(true);
     expect(readPhrase()).toBeNull();
   });
 
@@ -341,45 +358,44 @@ describe('jogo novo', () => {
     await begin();
     setStats({ bossesDefeated: 1 });
     await wait(1);
-    await click('Porteira');
-    const panel = host.querySelector('#painel-expedicoes')?.textContent ?? '';
+    await enterPlace('Porteira');
+    const panel = host.querySelector('section[aria-label="Porteira"]')?.textContent ?? '';
     expect(panel).toContain('Leve a bolsa. Ela sempre volta inteira.');
     expect(panel).toContain('Beira da Mata');
     expect(panel).not.toContain('Brejo Escuro');
-    expect(panel).not.toContain('Preparo (opcional)');
-    expect(panel).not.toContain('Agravos');
-    expect(panel).not.toContain('Diário de Expedições');
+    expect(panel).not.toContain('Preparo');
+    expect(panel).not.toContain('Promessa');
+    expect(panel).not.toContain('Últimas saídas');
 
-    await click('Partir para Beira da Mata');
+    await depart();
     expect(getState().expedition?.promise).toBe(0);
   });
 
-  it('a explicação comprida fica fechada em "Como funciona"', async () => {
+  it('a explicação comprida fica fechada em "Como é a saída"', async () => {
     await begin();
     setStats({ bossesDefeated: 1 });
     await wait(1);
-    await click('Porteira');
-    const details = host.querySelector('details');
-    expect(details?.open).toBe(false);
-    expect(details?.textContent).toContain('Como funciona');
-    expect(details?.textContent).toContain('O nível das visagens acompanha');
+    await enterPlace('Porteira');
+    expect(host.textContent).not.toContain('O nível das visagens acompanha');
+    await click('Como é a saída');
+    expect(host.textContent).toContain('O nível das visagens acompanha');
   });
 
-  it('o que nasceu não fecha, mesmo se o dado mudar, e volta aberto na outra visita', async () => {
+  it('o que nasceu não fecha, mesmo se o dado mudar, e continua aberto depois', async () => {
     await begin();
     await act(async () => openDoor('venda'));
     await act(async () => seeDoors(['venda']));
     setStats({ totalGoldEarned: 0 });
     await wait(1);
-    expect(listTabs()).toEqual(['Venda']);
-    expect(host.querySelector('#painel-melhorias')).not.toBeNull();
+    expect(listPlaces()).toEqual(['Venda']);
   });
 
   it('"Abrir todos os lugares" mostra tudo, até o juazeiro, e cala as frases', async () => {
     await begin();
     await act(async () => setPreferences({ opensAllDoors: true }));
-    expect(listTabs()).toEqual(ALL_TABS);
+    expect(listPlaces()).toEqual(ALL_PLACES);
     expect(readPhrase()).toBeNull();
+    await enterPlace('Porteira');
     expect(host.textContent).toContain('Brejo Escuro');
   });
 });
@@ -412,26 +428,39 @@ describe('jogo de antes', () => {
     localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify({ state: advanced, version }));
   }
 
-  it.each([1, 2, 3, 4, 5, 6, 7])('da versão %i abre com todas as abas, sem frase', async (v) => {
+  it.each([1, 2, 3, 4, 5, 6, 7])('da versão %i abre com as quatro portas, sem frase', async (v) => {
     saveAdvancedGame(v);
     await useGameStore.persist.rehydrate();
     expect(getState().maxStage).toBe(38);
     await mount();
     await wait(2);
-    expect(listTabs()).toEqual(ALL_TABS);
+    expect(listPlaces()).toEqual(ALL_PLACES);
+    expect(host.querySelector('[aria-label="Estágios"]')).not.toBeNull();
     expect(readPhrase()).toBeNull();
     expect(host.textContent).not.toContain('Novo');
-    expect(host.textContent).toContain('Preparo (opcional)');
+
+    await enterPlace('Porteira');
     expect(host.textContent).toContain('Brejo Escuro');
+    await click('Mudar');
     expect(host.textContent).toContain('Agravos');
+    await click('Preparo: nenhum');
     expect(host.textContent).toContain('Mel silvestre');
+    await leavePlace();
+
+    await enterPlace('Fogueira');
+    expect(host.textContent).toContain('Saci');
+    await click('Abrir o baú');
+    expect(host.textContent).toContain('Baú dos amuletos');
   });
 
-  it('com 20 minutos e nenhuma saída, continua com Amuletos e Almanaque', async () => {
+  it('com 20 minutos e nenhuma saída, continua com a Fogueira inteira', async () => {
     getState().chooseStarter('saci');
     setStats({ amuletsFound: 2, playTimeSeconds: 1200 });
     await mount();
-    expect(listTabs()).toEqual(ALL_TABS.filter((title) => title !== 'Juazeiro'));
+    expect(listPlaces()).toEqual(['Venda', 'Fogueira', 'Porteira']);
+    await enterPlace('Fogueira');
+    expect(host.textContent).toContain('Caipora');
+    expect(host.textContent).toContain('Baú dos amuletos');
   });
 
   it('jogo trazido de fora no meio de um jogo novo abre com tudo', async () => {
@@ -439,7 +468,7 @@ describe('jogo de antes', () => {
     const code = getState().exportSave();
     startGuide();
     await mount();
-    expect(listTabs()).toEqual([]);
+    expect(listPlaces()).toEqual([]);
 
     await click('Menu');
     await click('Guardar o jogo');
@@ -453,7 +482,7 @@ describe('jogo de antes', () => {
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('[role=dialog] button')];
     await act(async () => buttons.at(-1)?.click());
     expect(getGuideProgress().isGuided).toBe(false);
-    expect(listTabs()).toHaveLength(6);
+    expect(listPlaces()).toEqual(['Venda', 'Fogueira', 'Porteira']);
   });
 
   it('marca estragada no navegador não quebra, e o jogo abre com tudo', async () => {

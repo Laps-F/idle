@@ -1,6 +1,6 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
- * Arquivo: src/components/arena/FloatingTextLayer.tsx
+ * Arquivo: src/components/clearing/FloatingTextLayer.tsx
  * O que faz: os números que sobem na capa a cada golpe e a cada ganho de
  * Patacas. Cada número é um elemento criado direto na página, animado por CSS
  * (classe "float-text") e removido quando a animação termina. Nada disso

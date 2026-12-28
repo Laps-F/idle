@@ -420,7 +420,7 @@ describe('o que a tela recebe', () => {
     }
   });
 
-  it('nome e frase na aba Comitiva e no painel do mapa, e o dono em cada projétil', () => {
+  it('nome e frase na Fogueira e no painel do mapa, e o dono em cada projétil', () => {
     useGameStore.getState().hardReset();
     useGameStore.getState().chooseStarter('iara');
     const view = buildAttackView('iara');

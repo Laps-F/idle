@@ -244,12 +244,13 @@ export interface UpgradeView {
   canBuy: boolean;
 }
 
-// Contagens para os avisos das abas
+// O que há para fazer em cada lugar, para os carimbos das portas
 export interface BadgeView {
   buyableUpgrades: number;
   sealablePacts: number;
   wearableAmulets: number; // amuletos da mochila que cabem em alguém da comitiva sem amuleto
-  juazeiro: number; // 1 se dá para comprar algum nó, mais 1 se a Rebrota já vale a pena
+  canGrowTree: boolean; // dá para fincar Raiz em algum galho
+  isRebrotaWorth: boolean; // a Rebrota já renderia metade ou mais das Raízes fincadas
 }
 
 // Um nó do juazeiro pronto para mostrar
@@ -729,21 +730,24 @@ function buildBadges(snapshot: GameSnapshot): BadgeView {
     buyableUpgrades: buildUpgradeViews(snapshot).filter((upgrade) => upgrade.canBuy).length,
     sealablePacts: buildPacts(snapshot).filter((pact) => pact.canSeal).length,
     wearableAmulets: countWearableAmulets(snapshot),
-    juazeiro: countJuazeiroNews(snapshot),
+    ...getTreeNews(snapshot),
   };
 }
 
-// Até 2 avisos: algum nó que dá para comprar, e a Rebrota quando já renderia metade ou mais
-// das Raízes fincadas. Contar cada nó viraria um número grande que não diz nada.
-function countJuazeiroNews(snapshot: GameSnapshot): number {
+// O que há para fazer no juazeiro. A Rebrota só chama quando já renderia metade ou mais das Raízes
+// fincadas: antes disso ela existe, mas não vale a pena.
+function getTreeNews(
+  snapshot: GameSnapshot,
+): Pick<BadgeView, 'canGrowTree' | 'isRebrotaWorth'> {
   if (!isJuazeiroRevealed(snapshot)) {
-    return 0;
+    return { canGrowTree: false, isRebrotaWorth: false };
   }
 
-  const hasBuyableNode = JUAZEIRO_NODES.some((node) => canBuyNode(snapshot, node.id));
   const worthThreshold = snapshot.roots * BALANCE.rebrotaWorthRatio;
-  const isRebrotaWorth = canRebrota(snapshot) && getRebrotaGain(snapshot) >= worthThreshold;
-  return (hasBuyableNode ? 1 : 0) + (isRebrotaWorth ? 1 : 0);
+  return {
+    canGrowTree: JUAZEIRO_NODES.some((node) => canBuyNode(snapshot, node.id)),
+    isRebrotaWorth: canRebrota(snapshot) && getRebrotaGain(snapshot) >= worthThreshold,
+  };
 }
 
 // Quantos amuletos da mochila já poderiam estar vestidos: um por encantado da comitiva sem amuleto

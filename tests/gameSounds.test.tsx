@@ -136,6 +136,12 @@ async function click(labelStart: string): Promise<void> {
   });
 }
 
+// Pela Porteira, com cliques de mouse
+async function depart(): Promise<void> {
+  await click('Porteira');
+  await click('Partir para Beira da Mata');
+}
+
 function getVolumeSlider(): HTMLInputElement {
   const slider = document.querySelector<HTMLInputElement>('[aria-label="Volume do som"]');
 
@@ -238,7 +244,7 @@ afterEach(async () => {
 describe('sons na troca de tela', () => {
   it('evento do mapa, bênção abrindo e janela da volta pedem som uma vez cada', async () => {
     await mount();
-    await click('Partir para Beira da Mata');
+    await depart();
     expect(host.querySelector('canvas')).not.toBeNull();
 
     await putFootprintUnderPlayer();
@@ -269,7 +275,7 @@ describe('sons na troca de tela', () => {
     await levelUpInClearing();
     expect(countRequests('levelUp')).toBe(1);
 
-    await click('Partir para Beira da Mata');
+    await depart();
     await click('Voltar para a clareira agora');
     await levelUpInClearing();
     expect(countRequests('levelUp')).toBe(2);
@@ -303,7 +309,7 @@ describe('sons das viradas da mata', () => {
 
   it('a virada que chega toca o som dela', async () => {
     await mount();
-    await click('Partir para Beira da Mata');
+    await depart();
     await putForest({ phase: 'breath', turnId: 'atoleiro', secondsLeft: 0.05, nextTurn: 1 });
     await runTick();
 
@@ -313,7 +319,7 @@ describe('sons das viradas da mata', () => {
 
   it('com uma virada no mapa, o aviso comum de visagem toca mais baixo e menos vezes', async () => {
     await mount();
-    await click('Partir para Beira da Mata');
+    await depart();
     const calm = await warn();
     await putForest({ phase: 'turn', turnId: 'mula', secondsLeft: 12 });
     const busy = await warn();
@@ -326,7 +332,7 @@ describe('sons das viradas da mata', () => {
 
   it('com "Avisos fortes", o aviso soa mais alto, também durante uma virada', async () => {
     await mount();
-    await click('Partir para Beira da Mata');
+    await depart();
     const normal = await warn();
     setPreferences({ hasStrongWarnings: true });
     await putForest({ phase: 'turn', turnId: 'mula', secondsLeft: 12 });
@@ -345,7 +351,7 @@ describe('sons dos prêmios e dos golpes', () => {
   // Os sons pedidos quando estes eventos chegam, com a escolha de bênção abrindo junto ou não
   async function listen(events: object[], hasOffer = false): Promise<SoundId[]> {
     await mount();
-    await click('Partir para Beira da Mata');
+    await depart();
     vi.mocked(playSound).mockClear();
     await act(async () => {
       const blessingOffer = hasOffer ? ['mao-benta'] : null;
@@ -397,7 +403,7 @@ async function closeSettings(): Promise<void> {
 describe('controle de som nas duas telas', () => {
   it('desligar o som na expedição cala a expedição e continua valendo na clareira', async () => {
     await mount();
-    await click('Partir para Beira da Mata');
+    await depart();
     await openSettings();
     const slider = getVolumeSlider();
     expect(slider.value).toBe('50');
@@ -440,7 +446,7 @@ describe('controle de som nas duas telas', () => {
     await openSettings();
     await click('Desligado');
     await closeSettings();
-    await click('Partir para Beira da Mata');
+    await depart();
 
     await putFootprintUnderPlayer();
     await runTick();
@@ -478,7 +484,7 @@ describe('teclas da expedição e o Menu', () => {
 
   it('depois de fechar o Menu, as teclas são do jogo, mesmo com o botão em foco', async () => {
     await mount();
-    await click('Partir para Beira da Mata');
+    await depart();
     await openSettings();
     await closeSettings();
     await expectGameKeysOn(document.body);
@@ -487,7 +493,7 @@ describe('teclas da expedição e o Menu', () => {
 
   it('com o Menu aberto, o teclado mexe no botão e na barra, e não no jogo', async () => {
     await mount();
-    await click('Partir para Beira da Mata');
+    await depart();
     await openSettings();
     expect(await pressOn(findButton('Desligado'), 'Space')).toBe(false);
     expect(await pressOn(getVolumeSlider(), 'ArrowRight')).toBe(false);
@@ -499,7 +505,7 @@ describe('teclas da expedição e o Menu', () => {
   it('escrever nos números de Ajustes não mexe com o jogo', async () => {
     window.history.replaceState(null, '', '/?ajustes');
     await mount();
-    await click('Partir para Beira da Mata');
+    await depart();
 
     await click('Ajustes');
     const search = document.querySelector<HTMLElement>('input[type=search]');
