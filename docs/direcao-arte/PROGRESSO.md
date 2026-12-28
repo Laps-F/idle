@@ -14,7 +14,8 @@ Corpo-Seco continua esperando.
 | 2B. Outras telas, assinatura e propostas | pronta. O CEO respondeu em 27/12, 17:37 |
 | 2C. Abertura do jogo, investida, Duelo e empurrão | pronta. Tudo aprovado pelo CEO em 28/12, 00:21 |
 | 3A. Primeira versão para jogar, na branch `direcao-de-arte-e-duelo` | entregas 1 a 5 de `partes/custo-2c.md` prontas, testadas e revisadas (`partes/teste-versao-1.md`, `partes/teste-abertura.md`, `partes/revisao-codigo-1.md`). **Esperando a partida do CEO (D7)** |
-| 3B. O que falta | entregas 6 a 11: Duelo bonito, saída mansa, guia na mata, quatro portas, trocar teclas, figuras novas no mapa |
+| 3B. A clareira com quatro lugares (A1), entrega 9 | pronta, testada e revisada (`partes/teste-lugares.md`, `partes/revisao-lugares.md`). O CEO cobrou em 28/12, 10:30: a primeira versão ainda tinha abas |
+| 3C. O que falta | Duelo bonito, saída mansa, guia na mata, trocar teclas, figuras novas no mapa |
 | 4. Proposta completa | só depois da validação da 2B |
 | 5. Conferir e planejar | só depois da 4 |
 
