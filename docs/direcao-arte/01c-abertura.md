@@ -297,6 +297,9 @@ contar os cliques numa sessão.
 
 ### Onde cada informação de hoje passa a morar
 
+**Feito em 28/12/2026** (entrega 9, capturas 40 a 71 em `capturas/jogo/`). Os três parágrafos estão em "Como é a saída",
+na Porteira, e não no Menu.
+
 | Hoje | Passa a morar |
 |---|---|
 | Patacas | Clareira e Venda, no alto. Na Porteira e na mata, não |

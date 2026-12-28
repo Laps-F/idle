@@ -2,6 +2,37 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: a clareira é um lugar, e as abas saíram
+
+Entrega 9: a estrutura A de `docs/direcao-arte/01c-abertura.md`, seção 5. `saveVersion` continua 7, e nenhuma regra do
+jogo mudou.
+
+- **Clareira em tela cheia:** a luta no meio e, no próprio desenho, Venda, Porteira, Fogueira e Juazeiro. Fechados, são a
+  lenha apagada, a porteira com tábua e o broto. No alto, só Patacas, dia ou noite e Menu. A visagem ganha talhos conforme
+  perde vida.
+- **Cada lugar é uma tela inteira,** a um clique, com "Voltar" ou Esc. O foco volta à porta. Na Venda, na Fogueira e no
+  Juazeiro, a luta segue numa faixa no pé.
+- **A porta só chama com algo a fazer:** "Novo", "Gastar" (uma vez por expedição), "Pacto", "Vestir", "Rebrotar", "Fincar".
+- **Porteira:** a vista do mapa e "Partir". Promessa, preparo, Diário ("Últimas saídas") e regras ("Como é a saída") são
+  uma linha cada, que abre no lugar do mapa.
+- **Fogueira:** a página de cada encantado junta quadra, pacto, golpe, dom e laço. A mochila virou o baú, com os amuletos
+  num barbante.
+- **Estágios** ficam embaixo das marcas: "Voltar um estágio", "Próximo", "Mais alto", "Chamar o chefe", "Avançar sozinho".
+- **O registro** virou o último achado. Derrota comum não aparece mais.
+- **A volta da expedição** é uma tela inteira: quem saiu na frente entra pela porteira, e o resto fica em "Ver tudo".
+- **A passagem de volta** no mapa é a porteirinha de papel, e não mais um quadrado roxo.
+- **Boitatá:** o rosto pequeno não corta mais o focinho.
+- **Jogo de antes** abre com as portas todas, sem frase.
+
+Arquivos novos: `src/components/clearing/` e `places/` (várias peças vieram de `arena/`, `party/`, `progress/`, `header/`,
+`rebrota/`, `expedition/ExpeditionsPanel.tsx` e `ui/Tabs.tsx`), `art/placeArt.ts` e `art/places/`, `ui/Drawing.tsx`,
+`guide/useGuide.ts`, `hooks/useLastFind.ts`, `src/store/encantadoSelectors.ts`, `tests/clearing.test.tsx`,
+`tests/places.ts`, `docs/direcao-arte/abertura-fonte/exportar-lugares.py`, capturas 40 a 71 em
+`docs/direcao-arte/capturas/jogo/`. Alterados: `GameScreen.tsx`, `theme.ts`, `src/index.css`, `guide/`, `ui/Figure.tsx` e
+`Meter.tsx`, `modals/Modal.tsx` e `ExpeditionReportModal.tsx`, `cover/StarterScreen.tsx`,
+`expedition/ExpeditionLogPanel.tsx`, `mapRenderer.ts` e `thingShapes.ts`, `src/store/onboardingSelectors.ts`,
+`selectors.ts` e `expeditionSelectors.ts`; os testes de tela; `README.md` e os guias.
+
 ## 28/12/2026: última leva antes de o CEO jogar
 
 Achados de `docs/direcao-arte/partes/revisao-codigo-1.md` e `teste-abertura.md`. `saveVersion` continua 7.
