@@ -36,7 +36,7 @@ import {
   drawExpedition,
   TILE_PX,
 } from '../src/components/expedition/mapRenderer';
-import { LOW_LIFE_SHAPE } from '../src/components/expedition/thingShapes';
+import { GATE_SHAPE, LOW_LIFE_SHAPE } from '../src/components/expedition/thingShapes';
 import { ENCANTADOS, ENEMIES } from '../src/data';
 import { NEUTRAL_RUN_MODIFIERS } from '../src/domain/expeditionModifiers';
 import { createExpeditionScene } from '../src/domain/expeditionScene';
@@ -46,7 +46,7 @@ import type { SceneChargeFrame } from '../src/store/threatSelectors';
 import type { GameSnapshot } from '../src/store/types';
 import { createSeededRandom } from '../src/utils/random';
 import { createFakeCanvas, FakePath2D } from './fakeCanvas';
-import type { CanvasRecord, DrawnPath } from './fakeCanvas';
+import type { CanvasRecord, DrawnPath, DrawnStep } from './fakeCanvas';
 
 // =============================================================================
 // =============================================================================
@@ -205,7 +205,11 @@ describe('caminho da investida', () => {
     const lastCut = steps.findLastIndex(
       ({ kind, color }) => kind === 'area' && inks.includes(color ?? ''),
     );
-    const firstFigure = steps.findIndex(({ kind }) => kind === 'shape');
+    // A porteira de volta também é forma, mas é do chão: vem antes de tudo
+    const gate = GATE_SHAPE.parts.map(({ path }) => path);
+    const isFigure = ({ kind, path }: DrawnStep) => kind === 'shape' && !gate.includes(path ?? '');
+    const firstFigure = steps.findIndex(isFigure);
+    expect(steps.findIndex(({ kind }) => kind === 'shape')).toBeLessThan(firstFigure);
 
     expect(lastCut).toBeGreaterThan(-1);
     expect(firstFigure).toBeGreaterThan(lastCut);

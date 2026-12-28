@@ -96,7 +96,7 @@ import {
   VIEW_HEIGHT_PX,
   VIEW_WIDTH_PX,
 } from './drawingTools';
-import { drawFigure, drawFlames, drawIcon, STILL_POSE } from './figurePainter';
+import { canDrawShapes, drawFigure, drawFlames, drawIcon, STILL_POSE } from './figurePainter';
 import type { FigureTint } from './figurePainter';
 import {
   createForestMemory,
@@ -123,7 +123,7 @@ import {
   drawStumps,
 } from './stumpDrawing';
 import type { StumpMemory } from './stumpDrawing';
-import { LOW_LIFE_SHAPE } from './thingShapes';
+import { GATE_SHAPE, LOW_LIFE_SHAPE } from './thingShapes';
 import {
   EXIT_SPRITE,
   BOND_FOOTPRINT_SPRITE,
@@ -176,6 +176,8 @@ const WOUNDED_SHARE = 0.4;
 
 const SIGN_GAP_PX = 26; // "!" ou "?" mais perto um do outro que isto viram um só
 const PRIZE_COVER_TILES = 1.2; // prêmio com perigo mais perto que isto fica por baixo do risco
+
+const GATE_PX = 68; // a porteira de volta, maior que o ladrilho dela, para se ver de longe
 
 // Vida baixa: o aviso ao lado de quem está em campo
 const LOW_LIFE_SHARE = 0.3;
@@ -345,8 +347,9 @@ export function drawExpedition(
 function getCamera(map: MapView, frame: SceneFrame | null): Camera {
   const mapWidth = map.width * TILE_PX;
   const mapHeight = map.height * TILE_PX;
-  const focusX = frame === null ? mapWidth / 2 : frame.playerX * TILE_PX;
-  const focusY = frame === null ? mapHeight / 2 : frame.playerY * TILE_PX;
+  // Sem ninguém no mapa, como na vista da Porteira, a passagem de volta é o assunto
+  const focusX = (frame === null ? map.exit.x : frame.playerX) * TILE_PX;
+  const focusY = (frame === null ? map.exit.y : frame.playerY) * TILE_PX;
 
   return {
     left: Math.round(clampCamera(focusX - VIEW_WIDTH_PX / 2, mapWidth, VIEW_WIDTH_PX)),
@@ -371,8 +374,13 @@ function clampCamera(wanted: number, mapSize: number, viewSize: number): number 
 function drawExit(context: CanvasRenderingContext2D, map: MapView, camera: Camera): void {
   const x = toScreen(map.exit.x, camera.left);
   const y = toScreen(map.exit.y, camera.top);
-  drawSlot(context, EXIT_SPRITE, x, y, TILE_PX);
-  drawCenteredText(context, '← Clareira', x + TILE_PX / 2, y - 4, NAME_FONT);
+  if (canDrawShapes() && getSpriteImage(EXIT_SPRITE.file) === null) {
+    const [middleX, middleY] = [x + TILE_PX / 2, y + (TILE_PX - GATE_PX / 2)];
+    drawIcon(context, { shape: GATE_SHAPE, x: middleX, y: middleY, size: GATE_PX, outline: 0 });
+  } else {
+    drawSlot(context, EXIT_SPRITE, x, y, TILE_PX);
+  }
+  drawCenteredText(context, '← Clareira', x + TILE_PX / 2, y + TILE_PX - GATE_PX - 2, NAME_FONT);
 }
 
 // Onde a personagem está na tela, em pixels

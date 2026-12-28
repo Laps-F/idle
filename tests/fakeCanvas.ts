@@ -37,6 +37,7 @@ export interface DrawnStep {
   x: number;
   y: number;
   color?: string; // só do bloco e da área
+  path?: string; // só da forma
 }
 
 // Um caminho de retas (moveTo e lineTo) pintado ou riscado, em pixels
@@ -151,7 +152,7 @@ export function createFakeCanvas(): { context: CanvasRenderingContext2D; record:
         const color = String(target.fillStyle);
         const alpha = Number(target.globalAlpha ?? 1);
         record.shapes.push({ path: path.path, color, ...origin, scale: scale ?? 1, alpha });
-        record.steps.push({ kind: 'shape', ...origin });
+        record.steps.push({ kind: 'shape', ...origin, path: path.path });
       } else if (path === undefined && arcs.length > 0) {
         const color = String(target.fillStyle);
         record.painted.push(...arcs.map((arc) => ({ ...arc, kind: 'fill' as const, color })));

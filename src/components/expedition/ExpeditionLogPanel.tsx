@@ -1,13 +1,11 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/expedition/ExpeditionLogPanel.tsx
- * O que faz: o Diário de Expedições, no fim da aba "Porteira", fechado numa
- * linha que abre: quem está começando não precisa dele. Mostra as
- * últimas expedições (mapa, quem saiu, desfecho, Promessa e recorde do mapa,
- * bolsa perto do que a clareira teria rendido, garantia, chefe, Rastros e quem
- * caiu) e baixa o diário
- * inteiro em CSV ou JSON para a calibragem. Só formata o que recebe do
- * seletor (src/store/expeditionLogSelectors.ts).
+ * O que faz: o Diário de Expedições, em "Últimas saídas", na Porteira
+ * (src/components/places/GatePlace.tsx). Mostra as últimas expedições (mapa, quem saiu, desfecho,
+ * Promessa e recorde do mapa, bolsa perto do que a clareira teria rendido, garantia, chefe,
+ * Rastros e quem caiu) e baixa o diário inteiro em CSV ou JSON para a calibragem. Só formata o que
+ * recebe do seletor (src/store/expeditionLogSelectors.ts).
  *
  * Mapa:
  *   1. Diário
@@ -35,27 +33,26 @@ export function ExpeditionLogPanel() {
   const log = useGameStore(selectExpeditionLog);
 
   return (
-    <details className={CARD_CLASS} aria-label="Diário de Expedições">
-      <summary className="cursor-pointer text-sm font-bold">Diário de Expedições</summary>
+    <section className="space-y-3" aria-label="Diário de Expedições">
       {log.total === 0 ? (
-        <p className="text-xs">Cada expedição que terminar aparece aqui.</p>
+        <p className="text-sm">Cada expedição que terminar aparece aqui.</p>
       ) : (
         <>
-          <p className="text-xs">
+          <p className="text-sm">
             {log.total > log.entries.length
               ? `As ${log.entries.length} mais recentes de ${log.total} guardadas.`
               : `${formatNumber(log.total)} guardada(s).`}{' '}
             Baixe o diário inteiro para comparar com a clareira numa planilha.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button size="small" onClick={() => downloadLog('csv')}>
+            <Button onClick={() => downloadLog('csv')}>
               Baixar CSV
             </Button>
-            <Button size="small" onClick={() => downloadLog('json')}>
+            <Button onClick={() => downloadLog('json')}>
               Baixar JSON
             </Button>
           </div>
-          <ul className="space-y-2">
+          <ul className="grid gap-3 sm:grid-cols-2">
             {log.entries.map((entry) => (
               <li key={entry.id} className={CARD_CLASS}>
                 <LogEntry entry={entry} />
@@ -64,7 +61,7 @@ export function ExpeditionLogPanel() {
           </ul>
         </>
       )}
-    </details>
+    </section>
   );
 }
 
@@ -73,31 +70,31 @@ function LogEntry({ entry }: { entry: ExpeditionLogEntryView }) {
   return (
     <>
       <div className="flex items-center justify-between gap-2">
-        <strong className="text-sm">
+        <strong>
           #{entry.id} {entry.mapName}
         </strong>
-        <span className="text-xs">{formatDayAndTime(entry.endedAt)}</span>
+        <span className="text-sm">{formatDayAndTime(entry.endedAt)}</span>
       </div>
-      <p className="text-xs">
+      <p className="text-sm">
         {OUTCOME_TEXTS[entry.outcome]} em {formatDuration(entry.seconds)}.{' '}
         Saíram: {entry.teamNames.join(', ')}
         {entry.preparationName === null ? '' : `, com ${entry.preparationName}`}.
         {entry.source === 'robo' ? ' (robô de testes)' : ''}
       </p>
-      <p className="text-xs">
+      <p className="text-sm">
         {formatNumber(entry.kills)} visagens
         {entry.bonusKills > 0 ? ` (+${formatNumber(entry.bonusKills)} de bônus)` : ''},{' '}
         {formatNumber(entry.blessingCount)} bênção(ões). {describeBoss(entry)}
       </p>
-      <p className="text-xs">{describePromise(entry)}</p>
-      <p className="text-xs">
+      <p className="text-sm">{describePromise(entry)}</p>
+      <p className="text-sm">
         Bolsa: {formatNumber(entry.gold)} Patacas. A clareira teria rendido{' '}
         {formatNumber(entry.clearingGold)}.{' '}
         {entry.guaranteeGold > 0
           ? `A garantia pagou ${formatNumber(entry.guaranteeGold)}.`
           : 'A garantia não precisou pagar.'}
       </p>
-      <p className="text-xs">
+      <p className="text-sm">
         Rastros: {formatNumber(entry.trailCount)} de pacto e {formatNumber(entry.bondCount)} de
         laço.{' '}
         {describeFallen(entry.fallenNames)}

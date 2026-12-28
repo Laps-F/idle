@@ -1,7 +1,7 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/store/expeditionSelectors.ts
- * O que faz: prepara os dados da expedição para a tela: a aba "Porteira" da
+ * O que faz: prepara os dados da expedição para a tela: a Porteira da
  * clareira, o painel ao lado do mapa, a escolha de bênção, a janela da volta e a
  * leitura de cada quadro do canvas. Segue as mesmas regras de src/store/selectors.ts: os
  * componentes recebem tudo pronto e não fazem conta de jogo.
@@ -101,7 +101,7 @@ export interface MapView {
   exit: { x: number; y: number }; // ladrilho da passagem de volta para a clareira
 }
 
-// Um mapa na aba "Porteira" da clareira
+// Um mapa na Porteira
 export interface ExpeditionOptionView {
   id: string;
   name: string;
@@ -138,7 +138,7 @@ export interface PromiseOptionView {
   isRootsReduced: boolean; // rende só uma parte, por ser fácil demais para quem sai
 }
 
-// Aba "Porteira": quem sairia, com quanta vida, e os mapas (com as pegadas que podem surgir)
+// Porteira: quem sairia, com quanta vida, e os mapas (com as pegadas que podem surgir)
 // Um preparo que dá para escolher antes de partir
 export interface ExpeditionPreparationView {
   id: string;
@@ -324,6 +324,7 @@ export interface ExpeditionReportView {
   clearingXp: number;
   guaranteeGold: number; // o que a garantia pagou (zero se a bolsa já passou)
   guaranteeXp: number;
+  leaderId: string | null; // quem saiu na frente, para a figura da volta
   teamNames: string[]; // quem saiu
   fallenNames: string[]; // quem caiu no caminho
   blessings: NamedAmount[]; // bênçãos que a comitiva levou
@@ -353,10 +354,11 @@ const mapViewCache = new Map<string, MapView>();
 export function selectExpeditionMapView(snapshot: GameSnapshot): MapView | null {
   const mapId = snapshot.expeditionScene?.mapId ?? snapshot.expedition?.mapId;
 
-  if (mapId === undefined) {
-    return null;
-  }
+  return mapId === undefined ? null : getMapView(mapId);
+}
 
+// O desenho de um mapa pelo id. Mapa não muda: cada um é montado uma vez só.
+export function getMapView(mapId: string): MapView {
   const cached = mapViewCache.get(mapId);
 
   if (cached !== undefined) {
@@ -517,7 +519,7 @@ function buildMapView(mapId: string): MapView {
   return { id: map.id, name: map.name, width, height, tiles, exit: map.exit };
 }
 
-// Aba "Porteira": mapas e quem sairia agora
+// Porteira: mapas e quem sairia agora
 function buildExpeditionList(snapshot: GameSnapshot): ExpeditionListView {
   const fighters = getExpeditionFighters(snapshot, snapshot.lastSaveTimestamp);
   const fighter = fighters[0] ?? null;
@@ -724,6 +726,7 @@ function buildExpeditionReport(snapshot: GameSnapshot): ExpeditionReportView | n
     clearingXp: report.clearingXp,
     guaranteeGold: report.guaranteeGold,
     guaranteeXp: report.guaranteeXp,
+    leaderId: report.team[0] ?? null,
     teamNames: report.team.map(encantadoName),
     fallenNames: report.fallen.map(encantadoName),
     bonds: buildBondGains(snapshot, report),

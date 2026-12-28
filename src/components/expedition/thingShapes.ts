@@ -125,6 +125,22 @@ export const BLESSING_SHAPE: ThingShape = {
   ],
 };
 
+// A porteira de volta para a clareira: a mesma do lugar, de tinta com a beira de papel
+const GATE =
+  'M12 27 L25 21 L29 103 L14 103 Z M79 23 L91 27 L90 103 L77 103 Z ' +
+  'M8 18 L95 15 L97 25 L10 29 Z M90 38 L112 27 L112 36 L91 48 Z ' +
+  'M90 59 L112 50 L112 59 L91 68 Z M90 79 L112 73 L112 81 L91 89 Z ' +
+  'M104 25 L110 24 L112 86 L106 86 Z';
+
+export const GATE_SHAPE: ThingShape = {
+  name: 'porteira',
+  color: INK,
+  parts: [
+    ...sticker(GATE, INK),
+    scratch('M20 40 L21 96 M85 38 L84 96 M20 23 L88 20', CREAM, 3.5),
+  ],
+};
+
 // O pote da Botija, de barro, com o ouro transbordando
 export const POT_SHAPE: ThingShape = {
   name: 'botija',

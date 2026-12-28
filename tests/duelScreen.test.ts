@@ -25,6 +25,7 @@ import {
   TILE_PX,
 } from '../src/components/expedition/mapRenderer';
 import type { DrawMemory } from '../src/components/expedition/mapRenderer';
+import { GATE_SHAPE } from '../src/components/expedition/thingShapes';
 import { DUEL, ENEMY_BEHAVIORS } from '../src/data';
 import { createSceneEnemy } from '../src/domain/expeditionEnemies';
 import { NEUTRAL_RUN_MODIFIERS } from '../src/domain/expeditionModifiers';
@@ -227,8 +228,11 @@ describe('golpes dele no chão', () => {
     const lastMark = steps.findLastIndex(
       ({ kind, color }) => kind === 'area' && color !== undefined && marks.includes(color),
     );
-    // O mato e a água não têm forma com caminho: a primeira forma é a de uma figura
-    const firstFigure = steps.findIndex(({ kind, y }) => kind === 'shape' && y > TILE_PX);
+    // Do chão, só a porteira de volta tem forma com caminho: a primeira depois dela é uma figura
+    const gate = GATE_SHAPE.parts.map(({ path }) => path);
+    const firstFigure = steps.findIndex(
+      ({ kind, y, path }) => kind === 'shape' && y > TILE_PX && !gate.includes(path ?? ''),
+    );
     expect(lastMark).toBeGreaterThan(0);
     expect(firstFigure).toBeGreaterThan(lastMark);
   });
