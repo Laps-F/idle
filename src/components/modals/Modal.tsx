@@ -5,11 +5,15 @@
  * foco do teclado e fecha com Esc quando o fechamento é permitido. O foco vai para o
  * elemento com "data-autofocus", se houver um.
  *
+ * O Tab dá a volta dentro dela: o que está atrás não recebe foco. Com closesOnEnter, o Enter fecha
+ * enquanto o foco está na própria janela. O espaço não: na mata ele é o golpe especial, e quem
+ * ainda o aperta quando a partida acaba fecharia a volta sem ler.
+ *
  * O Menu usa a mesma janela encostada à esquerda (placement "side"), com o jogo à vista.
  */
 
 import { useEffect, useId, useRef } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 
 // =============================================================================
 // =============================================================================
@@ -20,6 +24,7 @@ interface ModalProps {
   children: ReactNode;
   onClose?: () => void; // sem esse campo, a janela só fecha por um botão do conteúdo
   width?: 'normal' | 'wide';
+  closesOnEnter?: boolean; // janela só de ler: o Enter fecha. Padrão: não
   placement?: 'center' | 'side'; // no meio, ou encostada à esquerda, na altura toda
   panelClassName?: string; // classes a mais no painel (por exemplo, uma animação de entrada)
 }
@@ -28,15 +33,15 @@ const WIDTH_CLASSES = { normal: 'max-w-md', wide: 'max-w-3xl' } as const;
 
 // Fundo escurecido que cobre a tela. Em tela baixa, a janela rola dentro dele.
 const OVERLAY_CLASS =
-  'fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-tinta/70 p-4 ' +
-  'sm:items-center';
+  'fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-tinta/70 p-4';
 
 const SIDE_OVERLAY_CLASS = 'fixed inset-0 z-50 flex bg-tinta/40';
 const SIDE_PANEL_CLASS =
   'h-dvh w-full max-w-md overflow-y-auto border-tinta bg-jornal p-5 outline-none sm:border-r-4 ' +
   'sm:p-7';
 
-const PANEL_CLASS = 'w-full border-4 border-tinta bg-jornal p-5 outline-none';
+// Centrada pela margem, e não pelo fundo: janela mais alta que a tela começa no título, e rola
+const PANEL_CLASS = 'w-full sm:my-auto border-4 border-tinta bg-jornal p-5 outline-none';
 
 // Janela por cima do jogo, com título e conteúdo
 export function Modal({
@@ -44,6 +49,7 @@ export function Modal({
   children,
   onClose,
   width = 'normal',
+  closesOnEnter = false,
   placement = 'center',
   panelClassName = '',
 }: ModalProps) {
@@ -57,20 +63,25 @@ export function Modal({
     (target ?? panelRef.current)?.focus({ preventScroll: true }); // a folha abre no começo
   }, []);
 
+  useFocusInside(panelRef);
+
   useEffect(() => {
     if (onClose === undefined) {
       return undefined;
     }
 
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
+      const isEnterOnPanel =
+        closesOnEnter && !event.repeat && document.activeElement === panelRef.current;
+
+      if (event.key === 'Escape' || (event.key === 'Enter' && isEnterOnPanel)) {
         onClose();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  }, [onClose, closesOnEnter]);
 
   return (
     <div className={isSide ? SIDE_OVERLAY_CLASS : OVERLAY_CLASS}>
@@ -89,4 +100,41 @@ export function Modal({
       </div>
     </div>
   );
+}
+
+
+// =============================================================================
+// =============================================================================
+// F O C O   D E N T R O   D A   J A N E L A
+
+const FOCUSABLE =
+  'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea, summary, a[href]';
+
+// Tab no último volta ao primeiro, e Shift+Tab no primeiro vai ao último
+function useFocusInside(panelRef: RefObject<HTMLDivElement | null>): void {
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      const panel = panelRef.current;
+      const isOnTop = [...document.querySelectorAll('[aria-modal=true]')].at(-1) === panel;
+
+      if (event.key !== 'Tab' || panel === null || !isOnTop) {
+        return;
+      }
+
+      const items = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      const active = document.activeElement;
+      const edge = event.shiftKey ? items[0] : items.at(-1);
+      const isOutside = !panel.contains(active) || active === panel;
+
+      if (items.length === 0) {
+        event.preventDefault();
+      } else if (active === edge || isOutside) {
+        event.preventDefault();
+        (event.shiftKey ? items.at(-1) : items[0])?.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [panelRef]);
 }

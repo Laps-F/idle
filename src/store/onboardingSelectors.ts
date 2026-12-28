@@ -18,7 +18,7 @@
  *   4. Seletores
  */
 
-import { EXPEDITION_MAPS, UPGRADES } from '../data';
+import { DOORS_CONFIG, EXPEDITION_MAPS, UPGRADES } from '../data';
 import { canRebrota, isJuazeiroRevealed } from '../domain/rebrota';
 import { getEncantadoName } from './expeditionSelectors';
 import { createStableSelector } from './selectorTools';
@@ -55,15 +55,9 @@ interface DoorDef {
   id: DoorId;
   tab: DoorTab; // onde a pessoa vê a novidade
   isReady: (snapshot: GameSnapshot) => boolean;
-  getPhrase: (snapshot: GameSnapshot) => string | null; // null: nasce calada
+  getPhrase: (snapshot: GameSnapshot) => string | null; // null: nasce calada, só com o carimbo
   isQuiet?: boolean; // não segura a fila: as outras não esperam por ela
 }
-
-// Quantas saídas abrem cada coisa, e a partir de que estágio dá para escolher estágio
-const PREPARATION_TRIPS = 2;
-const SECOND_MAP_TRIPS = 2;
-const PROMISE_TRIPS = 3;
-const STAGE_CHOICE_STAGE = 5;
 
 // Na ordem em que nascem quando duas ficam prontas juntas
 const DOORS: readonly DoorDef[] = [
@@ -99,21 +93,21 @@ const DOORS: readonly DoorDef[] = [
   {
     id: 'preparo',
     tab: 'expedicoes',
-    isReady: ({ expeditionLog }) => expeditionLog.length >= PREPARATION_TRIPS,
+    isReady: ({ expeditionLog }) => expeditionLog.length >= DOORS_CONFIG.preparationTrips,
     getPhrase: () => 'Leve algo no bornal. É opcional.',
   },
   {
     id: 'brejo',
     tab: 'expedicoes',
     isReady: (snapshot) =>
-      snapshot.expeditionLog.length >= SECOND_MAP_TRIPS || hasPromiseRecord(snapshot),
+      snapshot.expeditionLog.length >= DOORS_CONFIG.secondMapTrips || hasPromiseRecord(snapshot),
     getPhrase: () => 'Achou outro caminho: Brejo Escuro.',
   },
   {
     id: 'promessas',
     tab: 'expedicoes',
     isReady: (snapshot) =>
-      snapshot.expeditionLog.length >= PROMISE_TRIPS ||
+      snapshot.expeditionLog.length >= DOORS_CONFIG.promiseTrips ||
       snapshot.expeditionLog.some(({ bossReached }) => bossReached) ||
       hasPromiseRecord(snapshot),
     getPhrase: () => 'Prometa mais e a bolsa rende mais.',
@@ -131,8 +125,10 @@ const DOORS: readonly DoorDef[] = [
     id: 'estagios',
     tab: 'estagios',
     isReady: ({ maxStage, recordStage, stats }) =>
-      Math.max(maxStage, recordStage) >= STAGE_CHOICE_STAGE || stats.bossesFailed >= 1,
-    getPhrase: () => 'Travou? Volte um estágio e junte força.',
+      Math.max(maxStage, recordStage) >= DOORS_CONFIG.stageChoiceStage || stats.bossesFailed >= 1,
+    // Só para quem travou. Quem só avançou vê a aba nascer, sem frase
+    getPhrase: ({ stats }) =>
+      stats.bossesFailed >= 1 ? 'Travou? Volte um estágio e junte força.' : null,
   },
   {
     id: 'juazeiro',
@@ -189,30 +185,40 @@ function findBonded({ roster }: GameSnapshot): string | null {
 // =============================================================================
 // U M A   N O V I D A D E   P O R   V E Z
 
-// Quanto a próxima espera, se a pessoa não abrir a que acabou de nascer
-export const DOOR_WAIT_SECONDS = 60;
-
 export interface DoorProgress {
   opened: readonly DoorId[]; // as que já nasceram, na ordem
   seen: readonly DoorId[]; // as que a pessoa já abriu
 }
 
+// O que se sabe da última novidade
+export interface DoorPace {
+  hasReturned: boolean; // já voltou de alguma expedição
+  getAge: (id: DoorId) => number; // há quantos segundos nasceu. Infinity: não se sabe
+  isNewTrip: boolean; // houve uma expedição desde a última que nasceu
+}
+
 /**
  * Qual porta nasce agora.
  *
+ * Antes da primeira expedição, abrir uma já libera a próxima: são só a Venda e a Porteira. Depois
+ * dela há muita coisa pronta de uma vez, e abrir não basta: a próxima espera um minuto, ou a volta
+ * da expedição seguinte. Sem isto, eram cinco frases em 30 segundos.
+ *
  * @param ready As que já podem nascer, na ordem da tabela (selectReadyDoors).
  * @param progress O que já nasceu e o que já foi visto.
- * @param getAge Há quantos segundos uma porta nasceu. Infinity: não se sabe, e ninguém espera.
+ * @param pace O ritmo até aqui.
  * @returns A porta, ou null se não há nenhuma ou se é cedo.
  */
 export function pickNextDoor(
   ready: readonly DoorId[],
   { opened, seen }: DoorProgress,
-  getAge: (id: DoorId) => number,
+  { hasReturned, getAge, isNewTrip }: DoorPace,
 ): DoorId | null {
   const isWaiting = opened.some(
     (id) =>
-      !seen.includes(id) && getDoor(id).isQuiet !== true && getAge(id) < DOOR_WAIT_SECONDS,
+      getDoor(id).isQuiet !== true &&
+      getAge(id) < DOORS_CONFIG.waitSeconds &&
+      (hasReturned ? !isNewTrip : !seen.includes(id)),
   );
 
   if (isWaiting) {
@@ -237,6 +243,23 @@ export function getDoorTab(id: DoorId): DoorTab {
 // A frase que apresenta a porta, ou null se ela nasce calada
 export function getDoorPhrase(id: DoorId, snapshot: GameSnapshot): string | null {
   return getDoor(id).getPhrase(snapshot);
+}
+
+/**
+ * A frase para mostrar agora: a da porta mais nova que a pessoa ainda não abriu. "Chegou coisa nova
+ * na Venda" cede a qualquer outra, senão ela cobriria a da Porteira.
+ *
+ * @returns A frase, ou null se não há nenhuma.
+ */
+export function getCurrentPhrase(
+  { opened, seen }: DoorProgress,
+  snapshot: GameSnapshot,
+): string | null {
+  const waiting = opened.filter((id) => !seen.includes(id)).reverse();
+  const isQuiet = (id: DoorId) => getDoor(id).isQuiet === true;
+  const byWeight = [...waiting.filter((id) => !isQuiet(id)), ...waiting.filter(isQuiet)];
+  const phrases = byWeight.map((id) => getDoorPhrase(id, snapshot));
+  return phrases.find((phrase) => phrase !== null) ?? null;
 }
 
 // Se o texto é o id de uma porta que existe, para conferir o que veio do navegador

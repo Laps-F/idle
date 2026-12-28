@@ -359,7 +359,7 @@ em cima).
 | Ondas: visagens no começo, teto, ritmo de chegada, nível subindo com o tempo | `src/data/balance.ts`, bloco "Expedições: ondas" |
 | Mínimo de visagens na tela: quantas, quanto cresce, de quanto em quanto nascem e por onde entram | `src/data/balance.ts`, `waveMinOnScreen...`, `waveThinSpawnSeconds`, `waveEdgeDepth` e `waveAheadChance` |
 | Desenho de um mapa, bônus de nível (`levelBonus`), visagens que aparecem, início e passagem de volta | `src/data/world.ts`, `EXPEDITION_MAPS` |
-| Traço de um mapa: a frase da aba Expedições (`trait`) e o que ele muda em toda partida (`modifiers`, com os nomes de `RunModifiers`; a Beira tem `footprintRate`) | `src/data/world.ts`, `EXPEDITION_MAPS` |
+| Traço de um mapa: a frase da aba Porteira (`trait`) e o que ele muda em toda partida (`modifiers`, com os nomes de `RunModifiers`; a Beira tem `footprintRate`) | `src/data/world.ts`, `EXPEDITION_MAPS` |
 | Saque de um mapa: Patacas e XP por visagem, Oferendas que caem, chance de amuleto | `src/data/expeditionLoot.ts`, `EXPEDITION_LOOT` |
 | Preparos antes de partir: nome, texto, custo em Oferendas e o que mudam (`modifiers` na partida, `bagMultiplier` nas Patacas e no XP da bolsa) | `src/data/expeditionPreparations.ts`, `EXPEDITION_PREPARATIONS` |
 | Laços: custo por nível, dano por nível, marcos (título, bônus de origem), títulos no feminino e as quadras de cada marco | `src/data/bonds.ts` |
@@ -604,7 +604,7 @@ em cima).
 | Desenho do juazeiro e como os galhos e as raízes crescem | `src/components/rebrota/JuazeiroTree.tsx` |
 | Janela de confirmação da Rebrota (o que fica e o que recomeça) | `src/components/rebrota/RebrotaConfirmModal.tsx` |
 | Cerimônia da edição nova | `src/components/rebrota/RebrotaCeremony.tsx` e as animações `.page-turn` e `.stamp-late` em `src/index.css` |
-| Quando cada aba, o preparo, o segundo mapa e as Promessas aparecem para quem começa, a ordem e a frase de cada um | `src/store/onboardingSelectors.ts`, tabela `DOORS` |
+| Quando cada aba, o preparo, o segundo mapa e as Promessas aparecem para quem começa, a ordem e a frase de cada um | `src/store/onboardingSelectors.ts`, tabela `DOORS`. Quantas saídas e quanto espera: `src/data/doors.ts` |
 | O que já nasceu e o que a pessoa já viu (navegador, `encantados-guia`), e quem abre com tudo | `src/components/guide/guideProgress.ts` |
 | O papel com a frase, no pé da tela, e quanto ele espera | `src/components/guide/GuidePaper.tsx` |
 | Escolhas da pessoa guardadas no navegador (`encantados-configuracoes`) | `src/components/settings/preferences.ts` |
@@ -618,7 +618,7 @@ em cima).
 | Aviso de jogo aberto em outra aba | `src/components/modals/OtherTabNotice.tsx` |
 | Base de todas as janelas (fundo, foco, Esc) | `src/components/modals/Modal.tsx` |
 | Desenho de um encantado, inimigo ou amuleto | `src/components/art/figures.tsx` |
-| Como a figura é mostrada e o filtro de borda irregular | `src/components/ui/Figure.tsx` |
+| Como a figura é mostrada e o filtro de borda irregular | `src/components/ui/Figure.tsx` (o recorte do rosto dos encantados: `FACE_FRAMES`, em `src/components/art/coverFigures.ts`) |
 | Aparência das barras, dos botões e das abas | `src/components/ui/Meter.tsx`, `Button.tsx`, `Tabs.tsx` |
 | Como uma barra anda sem redesenhar o componente | `src/components/hooks/useStoreMeter.ts` |
 | Como um componente recebe os eventos de combate | `src/components/hooks/useCombatFeed.ts` |
@@ -944,7 +944,7 @@ O passo a passo está em [SPRITES.md](SPRITES.md). Em resumo: arquivos em `publi
   Compare com a linha de base de `claude/calibragem-v7.md` (no Projeto), rodada com a mesma seed,
   depois de mexer nos números. O robô antigo (`npm run calibrate`, `tests/calibration.test.ts`)
   foi removido em 07/12/2026.
-- Para medir com partidas de gente: aba Expedições, Diário, "Baixar JSON", e depois
+- Para medir com partidas de gente: aba Porteira, Diário, "Baixar JSON", e depois
   `npm run robo -- --diario arquivo.json` (vários arquivos: `--diario a.json,b.json`, um grupo por
   arquivo). Desde a versão 3 do Diário (Fatia 6), a linha de gente tem o nível de partida, o nível
   das visagens, golpes levados, trocas, especiais, pausas, tempo de jogo, `tuned` e a versão do

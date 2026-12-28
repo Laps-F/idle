@@ -419,7 +419,7 @@ describe('Promessa liberada pelo nível de quem sai', () => {
     expect(getUnlockedPromise(afterRebrota, BEIRA, 1)).toBe(10); // continua liberada
   });
 
-  it('a aba Expedições usa a mesma regra: liberadas, abertura e Raízes de cada uma', () => {
+  it('a aba Porteira usa a mesma regra: liberadas, abertura e Raízes de cada uma', () => {
     const view = selectExpeditionList(createGameAtLevel(32) as unknown as GameSnapshot);
     const beira = view.options.find((option) => option.id === BEIRA);
     const brejo = view.options.find((option) => option.id === BREJO);

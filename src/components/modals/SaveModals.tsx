@@ -15,6 +15,7 @@
 
 import { useState } from 'react';
 
+import { selectHasStarter } from '../../store/selectors';
 import { useGameStore } from '../../store/useGameStore';
 import { clearGuide } from '../guide/guideProgress';
 import { Button } from '../ui/Button';
@@ -104,6 +105,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
 // Recebe um código e troca o jogo atual por ele. Mostra o erro se o código não servir.
 export function ImportModal({ onClose, onDone = onClose }: FinishableProps) {
   const importSave = useGameStore((store) => store.importSave);
+  const hasStarter = useGameStore(selectHasStarter); // sem jogo, não há o que trocar
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const hasCode = code.trim() !== '';
@@ -122,8 +124,8 @@ export function ImportModal({ onClose, onDone = onClose }: FinishableProps) {
   return (
     <Modal title="Trazer um jogo" onClose={onClose}>
       <p className="mb-2 text-sm">
-        Cole aqui a cópia que você guardou. O jogo atual será trocado pelo dela, e essa troca não
-        tem volta.
+        Cole aqui a cópia que você guardou.
+        {hasStarter && ' O jogo atual será trocado pelo dela, e essa troca não tem volta.'}
       </p>
       <textarea
         className={TEXTAREA_CLASS}
@@ -164,8 +166,9 @@ export function ResetModal({ onClose, onDone = onClose }: FinishableProps) {
     return (
       <Modal title="Apagar todo o progresso?" onClose={onClose}>
         <p className="text-sm">
-          Isso apaga a comitiva, as Patacas, as melhorias e os estágios liberados. Se quiser
-          guardar uma cópia antes, volte e use Exportar cópia.
+          Isso apaga a comitiva, os laços, as Raízes, os amuletos, as Patacas, as melhorias e os
+          estágios liberados. Não tem volta. Se quiser guardar uma cópia antes, volte e use Exportar
+          cópia.
         </p>
         <div className={ACTIONS_CLASS}>
           <Button onClick={onClose}>Cancelar</Button>

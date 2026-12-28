@@ -303,8 +303,8 @@ Precisa de um jogo começado do zero nesta versão. Jogo de antes abre com tudo.
 | AB3 | Clicar em "Venda" | Só a Reza forte. As outras aparecem com 25, 40 e 60 Patacas ganhas ao todo. |
 | AB4 | Esperar o primeiro chefe cair ou escapar | À esquerda nasce a "Porteira". Se a Venda ainda não foi aberta, ela espera até 60 segundos. |
 | AB5 | Abrir a "Porteira" | "Leve a bolsa. Ela sempre volta inteira.", só a Beira da Mata e o botão de partir. O resto está em "Como funciona". |
-| AB6 | Voltar da primeira expedição, com um amuleto ou um Rastro | "Amuletos", e depois "Comitiva" e "Almanaque", uma novidade por vez. |
-| AB7 | Voltar da segunda e da terceira | Na 2ª, o preparo e o Brejo Escuro. Na 3ª, ou quando o Corpo-Seco chega, as Promessas. |
+| AB6 | Voltar da primeira expedição, com um amuleto ou um Rastro | Nasce uma coisa só, em geral "Amuletos". Abrir não solta a próxima: ela espera um minuto na clareira, ou a volta seguinte. |
+| AB7 | Voltar da segunda e da terceira | Uma novidade por volta, na ordem: Comitiva e Almanaque, preparo, Brejo Escuro, Promessas. |
 | AB8 | Recarregar a página | O que nasceu continua ali. |
 | AB9 | Abrir um jogo salvo de antes desta versão, ou importar um | Todas as abas, sem frase e sem carimbo. |
 
@@ -319,6 +319,8 @@ Precisa de um jogo começado do zero nesta versão. Jogo de antes abre com tudo.
 | ME5 | Configurações, "Avisos fortes: Sim", e entrar na mata | Os riscos no chão ficam quase pretos e mais grossos, e o aviso soa mais alto. |
 | ME6 | Configurações, "Tela cheia: Abrir" | O navegador some. Esc sai da tela cheia, e é do navegador. |
 | ME7 | Num jogo novo, "Abrir todos os lugares: Sim" | Todas as abas aparecem, sem frase. |
+| ME9 | Só com o teclado, com o Menu ou uma janela aberta, apertar Tab várias vezes | O foco dá a volta dentro da janela. |
+| ME10 | Na janela da volta, apertar espaço e depois Enter | O espaço não faz nada. O Enter fecha. |
 | ME8 | Recarregar a página | As escolhas continuam. Exportar o jogo não leva nenhuma delas. |
 
 ### Começo e arena

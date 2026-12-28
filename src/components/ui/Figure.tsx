@@ -8,6 +8,7 @@
 
 import type { CSSProperties } from 'react';
 
+import { getCoverFigure, getFaceFrame } from '../art/coverFigures';
 import { getFigureArt } from '../art/figures';
 
 // =============================================================================
@@ -24,8 +25,24 @@ interface FigureProps {
   className?: string;
 }
 
-// Xilogravura do id pedido
+// Xilogravura do id pedido. Encantado com figura nova aparece de rosto, que é o que se lê num
+// quadro pequeno.
 export function Figure({ figureId, label, paper, className }: FigureProps) {
+  const faceFrame = getFaceFrame(figureId);
+
+  if (faceFrame !== null) {
+    return (
+      <svg
+        viewBox={faceFrame}
+        role="img"
+        aria-label={label}
+        className={className}
+        style={{ color: paper }}
+        dangerouslySetInnerHTML={{ __html: getCoverFigure(figureId) }}
+      />
+    );
+  }
+
   return (
     <svg
       viewBox="0 0 120 120"

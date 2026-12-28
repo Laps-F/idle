@@ -29,16 +29,17 @@ import {
   startGuide,
 } from '../src/components/guide/guideProgress';
 import { setPreferences } from '../src/components/settings/preferences';
+import { DOORS_CONFIG } from '../src/data';
 import { createOwnedEncantado } from '../src/domain/state';
 import type { ExpeditionLogEntry } from '../src/domain/types';
 import {
-  DOOR_WAIT_SECONDS,
+  getCurrentPhrase,
   getDoorPhrase,
   pickNextDoor,
   selectKnownUpgradeIds,
   selectReadyDoors,
 } from '../src/store/onboardingSelectors';
-import type { DoorId } from '../src/store/onboardingSelectors';
+import type { DoorId, DoorPace } from '../src/store/onboardingSelectors';
 import { SAVE_STORAGE_KEY } from '../src/store/saveManager';
 import type { GameSnapshot } from '../src/store/types';
 import { useGameStore } from '../src/store/useGameStore';
@@ -175,6 +176,10 @@ describe('gatilho de cada lugar', () => {
 
     useGameStore.setState({ roster: { saci }, maxStage: 5 });
     expect(ready()).toEqual(['estagios']);
+    expect(getDoorPhrase('estagios', getState())).toBeNull(); // não travou
+    setStats({ bossesFailed: 1 });
+    expect(getDoorPhrase('estagios', getState())).toBe('Travou? Volte um estágio e junte força.');
+    setStats({ bossesFailed: 0 });
 
     // Depois da Rebrota o estágio volta ao 1, mas o recorde segura a porta
     useGameStore.setState({ maxStage: 1, recordStage: 40, edition: 2 });
@@ -190,20 +195,37 @@ describe('gatilho de cada lugar', () => {
 // U M A   P O R   V E Z
 
 describe('uma novidade por vez', () => {
-  const ready: DoorId[] = ['venda', 'porteira', 'venda-nova'];
-  const pick = (opened: DoorId[], seen: DoorId[], age: number) =>
-    pickNextDoor(ready, { opened, seen }, () => age);
+  const WAIT = DOORS_CONFIG.waitSeconds;
+  const ready: DoorId[] = ['venda', 'porteira', 'amuletos', 'fogueira', 'venda-nova'];
+  const pick = (opened: DoorId[], seen: DoorId[], age: number, changes: Partial<DoorPace> = {}) =>
+    pickNextDoor(
+      ready,
+      { opened, seen },
+      { hasReturned: false, isNewTrip: false, getAge: () => age, ...changes },
+    );
 
-  it('a segunda espera a pessoa abrir a primeira, ou 60 segundos', () => {
+  it('antes da primeira expedição, a segunda espera a pessoa abrir a primeira, ou 60 s', () => {
     expect(pick([], [], Infinity)).toBe('venda');
-    expect(pick(['venda'], [], DOOR_WAIT_SECONDS - 1)).toBeNull();
+    expect(pick(['venda'], [], WAIT - 1)).toBeNull();
     expect(pick(['venda'], ['venda'], 1)).toBe('porteira');
-    expect(pick(['venda'], [], DOOR_WAIT_SECONDS)).toBe('porteira');
+    expect(pick(['venda'], [], WAIT)).toBe('porteira');
   });
 
-  it('coisa nova dentro da Venda não segura a fila', () => {
-    const opened: DoorId[] = ['venda', 'venda-nova'];
-    expect(pick(opened, ['venda'], 1)).toBe('porteira');
+  it('depois dela, abrir não basta: espera um minuto ou a próxima expedição', () => {
+    const opened: DoorId[] = ['venda', 'porteira', 'amuletos'];
+    const back = { hasReturned: true };
+    expect(pick(opened, opened, 1, back)).toBeNull();
+    expect(pick(opened, opened, WAIT, back)).toBe('fogueira');
+    expect(pick(opened, opened, 1, { ...back, isNewTrip: true })).toBe('fogueira');
+  });
+
+  it('coisa nova dentro da Venda não segura a fila nem cobre a frase da Porteira', () => {
+    const opened: DoorId[] = ['venda', 'porteira', 'venda-nova'];
+    expect(pick(['venda', 'venda-nova'], ['venda'], 1)).toBe('porteira');
+    getState().chooseStarter('saci');
+    expect(getCurrentPhrase({ opened, seen: ['venda'] }, getState())).toBe(
+      'A porteira abriu. A mata espera por você.',
+    );
   });
 });
 
@@ -244,20 +266,75 @@ describe('jogo novo', () => {
     expect(getGuideProgress().seen).toEqual(['venda']);
   });
 
-  it('novidade que nasce com a pessoa já na aba deixa tempo de ler a frase', async () => {
+  // Volta de uma expedição com tudo pronto de uma vez, e a Porteira aberta
+  async function returnWithEverything(trips: number): Promise<void> {
+    setStats({ bossesDefeated: 1, amuletsFound: 3 });
+    const saci = { ...createOwnedEncantado('saci'), bond: 2 };
+    useGameStore.setState({
+      trails: { caipora: 2 },
+      roster: { saci },
+      expeditionLog: Array.from({ length: trips }, () => trip({ bossReached: true })),
+    });
+    await wait(1);
+  }
+
+  it('na volta da primeira partida nasce uma coisa só, e a próxima espera um minuto', async () => {
     await begin();
-    setStats({ bossesDefeated: 1 });
+    setStats({ totalGoldEarned: 10, bossesDefeated: 1 });
+    await wait(1);
+    await click('Venda');
     await wait(1);
     await click('Porteira');
-    await act(async () => useGameStore.setState({ expeditionLog: [trip(), trip()] }));
+    await returnWithEverything(1);
+    expect(getGuideProgress().opened).toEqual(['venda', 'porteira', 'amuletos']);
+    await click('Amuletos');
+    await wait(30);
+    expect(getGuideProgress().opened).toHaveLength(3);
+    expect(readPhrase()).toBeNull();
+    await wait(31);
+    expect(getGuideProgress().opened.at(-1)).toBe('fogueira');
+
+    // A volta seguinte traz a próxima na hora, e uma só
+    await returnWithEverything(2);
+    expect(getGuideProgress().opened).toHaveLength(5);
+    await wait(20);
+    expect(getGuideProgress().opened).toHaveLength(5);
+  });
+
+  it('a frase do preparo aparece mesmo com a Porteira já aberta ao voltar', async () => {
+    await begin();
+    openDoor('porteira');
+    seeDoors(['porteira']);
+    useGameStore.setState({ expeditionLog: [trip(), trip()] });
+    await act(async () => root.render(<GameScreen key="volta" />));
+    expect(host.querySelector('#painel-expedicoes')).not.toBeNull();
     await wait(1);
     expect(readPhrase()).toBe('Leve algo no bornal. É opcional.');
-    expect(host.textContent).not.toContain('Brejo Escuro');
     await wait(4);
     expect(readPhrase()).toBe('Leve algo no bornal. É opcional.');
     await wait(3);
-    expect(readPhrase()).toBe('Achou outro caminho: Brejo Escuro.');
-    expect(host.textContent).toContain('Brejo Escuro');
+    expect(readPhrase()).toBeNull();
+  });
+
+  it('com uma janela aberta, nada nasce por baixo dela', async () => {
+    await begin();
+    await click('Menu');
+    setStats({ totalGoldEarned: 10 });
+    await wait(5);
+    expect(listTabs()).toEqual([]);
+    await click('Continuar');
+    await wait(1);
+    expect(listTabs()).toEqual(['Venda']);
+  });
+
+  it('quem só chegou longe vê a aba Estágios nascer sem "Travou?"', async () => {
+    await begin();
+    openDoor('venda');
+    seeDoors(['venda']);
+    useGameStore.setState({ maxStage: 5 });
+    await wait(1);
+    expect(host.querySelector('#tab-estagios')?.textContent).toBe('EstágiosNovo');
+    expect(readPhrase()).toBeNull();
   });
 
   it('a primeira saída é na Beira, sem preparo nem Promessa, e parte na 0', async () => {

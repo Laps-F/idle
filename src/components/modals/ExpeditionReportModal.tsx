@@ -40,7 +40,7 @@ export function ExpeditionReportModal() {
   }
 
   return (
-    <Modal title={TITLES[report.outcome]} onClose={dismiss}>
+    <Modal title={TITLES[report.outcome]} onClose={dismiss} closesOnEnter>
       <p className="text-sm">{describeOutcome(report)}</p>
       <p className="mt-2 text-sm">{describeComparison(report)}</p>
       <dl className="mt-3 border-t-2 border-tinta text-sm">

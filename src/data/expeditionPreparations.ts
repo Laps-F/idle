@@ -27,7 +27,7 @@
  * Promessa.
  *
  * Para criar um preparo novo, basta acrescentar uma entrada aqui. A aba
- * "Expedições" mostra sozinha, e tests/data.test.ts confere ids, Oferendas e
+ * "Porteira" mostra sozinha, e tests/data.test.ts confere ids, Oferendas e
  * números.
  */
 

@@ -140,6 +140,22 @@ describe('Menu na clareira', () => {
     expect(document.activeElement).toBe(findButton('Menu'));
   });
 
+  it('o Tab dá a volta dentro da janela, nos dois sentidos', async () => {
+    await mount();
+    await click('Menu');
+    const tab = async (shiftKey: boolean) => {
+      const options = { key: 'Tab', shiftKey, bubbles: true, cancelable: true };
+      const event = new KeyboardEvent('keydown', options);
+      await act(async () => void document.activeElement?.dispatchEvent(event));
+      return document.activeElement?.textContent;
+    };
+    expect(document.activeElement?.textContent).toBe('Continuar');
+    expect(await tab(true)).toBe('Capa');
+    expect(await tab(false)).toBe('Continuar');
+    findButton('Menu').focus(); // atrás da janela
+    expect(await tab(false)).toBe('Continuar');
+  });
+
   it('desistir de apagar volta para "Guardar o jogo", e apagar fecha tudo', async () => {
     await mount();
     await click('Menu');
@@ -148,6 +164,7 @@ describe('Menu na clareira', () => {
     await click('Cancelar');
     expect(getTitle()).toBe('Guardar o jogo');
     await click('Apagar tudo');
+    expect(document.body.textContent).toMatch(/os laços, as Raízes, os amuletos/);
     await click('Quero apagar');
     await click('Apagar tudo agora');
     expect(getState().party).toEqual([]);

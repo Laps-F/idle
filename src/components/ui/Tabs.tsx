@@ -116,7 +116,7 @@ function TabBadge({ count, label }: { count: number; label: string }) {
 
   return (
     <span
-      className="min-w-5 bg-urucum px-1 text-center text-xs font-bold leading-5 text-jornal"
+      className="min-w-5 border-2 border-tinta px-1 text-center text-xs font-bold leading-4"
       aria-label={`${count} ${label}`}
     >
       {count}

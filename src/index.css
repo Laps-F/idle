@@ -198,6 +198,18 @@ body {
 }
 
 
+/* Carimbo do amuleto épico: três filetes de tinta em volta */
+.three-lines {
+  display: inline-block;
+  margin: 0.25rem;
+  border: 1px solid var(--color-tinta);
+  box-shadow:
+    0 0 0 1px var(--color-jornal),
+    0 0 0 2px var(--color-tinta),
+    0 0 0 3px var(--color-jornal),
+    0 0 0 4px var(--color-tinta);
+}
+
 /* Edição nova do folheto: a página vira, e depois o número da edição é carimbado */
 .page-turn {
   transform-origin: left center;

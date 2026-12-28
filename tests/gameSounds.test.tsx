@@ -425,6 +425,16 @@ describe('controle de som nas duas telas', () => {
     expect(startedNotes).toBeGreaterThan(0);
   });
 
+  it('na capa, os golpes da clareira ficam calados, e voltam em "Continuar"', async () => {
+    await act(async () => root.render(<App />));
+    const kill = [{ type: 'levelUp', encantadoId: 'saci', level: 2 }];
+    await act(async () => useGameStore.setState({ combatEvents: kill as never }));
+    expect(vi.mocked(playSound)).not.toHaveBeenCalled();
+    await passCover();
+    await levelUpInClearing();
+    expect(countRequests('levelUp')).toBe(1);
+  });
+
   it('desligar o som na clareira continua valendo na expedição', async () => {
     await mount();
     await openSettings();

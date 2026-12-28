@@ -33,6 +33,12 @@ export interface GuideProgress extends DoorProgress {
 const STORAGE_KEY = 'encantados-guia';
 const NOT_GUIDED: GuideProgress = { isGuided: false, opened: [], seen: [] };
 
+// O ritmo das novidades, só desta página. Depois de recarregar não se sabe, e ninguém espera.
+export const pace = {
+  openedAt: new Map<DoorId, number>(), // quando cada porta nasceu
+  tripsAtLast: 0, // quantas expedições já tinham terminado quando a última nasceu
+};
+
 let progress = readProgress();
 const listeners = new Set<() => void>();
 
@@ -62,12 +68,19 @@ function write(next: GuideProgress): void {
 
 // Jogo novo: só a luta, e o resto nasce aos poucos
 export function startGuide(): void {
+  clearPace();
   write({ ...NOT_GUIDED, isGuided: true });
 }
 
 // Jogo apagado ou trazido de fora
 export function clearGuide(): void {
+  clearPace();
   write(NOT_GUIDED);
+}
+
+function clearPace(): void {
+  pace.openedAt.clear();
+  pace.tripsAtLast = 0;
 }
 
 // A porta nasceu

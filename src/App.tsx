@@ -65,6 +65,9 @@ function PlayScreen() {
   const isOpenInAnotherTab = useGameStore(selectIsOpenInAnotherTab);
   // Sem comitiva não há clareira para mostrar: "Apagar tudo" leva de volta à capa
   const isOnCover = !isOnExpedition && (stage === 'capa' || (stage === 'jogo' && !hasStarter));
+  if (isOnCover && stage !== 'capa') {
+    setStage('capa'); // jogo trazido dali continua na capa, como em qualquer outra hora
+  }
   useGameSounds(isOnCover);
 
   // Quem está na mata volta para a clareira, e não para a capa

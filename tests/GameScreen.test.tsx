@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import GameScreen from '../src/components/GameScreen';
 import { AttackBars } from '../src/components/arena/AttackBars';
+import { getCoverFigure } from '../src/components/art/coverFigures';
 import { clearGuide } from '../src/components/guide/guideProgress';
 import { useGameStore } from '../src/store/useGameStore';
 
@@ -265,6 +266,28 @@ describe('melhorias e estágios', () => {
     await click('Desafiar o chefe');
     expect(useGameStore.getState().combat.isBoss).toBe(true);
     expect(host.textContent).toContain('O chefe já está em campo.');
+  });
+});
+
+describe('rostos dos encantados', () => {
+  it('são os aprovados na capa, nas barras, na Comitiva e no Almanaque', async () => {
+    useGameStore.getState().chooseStarter('saci');
+    await mount();
+    const drawings = () =>
+      [...host.querySelectorAll('svg[aria-label="Saci"], svg[aria-label="Caipora"]')].map(
+        (svg) => svg.innerHTML.length,
+      );
+    // Comparado com o que o navegador monta a partir do desenho da capa
+    const getSize = (id: string) => {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.innerHTML = getCoverFigure(id);
+      return svg.innerHTML.length;
+    };
+    expect(drawings()).toEqual([getSize('saci')]);
+    await click('Comitiva');
+    expect(drawings()).toEqual([getSize('saci'), getSize('saci')]);
+    await click('Almanaque');
+    expect(drawings()).toContain(getSize('caipora'));
   });
 });
 

@@ -87,11 +87,12 @@ export const MOON_PHASE_LABELS: Record<MoonPhase, string> = {
 // =============================================================================
 // A M U L E T O S
 
-// Carimbo de raridade: do papel mais apagado ao ouro sobre tinta
+// Carimbo de raridade: do papel mais apagado ao ouro sobre tinta. O épico tem três filetes de
+// tinta (three-lines, em src/index.css). O urucum é só do que machuca.
 export const RARITY_STAMP_CLASSES: Record<Rarity, string> = {
   comum: 'bg-jornal-escuro text-tinta',
   raro: 'bg-anil text-jornal',
-  epico: 'bg-urucum text-jornal',
+  epico: 'three-lines bg-jornal text-tinta',
   lendario: 'bg-tinta text-ouro',
 };
 

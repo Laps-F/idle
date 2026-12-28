@@ -341,7 +341,8 @@ export function drawFarewell(
 // Quanto a frase fica abaixo (ou acima) do meio de quem joga. O lado é o que não tem ele nem a
 // faixa da comitiva.
 function getFarewellShift(player: Point, boss: Point | null): number {
-  const isBossBelow = boss !== null && boss.y > player.y;
+  // Ao lado não conta como embaixo: em cima, a frase cobriria o nome dele
+  const isBossBelow = boss !== null && boss.y > player.y + TILE_PX / 2;
   const bottom = player.y + FAREWELL_BELOW_PX + FAREWELL_HEIGHT_PX;
   const hasRoom = bottom < VIEW_HEIGHT_PX - TEAM_STRIP_HEIGHT;
   return isBossBelow || !hasRoom ? FAREWELL_ABOVE_PX : FAREWELL_BELOW_PX;

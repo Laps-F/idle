@@ -120,6 +120,7 @@ src/
     enemies.ts         visagens e chefes, com as tabelas de itens
     items.ts           Oferendas
     upgrades.ts        melhorias compradas com Patacas
+    doors.ts           quando cada lugar da clareira aparece para quem começa
     synergies.ts       bônus de origem da comitiva
     gifts.ts           dom de cada encantado, que vale com ele na comitiva
     specials.ts        golpe especial de cada encantado na expedição
@@ -296,7 +297,7 @@ O mapa é desenhado num canvas, fora do React, a cada quadro do navegador
   diário) começa com o Diário de Expedições vazio, e a 6 (antes das Promessas) começa sem Raízes da
   expedição e com recorde 0 nos mapas em que o Diário mostra o Corpo-Seco vencido. O mesmo vale para códigos exportados.
 - O Diário de Expedições guarda as últimas 100 expedições (`expeditionLogMaxEntries`) dentro do
-  salvamento. A aba Expedições baixa o diário inteiro em CSV ou JSON.
+  salvamento. A aba Porteira baixa o diário inteiro em CSV ou JSON.
 
 ## Amuletos
 

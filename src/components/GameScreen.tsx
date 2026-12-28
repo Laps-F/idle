@@ -95,7 +95,9 @@ import type { TabDef } from './ui/Tabs';
 // Em telas estreitas tudo empilha, com a arena em cima.
 const GRID_CLASS =
   'grid min-h-0 flex-1 gap-3 ' +
-  'lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)_minmax(0,21rem)] lg:grid-rows-[minmax(0,1fr)]';
+  'lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)_minmax(0,21rem)] lg:grid-rows-[minmax(0,1fr)] ' +
+  // Texto grande em tela de 1024: as laterais cedem, para a arena não ser esmagada
+  'lg:max-xl:[[data-texto=grande]_&]:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,14rem)]';
 
 // Em telas largas a tela ocupa exatamente a altura da janela e cada painel rola por dentro
 const SCREEN_CLASS = 'mx-auto flex min-h-dvh max-w-7xl flex-col gap-3 p-3 lg:h-dvh';

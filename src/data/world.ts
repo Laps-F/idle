@@ -49,7 +49,7 @@ export const TILES: TileDef[] = [
 // =============================================================================
 // M A P A S
 
-// Aparecem na aba "Expedições" da clareira, nesta ordem
+// Aparecem na aba "Porteira" da clareira, nesta ordem
 export const EXPEDITION_MAPS: ExpeditionMapDef[] = [
   {
     id: 'beira-da-mata',

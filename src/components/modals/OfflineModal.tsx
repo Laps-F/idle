@@ -53,7 +53,7 @@ export function OfflineModal({ onClosed }: { onClosed?: () => void }) {
   };
 
   return (
-    <Modal title="Que bom que você voltou" onClose={close}>
+    <Modal title="Que bom que você voltou" onClose={close} closesOnEnter>
       <p className="text-sm">{describeAbsence(offline)}</p>
       <dl className="mt-3 border-t-2 border-tinta text-sm">
         {getGains(offline).map((gain) => (

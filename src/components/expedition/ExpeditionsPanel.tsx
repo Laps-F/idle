@@ -10,6 +10,8 @@
  * Só formata o que recebe do seletor. As escolhas de preparo e de Promessa são estado só da tela:
  * quem confere e paga é a store (startExpedition).
  *
+ * Os mapas vêm primeiro, para "Partir" caber na tela. O resto fica em linhas que abrem.
+ *
  * Em jogo começado do zero, o preparo, o segundo mapa e as Promessas aparecem depois de algumas
  * saídas (src/store/onboardingSelectors.ts). Antes das Promessas, a saída é sempre na 0.
  *
@@ -71,13 +73,6 @@ export function ExpeditionsPanel() {
           : 'Escolha um encantado para começar antes de sair.'}
       </p>
       <LeaderPicker members={list.partyMembers} onChoose={setPartyLeader} />
-      {has('preparo') && (
-        <PreparationPicker
-          preparations={list.preparations}
-          chosenId={chosen?.id ?? null}
-          onChoose={setChosenId}
-        />
-      )}
       <ul className="space-y-2">
         {options.map((option) => {
           const promise = pickPromise(option, hasPromises ? chosenPromises[option.id] : 0);
@@ -88,8 +83,6 @@ export function ExpeditionsPanel() {
                 <span className="text-xs">nível {promise.level}</span>
               </div>
               <p className="text-xs font-bold">{option.trait}</p>
-              <p className="text-xs">{option.enemyNames.join(', ')}</p>
-              <p className="text-xs">{describeFootprints(option.footprints)}</p>
               {hasPromises && (
                 <PromisePicker
                   option={option}
@@ -113,10 +106,19 @@ export function ExpeditionsPanel() {
                 {chosen === null ? '' : ` com ${chosen.name}`}
                 {hasPromises && ` (Promessa ${promise.promise})`}
               </Button>
+              <p className="text-xs">{option.enemyNames.join(', ')}</p>
+              <p className="text-xs">{describeFootprints(option.footprints)}</p>
             </li>
           );
         })}
       </ul>
+      {has('preparo') && (
+        <PreparationPicker
+          preparations={list.preparations}
+          chosenId={chosen?.id ?? null}
+          onChoose={setChosenId}
+        />
+      )}
       <HowItWorks list={list} />
       {(!isGrowing || hasReturned) && <ExpeditionLogPanel />}
     </div>
@@ -219,11 +221,15 @@ interface PreparationPickerProps {
   onChoose: (id: string | null) => void;
 }
 
-// Um preparo por expedição, opcional. Clicar no escolhido desfaz a escolha.
+// Um preparo por expedição, opcional, numa linha que abre. Clicar no escolhido desfaz a escolha.
 function PreparationPicker({ preparations, chosenId, onChoose }: PreparationPickerProps) {
+  const chosen = preparations.find(({ id }) => id === chosenId);
+
   return (
-    <section className="space-y-2" aria-label="Preparo antes de partir">
-      <h3 className="font-display text-lg leading-none">Preparo (opcional)</h3>
+    <details className={CARD_CLASS} aria-label="Preparo antes de partir">
+      <summary className="cursor-pointer text-sm font-bold">
+        Preparo (opcional){chosen === undefined ? '' : `: ${chosen.name}`}
+      </summary>
       <p className="text-xs">
         Gaste Oferendas para mudar a próxima expedição. Um preparo por vez, pago ao partir.
       </p>
@@ -247,7 +253,7 @@ function PreparationPicker({ preparations, chosenId, onChoose }: PreparationPick
           );
         })}
       </ul>
-    </section>
+    </details>
   );
 }
 

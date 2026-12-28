@@ -52,7 +52,7 @@ export function SettingsPage({ onDone }: { onDone: () => void }) {
           onChoose={(hasBigText) => setPreferences({ hasBigText })}
         />
       </SettingRow>
-      <SettingRow title="Movimento">
+      <SettingRow title="Movimento" note="O mapa da expedição ainda não muda.">
         <Choice
           label="Movimento"
           value={preferences.movement}

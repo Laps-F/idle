@@ -16,6 +16,7 @@ export { JUAZEIRO_BRANCHES, JUAZEIRO_NODES } from './juazeiro';
 export { SYNERGIES } from './synergies';
 export { GIFTS } from './gifts';
 export { UPGRADES } from './upgrades';
+export { DOORS_CONFIG } from './doors';
 export { ZONES } from './zones';
 export { EXPEDITION_LOOT } from './expeditionLoot';
 export { DUEL } from './duel';

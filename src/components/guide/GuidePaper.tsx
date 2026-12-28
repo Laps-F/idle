@@ -2,8 +2,8 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/guide/GuidePaper.tsx
  * O que faz: o papel no pé da tela que apresenta cada lugar novo, com uma frase curta, sempre no
- * mesmo canto. Também é quem abre as portas, uma por vez: a próxima espera a pessoa entrar na que
- * nasceu, ou 60 segundos (pickNextDoor, em src/store/onboardingSelectors.ts).
+ * mesmo canto. Também é quem abre as portas, uma por vez e com respiro entre elas (pickNextDoor, em
+ * src/store/onboardingSelectors.ts). Com uma janela aberta, nada nasce: a frase passaria escondida.
  *
  * A frase fica até a pessoa abrir o lugar. Se a novidade nasce com ela já dentro, a frase fica
  * alguns segundos.
@@ -17,10 +17,11 @@
 import { useEffect } from 'react';
 
 import {
-  getDoorPhrase,
+  getCurrentPhrase,
   getDoorTab,
   pickNextDoor,
   selectFirstPhrase,
+  selectHasReturned,
   selectReadyDoors,
 } from '../../store/onboardingSelectors';
 import type { DoorId } from '../../store/onboardingSelectors';
@@ -28,6 +29,7 @@ import { useGameStore } from '../../store/useGameStore';
 import {
   getGuideProgress,
   openDoor,
+  pace,
   seeDoors,
   useGuideProgress,
   useOpenDoors,
@@ -49,13 +51,9 @@ interface GuidePaperProps {
 export function GuidePaper({ shownTabs }: GuidePaperProps) {
   const { isGrowing } = useOpenDoors();
   const { opened, seen } = useGuideProgress();
-  const newest = opened.findLast((id) => !seen.includes(id));
-  const phrase = useGameStore((store) => {
-    if (newest !== undefined) {
-      return getDoorPhrase(newest, store);
-    }
-    return opened.length === 0 ? selectFirstPhrase(store) : null;
-  });
+  const phrase = useGameStore((store) =>
+    opened.length === 0 ? selectFirstPhrase(store) : getCurrentPhrase({ opened, seen }, store),
+  );
   useDoorClock(isGrowing, shownTabs);
 
   if (!isGrowing || phrase === null) {
@@ -77,8 +75,6 @@ const CHECK_EVERY_MS = 250;
 const READING_SECONDS = 6; // quanto a frase fica quando a pessoa já estava no lugar
 const MS_PER_SECOND = 1000;
 
-// Quando cada porta nasceu, nesta página. Depois de recarregar não se sabe, e ninguém espera.
-const openedAt = new Map<DoorId, number>();
 // Desde quando cada aba está aberta. Só as que estão à vista.
 const shownSince = new Map<string, number>();
 
@@ -90,8 +86,10 @@ function useDoorClock(isGrowing: boolean, shownTabs: readonly string[]): void {
       return undefined;
     }
     trackTabs(tabsKey === '' ? [] : tabsKey.split('|'), performance.now());
+    markSeen(performance.now());
+    // Porta nova nunca nasce na hora: a tela acabou de abrir, e as abas ainda não disseram qual
+    // está à vista
     const check = () => checkDoors(performance.now());
-    check();
     const timer = window.setInterval(check, CHECK_EVERY_MS);
     return () => window.clearInterval(timer);
   }, [isGrowing, tabsKey]);
@@ -109,24 +107,35 @@ function trackTabs(shownTabs: readonly string[], now: number): void {
 // Se a pessoa abriu a aba depois que a porta nasceu, já viu. Se já estava nela, precisa ler.
 function isSeenNow(id: DoorId, now: number): boolean {
   const since = shownSince.get(getDoorTab(id));
-  const bornAt = openedAt.get(id) ?? -Infinity;
+  const bornAt = pace.openedAt.get(id) ?? -Infinity;
   return since !== undefined && (since > bornAt || now - bornAt >= READING_SECONDS * MS_PER_SECOND);
+}
+
+function markSeen(now: number): void {
+  seeDoors(getGuideProgress().opened.filter((id) => isSeenNow(id, now)));
 }
 
 // Marca o que a pessoa já viu e abre a próxima porta, se for a hora
 function checkDoors(now: number): void {
+  if (document.querySelector('[aria-modal=true]') !== null) {
+    return;
+  }
+
   const snapshot = useGameStore.getState();
-  const getAge = (id: DoorId) => (now - (openedAt.get(id) ?? -Infinity)) / MS_PER_SECOND;
+  const trips = snapshot.expeditionLog.length;
+  const getAge = (id: DoorId) => (now - (pace.openedAt.get(id) ?? -Infinity)) / MS_PER_SECOND;
 
-  seeDoors(getGuideProgress().opened.filter((id) => isSeenNow(id, now)));
+  markSeen(now);
 
-  const next = pickNextDoor(selectReadyDoors(snapshot), getGuideProgress(), getAge);
+  const next = pickNextDoor(selectReadyDoors(snapshot), getGuideProgress(), {
+    hasReturned: selectHasReturned(snapshot),
+    getAge,
+    isNewTrip: trips > pace.tripsAtLast,
+  });
   if (next === null) {
     return;
   }
-  openedAt.set(next, now);
+  pace.openedAt.set(next, now);
+  pace.tripsAtLast = trips;
   openDoor(next);
-  if (getDoorPhrase(next, snapshot) === null) {
-    seeDoors([next]);
-  }
 }

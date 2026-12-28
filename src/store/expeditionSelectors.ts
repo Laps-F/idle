@@ -1,7 +1,7 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/store/expeditionSelectors.ts
- * O que faz: prepara os dados da expedição para a tela: a aba "Expedições" da
+ * O que faz: prepara os dados da expedição para a tela: a aba "Porteira" da
  * clareira, o painel ao lado do mapa, a escolha de bênção, a janela da volta e a
  * leitura de cada quadro do canvas. Segue as mesmas regras de src/store/selectors.ts: os
  * componentes recebem tudo pronto e não fazem conta de jogo.
@@ -101,7 +101,7 @@ export interface MapView {
   exit: { x: number; y: number }; // ladrilho da passagem de volta para a clareira
 }
 
-// Um mapa na aba "Expedições" da clareira
+// Um mapa na aba "Porteira" da clareira
 export interface ExpeditionOptionView {
   id: string;
   name: string;
@@ -138,7 +138,7 @@ export interface PromiseOptionView {
   isRootsReduced: boolean; // rende só uma parte, por ser fácil demais para quem sai
 }
 
-// Aba "Expedições": quem sairia, com quanta vida, e os mapas (com as pegadas que podem surgir)
+// Aba "Porteira": quem sairia, com quanta vida, e os mapas (com as pegadas que podem surgir)
 // Um preparo que dá para escolher antes de partir
 export interface ExpeditionPreparationView {
   id: string;
@@ -517,7 +517,7 @@ function buildMapView(mapId: string): MapView {
   return { id: map.id, name: map.name, width, height, tiles, exit: map.exit };
 }
 
-// Aba "Expedições": mapas e quem sairia agora
+// Aba "Porteira": mapas e quem sairia agora
 function buildExpeditionList(snapshot: GameSnapshot): ExpeditionListView {
   const fighters = getExpeditionFighters(snapshot, snapshot.lastSaveTimestamp);
   const fighter = fighters[0] ?? null;

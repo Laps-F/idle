@@ -54,7 +54,7 @@ function FighterBar({ fighter }: { fighter: FighterView }) {
         className="h-10 w-10 shrink-0"
       />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-bold leading-tight">
+        <p className="text-sm font-bold leading-tight">
           {fighter.name}{' '}
           <span className="font-normal text-tinta/70">{ORIGIN_LABELS[fighter.origin]}</span>
         </p>

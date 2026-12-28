@@ -136,6 +136,7 @@ describe('capa de um jogo novo', () => {
     await click('Trazer um jogo');
     expect(getTitle()).toBe('Trazer um jogo');
     expect(document.body.textContent).not.toContain('Apagar tudo');
+    expect(document.body.textContent).not.toContain('jogo atual'); // não há jogo nenhum
 
     const box = document.querySelector('textarea') as HTMLTextAreaElement;
     await act(async () => {
@@ -201,6 +202,21 @@ describe('capa de quem volta', () => {
     expect(host.textContent).not.toContain('Edição');
     await act(async () => useGameStore.setState({ edition: 3 }));
     expect(host.textContent).toContain('Edição 3');
+  });
+
+  it('Enter fecha a janela da ausência, e o espaço não', async () => {
+    goAway(HOUR_MS);
+    await mount();
+    await click('Continuar');
+    const press = async (key: string) =>
+      act(async () => {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true });
+        document.activeElement?.dispatchEvent(event);
+      });
+    await press(' ');
+    expect(getTitle()).toBe('Que bom que você voltou');
+    await press('Enter');
+    expect(getTitle()).toBeNull();
   });
 
   it('expedição interrompida: a tela da volta espera "Continuar"', async () => {

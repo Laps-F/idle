@@ -2,6 +2,33 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: última leva antes de o CEO jogar
+
+Achados de `docs/direcao-arte/partes/revisao-codigo-1.md` e `teste-abertura.md`. `saveVersion` continua 7.
+
+- **Uma novidade por volta.** Depois da primeira expedição, abrir um lugar não solta o próximo: ele espera um minuto ou a
+  volta seguinte. Nada nasce com uma janela aberta. A tabela de `01c-abertura.md` tem a nota.
+- **Porteira:** os mapas vêm primeiro, com "Partir" à vista. O preparo fica recolhido, e a linha diz o escolhido.
+- **Um Saci só:** os rostos aprovados aparecem também nas barras de ataque, na Comitiva e no Almanaque.
+- **Janelas:** o Tab dá a volta dentro delas. Enter fecha a volta, a ausência e a Rebrota, e o espaço não. Janela mais alta
+  que a tela começa no título.
+- **Urucum só no que machuca** (decisão 4): o número das abas virou contorno; o amuleto épico, três filetes de tinta; e o
+  carimbo da Rebrota, tinta.
+- **Frases:** a do preparo voltou a aparecer. "Travou?" só para quem viu um chefe escapar. A da Porteira não some mais
+  para a da Venda.
+- **Textos:** "Apagar tudo" cita laços, Raízes e amuletos. "Trazer um jogo", sem jogo, não fala em "jogo atual".
+  "Movimento" avisa que o mapa ainda não muda.
+- **Tela:** texto grande em 1024 não esmaga mais a arena. Em 390, o nome do jogo cabe na capa.
+- **Números** das portas foram para `src/data/doors.ts`.
+
+Arquivos alterados: `src/data/doors.ts` (novo) e `index.ts`; `src/store/onboardingSelectors.ts`;
+`src/components/guide/GuidePaper.tsx` e `guideProgress.ts`, `expedition/ExpeditionsPanel.tsx` e `duelDrawing.ts`,
+`art/coverFigures.ts`, `ui/Figure.tsx` e `Tabs.tsx`, `modals/Modal.tsx`, `SaveModals.tsx`, `OfflineModal.tsx` e
+`ExpeditionReportModal.tsx`, `rebrota/RebrotaCeremony.tsx`, `settings/SettingsPage.tsx`, `cover/CoverScreen.tsx`,
+`arena/AttackBars.tsx`, `GameScreen.tsx`, `theme.ts`; `src/App.tsx`; `src/index.css`; os testes `doors`, `menu`, `cover`,
+`gameSounds`, `GameScreen` e `ExpeditionScreen`; `README.md`, `docs/GUIA_DE_MANUTENCAO.md`, `docs/COMO_TESTAR.md`,
+`docs/ROBO_DE_TESTES.md`, `docs/direcao-arte/01c-abertura.md`.
+
 ## 28/12/2026: o Corpo-Seco nasce sempre à vista
 
 Em 5 de 16 chegadas ele nascia atrás da faixa de cima da tela. Agora o lugar desconta as faixas de cima e de baixo, a figura

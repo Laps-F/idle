@@ -53,7 +53,7 @@ export function CoverScreen({ onEnter }: CoverScreenProps) {
         {edition > 1 && (
           <p className="-rotate-3 border-2 border-tinta px-2 font-bold">Edição {edition}</p>
         )}
-        <h1 className="font-display text-5xl leading-none sm:text-7xl">Encantados</h1>
+        <h1 className="font-display text-[min(3rem,13vw)] leading-none sm:text-7xl">Encantados</h1>
         <CoverPhrase />
         <Button
           key={String(hasStarter)}

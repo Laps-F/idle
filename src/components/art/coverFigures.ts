@@ -44,6 +44,20 @@ export function getCoverShadow(encantadoId: string, color: string): string {
   return getCoverFigure(encantadoId).replace(/(fill|stroke)="#[0-9a-fA-F]{6}"/g, `$1="${color}"`);
 }
 
+// Onde fica o rosto de cada um, na prancha: canto e lado do quadro
+const FACE_FRAMES: Record<string, string> = {
+  saci: '22 -8 82 82',
+  curupira: '18 -8 82 82',
+  iara: '18 -8 82 82',
+  caipora: '16 -8 72 72',
+  boitata: '20 -8 90 90',
+};
+
+// O quadro do rosto, para usar como viewBox. Null: ele não tem figura nova.
+export function getFaceFrame(encantadoId: string): string | null {
+  return encantadoId in FIGURES ? (FACE_FRAMES[encantadoId] ?? null) : null;
+}
+
 // O que está dentro da folha do arquivo
 function getInside(file: string): string {
   return file.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');

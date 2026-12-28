@@ -356,6 +356,17 @@ amuletos e o recorde atravessam (`D/rebrota.ts:150-196`).
 - **Conferi na conta:** o primeiro chefe perdido abriria o Juazeiro aos poucos minutos, muito antes do estágio 35. Por
   isso a espera da 1ª volta.
 
+**O que mudou depois do teste jogado, em 28/12/2026** (`partes/teste-abertura.md`: eram cinco frases em 30 segundos):
+
+- **Depois da 1ª volta, abrir uma novidade não solta a próxima.** Ela espera um minuto, ou a volta da expedição seguinte.
+  Antes da 1ª expedição nada muda: são só a Venda e a Porteira.
+- **Estágios:** a aba nasce igual, mas "Travou?" só aparece para quem já viu um chefe escapar. Quem só avançou vê o carimbo.
+- **"Chegou coisa nova na Venda"** cede o lugar à frase de qualquer porta.
+- **Com uma janela aberta, nada nasce.**
+- **Ainda sem Fogueira:** a frase do amuleto é "Um amuleto! Vista em alguém." Sem Rastro, Comitiva e Almanaque nascem só
+  com o carimbo.
+- Os números moram em `src/data/doors.ts`.
+
 **Quem já tem jogo salvo não perde nada:**
 
 1. Todo gatilho sai do salvamento. Quem jogou já bateu neles, então abre com todas as portas, sem frase e sem carimbo.

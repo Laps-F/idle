@@ -86,7 +86,7 @@ afterEach(async () => {
   window.history.replaceState(null, '', '/');
 });
 
-describe('aba Expedições da clareira', () => {
+describe('aba Porteira da clareira', () => {
   it('mostra quem sai e os mapas, e troca para a tela da expedição ao partir', async () => {
     await mount();
     expect(host.textContent).toContain('Entra em campo primeiro: Saci, com 100 de vida.');
@@ -493,6 +493,19 @@ describe('tela da expedição', () => {
     document.documentElement.scrollTop = 500;
     await click('Partir para Beira da Mata');
     expect(document.documentElement.scrollTop).toBe(0);
+  });
+
+  it('os mapas vêm antes do preparo, que fica recolhido e diz o escolhido', async () => {
+    useGameStore.setState({ inventory: { 'mel-silvestre': 3 } });
+    await mount();
+    const text = host.querySelector('#painel-expedicoes')?.textContent ?? '';
+    const leave = text.indexOf('Partir para Brejo Escuro');
+    expect(leave).toBeGreaterThan(0);
+    expect(leave).toBeLessThan(text.indexOf('Preparo (opcional)'));
+    const picker = host.querySelector<HTMLDetailsElement>('[aria-label="Preparo antes de partir"]');
+    expect(picker?.open).toBe(false);
+    await click('Favo no toco');
+    expect(picker?.querySelector('summary')?.textContent).toBe('Preparo (opcional): Favo no toco');
   });
 
   it('o Diário começa fechado, numa linha', async () => {
