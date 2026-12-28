@@ -16,13 +16,16 @@
  *   6. Caixa dos controles
  */
 
+import { readFileSync } from 'node:fs';
+
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import App from '../src/App';
-import { getForestView } from '../src/components/expedition/forestBorder';
+import { getForestView, listBorderStrips } from '../src/components/expedition/forestBorder';
+import { createLayerCache, setSharpness } from '../src/components/expedition/drawingTools';
 import { getPreferences, setPreferences } from '../src/components/settings/preferences';
 import { createOwnedEncantado } from '../src/domain/state';
 import type { ExpeditionScene } from '../src/domain/types';
@@ -126,6 +129,29 @@ describe('o mapa ocupa a janela', () => {
     expect(Math.abs(view.left * dpr - Math.round(view.left * dpr))).toBeLessThan(1e-6);
   });
 
+  it('a sobra é pintada em faixas nos lados, e nada cobre o meio do mapa', () => {
+    const [wide, tall] = [listBorderStrips(1025, 576), listBorderStrips(960, 1700)];
+    expect(wide.map(({ side }) => side)).toEqual(['left', 'right']);
+    expect(tall.map(({ side }) => side)).toEqual(['top', 'bottom']);
+    expect(listBorderStrips(960, 576)).toEqual([]);
+    // Cada uma entra só um dedo no mapa
+    for (const { x, width } of wide) {
+      expect(Math.min(x + width, 992.5) - Math.max(x, 32.5)).toBeLessThan(20);
+    }
+  });
+
+  it('ao mudar de tamanho, as camadas guardadas do tamanho antigo são soltas', () => {
+    const cache = createLayerCache<string>();
+    const context = { setTransform: () => undefined } as unknown as CanvasRenderingContext2D;
+    setSharpness(context, 1.5);
+    cache.set('chao', 'pintado');
+    setSharpness(context, 1.5);
+    expect(cache.size).toBe(1);
+    setSharpness(context, 1.6);
+    expect(cache.size).toBe(0);
+    setSharpness(context, 1);
+  });
+
   it('a nitidez acompanha a tela até um teto', () => {
     expect(getForestView(960, 576, 1).sharpness).toBe(1);
     expect(getForestView(1920, 1152, 1).sharpness).toBe(2);
@@ -202,6 +228,70 @@ describe('o que fica à vista', () => {
     expect(isFaded()).toBe(true);
     await walkTo(8, 18);
     expect(isFaded()).toBe(false);
+  });
+
+  it('a medalha só ganha dentes com o golpe pronto, e diz isso ao leitor de tela', async () => {
+    await enter();
+    const readMedal = () => {
+      const medal = host.querySelector('.mata-sinais .mata-medalha');
+      const teeth = medal?.querySelector('g')?.getAttribute('opacity');
+      return [teeth, medal?.getAttribute('aria-label')];
+    };
+    await putScene({ specialCooldown: 3, specialCooldownTotal: 6 });
+    expect(readMedal()).toEqual(['0', 'Golpe especial recarregando']);
+    await putScene({ specialCooldown: 0 });
+    expect(readMedal()).toEqual(['1', 'Golpe especial pronto']);
+    await putScene({ specialCooldown: 6 });
+    expect(readMedal()).toEqual(['0', 'Golpe especial recarregando']);
+  });
+
+  it('as barras de vida têm valor para o leitor de tela', async () => {
+    await enter(['saci', 'iara']);
+    const { team, playerMaxHp } = getScene();
+    const half = team.map((one) => ({ ...one, hp: one.maxHp / 4 }));
+    await putScene({ playerHp: playerMaxHp / 2, team: half });
+    const bars = [...host.querySelectorAll('[role=meter]')];
+    expect(bars.map((bar) => bar.getAttribute('aria-label'))).toEqual(['Vida de Iara', 'Vida']);
+    expect(bars.map((bar) => bar.getAttribute('aria-valuenow'))).toEqual(['25', '50']);
+  });
+
+  it('a virada da mata é dita ao leitor de tela: a que vem e a que está', async () => {
+    await enter();
+    const region = host.querySelector('[aria-label="Virada da mata"]');
+    const read = async (forest: object) => {
+      await putScene({ forest: { ...getScene().forest, ...forest } });
+      return region?.textContent;
+    };
+    expect(region?.getAttribute('aria-live')).toBe('polite');
+    expect(region?.className).toBe('sr-only');
+    expect(await read({ phase: 'none', turnId: null })).toBe('');
+    expect(await read({ phase: 'breath', turnId: 'cerracao', secondsLeft: 6 })).toBe(
+      'Mata: vem aí Cerração.',
+    );
+    expect(await read({ phase: 'turn', turnId: 'mula', secondsLeft: 20 })).toBe(
+      'Mata: agora, Mula sem cabeça.',
+    );
+    // A mesma região, sempre na página: nova, o leitor de tela não a leria
+    expect(host.querySelector('[aria-label="Virada da mata"]')).toBe(region);
+  });
+
+  it('com movimento reduzido, nada anima na mata', async () => {
+    const style = document.createElement('style');
+    style.textContent = readFileSync('src/components/forest/forest.css', 'utf8');
+    document.head.append(style);
+    await enter();
+    const { playerMaxHp } = getScene();
+    await putScene({ elapsedSeconds: 235, playerHp: playerMaxHp * 0.2 });
+    const listMoving = () =>
+      [...host.querySelectorAll('.mata-tela *')].filter((node) => {
+        const { animation } = getComputedStyle(node);
+        return animation !== '' && animation !== 'none';
+      });
+    expect(listMoving().length).toBeGreaterThan(0);
+    await act(async () => setPreferences({ movement: 'reduced' }));
+    expect(listMoving()).toEqual([]);
+    await act(async () => setPreferences({ movement: 'auto' }));
+    style.remove();
   });
 
   it('em cima da porteira ou de um prêmio, só clareia a peça que tapa', async () => {

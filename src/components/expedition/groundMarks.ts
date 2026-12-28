@@ -171,7 +171,7 @@ function findEmberPair(path: DangerPath, pairs: number, at: (index: number) => n
   return best;
 }
 
-// Se o ponto está na parte do mapa que nem o painel de cima nem a faixa de baixo cobrem
+// Se o ponto está na parte do mapa que nem os sinais do alto nem os de baixo cobrem
 function isInView({ x, y }: Point): boolean {
   const margin = 20;
   return (

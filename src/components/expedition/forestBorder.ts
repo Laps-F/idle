@@ -73,38 +73,65 @@ const LEAF_GROWTH_PX = 6;
 const FAR_PX = 900; // bem além da beira da janela
 const INK_SHARES = [0, 0.22, 0.4, 0.54]; // quanto de tinta há em cada camada, da beira para fora
 
+const OVERLAP_PX = 12; // o que as pontas da primeira camada entram no mapa
+
+// Uma faixa da sobra: onde fica na janela, em pixels do mapa, e para que lado as folhas olham
+export interface BorderStrip {
+  side: 'left' | 'right' | 'top' | 'bottom';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  gap: number; // da beira da janela até o mapa
+}
+
 /**
- * Pinta a sobra num canvas do tamanho da janela, por cima da beira do mapa.
+ * As faixas da sobra. São pedaços soltos, e não uma tela do tamanho da janela: uma tela parada por
+ * cima do mapa obriga o navegador a juntar as duas em todo quadro, e o jogo engasga.
  *
- * @param context Contexto do canvas da janela, limpo e já em pixels do mapa.
  * @param width Largura da janela, em pixels do mapa.
  * @param height Altura da janela, em pixels do mapa.
- * @param palette As cores do chão de agora: no Duelo, o mato também muda.
+ * @returns Só os lados em que sobra janela.
  */
-export function drawForestBorder(
-  context: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  palette: MapPalette,
-): void {
+export function listBorderStrips(width: number, height: number): BorderStrip[] {
   const side = (width - VIEW_WIDTH_PX) / 2;
   const roof = (height - VIEW_HEIGHT_PX) / 2;
-  const turns = [
-    { gap: side, length: height, x: 0, y: 0, angle: 0 },
-    { gap: side, length: height, x: width, y: height, angle: Math.PI },
-    { gap: roof, length: width, x: width, y: 0, angle: Math.PI / 2 },
-    { gap: roof, length: width, x: 0, y: height, angle: -Math.PI / 2 },
+  const [across, down] = [side + OVERLAP_PX, roof + OVERLAP_PX];
+  const strips: BorderStrip[] = [
+    { side: 'left', x: 0, y: 0, width: across, height, gap: side },
+    { side: 'right', x: width - across, y: 0, width: across, height, gap: side },
+    { side: 'top', x: 0, y: 0, width, height: down, gap: roof },
+    { side: 'bottom', x: 0, y: height - down, width, height: down, gap: roof },
   ];
+  return strips.filter(({ gap }) => gap > 0.5);
+}
 
-  for (const { gap, length, x, y, angle } of turns.filter((turn) => turn.gap > 0.5)) {
-    context.save();
-    context.translate(x, y);
-    context.rotate(angle);
-    for (let layer = 0; layer < LAYERS; layer += 1) {
-      drawLeafRow(context, { layer, length, edge: gap - layer * LAYER_STEP_PX }, palette);
-    }
-    context.restore();
+/**
+ * Pinta uma faixa da sobra. A beira de dentro cobre um dedo do mapa.
+ *
+ * @param context Contexto do canvas da faixa, limpo e em pixels do mapa.
+ * @param palette As cores do chão de agora: no Duelo, o mato também muda.
+ */
+export function drawBorderStrip(
+  context: CanvasRenderingContext2D,
+  { side, width, height, gap }: BorderStrip,
+  palette: MapPalette,
+): void {
+  // As folhas são desenhadas como as da esquerda, e o canvas gira
+  const turns = {
+    left: { x: 0, y: 0, angle: 0, length: height },
+    right: { x: width, y: height, angle: Math.PI, length: height },
+    top: { x: width, y: 0, angle: Math.PI / 2, length: width },
+    bottom: { x: 0, y: height, angle: -Math.PI / 2, length: width },
+  };
+  const { x, y, angle, length } = turns[side];
+  context.save();
+  context.translate(x, y);
+  context.rotate(angle);
+  for (let layer = 0; layer < LAYERS; layer += 1) {
+    drawLeafRow(context, { layer, length, edge: gap - layer * LAYER_STEP_PX }, palette);
   }
+  context.restore();
 }
 
 interface LeafRow {

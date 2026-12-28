@@ -13,7 +13,7 @@
  *   3. Camada
  */
 
-import { getSharpness } from './drawingTools';
+import { createLayerCache, getSharpness } from './drawingTools';
 import { LOAD_SPRITE_IMAGES, SPRITE_FOLDER } from './sprites';
 import type { SpriteSlot } from './sprites';
 
@@ -121,7 +121,7 @@ export function createLayer(width: number, height: number, isSoft = false): Draw
 }
 
 // Camadas já pintadas, pelo nome
-const paintedLayers = new Map<string, HTMLCanvasElement>();
+const paintedLayers = createLayerCache<HTMLCanvasElement>();
 
 /**
  * Uma camada pintada uma vez só e depois carimbada em todo quadro (brilho, luz, chão marcado).
@@ -136,8 +136,7 @@ export function getPaintedLayer(
   height: number,
   paint: (context: CanvasRenderingContext2D) => void,
 ): HTMLCanvasElement | null {
-  const key = `${name}|${getSharpness()}`;
-  const known = paintedLayers.get(key);
+  const known = paintedLayers.get(name);
 
   if (known !== undefined) {
     return known;
@@ -149,6 +148,6 @@ export function getPaintedLayer(
     return null;
   }
   paint(layer.context);
-  paintedLayers.set(key, layer.canvas);
+  paintedLayers.set(name, layer.canvas);
   return layer.canvas;
 }

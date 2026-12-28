@@ -19,6 +19,7 @@ import { BALANCE } from '../data';
 import { getEncantado } from '../domain/catalog';
 import type { ExpeditionScene } from '../domain/types';
 import { readDuel } from './duelSelectors';
+import { readForest } from './forestSelectors';
 import { createStableSelector } from './selectorTools';
 import { readThreats } from './threatSelectors';
 import type { GameSnapshot } from './types';
@@ -94,6 +95,20 @@ export const selectForestSigns = createStableSelector(
     };
   },
 );
+
+
+// A virada da mata em palavra, para o leitor de tela: a que vem e a que está. Quem vê lê o nome
+// grande no mapa. Vazia sem virada.
+export function selectForestNews({ expeditionScene }: GameSnapshot): string {
+  if (expeditionScene === null) {
+    return '';
+  }
+  const { phase, turnName } = readForest(expeditionScene);
+  if (phase === 'none' || turnName === null) {
+    return '';
+  }
+  return phase === 'breath' ? `Mata: vem aí ${turnName}.` : `Mata: agora, ${turnName}.`;
+}
 
 
 // Se o chão já é o do Duelo: o mato em volta do mapa muda junto

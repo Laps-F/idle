@@ -15,9 +15,9 @@
 import { DUEL_BLOCK_SECONDS, readBossLife, readElapsedShare } from '../../store/signSelectors';
 import type { DuelSignView, ForestSignsView, TimeSignView } from '../../store/signSelectors';
 import { getDrawing } from '../art/placeArt';
-import { useStoreMeter } from '../hooks/useStoreMeter';
 import { useStoreRead } from '../hooks/useStoreRead';
 import { Drawing } from '../ui/Drawing';
+import { LifeBar } from './LifeBar';
 
 // =============================================================================
 // =============================================================================
@@ -141,16 +141,18 @@ const DUEL_BLOCKS = 60 / DUEL_BLOCK_SECONDS;
 
 // A vida dele é de tinta. O vermelho é só da vida de quem joga.
 function BossLife({ clock: { blocksLeft, secondsLeft } }: { clock: DuelSignView }) {
-  const fillRef = useStoreMeter(readBossLife);
-
   return (
     <div className="mata-dele">
       <Drawing name="cabeca-corpo-seco" className="mata-cabeca" />
       <div>
-        <div className="mata-barra mata-ossos" role="img" aria-label="Vida do Corpo-Seco">
-          <div ref={fillRef} className="meter-fill bg-tinta" />
+        <LifeBar
+          label="Vida do Corpo-Seco"
+          read={readBossLife}
+          className="mata-ossos"
+          fillClass="bg-tinta"
+        >
           <span className="mata-metade" />
-        </div>
+        </LifeBar>
         <div className="mata-blocos">
           {Array.from({ length: DUEL_BLOCKS }, (_, index) => (
             <i key={index} className={index < blocksLeft ? 'cheio' : ''} aria-hidden="true" />

@@ -2,7 +2,7 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/store/expeditionSelectors.ts
  * O que faz: prepara os dados da expedição para a tela: a Porteira da
- * clareira, o painel ao lado do mapa, a escolha de bênção, a janela da volta e a
+ * clareira, os detalhes da mata parada, a escolha de bênção, a janela da volta e a
  * leitura de cada quadro do canvas. Segue as mesmas regras de src/store/selectors.ts: os
  * componentes recebem tudo pronto e não fazem conta de jogo.
  *

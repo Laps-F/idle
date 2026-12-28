@@ -194,6 +194,22 @@ describe('o que há para ler', () => {
     expect(lines.map(({ names }) => names.length)).toEqual([4, 2]); // e a vaga da próxima
   });
 
+  it('diz quantas visagens faltam para a próxima bênção', async () => {
+    await enter();
+    const { blessingKills } = getState().expeditionScene ?? { blessingKills: 0 };
+    expect(blessingKills).toBe(0);
+    await press('KeyP');
+    const read = () => getSheet()?.querySelector('.mata-falta')?.getAttribute('aria-label');
+    expect(read()).toBe('Faltam 2 visagens para uma bênção');
+    expect(getSheet()?.querySelector('.mata-falta')?.textContent).toBe('2');
+    await act(async () =>
+      useGameStore.setState(({ expeditionScene: scene }) => ({
+        expeditionScene: scene && { ...scene, blessingKills: 1 },
+      })),
+    );
+    expect(read()).toBe('Falta 1 visagem para uma bênção');
+  });
+
   it('abre no título: o foco em "Continuar" não rola a folha', async () => {
     await enter();
     const focus = vi.spyOn(HTMLElement.prototype, 'focus');
@@ -312,6 +328,21 @@ describe('o espaço, que é o golpe especial', () => {
     expect(getState().expeditionScene?.blessingOffer).toEqual(blessingOffer);
     expect(getFocus()).toContain('Mão benta');
     expect(getState().isSpecialPending).toBe(false);
+  });
+
+  it('segurar 1, 2 ou 3 desde a troca não escolhe a bênção que abriu', async () => {
+    await enter(['saci', 'iara']);
+    await press('Digit2');
+    const blessingOffer = ['mao-benta', 'pe-ligeiro'];
+    await act(async () =>
+      useGameStore.setState(({ expeditionScene: scene }) => ({
+        expeditionScene: scene && { ...scene, blessingOffer },
+      })),
+    );
+    await press('Digit2', 'keydown', true);
+    expect(getState().expeditionScene?.blessingOffer).toEqual(blessingOffer);
+    await press('Digit2');
+    expect(getState().expeditionScene?.blessings).toEqual({ 'pe-ligeiro': 1 });
   });
 
   it('batida nova antes de 0,6 s não vale. Enter e clique valem sempre', async () => {

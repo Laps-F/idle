@@ -5,7 +5,7 @@
  * varrida e as raízes secas no chão, o aviso de que ele está tonto e, uma vez, a frase dos
  * últimos 10 segundos junto de quem joga. Só pinta o que recebe pronto de
  * src/store/duelSelectors.ts. A vida dele e o tempo do Duelo são sinais por cima do mapa
- * (src/components/forest/BossSigns.tsx). A linha da investida dele é a de groundMarks.ts.
+ * (src/components/forest/ClockSigns.tsx). A linha da investida dele é a de groundMarks.ts.
  *
  * Cada golpe tem a própria forma: a linha aponta, a roda gira em volta dele, a raiz é um galho. A
  * regra é a de todo risco: aberto ainda vem, fechado já vem. Na roda, as lâminas crescem para

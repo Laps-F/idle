@@ -425,6 +425,58 @@ describe('quadro do canvas', () => {
     expect(draw(0, 7.2)).not.toContain('Vulto da Capoeira 1'); // outra partida
   });
 
+  it('o nome de quem entra na troca aparece embaixo da figura por 1,5 segundo', () => {
+    const memory = createDrawMemory();
+    const [first] = createScene().team;
+    if (first === undefined) {
+      throw new Error('Deveria haver alguém em campo.');
+    }
+    const team = [first, { ...first, encantadoId: 'caipora' }];
+    const isNamed = (elapsedSeconds: number, activeIndex: number) =>
+      drawScene(
+        createScene({ playerX: 20.5, elapsedSeconds, team, activeIndex }),
+        false,
+        memory,
+      ).texts.includes(activeIndex === 1 ? 'Caipora' : 'Saci');
+
+    expect(isNamed(100, 0)).toBe(false); // no começo não é troca
+    expect(isNamed(101, 1)).toBe(true);
+    expect(isNamed(102.4, 1)).toBe(true);
+    expect(isNamed(102.6, 1)).toBe(false);
+    expect(isNamed(104, 0)).toBe(true);
+  });
+
+  it('"Clareira" e "Pegada" são escritas no começo e de perto, e não de longe', () => {
+    const memory = createDrawMemory();
+    const footprints = [{ uid: 1, encantadoId: 'caipora', x: 12.5, y: ROW }];
+    const read = (elapsedSeconds: number, playerX: number) => {
+      const scene = createScene({ playerX, elapsedSeconds, footprints });
+      const { texts } = drawScene(scene, false, memory);
+      return texts.filter((text) => /Clareira|Pegada/.test(text));
+    };
+    expect(read(0, 8.5)).toEqual(['← Clareira']);
+    expect(read(4.9, 8.5)).toEqual(['← Clareira']);
+    expect(read(5.1, 8.5)).toEqual([]);
+    expect(read(20, 10.5)).toEqual(['Pegada: Caipora']);
+    expect(read(30, 4.5)).toEqual(['← Clareira']);
+  });
+
+  it('a seta da borda nunca fica por cima dos rostos nem da pausa', () => {
+    const player = { x: 480, y: 288 };
+    const spots = Array.from({ length: 360 }, (_, degree) => {
+      const angle = (degree * Math.PI) / 180;
+      const target = { x: 480 + 3000 * Math.cos(angle), y: 288 + 3000 * Math.sin(angle) };
+      return getEdgeArrow(player, target) ?? target;
+    });
+    // Os rostos, a vida e a medalha: 5 por 3 ladrilhos no canto. A pausa e a conta da bolsa: 1,5
+    // por 2
+    const onBody = ({ x, y }: Point) => x < 5 * TILE_PX && y > 576 - 3 * TILE_PX;
+    const onPause = ({ x, y }: Point) => x > VIEW_WIDTH_PX - 1.5 * TILE_PX && y < 2 * TILE_PX;
+    expect(spots.filter(onBody)).toEqual([]);
+    expect(spots.filter(onPause)).toEqual([]);
+    expect(spots.every(({ x, y }) => x > 0 && x < VIEW_WIDTH_PX && y > 0 && y < 576)).toBe(true);
+  });
+
   it('nome de visagem e de arquivo só aparecem quando pedem', () => {
     const scene = createScene({
       playerX: 5.5,

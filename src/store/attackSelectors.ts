@@ -3,7 +3,7 @@
  * Arquivo: src/store/attackSelectors.ts
  * O que faz: o jeito do golpe comum de um encantado, pronto para a tela: o nome curto e a frase
  * de src/data/attacks.ts. Aparece na página de cada um, na Fogueira (PartyCardView.attack, em
- * src/store/selectors.ts) e no painel ao lado do mapa (ExpeditionHudView.attack, em
+ * src/store/selectors.ts) e nos detalhes da mata (TeamPageView.attack, em
  * src/store/expeditionSelectors.ts).
  *
  * O jeito vale só na expedição: a clareira bate como sempre.

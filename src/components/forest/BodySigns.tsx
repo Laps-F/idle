@@ -21,9 +21,9 @@ import type { ForestSignsView, TeamSignView } from '../../store/signSelectors';
 import type { GameSnapshot } from '../../store/types';
 import { formatNumber } from '../../utils/format';
 import { getCutArtName, getDrawing } from '../art/placeArt';
-import { useStoreMeter } from '../hooks/useStoreMeter';
 import { useStoreRead } from '../hooks/useStoreRead';
 import { Figure } from '../ui/Figure';
+import { LifeBar } from './LifeBar';
 
 // =============================================================================
 // =============================================================================
@@ -60,7 +60,7 @@ export function BodySigns({ signs }: { signs: ForestSignsView }) {
         <Health lowHp={lowHp} />
       </div>
       <div className="mata-golpe-pronto" data-peca>
-        <SpecialMedal encantadoId={active.encantadoId} />
+        <SpecialMedal encantadoId={active.encantadoId} isReady={active.isSpecialReady} />
       </div>
     </div>
   );
@@ -88,8 +88,6 @@ const HEART =
 const CRACK = 'M66 14 L46 50 L66 62 L48 116 L62 116 L80 58 L60 48 L78 14 Z';
 
 function Health({ lowHp }: { lowHp: number | null }) {
-  const fillRef = useStoreMeter(readLife);
-
   return (
     <div className="mata-saude" data-peca>
       <svg className="mata-coracao" viewBox="0 0 120 120" aria-hidden="true">
@@ -104,9 +102,7 @@ function Health({ lowHp }: { lowHp: number | null }) {
         <path d={HEART} fill="var(--color-urucum)" />
         {lowHp !== null && <path d={CRACK} fill="var(--color-jornal)" />}
       </svg>
-      <div className="mata-barra" role="img" aria-label="Vida">
-        <div ref={fillRef} className="meter-fill bg-urucum" />
-      </div>
+      <LifeBar label="Vida" read={readLife} />
       {lowHp !== null && (
         <b className="mata-numero mata-numero-vida">
           <span className="sr-only">Vida baixa: </span>
@@ -131,7 +127,6 @@ interface TeamFaceProps {
 
 function TeamFace({ member, index, isActive, isWaiting }: TeamFaceProps) {
   const read = useCallback((snapshot: GameSnapshot) => readMemberLife(snapshot, index), [index]);
-  const fillRef = useStoreMeter(read);
   const states = [
     'mata-vez',
     isActive && 'mata-vez-campo',
@@ -145,10 +140,11 @@ function TeamFace({ member, index, isActive, isWaiting }: TeamFaceProps) {
       <Face member={member} isActive={isActive} />
       <kbd className="mata-tecla">{member.key}</kbd>
       {member.isDown && <span className="sr-only">caiu</span>}
+      {!isActive && !member.isDown && member.isSpecialReady && (
+        <span className="sr-only">golpe pronto</span>
+      )}
       {!isActive && (
-        <div className="mata-barra" role="img" aria-label={`Vida de ${member.name}`}>
-          <div ref={fillRef} className="meter-fill bg-urucum" />
-        </div>
+        <LifeBar label={`Vida de ${member.name}`} read={read} />
       )}
     </li>
   );
@@ -167,12 +163,16 @@ const writeLevel = (node: SVGRectElement, share: number): void =>
 
 // Enche de tinta de baixo para cima. Pronto, a beira ganha dentes: é a forma que muda, e não só a
 // cor. O corte no meio é o do golpe de cada um no mapa.
-export function SpecialMedal({ encantadoId }: { encantadoId: string }) {
+export function SpecialMedal({ encantadoId, isReady }: { encantadoId: string; isReady: boolean }) {
   const clipId = useId();
   const levelRef = useStoreRead(readSpecial, writeLevel);
 
   return (
-    <MedalArt encantadoId={encantadoId} clipId={clipId} label="Golpe especial">
+    <MedalArt
+      encantadoId={encantadoId}
+      clipId={clipId}
+      label={isReady ? 'Golpe especial pronto' : 'Golpe especial recarregando'}
+    >
       <rect ref={levelRef} x="0" y={FILL_BOTTOM} width="100" height="100" />
     </MedalArt>
   );

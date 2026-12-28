@@ -33,14 +33,13 @@ export function ForestSigns({ view, hints, onOpenDetails }: ForestSignsProps) {
   if (signs === null) {
     return null;
   }
-  const standing = signs.team.filter(({ isDown }) => !isDown).length;
   return (
     <div ref={signsRef} className="mata-sinais">
       <BodySigns signs={signs} />
       <ClockSigns clock={signs.clock} />
       <BagNews />
       <PauseButton onClick={onOpenDetails} />
-      <KeyHints view={hints} teamSize={Math.max(standing, signs.team.length)} />
+      <KeyHints view={hints} teamSize={signs.team.length} />
     </div>
   );
 }

@@ -235,8 +235,8 @@ export function PlaceDrawing({ id, look }: { id: PlaceId; look: PlaceLook }) {
 function Edge({ paths, color, width }: { paths: string[]; color: string; width: number }) {
   return (
     <g fill={color} stroke={color} strokeWidth={width} strokeMiterlimit={2}>
-      {paths.map((path) => (
-        <path key={path} d={path} />
+      {paths.map((path, index) => (
+        <path key={index} d={path} />
       ))}
     </g>
   );

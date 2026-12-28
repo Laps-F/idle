@@ -462,7 +462,8 @@
 .mata-folheto {
   position: relative;
   display: grid;
-  grid-template-columns: 23em 38em;
+  grid-template-columns: minmax(0, 23fr) minmax(0, 38fr);
+  width: min(61em, 100%);
   outline: none;
   filter: drop-shadow(0.5em 0.5em 0 var(--color-tinta));
 }
@@ -740,9 +741,6 @@ button.mata-pendurada {
   top: 0.5em;
   left: 0.5em;
   font-size: 1.15em;
-}
-.mata-carta h2 {
-  font: 400 1.4em/1.1 var(--font-display);
 }
 .mata-carta-pe {
   display: flex;

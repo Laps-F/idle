@@ -493,8 +493,8 @@ function listFigurePoints(frame: SceneFrame): FigurePoint[] {
   return [player, ...enemies];
 }
 
-// Cada visagem: figura e estado. O chefe é maior, e a vida dele fica na faixa de cima. Quem some
-// vira só contorno. Quem está mais embaixo na tela passa na frente.
+// Cada visagem: figura e estado. O chefe é maior, e a vida dele fica nos sinais do alto. Quem
+// some vira só contorno. Quem está mais embaixo na tela passa na frente.
 function drawEnemies(
   context: CanvasRenderingContext2D,
   frame: SceneFrame,

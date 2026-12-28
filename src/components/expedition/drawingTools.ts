@@ -42,12 +42,25 @@ export const PAPER_COLOR = '#f1ead8';
 // uma camada pronta embaça.
 let sharpness = 1;
 
+const layerCaches: Map<string, unknown>[] = [];
+
+// Um guardado de camadas prontas, que se esvazia quando a nitidez muda: as do tamanho antigo não
+// servem mais, e quem arrasta o canto da janela passa por dezenas de tamanhos
+export function createLayerCache<Layer>(): Map<string, Layer> {
+  const cache = new Map<string, Layer>();
+  layerCaches.push(cache);
+  return cache;
+}
+
 /**
  * Prepara o contexto para desenhar o mapa neste aumento. Chame antes de cada quadro: a vista da
  * Porteira e a mata usam o mesmo desenho, cada uma no seu tamanho.
  */
 export function setSharpness(context: CanvasRenderingContext2D, next: number): void {
-  sharpness = next;
+  if (next !== sharpness) {
+    sharpness = next;
+    layerCaches.forEach((cache) => cache.clear());
+  }
   context.setTransform(next, 0, 0, next, 0, 0);
 }
 

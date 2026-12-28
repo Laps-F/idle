@@ -16,6 +16,7 @@
  *   │  ├─ ClockSigns       cordel do tempo ou, no Duelo, a vida do Corpo-Seco
  *   │  ├─ BagNews          a conta da bolsa, por um instante
  *   │  └─ KeyHints         teclas, nas primeiras partidas
+ *   ├─ ForestNews          a virada da mata, só para o leitor de tela
  *   ├─ BlessingChoice      cartas de bênção
  *   ├─ DetailsSheet        a mata parada: detalhes, Configurações e Como jogar
  *   ├─ TuningCorner        "Ajustes" e a lista de imagens, só com ?ajustes
@@ -29,6 +30,7 @@ import { useCallback, useLayoutEffect } from 'react';
 
 import { selectIsExpeditionPaused } from '../../store/expeditionSelectors';
 import { selectIsOpenInAnotherTab } from '../../store/selectors';
+import { selectForestNews } from '../../store/signSelectors';
 import { isTuningEnabled } from '../../store/tuning';
 import { useGameStore } from '../../store/useGameStore';
 import { DetailsSheet } from '../forest/DetailsSheet';
@@ -76,10 +78,21 @@ export default function ExpeditionScreen() {
       <XiloFilter />
       <ExpeditionCanvas size={size} />
       {!isPaused && <ForestSigns view={size.view} hints={hints} onOpenDetails={openDetails} />}
+      <ForestNews />
       <BlessingChoice />
       {isTuningEnabled() && <TuningCorner />}
       {isPaused && !isOpenInAnotherTab && <DetailsSheet onClose={resumeExpedition} />}
       {isOpenInAnotherTab && <OtherTabNotice />}
     </main>
+  );
+}
+
+// Fica sempre na página, mesmo vazia: o leitor de tela só lê o que muda numa região que já existia
+function ForestNews() {
+  const news = useGameStore(selectForestNews);
+  return (
+    <p className="sr-only" role="status" aria-live="polite" aria-label="Virada da mata">
+      {news}
+    </p>
   );
 }

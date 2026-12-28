@@ -27,7 +27,7 @@
 
 import { FLAME_SHAPE, SHAPE_BOARD } from './creatureShapes';
 import type { CreatureShape, ShapeMotion, ShapePart } from './creatureShapes';
-import { getSharpness, PAPER_COLOR, snap } from './drawingTools';
+import { createLayerCache, getSharpness, PAPER_COLOR, snap } from './drawingTools';
 import type { FigurePose } from './figureMotion';
 import { createLayer, drawSlot, getSpriteImage } from './spriteImages';
 import type { SpriteSlot } from './sprites';
@@ -251,8 +251,7 @@ function getMove(motion: ShapeMotion, frame: number): FigureMove {
 // C A R I M B O S
 
 // Quadros já desenhados, por tamanho e por figura, cor de estado, lado, quadro e inclinação
-const stamps = new Map<string, HTMLCanvasElement>();
-let stampSharpness = 1;
+const stamps = createLayerCache<HTMLCanvasElement>();
 
 // Onde e de que tamanho carimbar
 interface StampPlace {
@@ -284,7 +283,7 @@ function stamp(
   }
 
   const unit = pixels / SHAPE_BOARD;
-  const stampKey = `${key}|${pixels}|${getSharpness()}`;
+  const stampKey = `${key}|${pixels}`;
   const margin = Math.ceil(place.margin * unit);
   const canvas = stamps.get(stampKey) ?? createStamp(stampKey, unit, margin, paint);
 
@@ -321,11 +320,6 @@ function createStamp(
   layer.context.translate(margin + pixels / 2, margin + pixels);
   layer.context.scale(unit, unit);
   paint(layer.context);
-  // Janela de outro tamanho: os carimbos do tamanho antigo não servem mais
-  if (stampSharpness !== getSharpness()) {
-    stamps.clear();
-    stampSharpness = getSharpness();
-  }
   stamps.set(stampKey, layer.canvas);
   return layer.canvas;
 }

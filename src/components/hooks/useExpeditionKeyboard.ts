@@ -114,10 +114,10 @@ export function useExpeditionKeyboard(onOpenDetails: () => void): void {
         }
       } else if (event.code in SWAP_KEYS) {
         const index = SWAP_KEYS[event.code] ?? 0;
-        if (isChoosing) {
-          chooseBlessing(index);
-        } else {
+        if (!isChoosing) {
           swapFighter(index);
+        } else if (!event.repeat) {
+          chooseBlessing(index); // segurada desde a troca, escolheria sem ler
         }
       } else if (event.code in KEY_DIRECTIONS) {
         event.preventDefault();

@@ -15,7 +15,7 @@
  *   2. Beira
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 import { readSceneFrame, selectExpeditionMapView } from '../../store/expeditionSelectors';
 import { selectIsDuelFloor } from '../../store/signSelectors';
@@ -24,10 +24,12 @@ import { useGameStore } from '../../store/useGameStore';
 import type { ForestWindow } from '../hooks/useForestView';
 import { getPreferences } from '../settings/preferences';
 import { setSharpness } from './drawingTools';
-import { drawForestBorder } from './forestBorder';
+import { drawBorderStrip, listBorderStrips } from './forestBorder';
+import type { BorderStrip, ForestView } from './forestBorder';
 import { addEffects, ageEffects } from './mapEffects';
 import type { MapEffect } from './mapEffects';
 import { DUEL_PALETTE, FOREST_PALETTE } from './mapPalette';
+import type { MapPalette } from './mapPalette';
 import { createDrawMemory, drawExpedition, VIEW_HEIGHT_PX, VIEW_WIDTH_PX } from './mapRenderer';
 
 // =============================================================================
@@ -113,11 +115,28 @@ export function ExpeditionCanvas({ size }: { size: ForestWindow }) {
 // =============================================================================
 // B E I R A
 
-// Parada: só pinta de novo quando a janela muda ou quando o chão vira o do Duelo
-function ForestBorder({ size }: { size: ForestWindow }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+// Paradas: só pintam de novo quando a janela muda ou quando o chão vira o do Duelo
+function ForestBorder({ size: { width, height, view } }: { size: ForestWindow }) {
   const isDuel = useGameStore(selectIsDuelFloor);
-  const { width, height, view } = size;
+  const palette = isDuel ? DUEL_PALETTE : FOREST_PALETTE;
+  const strips = useMemo(
+    () => listBorderStrips(width / view.scale, height / view.scale),
+    [width, height, view],
+  );
+  return strips.map((strip) => (
+    <Strip key={strip.side} strip={strip} view={view} palette={palette} />
+  ));
+}
+
+interface StripProps {
+  strip: BorderStrip;
+  view: ForestView;
+  palette: MapPalette;
+}
+
+function Strip({ strip, view: { scale, sharpness }, palette }: StripProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { side, width, height } = strip;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -125,17 +144,23 @@ function ForestBorder({ size }: { size: ForestWindow }) {
     if (canvas === null || context === null) {
       return;
     }
-    canvas.width = Math.round((width / view.scale) * view.sharpness); // também limpa o que havia
-    canvas.height = Math.round((height / view.scale) * view.sharpness);
-    context.setTransform(view.sharpness, 0, 0, view.sharpness, 0, 0);
-    const palette = isDuel ? DUEL_PALETTE : FOREST_PALETTE;
-    drawForestBorder(context, width / view.scale, height / view.scale, palette);
-  }, [width, height, view, isDuel]);
+    canvas.width = Math.ceil(width * sharpness); // também limpa o que havia
+    canvas.height = Math.ceil(height * sharpness);
+    context.setTransform(sharpness, 0, 0, sharpness, 0, 0);
+    drawBorderStrip(context, strip, palette);
+  }, [strip, width, height, sharpness, palette]);
 
+  // Encostada na beira da janela dela
+  const corner = {
+    [side === 'right' ? 'right' : 'left']: 0,
+    [side === 'bottom' ? 'bottom' : 'top']: 0,
+  };
+  const place = { width: width * scale, height: height * scale };
   return (
     <canvas
       ref={canvasRef}
-      className="pointer-events-none absolute inset-0 h-full w-full"
+      className="pointer-events-none absolute"
+      style={{ ...place, ...corner }}
       aria-hidden="true"
     />
   );
