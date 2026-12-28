@@ -84,11 +84,16 @@ window.MOTOR = (() => {
 
   // ------------------------------------------------------------------ 3. figura
   const carimbos = new Map(), chaos = [], MAXIMO_DE_CHAOS = 8; // cada chão guardado pesa uns 6 MB
-  function carimbo(chave, larg, alt, pinta) {
+  // Nitidez: quantas vezes maior o desenho sai (window.NITIDEZ, padrão 1). O mundo à vista não muda: só o número de pontos
+  const nitidez = () => window.NITIDEZ ?? 1;
+  const copia = CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage = function desenha(img, ...p) { if (img?.nitidez && p.length === 2) copia.call(this, img, p[0], p[1], img.width / img.nitidez, img.height / img.nitidez); else copia.call(this, img, ...p); };
+  function carimbo(nome, larg, alt, pinta) {
+    const z = nitidez(), chave = z === 1 ? nome : `${nome}|z${z}`;
     if (!carimbos.has(chave)) {
       const c = document.createElement('canvas');
-      c.width = Math.ceil(larg); c.height = Math.ceil(alt);
-      pinta(c.getContext('2d'));
+      c.width = Math.ceil(larg * z); c.height = Math.ceil(alt * z); const k = c.getContext('2d'); if (z !== 1) { c.nitidez = z; k.scale(z, z); }
+      pinta(k);
       carimbos.set(chave, c);
       if (/^(chao|mata)\|/.test(chave)) { chaos.push(chave); if (chaos.length > MAXIMO_DE_CHAOS) carimbos.delete(chaos.shift()); }
     }
@@ -240,9 +245,10 @@ window.MOTOR = (() => {
    */
   function cria(estilo) {
     return (canvas, q, efeitos = [], { ocultar = [], hora = 'dia', bioma = 'mata-atlantica' } = {}) => {
-      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-      const k = canvas.getContext('2d', { willReadFrequently: true });
-      k.setTransform(1, 0, 0, 1, 0, 0); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; k.setLineDash([]);
+      const z = nitidez(), larguraReal = Math.round(W * z), alturaReal = Math.round(H * z);
+      if (canvas.width !== larguraReal || canvas.height !== alturaReal) { canvas.width = larguraReal; canvas.height = alturaReal; }
+      const k = canvas.getContext('2d', z === 1 ? { willReadFrequently: true } : undefined);
+      k.setTransform(z, 0, 0, z, 0, 0); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; k.setLineDash([]);
       const mostra = (p) => !ocultar.includes(p), mapa = MAPAS[q.mapId], cam = camera(q, mapa), pal = estilo.paleta(bioma, hora);
       const larg = mapa.linhas[0].length * T, alt = mapa.linhas.length * T, id = `${estilo.id}|${q.mapId}|${bioma}|${hora}`;
       const px = (v) => v * T - cam.x, py = (v) => v * T - cam.y, eu = { x: px(q.playerX), y: py(q.playerY) };
