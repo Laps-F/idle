@@ -7,13 +7,19 @@ CEO disse na conversa. Este arquivo é público, como o repositório.
 
 - **Próxima entrega:** versão para terceiros, no computador com teclado.
 - **Prazo:** nenhum informado.
-- **Situação:** no ar está o PR #15, com a capa, os quatro lugares, o empurrão, o risco no chão e o Duelo. A mata sozinha na tela e as
-  portas de papel estão prontas na branch `mata-limpa`. Juntar ao `main` publica o site, e é decisão do CEO.
-- **Esperando decisão:** abrir o PR da `mata-limpa`, o perigo do Duelo (D7), o rosto da Caipora, os textos curtos das 14 bênçãos
-  (`docs/direcao-arte/partes/textos-mata.md`) e apagar `JuazeiroTree.tsx`, `ExpeditionSidePanel.tsx` e `ResourceBar.tsx`, sem uso.
+- **Situação:** no ar está a versão com a mata sozinha na tela e as portas de papel (branch `mata-limpa`, juntada com o sim do CEO em
+  28/12), por cima da capa, dos quatro lugares e do Duelo do PR #15.
+- **Esperando decisão:** o perigo do Duelo (D7) e se o sol no cordel se entende como tempo. As duas dependem de o CEO jogar.
 - **A seguir:** a primeira saída mais fácil (A4). O tutorial fica para mais adiante.
 
 ## Decisões
+
+### 28/12/2026, 21:21, depois de receber a mata limpa
+
+- **Textos curtos das 14 bênçãos:** "pode trocar".
+- **Rosto da Caipora:** "esta aprovado".
+- **Três arquivos sem uso:** "pode apagar". São `ExpeditionSidePanel.tsx`, `ResourceBar.tsx` e `JuazeiroTree.tsx`.
+- **PR e publicação:** "pode sim juntar". O sim vale para a `mata-limpa`. O próximo PR pede outro.
 
 ### 28/12/2026, 16:51, depois de jogar a versão publicada
 

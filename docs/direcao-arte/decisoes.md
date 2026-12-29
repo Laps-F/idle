@@ -15,14 +15,16 @@ O CEO deixou o desenho e a tecla com a equipe ("escolha de design do jogo tambem
 | Espaço nos detalhes e nas cartas | Só vale depois de solto e de 0,6 s | Fechar ou escolher sem ler |
 | Portas | Papel claro, e uma só em tinta. Entre duas novas, chama a que abriu por último | Todas em tinta. Folheto. Salto a cada 6 s |
 
-**Espera o CEO:** os textos curtos das 14 bênçãos e os seis desenhos de "Como jogar" (`partes/textos-mata.md`).
+**Resposta do CEO às 21:21:** textos curtos das 14 bênçãos, "pode trocar". Rosto da Caipora, "esta aprovado". Arquivos sem uso, "pode
+apagar". Juntar ao `main`, "pode sim juntar".
+**Espera o CEO:** os seis desenhos de "Como jogar" (`partes/textos-mata.md`) e a D7.
 **Anotado:** o tutorial precisa de polimento, mais adiante.
 
 ## 28/12/2026, 10:30 e 14:40
 
 - **A1 reafirmada:** "nao tinhamos decidido que iriamos seguir com o design de lugares, porque voltou pras gavetas?". As abas saíram.
 - **PR para o `main` autorizado,** com o pedido de documentar o processo e as decisões. Juntar o PR é outra decisão, e é do CEO.
-- **Ainda sem resposta (o PR #15 foi juntado às 16:05):** a D7 (perigo do Duelo), o rosto da Caipora e apagar `src/components/rebrota/JuazeiroTree.tsx`.
+- **O PR #15 foi juntado às 16:05.** Segue sem resposta a D7 (perigo do Duelo).
 
 ## Resposta do CEO em 28/12/2026, 00:21 (a que vale)
 
@@ -30,7 +32,7 @@ O CEO deixou o desenho e a tecla com a equipe ("escolha de design do jogo tambem
 
 - **A1 a A9 e D1 a D7: sim,** como na coluna "Recomendo" da tabela mais abaixo. Na **D7**, ele joga uma partida antes de escolher.
 - **D8:** o Corpo-Seco fica em tinta na clareira, e em osso no mapa e no Duelo.
-- **Rostos aprovados** (decisão 2): a pergunta citava Saci, Curupira e Iara. A Caipora está no mesmo estudo, e falta confirmar. A T2 continua valendo: mostrar a quem estuda ou vive as histórias antes de
+- **Rostos aprovados** (decisão 2): a pergunta citava Saci, Curupira e Iara. A Caipora foi aprovada às 21:21. A T2 continua valendo: mostrar a quem estuda ou vive as histórias antes de
   mandar o jogo para terceiros.
 - **T2 a T6, T9 e T10:** o líder entende que o "recomendado" inclui estas, todas em A. Se não for isso, é só dizer.
 - **Branch separada:** `direcao-de-arte-e-duelo`. O `main` só muda com outro sim.

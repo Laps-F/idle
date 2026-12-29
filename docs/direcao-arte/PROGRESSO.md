@@ -16,7 +16,7 @@ o que foi aprovado entra no jogo.
 | 3A. Primeira versão para jogar, na branch `direcao-de-arte-e-duelo` | entregas 1 a 5 de `partes/custo-2c.md` prontas, testadas e revisadas (`partes/teste-versao-1.md`, `partes/teste-abertura.md`, `partes/revisao-codigo-1.md`). **Esperando a partida do CEO (D7)** |
 | 3B. A clareira com quatro lugares (A1), entrega 9 | pronta, testada e revisada (`partes/teste-lugares.md`, `partes/revisao-lugares.md`). O CEO cobrou em 28/12, 10:30: a primeira versão ainda tinha abas |
 | 3C. PR para o `main` | juntado pelo CEO em 28/12, 16:05 (PR #15) |
-| 3D. A mata sozinha na tela e as portas de papel (tarefa 26) | pronta na branch `mata-limpa`, testada e revisada (`partes/teste-mata-limpa.md`, `partes/revisao-mata-limpa.md`). Virar PR espera o sim do CEO |
+| 3D. A mata sozinha na tela e as portas de papel (tarefa 26) | pronta na branch `mata-limpa`, testada e revisada (`partes/teste-mata-limpa.md`, `partes/revisao-mata-limpa.md`). Juntada ao `main` com o sim do CEO em 28/12 |
 | 3E. O que falta | tarefas 27 a 32 de `docs/plano-desenvolvimento.md` |
 | 4. Proposta completa (`02-guia-visual.md` e `prototipo.html`) | não foi feita: o CEO preferiu ir direto para o jogo. O papel dela hoje é de `assinatura.md`, `abertura.html` e `duelo.html` |
 | 5. Conferir e planejar | virou as tarefas 22 a 32 do plano |

@@ -32,6 +32,7 @@ Quem escreve é o líder. As falas do CEO estão entre aspas.
 | 28/12, 16:05 | O CEO junta o PR #15, e a versão vai ao ar | `docs/DIRECAO.md` |
 | 28/12, 16:51 | "o mapa da expedição não fica sozinho tem muita informação", e as portas verdes "não são muito chamativas" | `docs/DIRECAO.md` |
 | 28/12, à noite | A mata limpa e as portas de papel, desenhadas, programadas, testadas e revisadas | `01d-mata.md`, `mata.html`, `dialogo/07-mata-limpa.md`, `partes/teste-mata-limpa.md` |
+| 28/12, 21:21 | O CEO aprova o rosto da Caipora e os textos das bênçãos, manda apagar três arquivos sem uso e juntar ao `main` | `docs/DIRECAO.md` |
 
 ## As decisões que valem hoje
 
@@ -81,12 +82,9 @@ Medidas com robô e em quadro parado. **Ninguém de fora do projeto jogou.**
 | O quê | Quem decide ou faz |
 |---|---|
 | D7: quanto perigo o Duelo precisa ter. De perto, ele quase só usa o golpe em roda | CEO, depois de jogar |
-| Rosto da Caipora: a pergunta citava só Saci, Curupira e Iara | CEO |
 | Mostrar rostos e roupas a quem vive ou estuda as histórias, antes de mandar o jogo para terceiros (T2) | CEO convida |
-| Apagar `src/components/rebrota/JuazeiroTree.tsx`, que ninguém usa | CEO |
 | O sol no cordel se lê como tempo? Só gente responde | CEO, jogando |
-| Textos curtos das 14 bênçãos e os seis desenhos de "Como jogar" (`partes/textos-mata.md`) | CEO aprova os textos |
-| Apagar `ExpeditionSidePanel.tsx` e `ResourceBar.tsx`, que ficaram sem uso | CEO |
+| Os seis desenhos de "Como jogar", com os textos de `partes/textos-mata.md` | CEO aprova os textos |
 | Primeira saída mais fácil (A4), tutorial e guia na mata (A3), trocar teclas (A8), Duelo bonito, figuras novas no mapa, noite no mapa | tarefas 27 a 32 do plano |
 | Curupira sozinho e cauteloso quase nunca vence o Duelo (2% no robô) | `designer-jogo` |
 

@@ -1,6 +1,7 @@
 # Textos curtos da mata
 
-Escritos pelo `designer-jogo` em 28/12/2026 para `../01d-mata.md`. Esperam o CEO.
+Escritos pelo `designer-jogo` em 28/12/2026 para `../01d-mata.md`. Os das 14 bênçãos foram aprovados pelo
+CEO em 28/12, 21:21. As frases de "Como jogar" ainda esperam.
 
 **Os textos curtos, que valem para as cartas e para os detalhes**
 
