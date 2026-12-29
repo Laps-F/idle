@@ -2,11 +2,27 @@
 
 O resumo, com o motivo de cada uma, está em `README.md`. Aqui fica o quadro completo, com o mais novo em cima.
 
+## 28/12/2026, 16:51: a mata sozinha e as portas
+
+O CEO deixou o desenho e a tecla com a equipe ("escolha de design do jogo tambem"). Quem propôs e quem contestou está em
+`dialogo/07-mata-limpa.md`.
+
+| Assunto | Escolha da equipe | O que perdeu |
+|---|---|---|
+| À vista na mata | Vida, especial, quem espera a vez, tempo e pausa, sem palavra | Bolsa, bênçãos, virada e Promessa fixas |
+| Tempo | Um cordel com o sol andando e a caveira na hora do Corpo-Seco. O número só no minuto cheio e no fim | Número o tempo todo. Relógio escondido |
+| Tecla dos detalhes | `P`, e também `Esc`. "Qualquer tecla continua" acabou | `Tab`, `Enter` para abrir |
+| Espaço nos detalhes e nas cartas | Só vale depois de solto e de 0,6 s | Fechar ou escolher sem ler |
+| Portas | Papel claro, e uma só em tinta. Entre duas novas, chama a que abriu por último | Todas em tinta. Folheto. Salto a cada 6 s |
+
+**Espera o CEO:** os textos curtos das 14 bênçãos e os seis desenhos de "Como jogar" (`partes/textos-mata.md`).
+**Anotado:** o tutorial precisa de polimento, mais adiante.
+
 ## 28/12/2026, 10:30 e 14:40
 
 - **A1 reafirmada:** "nao tinhamos decidido que iriamos seguir com o design de lugares, porque voltou pras gavetas?". As abas saíram.
 - **PR para o `main` autorizado,** com o pedido de documentar o processo e as decisões. Juntar o PR é outra decisão, e é do CEO.
-- **Ainda sem resposta:** a D7 (perigo do Duelo), o rosto da Caipora e apagar `src/components/rebrota/JuazeiroTree.tsx`.
+- **Ainda sem resposta (o PR #15 foi juntado às 16:05):** a D7 (perigo do Duelo), o rosto da Caipora e apagar `src/components/rebrota/JuazeiroTree.tsx`.
 
 ## Resposta do CEO em 28/12/2026, 00:21 (a que vale)
 

@@ -7,10 +7,11 @@ CEO disse na conversa. Este arquivo é público, como o repositório.
 
 - **Próxima entrega:** versão para terceiros, no computador com teclado.
 - **Prazo:** nenhum informado.
-- **Situação:** no ar está o PR #14. A branch `direcao-de-arte-e-duelo` virou PR em 28/12, com a capa, a clareira de quatro lugares, o
-  empurrão, o risco no chão e o Duelo. Juntar ao `main` publica o site, e é decisão do CEO.
-- **Esperando decisão:** juntar o PR #15, o perigo do Duelo (D7), o rosto da Caipora e apagar `JuazeiroTree.tsx`.
-- **A seguir:** a tela da mata mais limpa, o guia na primeira saída e a primeira saída mais fácil.
+- **Situação:** no ar está o PR #15, com a capa, os quatro lugares, o empurrão, o risco no chão e o Duelo. A mata sozinha na tela e as
+  portas de papel estão prontas na branch `mata-limpa`. Juntar ao `main` publica o site, e é decisão do CEO.
+- **Esperando decisão:** abrir o PR da `mata-limpa`, o perigo do Duelo (D7), o rosto da Caipora, os textos curtos das 14 bênçãos
+  (`docs/direcao-arte/partes/textos-mata.md`) e apagar `JuazeiroTree.tsx`, `ExpeditionSidePanel.tsx` e `ResourceBar.tsx`, sem uso.
+- **A seguir:** a primeira saída mais fácil (A4). O tutorial fica para mais adiante.
 
 ## Decisões
 
