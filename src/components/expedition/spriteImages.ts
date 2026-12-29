@@ -13,6 +13,7 @@
  *   3. Camada
  */
 
+import { createLayerCache, getSharpness } from './drawingTools';
 import { LOAD_SPRITE_IMAGES, SPRITE_FOLDER } from './sprites';
 import type { SpriteSlot } from './sprites';
 
@@ -92,24 +93,35 @@ export function drawSlot(
 export interface DrawingLayer {
   canvas: HTMLCanvasElement;
   context: CanvasRenderingContext2D;
+  width: number; // em pixels do mapa
+  height: number;
 }
 
-// Camada nova, em pixels. Null sem página ou sem canvas (testes, navegador muito antigo). Nunca
-// menor que 1 por 1: o navegador dá erro ao carimbar uma tela de tamanho zero.
-export function createLayer(width: number, height: number): DrawingLayer | null {
+// Camada nova, em pixels do mapa e já na nitidez de agora (drawingTools.ts): carimbe com a largura
+// e a altura dela, e não no tamanho natural. "isSoft": luz e névoa, que não ganham com isso, ficam
+// no tamanho do mapa. Null sem página ou sem canvas (testes, navegador muito antigo). Nunca menor
+// que 1 por 1: o navegador dá erro ao carimbar uma tela de tamanho zero.
+export function createLayer(width: number, height: number, isSoft = false): DrawingLayer | null {
   if (typeof document === 'undefined') {
     return null;
   }
 
   const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, width);
-  canvas.height = Math.max(1, height);
+  const scale = isSoft ? 1 : getSharpness();
+  canvas.width = Math.max(1, Math.ceil(width * scale));
+  canvas.height = Math.max(1, Math.ceil(height * scale));
   const context = canvas.getContext('2d');
-  return context === null ? null : { canvas, context };
+  if (context === null) {
+    return null;
+  }
+  if (scale !== 1) {
+    context.scale(scale, scale);
+  }
+  return { canvas, context, width: canvas.width / scale, height: canvas.height / scale };
 }
 
 // Camadas já pintadas, pelo nome
-const paintedLayers = new Map<string, HTMLCanvasElement>();
+const paintedLayers = createLayerCache<HTMLCanvasElement>();
 
 /**
  * Uma camada pintada uma vez só e depois carimbada em todo quadro (brilho, luz, chão marcado).

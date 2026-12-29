@@ -8,6 +8,7 @@
 import { useEffect, useRef } from 'react';
 
 import { getMapView } from '../../store/expeditionSelectors';
+import { setSharpness } from '../expedition/drawingTools';
 import { drawExpedition, VIEW_HEIGHT_PX, VIEW_WIDTH_PX } from '../expedition/mapRenderer';
 
 // =============================================================================
@@ -25,6 +26,7 @@ export function MapPreview({ mapId, name }: { mapId: string; name: string }) {
   useEffect(() => {
     const context = canvasRef.current?.getContext('2d') ?? null;
     if (context !== null) {
+      setSharpness(context, 1); // a mata pode ter deixado a dela
       drawExpedition(context, getMapView(mapId), null, []);
     }
   }, [mapId]);

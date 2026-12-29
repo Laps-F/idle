@@ -15,7 +15,7 @@ function paleta(bioma, hora) {
 function chao(k, mapa, pal, larg, alt) { k.fillStyle = pal.papel; k.fillRect(0, 0, larg, alt); M.fibra(k, larg, alt, pal.papel); k.fillStyle = pal.trilha; for (const c of M.regiao(mapa, ':', 5).casas) { M.poligono(k, c.pontos); k.fill(); } }
 
 // ---------------------------------------------------------------- 2. sombra: a luz é a pessoa. A dele cai sempre para trás, do lado oposto ao de quem joga (06-05)
-const carimboSombra = (chave, faz, cor, vira) => M.carimbo(`somb|${chave}|${cor}|${vira}`, 200, 200, (n) => { n.translate(100, 100); n.scale(vira, 1); n.translate(-60, -60); N.pintaSvg(n, faz()); n.setTransform(1, 0, 0, 1, 0, 0); n.globalCompositeOperation = 'source-in'; n.fillStyle = cor; n.fillRect(0, 0, 200, 200); });
+const carimboSombra = (chave, faz, cor, vira) => M.carimbo(`somb|${chave}|${cor}|${vira}`, 200, 200, (n) => { n.translate(100, 100); n.scale(vira, 1); n.translate(-60, -60); N.pintaSvg(n, faz()); n.setTransform(1, 0, 0, 1, 0, 0); n.globalCompositeOperation = 'source-in'; n.fillStyle = cor; n.fillRect(0, 0, n.canvas.width, n.canvas.height); });
 function sombra(A, chave, faz, x, pe, tam, comp, vira, ang) {
   const { k, pal } = A, cor = C.rala(pal.papel, pal.noite ? 1.3 : 1.36), c = carimboSombra(chave, faz, cor, vira), s = tam / 120;
   const u = Math.cos(ang), v = Math.sin(ang);

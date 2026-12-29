@@ -1,53 +1,51 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/expedition/ExpeditionCanvas.tsx
- * O que faz: o canvas da expedição. A cada quadro do navegador
- * (requestAnimationFrame), lê a store por fora do React e manda desenhar
- * (mapRenderer.ts). Também guarda os efeitos curtos do mapa: cada evento do tick
- * vira número que sobe, aro ou brilho (mapEffects.ts).
- *
- * Com a expedição pausada, um aviso cobre o mapa. Um clique nele (ou qualquer
- * tecla, em useExpeditionKeyboard) continua. O aviso é React comum: só muda ao
- * pausar e ao continuar. A escolha de bênção (BlessingChoice.tsx) cobre o mapa
- * do mesmo jeito, quando a barra de bênção enche.
+ * O que faz: o canvas da expedição, que ocupa a janela, e o mato de papel que enche a sobra em
+ * volta dele (forestBorder.ts). A cada quadro do navegador (requestAnimationFrame), lê a store por
+ * fora do React e manda desenhar (mapRenderer.ts). Também guarda os efeitos curtos do mapa: cada
+ * evento do tick vira número que sobe, aro ou brilho (mapEffects.ts).
  *
  * Por que fora do React: a personagem e as visagens mudam de lugar a cada
  * tick, perto de 60 vezes por segundo. Passar isso por estado do React
- * redesenharia a tela inteira. O componente é montado uma vez e só o canvas muda.
+ * redesenharia a tela inteira. O componente só redesenha quando a janela muda de tamanho.
  *
  * Mapa:
- *   1. Canvas
- *   2. Aviso de pausa
+ *   1. Mapa
+ *   2. Beira
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
-import {
-  readSceneFrame,
-  selectExpeditionMapView,
-  selectIsExpeditionPaused,
-} from '../../store/expeditionSelectors';
+import { readSceneFrame, selectExpeditionMapView } from '../../store/expeditionSelectors';
+import { selectIsDuelFloor } from '../../store/signSelectors';
 import { isTuningEnabled } from '../../store/tuning';
 import { useGameStore } from '../../store/useGameStore';
+import type { ForestWindow } from '../hooks/useForestView';
 import { getPreferences } from '../settings/preferences';
-import { BlessingChoice } from './BlessingChoice';
+import { setSharpness } from './drawingTools';
+import { drawBorderStrip, listBorderStrips } from './forestBorder';
+import type { BorderStrip, ForestView } from './forestBorder';
 import { addEffects, ageEffects } from './mapEffects';
 import type { MapEffect } from './mapEffects';
+import { DUEL_PALETTE, FOREST_PALETTE } from './mapPalette';
+import type { MapPalette } from './mapPalette';
 import { createDrawMemory, drawExpedition, VIEW_HEIGHT_PX, VIEW_WIDTH_PX } from './mapRenderer';
 
 // =============================================================================
 // =============================================================================
-// C A N V A S
+// M A P A
 
 const MS_PER_SECOND = 1000;
 
-interface ExpeditionCanvasProps {
-  isMenuOpen?: boolean; // com o Menu aberto, a pausa é dele, e o aviso não aparece
-}
-
-// Mapa da expedição, desenhado no canvas. Ocupa a largura toda e mantém a proporção.
-export function ExpeditionCanvas({ isMenuOpen = false }: ExpeditionCanvasProps) {
+export function ExpeditionCanvas({ size }: { size: ForestWindow }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { left, top, width, height, sharpness } = size.view;
+  const sharpnessRef = useRef(sharpness);
+
+  useEffect(() => {
+    sharpnessRef.current = sharpness;
+  }, [sharpness]);
 
   useEffect(() => {
     const context = canvasRef.current?.getContext('2d') ?? null;
@@ -67,14 +65,17 @@ export function ExpeditionCanvas({ isMenuOpen = false }: ExpeditionCanvasProps) 
       frameId = requestAnimationFrame(drawFrame); // antes de desenhar: um erro não apaga o mapa
       const elapsedSeconds = (time - lastTime) / MS_PER_SECOND;
       lastTime = time;
-      ageEffects(effects, elapsedSeconds);
-
       const snapshot = useGameStore.getState();
       const map = selectExpeditionMapView(snapshot);
 
+      // Com os detalhes abertos, os números que subiam param junto com a partida
+      if (!snapshot.isExpeditionPaused) {
+        ageEffects(effects, elapsedSeconds);
+      }
       if (map !== null) {
         const frame = readSceneFrame(snapshot);
         const { hasStrongWarnings } = getPreferences();
+        setSharpness(context, sharpnessRef.current);
         drawExpedition(context, map, frame, effects, hasFileNames, memory, hasStrongWarnings);
       }
     };
@@ -94,58 +95,73 @@ export function ExpeditionCanvas({ isMenuOpen = false }: ExpeditionCanvasProps) 
   }, []);
 
   return (
-    <div className="relative">
+    <>
       <canvas
         ref={canvasRef}
-        width={VIEW_WIDTH_PX}
-        height={VIEW_HEIGHT_PX}
-        className="block h-auto w-full border-2 border-tinta bg-tinta"
-        aria-label="Mapa da expedição. Ande com as setas ou com W, A, S e D."
+        width={Math.round(VIEW_WIDTH_PX * sharpness)}
+        height={Math.round(VIEW_HEIGHT_PX * sharpness)}
+        className="absolute block"
+        style={{ left, top, width, height }}
+        aria-label="Mapa da expedição. Ande com as setas ou com W, A, S e D. P abre os detalhes."
         role="img"
       />
-      <BlessingChoice />
-      {!isMenuOpen && <PauseNotice />}
-    </div>
+      <ForestBorder size={size} />
+    </>
   );
 }
 
 
 // =============================================================================
 // =============================================================================
-// A V I S O   D E   P A U S A
+// B E I R A
 
-// O aviso cobre o mapa inteiro, com a tinta transparente por cima
-const PAUSE_NOTICE_CLASS =
-  'absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-3 ' +
-  'bg-tinta/70 p-4 text-center text-jornal';
+// Paradas: só pintam de novo quando a janela muda ou quando o chão vira o do Duelo
+function ForestBorder({ size: { width, height, view } }: { size: ForestWindow }) {
+  const isDuel = useGameStore(selectIsDuelFloor);
+  const palette = isDuel ? DUEL_PALETTE : FOREST_PALETTE;
+  const strips = useMemo(
+    () => listBorderStrips(width / view.scale, height / view.scale),
+    [width, height, view],
+  );
+  return strips.map((strip) => (
+    <Strip key={strip.side} strip={strip} view={view} palette={palette} />
+  ));
+}
 
-const PAUSE_BUTTON_CLASS =
-  'border-2 border-jornal bg-jornal px-3 py-1.5 text-sm font-semibold text-tinta ' +
-  'hover:bg-jornal/85';
+interface StripProps {
+  strip: BorderStrip;
+  view: ForestView;
+  palette: MapPalette;
+}
 
-// Cobre o mapa enquanto a expedição está pausada. Clicar em qualquer ponto continua.
-function PauseNotice() {
-  const isPaused = useGameStore(selectIsExpeditionPaused);
-  const resumeExpedition = useGameStore((store) => store.resumeExpedition);
+function Strip({ strip, view: { scale, sharpness }, palette }: StripProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { side, width, height } = strip;
 
-  if (!isPaused) {
-    return null;
-  }
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext('2d') ?? null;
+    if (canvas === null || context === null) {
+      return;
+    }
+    canvas.width = Math.ceil(width * sharpness); // também limpa o que havia
+    canvas.height = Math.ceil(height * sharpness);
+    context.setTransform(sharpness, 0, 0, sharpness, 0, 0);
+    drawBorderStrip(context, strip, palette);
+  }, [strip, width, height, sharpness, palette]);
 
+  // Encostada na beira da janela dela
+  const corner = {
+    [side === 'right' ? 'right' : 'left']: 0,
+    [side === 'bottom' ? 'bottom' : 'top']: 0,
+  };
+  const place = { width: width * scale, height: height * scale };
   return (
-    <div
-      className={PAUSE_NOTICE_CLASS}
-      role="dialog"
-      aria-label="Expedição pausada"
-      onClick={resumeExpedition}
-    >
-      <p className="font-display text-3xl leading-none">Pausado</p>
-      <p className="text-sm">
-        O tempo, as visagens e as recargas pararam. A clareira também está parada.
-      </p>
-      <button type="button" className={PAUSE_BUTTON_CLASS}>
-        Continuar (qualquer tecla ou clique)
-      </button>
-    </div>
+    <canvas
+      ref={canvasRef}
+      className="pointer-events-none absolute"
+      style={{ ...place, ...corner }}
+      aria-hidden="true"
+    />
   );
 }

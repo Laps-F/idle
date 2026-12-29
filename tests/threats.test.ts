@@ -332,7 +332,7 @@ describe('quadro do canvas', () => {
     expect(getEdgeArrow(player, { x: 480, y: 20 })).not.toBeNull();
   });
 
-  it('o quadro com os avisos é desenhado (faixa e seta do Corpo-Seco)', () => {
+  it('o quadro com os avisos é desenhado (a seta do Corpo-Seco)', () => {
     const boss = createEnemy('corpo-seco', 29.5, { isBoss: true, uid: 9 });
     const vulto = createEnemy('vulto-da-capoeira', 12.5, { behaviorPhase: 'windup', uid: 2 });
     const mist = createFadingMist(3, 20.5, { x: 17.5, y: ROW }, 0.5);
@@ -341,7 +341,9 @@ describe('quadro do canvas', () => {
       createScene({ enemies: [boss], bossState: 'present', playerX: 1.5 }),
     );
 
-    expect(waiting.texts).toContain('Corpo-Seco chega em 5 s');
+    // A espera por ele saiu do canvas em 28/12/2026: é a caveira no cordel (forestSigns.test.tsx)
+    expect(waiting.texts.some((text) => text.includes('Corpo-Seco'))).toBe(false);
+    expect(waiting.lines.length).toBeGreaterThan(0); // a investida e a marca da Neblina
     expect(present.texts.some((text) => /^Corpo-Seco \d+$/.test(text))).toBe(true); // a seta
   });
 
@@ -423,20 +425,74 @@ describe('quadro do canvas', () => {
     expect(draw(0, 7.2)).not.toContain('Vulto da Capoeira 1'); // outra partida
   });
 
+  it('o nome de quem entra na troca aparece embaixo da figura por 1,5 segundo', () => {
+    const memory = createDrawMemory();
+    const [first] = createScene().team;
+    if (first === undefined) {
+      throw new Error('Deveria haver alguém em campo.');
+    }
+    const team = [first, { ...first, encantadoId: 'caipora' }];
+    const isNamed = (elapsedSeconds: number, activeIndex: number) =>
+      drawScene(
+        createScene({ playerX: 20.5, elapsedSeconds, team, activeIndex }),
+        false,
+        memory,
+      ).texts.includes(activeIndex === 1 ? 'Caipora' : 'Saci');
+
+    expect(isNamed(100, 0)).toBe(false); // no começo não é troca
+    expect(isNamed(101, 1)).toBe(true);
+    expect(isNamed(102.4, 1)).toBe(true);
+    expect(isNamed(102.6, 1)).toBe(false);
+    expect(isNamed(104, 0)).toBe(true);
+  });
+
+  it('"Clareira" e "Pegada" são escritas no começo e de perto, e não de longe', () => {
+    const memory = createDrawMemory();
+    const footprints = [{ uid: 1, encantadoId: 'caipora', x: 12.5, y: ROW }];
+    const read = (elapsedSeconds: number, playerX: number) => {
+      const scene = createScene({ playerX, elapsedSeconds, footprints });
+      const { texts } = drawScene(scene, false, memory);
+      return texts.filter((text) => /Clareira|Pegada/.test(text));
+    };
+    expect(read(0, 8.5)).toEqual(['← Clareira']);
+    expect(read(4.9, 8.5)).toEqual(['← Clareira']);
+    expect(read(5.1, 8.5)).toEqual([]);
+    expect(read(20, 10.5)).toEqual(['Pegada: Caipora']);
+    expect(read(30, 4.5)).toEqual(['← Clareira']);
+  });
+
+  it('a seta da borda nunca fica por cima dos rostos nem da pausa', () => {
+    const player = { x: 480, y: 288 };
+    const spots = Array.from({ length: 360 }, (_, degree) => {
+      const angle = (degree * Math.PI) / 180;
+      const target = { x: 480 + 3000 * Math.cos(angle), y: 288 + 3000 * Math.sin(angle) };
+      return getEdgeArrow(player, target) ?? target;
+    });
+    // Os rostos, a vida e a medalha: 5 por 3 ladrilhos no canto. A pausa e a conta da bolsa: 1,5
+    // por 2
+    const onBody = ({ x, y }: Point) => x < 5 * TILE_PX && y > 576 - 3 * TILE_PX;
+    const onPause = ({ x, y }: Point) => x > VIEW_WIDTH_PX - 1.5 * TILE_PX && y < 2 * TILE_PX;
+    expect(spots.filter(onBody)).toEqual([]);
+    expect(spots.filter(onPause)).toEqual([]);
+    expect(spots.every(({ x, y }) => x > 0 && x < VIEW_WIDTH_PX && y > 0 && y < 576)).toBe(true);
+  });
+
   it('nome de visagem e de arquivo só aparecem quando pedem', () => {
     const scene = createScene({
       playerX: 5.5,
       enemies: [createEnemy('vulto-da-capoeira', 9.5)],
       footprints: [{ uid: 1, encantadoId: 'caipora', x: 7.5, y: ROW }],
+      elapsedSeconds: 2, // "Clareira" some depois dos primeiros segundos
     });
     const playing = drawScene(scene).texts;
     const tuning = drawScene(scene, true).texts;
 
     expect(playing.filter((text) => text.endsWith('.png'))).toEqual([]);
     expect(playing).not.toContain('Vulto da Capoeira 1');
-    for (const text of ['Saci', 'Pegada: Caipora', '← Clareira']) {
+    for (const text of ['Pegada: Caipora', '← Clareira']) {
       expect(playing).toContain(text);
     }
+    expect(playing).not.toContain('Saci'); // de quem está em campo, só ao trocar
     const names = ['Vulto da Capoeira 1', 'saci.png', 'vulto-da-capoeira.png', 'tree.png'];
     for (const text of [...names, 'portal.png']) {
       expect(tuning).toContain(text);

@@ -19,7 +19,7 @@
  */
 
 import type { SceneMudFrame } from '../../store/expeditionSelectors';
-import { getGrain, TILE_PX, toScreen } from './drawingTools';
+import { createLayerCache, getGrain, snap, TILE_PX, toScreen } from './drawingTools';
 import type { Camera } from './mapGround';
 import { createLayer } from './spriteImages';
 
@@ -73,7 +73,7 @@ export function drawMudPools(
 // D E S E N H O   D E   U M A   P O Ç A
 
 // Desenhos já pintados, por parte, variante e raio
-const stamps = new Map<string, HTMLCanvasElement>();
+const stamps = createLayerCache<HTMLCanvasElement>();
 
 function drawPool(
   context: CanvasRenderingContext2D,
@@ -88,7 +88,7 @@ function drawPool(
   const canvas = stamps.get(key) ?? createStamp(key, part, reach, variant);
 
   if (canvas !== null) {
-    context.drawImage(canvas, Math.round(x) - reach, Math.round(y) - reach);
+    context.drawImage(canvas, snap(x) - reach, snap(y) - reach, 2 * reach, 2 * reach);
     return;
   }
 

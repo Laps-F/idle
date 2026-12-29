@@ -3,7 +3,8 @@
  * Arquivo: src/components/menu/MenuPages.tsx
  * O que faz: as páginas do Menu, uma por vez, na mesma folha encostada à esquerda: o próprio Menu,
  * "Como jogar", "Configurações", "Guardar o jogo" e as janelas de exportar, trazer e apagar. Fechar
- * uma página volta à de antes. A capa abre direto a que precisa (firstPage).
+ * uma página volta à de antes. A capa e os detalhes da mata abrem direto a que precisam
+ * (firstPage).
  *
  * Mapa:
  *   1. Páginas
@@ -34,14 +35,12 @@ export type MenuPage =
   | 'apagar';
 
 interface MenuPagesProps {
-  place: 'capa' | 'clareira' | 'mata';
   firstPage?: MenuPage; // a que abre. Padrão: o próprio Menu
   onClose: () => void;
   onShowCover?: () => void;
 }
 
 export function MenuPages({
-  place,
   firstPage = 'menu',
   onClose,
   onShowCover,
@@ -57,12 +56,7 @@ export function MenuPages({
     case 'menu':
       return (
         <Modal key={page} title="Menu" placement="side" onClose={onClose}>
-          <FirstPage
-            place={place}
-            onClose={onClose}
-            onOpen={setPage}
-            onShowCover={onShowCover}
-          />
+          <FirstPage onClose={onClose} onOpen={setPage} onShowCover={onShowCover} />
         </Modal>
       );
     case 'como':
@@ -116,13 +110,10 @@ interface FirstPageProps extends MenuPagesProps {
   onOpen: (page: MenuPage) => void;
 }
 
-function FirstPage({ place, onClose, onOpen, onShowCover }: FirstPageProps) {
-  const leaveExpedition = useGameStore((store) => store.leaveExpedition);
-  const isInForest = place === 'mata';
-
+function FirstPage({ onClose, onOpen, onShowCover }: FirstPageProps) {
   return (
     <div className="space-y-3">
-      <p>{isInForest ? 'A mata espera.' : 'A clareira segue rendendo.'}</p>
+      <p>A clareira segue rendendo.</p>
       <Button variant="solid" className={ROW_CLASS} onClick={onClose} data-autofocus>
         Continuar
       </Button>
@@ -132,15 +123,9 @@ function FirstPage({ place, onClose, onOpen, onShowCover }: FirstPageProps) {
       <Button className={ROW_CLASS} onClick={() => onOpen('configuracoes')}>
         Configurações
       </Button>
-      {isInForest ? (
-        <Button className={ROW_CLASS} onClick={leaveExpedition}>
-          Voltar com a bolsa
-        </Button>
-      ) : (
-        <Button className={ROW_CLASS} onClick={() => onOpen('guardar')}>
-          Guardar o jogo
-        </Button>
-      )}
+      <Button className={ROW_CLASS} onClick={() => onOpen('guardar')}>
+        Guardar o jogo
+      </Button>
       {onShowCover !== undefined && (
         <Button className={ROW_CLASS} onClick={onShowCover}>
           Capa

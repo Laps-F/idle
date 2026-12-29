@@ -127,7 +127,7 @@ export function toEffects(event: SceneEventView): MapEffect[] {
     case 'special':
       return [ring(RING_COLOR, Math.max(event.radius, SPECIAL_RING_MIN_RADIUS))];
     case 'swap':
-      return [ring(RING_COLOR, SPECIAL_RING_MIN_RADIUS)]; // o nome aparece no painel ao lado
+      return [ring(RING_COLOR, SPECIAL_RING_MIN_RADIUS)]; // o nome aparece embaixo da figura
 
     case 'splash':
       return [at({ kind: 'splash', radius: event.radius })];

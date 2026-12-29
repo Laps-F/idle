@@ -1,12 +1,11 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/expedition/mapRenderer.ts
- * O que faz: desenha um quadro da expedição no canvas: chão, passagem de
- * volta, pegadas de Rastro, prêmios da mata, visagens, golpes, a personagem, o
- * alcance do golpe, os efeitos e o painel por cima do mapa (vida, tempo, bolsa,
- * Rastros e golpe especial). Não decide nada do jogo: só pinta o que recebe
- * (MapView e SceneFrame, de src/store/expeditionSelectors.ts). Quem chama a
- * cada quadro é ExpeditionCanvas.tsx.
+ * O que faz: desenha um quadro da expedição no canvas: chão, passagem de volta, pegadas de Rastro,
+ * prêmios da mata, visagens, golpes, a personagem, o alcance do golpe e os efeitos. Vida, tempo e
+ * golpe especial não estão aqui: são sinais por cima do mapa (src/components/forest). Não decide
+ * nada do jogo: só pinta o que recebe (MapView e SceneFrame, de src/store/expeditionSelectors.ts).
+ * Quem chama a cada quadro é ExpeditionCanvas.tsx.
  *
  * Quem desenha o quê:
  *   - creatureShapes.ts   a forma de cada encantado e de cada visagem
@@ -28,17 +27,17 @@
  *   - mapEffects.ts       números que sobem, aros e brilhos curtos
  *   - edgeArrows.ts       onde fica a seta do que está fora da tela
  *   - drawingTools.ts     medidas do canvas, traço e texto com contorno
- *   - este arquivo        a ordem das camadas, os avisos e o painel
+ *   - este arquivo        a ordem das camadas e os avisos
  *
- * Quem é quem se lê pela forma. Nome escrito, só o do Corpo-Seco, o de quem está
- * em campo, "Pegada", "Laço" e "Clareira". O nome e o nível das visagens e o nome
+ * Quem é quem se lê pela forma. Nome escrito, só o do Corpo-Seco e, por um instante ou de perto,
+ * o de quem entrou em campo, "Pegada", "Laço" e "Clareira". O nome e o nível das visagens e o nome
  * do arquivo de cada imagem só aparecem quando pedem (hasFileNames, ligado por
  * "?ajustes"). Aí, de nomes que se cobririam, enemyNames.ts escolhe um.
  *
  * Avisos de perigo, só desenho, a partir de frame.threats (src/store/threatSelectors.ts). Decisão
  * do CEO de 27/12/2026: todos são riscados no chão e ficam por baixo das figuras. Aberto ainda
- * mira, fechado já vem (groundMarks.ts). Em cima das figuras só há o "!" de quem vai investir. Os
- * últimos segundos antes do Corpo-Seco têm uma faixa no alto. Fora da tela, ele tem seta na beira.
+ * mira, fechado já vem (groundMarks.ts). Em cima das figuras só há o "!" de quem vai investir.
+ * Fora da tela, o Corpo-Seco tem seta na beira.
  *
  * As visagens não têm barra de vida (decisão do CEO de 27/12/2026): a que está quase caindo abre
  * cinco talhos no corpo.
@@ -49,13 +48,11 @@
  *   3. Câmera
  *   4. Camadas do mapa: passagem, pegadas, visagens e personagem
  *   5. Avisos de perigo
- *   6. Painel por cima do mapa
- *   7. Peças de desenho
- *   8. Nomes para quem desenvolve, só com "?ajustes"
+ *   6. Peças de desenho
+ *   7. Nomes para quem desenvolve, só com "?ajustes"
  */
 
 import type { MapView, SceneEnemyFrame, SceneFrame } from '../../store/expeditionSelectors';
-import { formatDuration, formatNumber } from '../../utils/format';
 import { createShotMemory, drawProjectiles } from './attackDrawing';
 import type { ShotMemory } from './attackDrawing';
 import {
@@ -74,7 +71,6 @@ import {
 } from './dangerLanes';
 import {
   createDuelMemory,
-  drawDuelHud,
   drawDuelMarks,
   drawFarewell,
   drawStunned,
@@ -87,10 +83,9 @@ import { createMotionMemory, PLAYER_KEY, readFigurePoses } from './figureMotion'
 import type { FigurePoint, FigurePose, MotionMemory } from './figureMotion';
 import {
   drawCenteredText,
-  HUD_HEIGHT,
   PAPER_COLOR,
+  snap,
   strokeOutlined,
-  TEAM_STRIP_HEIGHT,
   TILE_PX,
   toScreen,
   VIEW_HEIGHT_PX,
@@ -142,7 +137,6 @@ import type { SpriteSlot } from './sprites';
 // Tamanho do desenho da personagem e das visagens, em ladrilhos (a colisão é menor)
 export const FIGURE_SIZE = 1.1;
 const BOSS_FIGURE_SIZE = 1.8; // o chefe do fim, maior que as visagens
-const BAR_WIDTH = 0.7; // barra de vida e de ataque, em partes da figura
 
 // Pegada: menor que as figuras, para parecer coisa no chão
 const FOOTPRINT_SIZE = 0.6;
@@ -157,16 +151,12 @@ const STUNNED_LEAN_DEGREES = 24; // o Corpo-Seco tonto, tombado para a frente
 const STUNNED_MARGIN = 44; // folga do carimbo: tombado, ele passa da prancha
 
 const BACKGROUND_COLOR = '#1b1612';
-const HP_COLOR = '#b3301a'; // a vida da comitiva. A de quem é contra ela nunca é vermelha.
-const ATTACK_COLOR = '#e8b93a';
-const SPECIAL_COLOR = '#8fd3ff';
+const PLAYER_COLOR = '#e8b93a'; // o aro de quem está em campo
 const HURT_COLOR = '#ff5a3c';
 const RANGE_COLOR = 'rgba(27, 22, 18, 0.45)';
-const HUD_BACKGROUND = 'rgba(27, 22, 18, 0.75)';
-const BOSS_BAND_COLOR = 'rgba(27, 22, 18, 0.88)'; // faixa e seta do Corpo-Seco: relógio, e não dano
+const BOSS_ARROW_COLOR = 'rgba(27, 22, 18, 0.88)'; // relógio, e não dano
 const LABEL_FONT = '9px sans-serif';
 const NAME_FONT = 'bold 11px sans-serif';
-const HUD_FONT = 'bold 14px sans-serif';
 const SIGN_FONT = 'bold 22px sans-serif'; // o "!" e o "?" em cima da visagem
 
 const BOSS_ARROW_PX = 26; // seta do Corpo-Seco fora da tela
@@ -178,6 +168,12 @@ const SIGN_GAP_PX = 26; // "!" ou "?" mais perto um do outro que isto viram um s
 const PRIZE_COVER_TILES = 1.2; // prêmio com perigo mais perto que isto fica por baixo do risco
 
 const GATE_PX = 68; // a porteira de volta, maior que o ladrilho dela, para se ver de longe
+
+// As palavras do mapa só aparecem quando servem (docs/direcao-arte/01d-mata.md, seção 1)
+const NAME_SECONDS = 1.5; // o nome de quem entrou em campo, depois da troca
+const GATE_NAME_SECONDS = 5; // "Clareira", no começo da partida
+const GATE_NAME_TILES = 4; // e perto dela
+const FOOTPRINT_NAME_TILES = 3; // de quem é a pegada
 
 // Vida baixa: o aviso ao lado de quem está em campo
 const LOW_LIFE_SHARE = 0.3;
@@ -195,6 +191,14 @@ export interface DrawMemory {
   botija: BotijaMemory;
   shots: ShotMemory;
   duel: DuelMemory;
+  field: FieldMemory;
+}
+
+// Quem está em campo e quanto faltava da partida quando entrou. Null: ninguém entrou por troca.
+interface FieldMemory {
+  activeId: string | null;
+  swappedAt: number | null;
+  startedAt: number | null; // quanto faltava no primeiro quadro
 }
 
 // Memória vazia, para o começo de uma partida
@@ -207,6 +211,7 @@ export function createDrawMemory(): DrawMemory {
     botija: createBotijaMemory(),
     shots: createShotMemory(),
     duel: createDuelMemory(),
+    field: { activeId: null, swappedAt: null, startedAt: null },
   };
 }
 
@@ -220,7 +225,8 @@ type FigurePoses = ReadonlyMap<number, FigurePose>;
 /**
  * Desenha um quadro inteiro da expedição.
  *
- * @param context Contexto 2D do canvas, com VIEW_WIDTH_PX por VIEW_HEIGHT_PX.
+ * @param context Contexto 2D do canvas, já no aumento da janela (setSharpness, em
+ *   drawingTools.ts). As contas daqui são em VIEW_WIDTH_PX por VIEW_HEIGHT_PX.
  * @param map Desenho do mapa (ladrilhos e passagem de volta).
  * @param frame O que está no mapa agora. Null: só o chão aparece.
  * @param effects Efeitos curtos: números que sobem, aros e brilhos (mapEffects.ts).
@@ -239,6 +245,9 @@ export function drawExpedition(
   hasStrongWarnings = false,
 ): void {
   const isSameMap = frame !== null && frame.mapId === map.id;
+  if (isSameMap) {
+    rememberField(memory.field, frame);
+  }
   const camera = getCamera(map, isSameMap ? frame : null);
   const floorShare = isSameMap ? (frame.duel?.floorShare ?? 0) : 0;
   const palette = getPalette(floorShare > 0.5 ? 'duelo' : 'mata', hasStrongWarnings);
@@ -255,7 +264,7 @@ export function drawExpedition(
   } else if (isSameMap && frame.threats.isBossArrivalSoon) {
     prepareGround(map, TILE_PX, DUEL_PALETTE); // antes do galo, para a troca não engasgar
   }
-  drawExit(context, map, camera);
+  drawExit(context, map, camera, isSameMap ? frame : null, memory.field);
   if (hasFileNames) {
     drawTileFileNames(context, map, camera);
   }
@@ -307,7 +316,7 @@ export function drawExpedition(
       drawEnemyNames(context, frame, camera, memory.names);
     }
     drawProjectiles(context, frame, memory.shots, camera);
-    drawPlayer(context, frame, camera, poses);
+    drawPlayer(context, frame, camera, poses, memory.field);
     if (forest.mule !== null) {
       drawMule(context, forest.mule, camera, secondsLeft);
     }
@@ -328,11 +337,9 @@ export function drawExpedition(
           : { x: toScreen(boss.x, camera.left), y: toScreen(boss.y, camera.top) };
       drawFarewell(context, frame.duel, memory.duel, player, bossPlace, hasDuelWarning(frame));
     }
-    drawHud(context, frame);
     drawTurnTitle(context, frame.forest, memory.forest, frame.secondsLeft, player.y);
     drawStumpArrows(context, frame.forest.stumps, camera, player);
     drawBotijaArrow(context, frame.forest.botija, camera, player);
-    drawBossArrival(context, frame);
     drawBossEdgeArrow(context, frame, camera);
   }
 }
@@ -342,9 +349,22 @@ export function drawExpedition(
 // =============================================================================
 // C Â M E R A
 
-// A câmera segue a personagem sem mostrar o lado de fora do mapa. Pixel inteiro: o chão, que é
-// uma imagem só, não borra ao andar.
-function getCamera(map: MapView, frame: SceneFrame | null): Camera {
+type PlayerPlace = Pick<SceneFrame, 'playerX' | 'playerY'>;
+
+interface Spot {
+  x: number;
+  y: number;
+}
+
+// Onde um ponto do mapa, em ladrilhos, cai na vista de agora, em pixels do mapa
+export function getSpotInView(map: MapView, place: PlayerPlace, point: Spot): Spot {
+  const camera = getCamera(map, place);
+  return { x: toScreen(point.x, camera.left), y: toScreen(point.y, camera.top) };
+}
+
+// A câmera segue a personagem sem mostrar o lado de fora do mapa. Em ponto inteiro do canvas: o
+// chão, que é uma imagem só, não borra ao andar.
+function getCamera(map: MapView, frame: PlayerPlace | null): Camera {
   const mapWidth = map.width * TILE_PX;
   const mapHeight = map.height * TILE_PX;
   // Sem ninguém no mapa, como na vista da Porteira, a passagem de volta é o assunto
@@ -352,8 +372,8 @@ function getCamera(map: MapView, frame: SceneFrame | null): Camera {
   const focusY = (frame === null ? map.exit.y : frame.playerY) * TILE_PX;
 
   return {
-    left: Math.round(clampCamera(focusX - VIEW_WIDTH_PX / 2, mapWidth, VIEW_WIDTH_PX)),
-    top: Math.round(clampCamera(focusY - VIEW_HEIGHT_PX / 2, mapHeight, VIEW_HEIGHT_PX)),
+    left: snap(clampCamera(focusX - VIEW_WIDTH_PX / 2, mapWidth, VIEW_WIDTH_PX)),
+    top: snap(clampCamera(focusY - VIEW_HEIGHT_PX / 2, mapHeight, VIEW_HEIGHT_PX)),
   };
 }
 
@@ -370,8 +390,29 @@ function clampCamera(wanted: number, mapSize: number, viewSize: number): number 
 // =============================================================================
 // C A M A D A S   D O   M A P A
 
-// Passagem de volta: o bloco e o aviso de para onde leva
-function drawExit(context: CanvasRenderingContext2D, map: MapView, camera: Camera): void {
+// Guarda quem está em campo. A troca é quando muda: no começo da partida, ninguém foi trocado.
+function rememberField(field: FieldMemory, { activeId, secondsLeft }: SceneFrame): void {
+  field.startedAt ??= secondsLeft;
+  if (field.activeId !== null && field.activeId !== activeId) {
+    field.swappedAt = secondsLeft;
+  }
+  field.activeId = activeId;
+}
+
+// Se um ponto do mapa está a até "tiles" ladrilhos de quem joga
+function isNear(frame: SceneFrame, x: number, y: number, tiles: number): boolean {
+  return Math.hypot(x - frame.playerX, y - frame.playerY) <= tiles;
+}
+
+// Passagem de volta. Para onde ela leva está escrito no começo e quando se chega perto. Sem
+// ninguém no mapa (a vista da Porteira), sempre.
+function drawExit(
+  context: CanvasRenderingContext2D,
+  map: MapView,
+  camera: Camera,
+  frame: SceneFrame | null,
+  field: FieldMemory,
+): void {
   const x = toScreen(map.exit.x, camera.left);
   const y = toScreen(map.exit.y, camera.top);
   if (canDrawShapes() && getSpriteImage(EXIT_SPRITE.file) === null) {
@@ -380,7 +421,12 @@ function drawExit(context: CanvasRenderingContext2D, map: MapView, camera: Camer
   } else {
     drawSlot(context, EXIT_SPRITE, x, y, TILE_PX);
   }
-  drawCenteredText(context, '← Clareira', x + TILE_PX / 2, y + TILE_PX - GATE_PX - 2, NAME_FONT);
+  const isStart =
+    frame !== null && (field.startedAt ?? 0) - frame.secondsLeft < GATE_NAME_SECONDS;
+  const [centerX, centerY] = [map.exit.x + 0.5, map.exit.y + 0.5];
+  if (frame === null || isStart || isNear(frame, centerX, centerY, GATE_NAME_TILES)) {
+    drawCenteredText(context, '← Clareira', x + TILE_PX / 2, y + TILE_PX - GATE_PX - 2, NAME_FONT);
+  }
 }
 
 // Onde a personagem está na tela, em pixels
@@ -405,7 +451,7 @@ function drawAttackRange(context: CanvasRenderingContext2D, frame: SceneFrame, c
   context.setLineDash([]);
 }
 
-// Cada pegada: a marca de um pé no chão, com o nome de quem deixou (ou "Laço", na de laço)
+// Cada pegada: a marca de um pé no chão. De perto, o nome de quem deixou (ou "Laço", na de laço)
 function drawFootprints(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
   const size = FOOTPRINT_SIZE * TILE_PX;
 
@@ -421,8 +467,10 @@ function drawFootprints(context: CanvasRenderingContext2D, frame: SceneFrame, ca
       pose: STILL_POSE,
       seconds: 0,
     });
-    const label = footprint.isBond ? 'Laço' : `Pegada: ${footprint.name}`;
-    drawCenteredText(context, label, x, y - size / 2 - 4, NAME_FONT);
+    if (isNear(frame, footprint.x, footprint.y, FOOTPRINT_NAME_TILES)) {
+      const label = footprint.isBond ? 'Laço' : `Pegada: ${footprint.name}`;
+      drawCenteredText(context, label, x, y - size / 2 - 4, NAME_FONT);
+    }
   }
 }
 
@@ -445,8 +493,8 @@ function listFigurePoints(frame: SceneFrame): FigurePoint[] {
   return [player, ...enemies];
 }
 
-// Cada visagem: figura e estado. O chefe é maior, e a vida dele fica na faixa de cima. Quem some
-// vira só contorno. Quem está mais embaixo na tela passa na frente.
+// Cada visagem: figura e estado. O chefe é maior, e a vida dele fica nos sinais do alto. Quem
+// some vira só contorno. Quem está mais embaixo na tela passa na frente.
 function drawEnemies(
   context: CanvasRenderingContext2D,
   frame: SceneFrame,
@@ -548,21 +596,21 @@ function drawEnemySigns(context: CanvasRenderingContext2D, frame: SceneFrame, ca
 function drawFootRing(context: CanvasRenderingContext2D, x: number, footY: number): void {
   context.beginPath();
   context.ellipse(x, footY - 1, 0.52 * TILE_PX, 0.2 * TILE_PX, 0, 0, 2 * Math.PI);
-  strokeOutlined(context, ATTACK_COLOR, 2);
+  strokeOutlined(context, PLAYER_COLOR, 2);
 }
 
-// A personagem (vermelha ao levar golpe), a barra de ataque embaixo dela e quem está em campo
+// A personagem (vermelha ao levar golpe) e, logo depois da troca, o nome de quem entrou
 function drawPlayer(
   context: CanvasRenderingContext2D,
   frame: SceneFrame,
   camera: Camera,
   poses: FigurePoses,
+  field: FieldMemory,
 ): void {
   const size = FIGURE_SIZE * TILE_PX;
   const x = toScreen(frame.playerX, camera.left);
   const y = toScreen(frame.playerY, camera.top);
   const bottom = y + size / 2;
-  const name = frame.team.find((member) => member.isActive)?.name ?? '';
 
   drawFootRing(context, x, bottom);
   // No Redemoinho, a personagem fica meio sumida
@@ -578,9 +626,10 @@ function drawPlayer(
     tint: frame.isHurt ? 'hurt' : 'none',
   });
   context.globalAlpha = 1;
-  const barWidth = size * BAR_WIDTH;
-  drawBar(context, x - barWidth / 2, bottom + 3, barWidth, frame.attackProgress, ATTACK_COLOR);
-  drawCenteredText(context, name, x, bottom + 21, NAME_FONT);
+  if (field.swappedAt !== null && field.swappedAt - frame.secondsLeft < NAME_SECONDS) {
+    const name = frame.team.find((member) => member.isActive)?.name ?? '';
+    drawCenteredText(context, name, x, bottom + 16, NAME_FONT);
+  }
 
   if (frame.hpFraction > 0 && frame.hpFraction <= LOW_LIFE_SHARE) {
     const beat = 2 * Math.sin(frame.secondsLeft * 8);
@@ -657,21 +706,6 @@ function isUnderDanger({ x, y }: { x: number; y: number }, { threats }: SceneFra
   );
 }
 
-// Faixa no alto do mapa nos últimos segundos antes de o Corpo-Seco chegar
-function drawBossArrival(context: CanvasRenderingContext2D, frame: SceneFrame): void {
-  const seconds = frame.threats.bossArrivalSeconds;
-
-  if (seconds === null || !frame.threats.isBossArrivalSoon) {
-    return;
-  }
-
-  const top = HUD_HEIGHT + 6;
-  context.fillStyle = BOSS_BAND_COLOR;
-  context.fillRect(VIEW_WIDTH_PX / 2 - 170, top, 340, 30);
-  const text = `Corpo-Seco chega em ${Math.ceil(seconds)} s`;
-  drawCenteredText(context, text, VIEW_WIDTH_PX / 2, top + 20, HUD_FONT, PAPER_COLOR);
-}
-
 // Seta na borda da tela apontando para o Corpo-Seco quando ele está fora dela
 function drawBossEdgeArrow(context: CanvasRenderingContext2D, frame: SceneFrame, camera: Camera) {
   const boss = frame.threats.boss;
@@ -687,98 +721,11 @@ function drawBossEdgeArrow(context: CanvasRenderingContext2D, frame: SceneFrame,
     return;
   }
 
-  context.fillStyle = BOSS_BAND_COLOR;
+  context.fillStyle = BOSS_ARROW_COLOR;
   drawArrowHead(context, arrow.x, arrow.y, arrow.angle, BOSS_ARROW_PX);
   const labelY = arrow.y + (arrow.y < VIEW_HEIGHT_PX / 2 ? 26 : -18);
   const labelX = Math.max(60, Math.min(VIEW_WIDTH_PX - 60, arrow.x));
   drawCenteredText(context, `Corpo-Seco ${Math.round(boss.distance)}`, labelX, labelY, NAME_FONT);
-}
-
-
-
-// =============================================================================
-// =============================================================================
-// P A I N E L   P O R   C I M A   D O   M A P A
-
-// Vida e golpe especial à esquerda, tempo no meio, bolsa e Rastros à direita
-function drawHud(context: CanvasRenderingContext2D, frame: SceneFrame): void {
-  const barWidth = 220;
-  const isSpecialReady = frame.specialReadiness >= 1;
-
-  context.fillStyle = HUD_BACKGROUND;
-  context.fillRect(0, 0, VIEW_WIDTH_PX, HUD_HEIGHT);
-
-  drawHudText(context, `Vida ${formatNumber(frame.hp)} / ${formatNumber(frame.maxHp)}`, 12, 18);
-  drawBar(context, 12, 26, barWidth, frame.hpFraction, HP_COLOR, 8);
-
-  const specialLabel = isSpecialReady ? 'Espaço: golpe especial pronto' : 'Golpe especial';
-  drawHudText(context, specialLabel, 260, 18);
-  drawBar(context, 260, 26, 200, frame.specialReadiness, SPECIAL_COLOR, 8);
-
-  if (frame.duel?.phase === 'fight') {
-    drawDuelHud(context, frame.duel);
-  } else {
-    drawTimeAndBag(context, frame);
-  }
-
-  if (frame.team.length > 1) {
-    drawTeamStrip(context, frame);
-  }
-}
-
-// O tempo da partida, a bolsa e os Rastros. No Duelo, o lugar é da vida dele (duelDrawing.ts).
-function drawTimeAndBag(context: CanvasRenderingContext2D, frame: SceneFrame): void {
-  drawHudText(context, `Falta ${formatDuration(Math.ceil(frame.secondsLeft))}`, 640, 30, 'center');
-  const loot = formatNumber(frame.lootCount);
-  const bagText = `Bolsa: ${loot} · Rastros: ${formatNumber(frame.trailCount)}`;
-  drawHudText(context, bagText, VIEW_WIDTH_PX - 12, 30, 'right');
-}
-
-// Faixa de baixo: quem saiu, com a tecla, a vida e a recarga do golpe de cada um
-function drawTeamStrip(context: CanvasRenderingContext2D, frame: SceneFrame): void {
-  const top = VIEW_HEIGHT_PX - TEAM_STRIP_HEIGHT;
-  const slotWidth = 220;
-
-  context.fillStyle = HUD_BACKGROUND;
-  context.fillRect(0, top, VIEW_WIDTH_PX, TEAM_STRIP_HEIGHT);
-
-  frame.team.forEach((member, index) => {
-    const left = 12 + index * (slotWidth + 16);
-    const name = `${member.key} ${member.name}`;
-    const label = member.isDown ? `${name} (caiu)` : name;
-
-    context.globalAlpha = member.isDown ? 0.4 : 1;
-    if (member.isActive) {
-      context.strokeStyle = ATTACK_COLOR;
-      context.lineWidth = 2;
-      context.strokeRect(left - 6, top + 4, slotWidth + 12, TEAM_STRIP_HEIGHT - 8);
-    }
-    drawHudText(context, label, left, top + 20);
-    drawBar(context, left, top + 26, slotWidth, member.hpFraction, HP_COLOR, 6);
-    drawBar(context, left, top + 34, slotWidth, member.specialReadiness, SPECIAL_COLOR, 3);
-    context.globalAlpha = 1;
-  });
-
-  const swapLeft = 12 + frame.team.length * (slotWidth + 16);
-  const swapLabel = frame.swapReadiness >= 1 ? 'Troca pronta' : 'Troca';
-  drawHudText(context, swapLabel, swapLeft, top + 20);
-  const swapWidth = VIEW_WIDTH_PX - swapLeft - 12;
-  drawBar(context, swapLeft, top + 26, swapWidth, frame.swapReadiness, ATTACK_COLOR, 6);
-}
-
-// Texto do painel, claro sobre o fundo escuro
-function drawHudText(
-  context: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  align: CanvasTextAlign = 'left',
-): void {
-  context.font = HUD_FONT;
-  context.textAlign = align;
-  context.textBaseline = 'alphabetic';
-  context.fillStyle = PAPER_COLOR;
-  context.fillText(text, x, y);
 }
 
 
@@ -791,22 +738,6 @@ function splitBy<Item>(items: readonly Item[], test: (item: Item) => boolean): [
   return [items.filter(test), items.filter((item) => !test(item))];
 }
 
-// Barra com fundo claro e a parte cheia colorida
-function drawBar(
-  context: CanvasRenderingContext2D,
-  left: number,
-  top: number,
-  width: number,
-  fraction: number,
-  color: string,
-  height = 4,
-): void {
-  const filled = Math.max(0, Math.min(1, fraction)) * width;
-  context.fillStyle = PAPER_COLOR;
-  context.fillRect(left, top, width, height);
-  context.fillStyle = color;
-  context.fillRect(left, top, filled, height);
-}
 
 // =============================================================================
 // =============================================================================

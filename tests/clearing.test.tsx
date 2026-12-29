@@ -12,6 +12,8 @@
  *   2. Ir e voltar
  *   3. A luta segue
  *   4. Carimbos
+ *   5. Parecer que se aperta
+ *   6. Caber na tela
  */
 
 import { act } from 'react';
@@ -261,6 +263,107 @@ describe('a porta só chama quando há algo a fazer', () => {
     await enterPlace('Venda');
     await leavePlace();
     expect(getStamp('Venda')).toBeNull();
+  });
+});
+
+
+// =============================================================================
+// =============================================================================
+// P A R E C E R   Q U E   S E   A P E R T A
+
+// Pedido do CEO em 28/12/2026: dá para ver que a porta se aperta sem passar o mouse. O contraste,
+// de dia e à noite, foi medido num navegador de verdade (docs/HISTORICO.md).
+describe('a porta parece uma coisa que se aperta', () => {
+  const readDrawing = (door: Element) => door.querySelector('svg')?.getAttribute('class') ?? '';
+  const listCalling = () => PLACES.filter((name) => readDrawing(findDoor(name)).includes('milho'));
+
+  it('aberta é papel com sombra dura, sempre, e não só com o mouse em cima', () => {
+    for (const name of PLACES) {
+      const drawing = readDrawing(findDoor(name));
+      expect(drawing).toContain('text-[var(--porta)]');
+      expect(drawing).toContain('drop-shadow');
+      expect(drawing).not.toContain('hover');
+      const label = [...findDoor(name).querySelectorAll('span span')][0];
+      expect(label?.className).toMatch(/(^| )shadow-\[/);
+    }
+  });
+
+  it('com várias novidades só uma chama. As outras guardam o carimbo', async () => {
+    expect(listCalling()).toEqual([]);
+    await enterPlace('Venda');
+    await leavePlace();
+    const trip = { mapId: 'beira-da-mata', outcome: 'voltou' } as unknown as ExpeditionLogEntry;
+    await act(async () => {
+      getState().debugGrantGold(5000);
+      useGameStore.setState({ expeditionLog: [trip] });
+    });
+    expect(listCalling()).toEqual(['Venda']);
+    await act(async () =>
+      useGameStore.setState({ trails: { caipora: 3 }, inventory: { 'mel-silvestre': 50 } }),
+    );
+    expect(getStamp('Fogueira')).toBe('Pacto');
+    expect(getStamp('Venda')).toBe('Gastar');
+    expect(listCalling()).toEqual(['Fogueira']);
+    expect(host.querySelectorAll('.door-hop')).toHaveLength(1);
+
+    await enterPlace('Fogueira');
+    await leavePlace();
+    expect(listCalling()).toEqual(['Venda']);
+  });
+
+  it('ao fechar a janela da volta, o foco cai na porta que chama ou na Porteira', async () => {
+    const comeBack = async () => {
+      await act(async () => {
+        getState().startExpedition('beira-da-mata');
+        getState().leaveExpedition();
+      });
+      expect(document.querySelector('[aria-modal=true]')).not.toBeNull();
+      await press('Enter');
+      expect(document.querySelector('[aria-modal=true]')).toBeNull();
+    };
+    await comeBack();
+    expect(listCalling()).toEqual([]);
+    expect(document.activeElement).toBe(findDoor('Porteira'));
+
+    await act(async () =>
+      useGameStore.setState({ trails: { caipora: 3 }, inventory: { 'mel-silvestre': 50 } }),
+    );
+    await comeBack();
+    expect(listCalling()).toEqual(['Fogueira']);
+    expect(document.activeElement).toBe(findDoor('Fogueira'));
+  });
+
+  it('a batida que fechou a janela não aperta a porta, nem segurada', async () => {
+    const door = findDoor('Porteira');
+    const strike = async (repeat: boolean) => {
+      const options = { key: 'Enter', repeat, bubbles: true, cancelable: true };
+      const event = new KeyboardEvent('keydown', options);
+      await act(async () => void door.dispatchEvent(event));
+      return event.defaultPrevented;
+    };
+    expect(await strike(true)).toBe(true);
+    expect(await strike(false)).toBe(false); // solta e apertada de novo, entra
+  });
+
+  it('a fechada é chão: não se clica, e nem o Tab nem o leitor de tela param nela', async () => {
+    await act(async () => useGameStore.setState({ edition: 1, recordStage: 1, maxStage: 1 }));
+    expect(listPlaces()).not.toContain('Juazeiro');
+    const closed = host.querySelectorAll('[aria-label="Lugares da clareira"] > div[aria-hidden]');
+    expect(closed).toHaveLength(1);
+    expect(closed[0]?.className).toContain('pointer-events-none');
+    expect(closed[0]?.querySelector('button, [tabindex]')).toBeNull();
+    expect(readDrawing(closed[0] as Element)).toContain('text-[var(--lugar)]');
+  });
+
+  it('à noite, o papel das portas escurece', async () => {
+    const readPaper = () =>
+      host.querySelector<HTMLElement>('[style*="--porta"]')?.style.getPropertyValue('--porta');
+    await act(async () => useGameStore.setState({ lastSaveTimestamp: 1_440_000 * 1.25 }));
+    const papers = new Set([readPaper()]);
+    await act(async () => useGameStore.setState({ lastSaveTimestamp: NIGHT }));
+    papers.add(readPaper());
+    expect(papers.size).toBe(2);
+    expect(readPaper()).toBe('#d6d3c1');
   });
 });
 

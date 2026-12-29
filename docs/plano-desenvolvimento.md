@@ -33,14 +33,14 @@ diverte, depois calibrar tudo e empacotar. Os números das tarefas são os mesmo
 | 6 | 7. Sessão do CEO | CEO, gameplay e designer analisam | jogada em 25 e 26/12: `docs/leitura-26-12.md` |
 | feito | **21. Consertos da sessão: caminho, tocos, tela vazia, dano contra chefes** | motor, calibragem | publicada (PR #14) |
 | feito | Parada: o CEO decide se segue ou se muda o jogo | CEO | seguiu, com direção de arte, abertura nova e Duelo |
-| feito | **22. Visagens que se empurram e perigo riscado no chão** | motor, interface | no PR da branch `direcao-de-arte-e-duelo` |
-| feito | **23. Duelo com o Corpo-Seco, jogável** | motor, interface | no mesmo PR |
-| feito | **24. Capa, escolha, Menu e Configurações** | interface | no mesmo PR |
-| feito | **25. Clareira com quatro lugares, um por vez** | interface | no mesmo PR |
-| **PARADA** | **O CEO junta o PR, joga o Duelo e escolhe a D7** | **CEO** | |
-| 6 | 26. Tela da mata com menos texto | designer, diretor-arte, interface | a fazer |
+| feito | **22. Visagens que se empurram e perigo riscado no chão** | motor, interface | publicada (PR #15) |
+| feito | **23. Duelo com o Corpo-Seco, jogável** | motor, interface | publicada (PR #15) |
+| feito | **24. Capa, escolha, Menu e Configurações** | interface | publicada (PR #15) |
+| feito | **25. Clareira com quatro lugares, um por vez** | interface | publicada (PR #15) |
+| **PARADA** | **O CEO joga o Duelo e escolhe a D7** | **CEO** | o PR #15 foi juntado em 28/12 |
+| feito | **26. A mata sozinha na tela, e portas da clareira que parecem clicáveis** | designer, diretor-arte, interface | publicada em 28/12, com o sim do CEO |
 | 6 | 27. Primeira saída mais fácil (A4) | motor, calibragem | a fazer. Medida em `docs/direcao-arte/partes/primeira-saida.md` |
-| 6 | 28. Guia dentro da mata (A3) | designer, interface, motor | a fazer |
+| mais tarde | 28. Polir o tutorial inteiro, e o guia dentro da mata (A3) | designer, interface, motor | adiada pelo CEO em 28/12: "ele precisa de polimento" |
 | 7 | 29. Ajuste do Duelo, conforme a D7, e o Curupira cauteloso | designer, motor | espera o CEO |
 | 7 | 30. Duelo bonito: folha, cartaz, varal e broto | interface | a fazer |
 | 7 | 31. Trocar teclas de ação (A8) e movimento reduzido no mapa | interface | a fazer |
@@ -148,7 +148,7 @@ O robô `--carreira` (Fatia 12 do roteiro) fica para depois da tarefa 12, como j
 
 - **Objetivo:** a tela só mostrar o que tem efeito.
 - **Arquivos:** `src/store/selectors.ts`, `src/components/header/StageBadge.tsx`,
-  `src/components/expedition/ExpeditionSidePanel.tsx`, `src/components/expedition/sprites.ts`,
+  `src/components/expedition/ExpeditionSidePanel.tsx` (apagado em 28/12/2026), `src/components/expedition/sprites.ts`,
   `src/components/expedition/mapRenderer.ts`, testes de tela.
 - **Aceite:** só aparecem sinergias que podem acender, sem lua no cabeçalho, sem "Imagens que faltam"
   e sem nome de arquivo no mapa. Com `?ajustes`, os nomes continuam. Os dados ficam no código. O botão
@@ -259,10 +259,13 @@ O robô `--carreira` (Fatia 12 do roteiro) fica para depois da tarefa 12, como j
 
 ### 26 a 32. O que vem depois
 
-- **26. Tela da mata:** o painel ao lado do mapa tem texto demais. Só fica à vista o que muda durante a partida, e o resto vai para o Menu.
+- **26. Tela da mata (pronta em 28/12):** regra em `docs/direcao-arte/01d-mata.md`, desenho em `docs/direcao-arte/mata.html`. O mapa ocupa a
+  janela, os sinais não têm palavra, as teclas aparecem só no começo e o resto mora nos detalhes (`P`). Os textos curtos das
+  bênçãos entraram com o sim do CEO. Ficaram de fora os seis desenhos de "Como jogar".
 - **27. Primeira saída (A4):** até os 2 minutos, no máximo 4 visagens e metade do dano ao encostar. Nos robôs sem jeito, a queda antes dos
   60 s foi de 79% para 3%.
-- **28. Guia (A3):** as lições de `docs/direcao-arte/01c-abertura.md`, seção 4, dentro da primeira saída.
+- **28. Polir o tutorial:** pedido do CEO em 28/12, para mais adiante. Rever as frases da clareira, a ordem, o ritmo e o que já se explica
+  sozinho, junto com o guia da mata (A3): as lições de `docs/direcao-arte/01c-abertura.md`, seção 4, dentro da primeira saída.
 - **29 a 32:** ordem, custo e risco em `docs/direcao-arte/partes/custo-2c.md`, seção 4.
 
 ## A equipe

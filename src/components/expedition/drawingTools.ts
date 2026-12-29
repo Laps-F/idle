@@ -8,8 +8,9 @@
  *
  * Mapa:
  *   1. Medidas e cores
- *   2. Peças
- *   3. Contas
+ *   2. Nitidez
+ *   3. Peças
+ *   4. Contas
  */
 
 // =============================================================================
@@ -23,11 +24,54 @@ export const TILE_PX = 48;
 export const VIEW_WIDTH_PX = 960;
 export const VIEW_HEIGHT_PX = 576;
 
-export const HUD_HEIGHT = 44; // faixa de cima (vida, golpe, tempo, bolsa)
-export const TEAM_STRIP_HEIGHT = 44; // faixa de baixo com quem saiu
+// O que os sinais da tela cobrem em cima e embaixo (src/components/forest). As setas e as frases do
+// mapa ficam fora dessas duas beiras.
+export const HUD_HEIGHT = 44; // o cordel do tempo ou a vida do Corpo-Seco
+export const TEAM_STRIP_HEIGHT = 44; // o pé da tela
 
 export const INK_COLOR = '#1b1612';
 export const PAPER_COLOR = '#f1ead8';
+
+
+// =============================================================================
+// =============================================================================
+// N I T I D E Z
+
+// Quantos pontos do canvas valem um pixel do mapa agora. O mapa é desenhado sempre em 960 por 576,
+// e o contexto aumenta. As camadas guardadas (chão, carimbos) nascem já no tamanho certo: aumentar
+// uma camada pronta embaça.
+let sharpness = 1;
+
+const layerCaches: Map<string, unknown>[] = [];
+
+// Um guardado de camadas prontas, que se esvazia quando a nitidez muda: as do tamanho antigo não
+// servem mais, e quem arrasta o canto da janela passa por dezenas de tamanhos
+export function createLayerCache<Layer>(): Map<string, Layer> {
+  const cache = new Map<string, Layer>();
+  layerCaches.push(cache);
+  return cache;
+}
+
+/**
+ * Prepara o contexto para desenhar o mapa neste aumento. Chame antes de cada quadro: a vista da
+ * Porteira e a mata usam o mesmo desenho, cada uma no seu tamanho.
+ */
+export function setSharpness(context: CanvasRenderingContext2D, next: number): void {
+  if (next !== sharpness) {
+    sharpness = next;
+    layerCaches.forEach((cache) => cache.clear());
+  }
+  context.setTransform(next, 0, 0, next, 0, 0);
+}
+
+export function getSharpness(): number {
+  return sharpness;
+}
+
+// O pixel do mapa mais perto que cai num ponto inteiro do canvas: camada fora do ponto embaça
+export function snap(value: number): number {
+  return Math.round(value * sharpness) / sharpness;
+}
 
 
 // =============================================================================

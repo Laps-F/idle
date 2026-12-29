@@ -2,6 +2,94 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: textos curtos das bênçãos, e três arquivos a menos
+
+Aprovado pelo CEO em 28/12 (`docs/DIRECAO.md`). Nenhuma regra mudou.
+
+- **Cartas:** nome, uma frase curta e o número grande. A de um encantado continua com o rosto e "Só para: ...". A da
+  comitiva não diz mais "Para a comitiva toda", a não ser para o leitor de tela.
+- **Detalhes:** as frases novas, mais curtas.
+- **O número sai do efeito,** e não do texto: em `src/data/blessings.ts` as frases têm só a vaga dele. Mudar a regra, ou
+  um número em "Ajustes", muda o texto junto.
+- **Apagados, sem uso:** `expedition/ExpeditionSidePanel.tsx`, `header/ResourceBar.tsx` e `rebrota/JuazeiroTree.tsx`.
+
+Arquivos alterados: `src/store/blessingSelectors.ts` (novo) e `expeditionSelectors.ts`, `src/data/blessings.ts` (textos),
+`src/domain/types.ts` (campo `cardText`), `expedition/BlessingChoice.tsx`, `forest/DetailsSheet.tsx` e `forest.css`; os
+testes `blessingTexts` (novo), `ExpeditionScreen`, `forestDetails` e `attacks`; `README.md` e os guias.
+
+## 28/12/2026: o pé dos detalhes sempre à vista
+
+Achado do `testador-jogo`: com 10 bênçãos, "Continuar" e "Voltar com a bolsa" ficavam fora da tela em 1366 por 768. Nada
+mudou nas regras nem no salvamento.
+
+- **Os botões ficam sempre à vista,** em qualquer janela e com texto grande. Se a folha não cabe, só o miolo rola, com
+  uma sombra e uma seta em cima do pé. As setas para cima e para baixo rolam sem tirar o foco de "Continuar".
+- **Com 10 bênçãos ou mais,** as folhas do varal ficam mais baixas, com o nome na mesma letra. As 14 cabem sem rolar em
+  1366 por 768 e em 1280 por 720.
+- **Foco depois da volta:** se logo em seguida um lugar nasce e passa a chamar, o foco vai junto, até a pessoa apertar uma
+  tecla ou clicar.
+
+Arquivos alterados: `src/components/forest/DetailsSheet.tsx` e `forest.css`, `clearing/Doors.tsx`; os testes
+`forestDetails` e `doors`; `docs/COMO_TESTAR.md`.
+
+## 28/12/2026: consertos do teste e da revisão da mata limpa
+
+Achados do `testador-jogo` e do `revisor`. `saveVersion` continua 7, e as tabelas do robô saíram iguais.
+
+- **Os rostos não tapam mais a porteira nem os prêmios:** a peça que está em cima deles fica quase transparente.
+- **Detalhes:** cada bênção tem o nome embaixo da figura. Com 5 ou mais, a vaga da próxima passa para um segundo varal. A
+  folha abre sempre no título e cabe na largura com texto grande em 1024.
+- **Ao fechar a janela da volta,** o foco cai na porta que chama ou na Porteira. A batida que fechou não entra nela.
+- **À noite, as portas quietas ficaram mais claras** (#d6d3c1). Contraste com a cena: Venda 24,1, a mais forte delas; a
+  visagem inteira, de 24,3 a 26,1. Ferida, ela desce até 22,6.
+- **Entre dois "Novo", chama o lugar da frase,** que é o que abriu por último.
+- **Desempenho:** a sobra da janela virou faixas soltas, e as camadas de tamanhos antigos são soltas ao redimensionar.
+- **Leitor de tela:** diz a virada da mata que vem e a que está, a porcentagem de cada vida e se o golpe está pronto.
+- **Segurar 1, 2 ou 3** desde a troca não escolhe mais a bênção que abriu.
+
+Arquivos alterados: `src/components/forest/` (`LifeBar.tsx` é novo), `expedition/ExpeditionCanvas.tsx`,
+`ExpeditionScreen.tsx`, `forestBorder.ts`, `drawingTools.ts`, `spriteImages.ts`, `mudDrawing.ts`, `figurePainter.ts` e
+`mapRenderer.ts`, `clearing/Doors.tsx`, `modals/Modal.tsx`, `theme.ts`, `hooks/useExpeditionKeyboard.ts`,
+`src/store/signSelectors.ts` e `onboardingSelectors.ts`; os testes `forestSigns`, `forestDetails`, `threats`, `clearing`
+e `doors`; `docs/COMO_TESTAR.md` e o guia.
+
+## 28/12/2026: mata limpa e portas de papel
+
+Pedido do CEO de 28/12 (`docs/DIRECAO.md`): o mapa sozinho na tela, os controles só nas primeiras vezes, o resto na
+pausa ou numa tecla, e portas que parecem clicáveis sem o mouse. A regra está em `docs/direcao-arte/01d-mata.md`.
+`saveVersion` continua 7, nenhuma regra do jogo mudou, e as tabelas do robô saíram iguais.
+
+- **O mapa ocupa a janela.** Continuam 20 por 12 ladrilhos à vista, e a sobra vira folha de papel escura. Saíram o
+  cabeçalho, a coluna do lado e as faixas do canvas. O mapa é desenhado no tamanho da tela, com teto de 2 pontos por
+  pixel, e cada ladrilho cai em pontos inteiros: não embaça.
+- **Sinais sem palavra:** rosto, vida e medalha do golpe embaixo à esquerda; quem espera a vez, só com duas ou três
+  pessoas; o sol num cordel, com a caveira na hora do Corpo-Seco. Número só no minuto cheio, nos últimos 30 segundos, nos
+  10 antes do Corpo-Seco e com a vida até 30%. No Duelo, a vida dele e seis blocos de 10 segundos.
+- **O sinal dá passagem:** com quem está em campo embaixo dele, fica quase transparente.
+- **Caixa das teclas:** cada linha some quando a pessoa usa, e não volta depois de aprendida. "Teclas na mata", em
+  Configurações: "Só no começo", "Sempre" ou "Nunca". Fica no navegador, e nunca no salvamento.
+- **Detalhes:** uma tela só no lugar da pausa, do painel e do Menu da mata. Abre com P, Esc, no botão de pausa e quando a
+  janela perde o foco. Outras teclas não fecham mais: há o que ler. 1, 2 e 3 trocam de quem a folha fala.
+- **Espaço:** só aperta um botão recém-aberto depois de solto e de 0,6 segundo. Enter e clique valem sempre.
+- **Bênçãos** num varal, com um desenho para cada uma e os textos de antes.
+- **Portas:** a fechada é chão; a aberta é papel com contorno e sombra dura; a que chama é tinta num recorte amarelo, uma
+  por vez. À noite o papel escurece, para não chamar mais que a visagem.
+- **Saíram da tela:** a linha "Mata: calma" (o nome da virada continua no mapa) e "Qualquer tecla continua".
+
+Medidas, num computador sem placa de vídeo, com 32 visagens: 60 quadros por segundo em 1366 por 768 e em 1920 por 1080,
+antes e depois. Em 2560 por 1440, 58 a 59; em 1440 por 900 com tela de dois pontos por pixel, 60. Pintar um quadro leva 2,1
+ms em 1366 e 3,8 ms em 1920. Uma primeira versão pintava a sobra numa tela por cima do mapa inteiro, e caía para 36 a 40 em
+2560: agora são faixas soltas nos lados.
+
+Arquivos novos: `src/components/forest/` (sinais, caixa das teclas, detalhes, varal e `forest.css`),
+`expedition/forestBorder.ts` e `TuningCorner.tsx`, `hooks/useFocusInside.ts`, `useForestView.ts`, `useSpaceGuard.ts` e
+`useStoreRead.ts`, `src/store/signSelectors.ts`, desenhos em `art/places/` (saem de `exportar-mata.py`) e os testes
+`keyLessons`, `forestSigns` e `forestDetails`. Alterados: `expedition/` (tela, canvas, bênção, mapa e camadas),
+`hooks/useExpeditionKeyboard.ts`, `menu/`, `settings/`, `modals/Modal.tsx`, `clearing/Doors.tsx` e `TopBar.tsx`,
+`places/PlaceScreen.tsx` e `MapPreview.tsx`, `art/placeArt.ts`, `theme.ts`, `GameScreen.tsx`, `src/index.css`,
+`src/store/expeditionSelectors.ts`, os testes de tela, `README.md`, `docs/COMO_TESTAR.md` e o guia. Sem uso agora:
+`expedition/ExpeditionSidePanel.tsx` e `header/ResourceBar.tsx`.
+
 ## 28/12/2026: consertos do teste dos lugares
 
 Achados do `testador-jogo` na clareira com lugares. `saveVersion` continua 7, e nenhum número mudou.

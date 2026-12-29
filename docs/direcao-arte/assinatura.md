@@ -189,6 +189,28 @@ entre uma visagem e outra. Separadas: de 19% para 73% de dia, e 64% à noite. Qu
 - **O preço:** as marcas do chão ficam mais cobertas. A da Neblina foi de 99% para 69% à vista, em 4 cenas. A pessoa vai do
   3º para o 4º lugar em cor média, e segue em 1º pelo recorte amarelo.
 
+### A mata sozinha na tela (28/12, proposta em `mata.html`)
+
+- **O mapa vai até a beira da janela.** O mundo à vista não muda: 960 por 576. A sobra vira mato de papel em quatro tons, do
+  verde da mata para a tinta. As pontas de folha entram até 10 px no mapa, e nunca com linha de tinta: beira com tinta é parede.
+- **Sinal é peça solta, sem faixa por trás.** Um fio de tinta e um fio de papel em volta de cada um. Num chão em que um some, o
+  outro segura: na água à noite, a tinta dá 1,7 e o papel, 8,6. Os sinais fixos tapam até 2,9% do mapa.
+- **Pronto é forma.** A medalha do especial enche de tinta e ganha dentes. Vida baixa parte o coração e mostra o número.
+- **Rosto não troca de lugar.** A ordem é a das teclas 1, 2 e 3. Quem está em campo cresce ali mesmo.
+- **Golpe levado clareia a figura** por um instante, e o recorte amarelo fica inteiro. Nunca estrela, serrado ou vermelho em volta.
+- **O tempo é um cordel.** O sol anda até a porteira, e a caveira marca a hora do Corpo-Seco. Cada nó é um minuto.
+- **Transparência, só nas teclas da primeira vez.** O CEO pediu. Tinta a 70%, letra de papel com contraste de 6,1 ou mais.
+- **Informação que se junta fica no varal,** presa com pregador: bênçãos, cartas e as visagens do Duelo.
+
+### As portas da clareira (28/12, proposta em `mata.html`)
+
+- **Verde é mato. Papel é porta. Tinta com papel amarelo é "entre agora".** Fechada continua sendo desenho do chão.
+- **Porta aberta:** recorte de papel claro, com contorno de tinta que nunca afina, porque o papel só dá 1,4 com a grama.
+- **A placa tem sombra dura sempre.** Com o mouse a peça sobe, e apertada afunda.
+- **Só uma chama por vez.** Ela dá dois saltos curtos quando a novidade nasce e quando a pessoa volta. Depois para. Com
+  movimento reduzido, fica parada.
+- **À noite o papel da porta parada escurece** para `#d6d3c1` (tinta em cima: 11,9), para não passar do inimigo.
+
 ### O Corpo-Seco é osso
 
 - **Cor de osso `#ead9ab` com contorno de tinta, na mata e no Duelo.** Caveira que se lê antes do corpo. Em preto chapado,

@@ -1,12 +1,9 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/menu/GameMenu.tsx
- * O que faz: o botão "Menu", sempre à vista no cabeçalho, e o que ele abre: como jogar,
- * configurações e guardar o jogo. É o mesmo na clareira e na mata, e também abre com Esc.
- *
- *   - Na clareira, a luta segue atrás: o jogo é de render com ele aberto ou fechado.
- *   - Na mata, a partida pausa. "Continuar" ou Esc voltam. Guardar e apagar não aparecem ali, e há
- *     "Voltar com a bolsa".
+ * O que faz: o botão "Menu", sempre à vista no alto da clareira, e o que ele abre: como jogar,
+ * configurações e guardar o jogo. Também abre com Esc. A luta segue atrás: o jogo é de render com
+ * ele aberto ou fechado. Na mata não há Menu: tudo está nos detalhes (forest/DetailsSheet.tsx).
  *
  * As páginas estão em MenuPages.tsx, que a capa também usa.
  */
@@ -14,8 +11,6 @@
 import { Menu } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
-import { selectIsExpeditionPaused } from '../../store/expeditionSelectors';
-import { useGameStore } from '../../store/useGameStore';
 import { Button } from '../ui/Button';
 import { MenuPages } from './MenuPages';
 
@@ -26,28 +21,18 @@ import { MenuPages } from './MenuPages';
 const ICON_SIZE = 16;
 
 interface GameMenuProps {
-  place: 'clareira' | 'mata';
   isOpen: boolean;
   onChange: (isOpen: boolean) => void;
   onShowCover?: () => void; // volta à capa. Ausente: o Menu não oferece
 }
 
-export function GameMenu({ place, isOpen, onChange, onShowCover }: GameMenuProps) {
-  const pauseExpedition = useGameStore((store) => store.pauseExpedition);
-  const resumeExpedition = useGameStore((store) => store.resumeExpedition);
+export function GameMenu({ isOpen, onChange, onShowCover }: GameMenuProps) {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
-  const open = (): void => {
-    pauseExpedition(); // fora da mata, não faz nada
-    onChange(true);
-  };
+  const open = (): void => onChange(true);
   const close = (): void => {
     onChange(false);
-    resumeExpedition();
-    // Na mata as teclas são do jogo: nenhum botão fica com o foco
-    if (place === 'clareira') {
-      buttonRef.current?.focus();
-    }
+    buttonRef.current?.focus();
   };
   useMenuShortcut(isOpen, open);
 
@@ -57,13 +42,13 @@ export function GameMenu({ place, isOpen, onChange, onShowCover }: GameMenuProps
         <Menu size={ICON_SIZE} aria-hidden="true" />
         Menu
       </Button>
-      {isOpen && <MenuPages place={place} onClose={close} onShowCover={onShowCover} />}
+      {isOpen && <MenuPages onClose={close} onShowCover={onShowCover} />}
     </>
   );
 }
 
-// Esc abre o Menu, se não houver janela aberta nem pausa rápida (qualquer tecla tira dela). Ouve
-// antes de todo mundo e segura a tecla: senão, a mesma batida fecharia o que acabou de abrir.
+// Esc abre o Menu, se não houver janela aberta. Ouve antes de todo mundo e segura a tecla: senão, a
+// mesma batida fecharia o que acabou de abrir.
 function useMenuShortcut(isOpen: boolean, open: () => void): void {
   const openRef = useRef(open);
 
@@ -78,9 +63,8 @@ function useMenuShortcut(isOpen: boolean, open: () => void): void {
 
     const handleKeyDown = (event: KeyboardEvent): void => {
       const hasDialog = document.querySelector('[aria-modal=true]') !== null;
-      const isPaused = selectIsExpeditionPaused(useGameStore.getState());
 
-      if (event.key === 'Escape' && !hasDialog && !isPaused) {
+      if (event.key === 'Escape' && !hasDialog) {
         event.stopPropagation();
         openRef.current();
       }

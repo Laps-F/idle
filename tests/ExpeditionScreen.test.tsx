@@ -3,12 +3,13 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: tests/ExpeditionScreen.test.tsx
  * O que faz: testa as telas da expedição num navegador simulado: a Porteira da clareira, a troca
- * de tela ao partir, o painel ao lado do mapa, o teclado (direção, golpe especial e pausa), a
- * pausa ao trocar de aba ou de janela, a escolha de bênção, o botão de voltar e a janela da volta.
- * Promessas: o seletor por mapa na Porteira, a linha no painel do mapa, na janela da volta e no
- * painel do juazeiro. Nomes de arquivo de imagem só com "?ajustes". O navegador simulado não tem
- * canvas, então o desenho do mapa é testado com um canvas de mentira (tests/fakeCanvas.ts), aqui e
- * em tests/threats.test.ts. As regras do mapa estão em tests/expedition.test.ts.
+ * de tela ao partir, o teclado (direção, golpe especial e troca), a mata parada ao trocar de aba ou
+ * de janela, a escolha de bênção, a volta e a janela da volta. O que era o painel ao lado do mapa
+ * agora está nos detalhes, que abrem com P (tests/forestDetails.test.tsx tem o resto deles).
+ * Promessas: o seletor por mapa na Porteira, a linha nos detalhes, na janela da volta e no painel
+ * do juazeiro. Nomes de arquivo de imagem só com "?ajustes". O navegador simulado não tem canvas,
+ * então o desenho do mapa é testado com um canvas de mentira (tests/fakeCanvas.ts), aqui e em
+ * tests/threats.test.ts. As regras do mapa estão em tests/expedition.test.ts.
  */
 
 import { act } from 'react';
@@ -68,6 +69,22 @@ async function press(type: 'keydown' | 'keyup', code: string): Promise<void> {
   });
 }
 
+// A folha da mata parada, e o texto dela
+const getDetails = () => document.querySelector('[aria-label="Detalhes da partida"]');
+
+async function readDetails(): Promise<string> {
+  if (getDetails() === null) {
+    await press('keydown', 'KeyP');
+  }
+  return getDetails()?.textContent ?? '';
+}
+
+// A volta mora nos detalhes
+async function goBack(): Promise<void> {
+  await readDetails();
+  await click('Voltar com a bolsa');
+}
+
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   // O jsdom avisa que não tem canvas. O componente já sabe lidar com isso.
@@ -102,9 +119,10 @@ describe('Porteira', () => {
 
     expect(useGameStore.getState().expedition?.mapId).toBe('beira-da-mata');
     expect(host.querySelector('canvas')).not.toBeNull();
-    expect(host.textContent).toContain('Em campo: Saci');
-    expect(host.textContent).toContain('Golpe especial: Redemoinho.');
-    expect(host.textContent).toContain('Visagens na bolsa: 0');
+    const details = await readDetails();
+    expect(details).toContain('Saci');
+    expect(details).toContain('Redemoinho.');
+    expect(details).toContain('0visagens');
   });
 });
 
@@ -129,7 +147,11 @@ describe('quem sai primeiro', () => {
     await depart();
     expect(useGameStore.getState().expedition?.encantadoId).toBe('iara');
     expect(useGameStore.getState().expedition?.team).toEqual(['iara', 'saci']);
-    expect(host.textContent).toContain('Tecla 2: Saci (Redemoinho)');
+    const faces = [...host.querySelectorAll('[aria-label="Quem saiu"] li')];
+    expect(faces.map((face) => face.querySelector('kbd')?.textContent)).toEqual(['1', '2']);
+    const names = faces.map((face) => face.querySelector('[role=img]')?.getAttribute('aria-label'));
+    expect(names).toEqual(['Iara, em campo', 'Saci']);
+    expect(await readDetails()).toContain('Canto da Iara.');
   });
 });
 
@@ -150,7 +172,7 @@ describe('preparo antes de partir', () => {
     const state = useGameStore.getState();
     expect(state.expedition?.preparationId).toBe('favo-no-toco');
     expect(state.inventory['mel-silvestre']).toBe(0);
-    expect(host.textContent).toContain('Preparo: Favo no toco');
+    expect(await readDetails()).toContain('Preparo: Favo no toco');
   });
 
   it('clicar de novo no preparo escolhido desfaz a escolha', async () => {
@@ -190,8 +212,9 @@ describe('tela da expedição', () => {
     expect(record.texts).toContain('← Clareira');
     expect(countGates()).toBeGreaterThan(0);
 
+    const before = countGates();
     await depart();
-    await vi.waitFor(() => expect(record.texts).toContain('Saci'));
+    await vi.waitFor(() => expect(countGates()).toBeGreaterThan(before));
     // O bloco colorido que guardava o lugar dela não aparece em nenhum dos dois
     const isBlock = ({ color }: { color?: string }) => color === EXIT_SPRITE.color;
     expect(record.steps.some(isBlock)).toBe(false);
@@ -201,7 +224,7 @@ describe('tela da expedição', () => {
   it('para quem joga, nenhum nome de arquivo, no mapa nem no painel', async () => {
     const texts = await readMapTexts();
 
-    expect(texts).toContain('Saci');
+    expect(texts.length).toBeGreaterThan(0);
     expect(texts.filter((text) => text.endsWith('.png'))).toEqual([]);
     expect(host.querySelector('[aria-label="Imagens que faltam"]')).toBeNull();
     expect(host.textContent).not.toContain('.png');
@@ -218,32 +241,7 @@ describe('tela da expedição', () => {
     }
   });
 
-  it('o painel diz a virada da mata que vem ou está no mapa, sempre em uma linha', async () => {
-    useGameStore.getState().startExpedition('beira-da-mata');
-    await mount();
-    const readTurnLine = async (forest: object) => {
-      await act(async () => {
-        const scene = useGameStore.getState().expeditionScene;
-        if (scene !== null) {
-          const next = { ...scene, forest: { ...scene.forest, ...forest } };
-          useGameStore.setState({ expeditionScene: next });
-        }
-      });
-      const lines = [...host.querySelectorAll('[aria-label="Expedição"] p')];
-      return lines.map((line) => line.textContent).filter((text) => text?.startsWith('Mata: '));
-    };
-
-    expect(await readTurnLine({ phase: 'none', turnId: null })).toEqual(['Mata: calma']);
-    expect(await readTurnLine({ phase: 'breath', turnId: 'cerracao', secondsLeft: 6 })).toEqual([
-      'Mata: vem aí Cerração',
-    ]);
-    expect(await readTurnLine({ phase: 'turn', turnId: 'mula', secondsLeft: 20 })).toEqual([
-      'Mata: agora, Mula sem cabeça',
-    ]);
-    expect(host.querySelector('[aria-label="Como jogar"]')?.textContent).toContain('o galo canta');
-  });
-
-  it('o painel diz o golpe comum de quem está em campo, e muda na troca', async () => {
+  it('os detalhes dizem o golpe comum de quem está em campo, e mudam na troca', async () => {
     const { roster } = useGameStore.getState();
     useGameStore.setState({
       roster: { ...roster, caipora: createOwnedEncantado('caipora') },
@@ -251,38 +249,44 @@ describe('tela da expedição', () => {
     });
     useGameStore.getState().startExpedition('beira-da-mata');
     await mount();
-    const readAttack = () =>
-      [...host.querySelectorAll('[aria-label="Expedição"] p')]
-        .map((line) => line.textContent ?? '')
-        .filter((text) => text.startsWith('Golpe comum: '));
-
-    expect(readAttack()).toEqual([expect.stringMatching(/^Golpe comum: Pé de vento\. \S/)]);
+    expect(await readDetails()).toMatch(/Pé de vento\. \S/);
     await act(async () => {
       const scene = useGameStore.getState().expeditionScene;
       if (scene !== null) {
         useGameStore.setState({ expeditionScene: { ...scene, activeIndex: 1 } });
       }
     });
-    expect(readAttack()).toEqual([expect.stringMatching(/^Golpe comum: Salto do caititu\. \S/)]);
+    expect(await readDetails()).toMatch(/Salto do caititu\. \S/);
+    expect(await readDetails()).not.toContain('Pé de vento');
   });
 
-  it('"Como jogar" cabe em poucas linhas e fala dos tocos e da Botija numa só', async () => {
+  it('"Como jogar", nos detalhes, cabe em poucas linhas, e "Voltar" cai na folha', async () => {
     useGameStore.getState().startExpedition('beira-da-mata');
     await mount();
-    const items = [...host.querySelectorAll('[aria-label="Como jogar"] li')];
-    const texts = items.map((item) => item.textContent ?? '');
-
-    const isAboutPrizes = (text: string) => text.includes('toco') && text.includes('Botija');
-    expect(texts.filter(isAboutPrizes)).toHaveLength(1);
-    expect(texts.length).toBeLessThanOrEqual(10);
+    await readDetails();
+    await click('Como jogar');
+    const texts = [...document.querySelectorAll('[aria-modal=true] dl:last-of-type > div')].map(
+      (line) => line.textContent ?? '',
+    );
+    expect(texts.filter((text) => text.startsWith('Toco'))).toHaveLength(1);
+    expect(texts.length).toBeLessThanOrEqual(12);
     expect(texts.join(' ').length).toBeLessThan(1000);
+
+    await press('keydown', 'KeyP'); // a tecla é da página aberta por cima
+    expect(getDetails()).not.toBeNull();
+    const page = [...document.querySelectorAll('[aria-modal=true]')].at(-1);
+    await act(async () => page?.querySelector<HTMLElement>('[data-autofocus]')?.click());
+    expect(document.querySelectorAll('[aria-modal=true]')).toHaveLength(1);
+    expect(useGameStore.getState().isExpeditionPaused).toBe(true);
   });
 
-  it('o painel não repete o que está vazio: sem preparo, sem linha de preparo', async () => {
+  it('os detalhes não repetem o que está vazio: sem preparo, sem linha de preparo', async () => {
     useGameStore.getState().startExpedition('beira-da-mata');
     await mount();
-    expect(host.textContent).not.toContain('Preparo:');
-    expect(host.textContent).toContain('Visagens na bolsa: 0. Rastros: 0.');
+    const details = await readDetails();
+    expect(details).not.toContain('Preparo:');
+    expect(details).not.toContain('Recorde:');
+    expect(details).not.toContain('Raízes guardadas');
   });
 
   it('transforma as teclas em direção, o espaço em especial e 1, 2 e 3 em troca', async () => {
@@ -305,25 +309,28 @@ describe('tela da expedição', () => {
     expect(useGameStore.getState().moveInput).toEqual({ moveX: 0, moveY: 0 });
   });
 
-  it('pausa ao trocar de janela e continua com uma tecla, que não faz mais nada', async () => {
+  // Mudou de propósito em 28/12/2026: qualquer tecla continuava. Agora há o que ler na mata parada.
+  it('pausa ao trocar de janela, e só P, Esc ou "Continuar" fazem a partida andar', async () => {
     useGameStore.getState().startExpedition('beira-da-mata');
     await mount();
 
     await act(async () => window.dispatchEvent(new Event('blur')));
     expect(useGameStore.getState().isExpeditionPaused).toBe(true);
-    expect(host.querySelector('[aria-label="Expedição pausada"]')).not.toBeNull();
+    expect(getDetails()).not.toBeNull();
 
-    // Shift sozinho não continua (costuma vir antes de trocar de janela)
-    await press('keydown', 'ShiftLeft');
-    expect(useGameStore.getState().isExpeditionPaused).toBe(true);
-
-    await press('keydown', 'Space');
-    expect(useGameStore.getState().isExpeditionPaused).toBe(false);
+    for (const code of ['ShiftLeft', 'KeyW', 'ArrowLeft', 'Space', 'Digit1', 'KeyQ']) {
+      await press('keydown', code);
+      expect(useGameStore.getState().isExpeditionPaused).toBe(true);
+    }
     expect(useGameStore.getState().isSpecialPending).toBe(false);
-    expect(host.querySelector('[aria-label="Expedição pausada"]')).toBeNull();
+    expect(useGameStore.getState().moveInput).toEqual({ moveX: 0, moveY: 0 });
+
+    await press('keydown', 'KeyP');
+    expect(useGameStore.getState().isExpeditionPaused).toBe(false);
+    expect(getDetails()).toBeNull();
   });
 
-  it('pausa ao esconder a aba e com a tecla P, e continua com um clique no aviso', async () => {
+  it('pausa ao esconder a aba e com a tecla P, e continua com um clique', async () => {
     useGameStore.getState().startExpedition('beira-da-mata');
     await mount();
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
@@ -362,9 +369,20 @@ describe('tela da expedição', () => {
 
     expect(dialog()?.textContent).toContain('Mão benta');
     expect(dialog()?.textContent).not.toContain('Prêmio');
+    // Cada carta diz nome, frase e número, nesta ordem, e o leitor de tela lê o mesmo
+    const cards = [...(dialog()?.querySelectorAll('button') ?? [])];
+    expect(cards.map((card) => card.querySelector('.mata-carta-faz')?.textContent)).toEqual([
+      'Golpe mais forte 20%',
+      'Encostada dói menos 15%',
+      'Canto cura mais 40%',
+    ]);
+    expect(cards.map((card) => card.querySelector('.mata-dono'))).toEqual([
+      null,
+      null,
+      expect.anything(),
+    ]);
     expect(dialog()?.textContent).toContain('Para a comitiva toda');
     expect(dialog()?.textContent).toContain('Só para: Iara');
-    expect(host.textContent).toContain('Próxima bênção: 2 de 2 visagens');
 
     // A que vem de um toco ou da Botija diz que é prêmio
     const setGift = (isGiftOffer: boolean) =>
@@ -378,10 +396,11 @@ describe('tela da expedição', () => {
     expect(dialog()?.textContent).toContain('Prêmio: uma bênção');
     await setGift(false);
 
-    // Pausada, a escolha some e a tecla só continua
+    // Pausada, a escolha some, e a tecla 2 é da folha
     await press('keydown', 'KeyP');
     expect(dialog()).toBeNull();
     await press('keydown', 'Digit2');
+    await press('keydown', 'KeyP');
     expect(useGameStore.getState().expeditionScene?.blessingOffer).not.toBeNull();
     expect(dialog()).not.toBeNull();
 
@@ -392,10 +411,11 @@ describe('tela da expedição', () => {
     expect(after.expeditionScene?.blessingOffer).toBeNull();
     expect(after.swapPending).toBeNull();
     expect(dialog()).toBeNull();
+    await readDetails();
     expect(host.querySelector('[aria-label="Bênçãos"]')?.textContent).toContain('Corpo fechado');
 
     // Na volta, a janela diz quais bênçãos a comitiva levou
-    await click('Voltar para a clareira agora');
+    await goBack();
     expect(document.querySelector('[role=dialog]')?.textContent).toContain('Corpo fechado');
   });
 
@@ -416,9 +436,9 @@ describe('tela da expedição', () => {
     });
 
     expect(useGameStore.getState().expedition?.bonds).toEqual({ saci: 1 });
-    expect(host.textContent).toContain('Rastros de laço: Saci 1');
+    expect(await readDetails()).toContain('1laço: Saci');
 
-    await click('Voltar para a clareira agora');
+    await goBack();
     expect(useGameStore.getState().roster.saci?.bond).toBe(1);
     expect(document.querySelector('[role=dialog]')?.textContent).toContain(
       'Rastros de laço: Saci',
@@ -429,7 +449,7 @@ describe('tela da expedição', () => {
     useGameStore.getState().startExpedition('beira-da-mata');
     await mount();
 
-    expect(host.textContent).toContain('Corpo-Seco chega em 4min');
+    expect(await readDetails()).toContain('4min 00sCorpo-Seco');
 
     const scene = useGameStore.getState().expeditionScene;
 
@@ -440,15 +460,15 @@ describe('tela da expedição', () => {
     await act(async () =>
       useGameStore.setState({ expeditionScene: { ...scene, bossState: 'defeated' } }),
     );
-    expect(host.textContent).toContain('Corpo-Seco vencido.');
+    expect(await readDetails()).toContain('vencidoCorpo-Seco');
 
-    await click('Voltar para a clareira agora');
+    await goBack();
     const report = document.querySelector('[role=dialog]')?.textContent;
     expect(report).toContain('Chefe vencido');
     expect(report).toContain('As que fugiram caíram junto+12% na bolsa');
   });
 
-  it('o painel diz que é só você e ele e, se ele foi embora, não diz que ele chega', async () => {
+  it('os detalhes dizem que ele está em campo e, depois, que foi embora', async () => {
     useGameStore.getState().startExpedition('beira-da-mata');
     await mount();
     const setBoss = async (bossState: 'present' | 'gone') =>
@@ -459,11 +479,10 @@ describe('tela da expedição', () => {
       );
 
     await setBoss('present');
-    expect(host.textContent).toContain('Só você e ele. Vencer cumpre a Promessa.');
+    expect(await readDetails()).toContain('em campoCorpo-Seco');
 
     await setBoss('gone');
-    expect(host.textContent).toContain('Ele voltou para a terra. Fica para a próxima.');
-    expect(host.textContent).not.toContain('Corpo-Seco chega em');
+    expect(await readDetails()).toContain('foi emboraCorpo-Seco');
   });
 
   it('a bênção também se escolhe com um clique no cartão', async () => {
@@ -487,7 +506,7 @@ describe('tela da expedição', () => {
     useGameStore.getState().startExpedition('beira-da-mata');
     await mount();
 
-    await click('Voltar para a clareira agora');
+    await goBack();
 
     expect(useGameStore.getState().expedition).toBeNull();
     expect(document.querySelector('[role=dialog] h2')?.textContent).toBe('De volta à clareira');
@@ -500,7 +519,7 @@ describe('tela da expedição', () => {
   it('a janela da volta compara com a clareira sem cortar a casa decimal', async () => {
     useGameStore.getState().startExpedition('beira-da-mata');
     await mount();
-    await click('Voltar para a clareira agora');
+    await goBack();
     const report = useGameStore.getState().expeditionReport;
 
     if (report === null) {
@@ -618,7 +637,8 @@ describe('Promessas na tela', () => {
 
     await depart();
     expect(useGameStore.getState().expedition?.promise).toBe(0);
-    expect(host.textContent).toContain('Promessa 0 (recorde: nenhum).');
+    expect(await readDetails()).toContain('Promessa 0.');
+    expect(await readDetails()).not.toMatch(/Vencer|Recorde/);
   });
 
   // "Mudar", na linha da Promessa
@@ -661,7 +681,9 @@ describe('Promessas na tela', () => {
 
     await depart();
     expect(useGameStore.getState().expedition?.promise).toBe(2);
-    expect(host.textContent).toContain('Promessa 2 (recorde: 1). Cumprir guarda 1 Raiz.');
+    expect(await readDetails()).toContain(
+      'Promessa 2. Vencer o Corpo-Seco guarda 1 Raiz. Recorde: 1.',
+    );
 
     // Volta sem vencer o chefe: a janela diz que não foi cumprida e mostra o recorde
     await act(async () => void useGameStore.getState().leaveExpedition());
@@ -703,7 +725,9 @@ describe('Promessas na tela', () => {
     );
 
     await depart();
-    expect(host.textContent).toContain('Cumprir guarda 0,1 Raiz. Raízes guardadas: 0,2.');
+    expect(await readDetails()).toContain(
+      'Vencer o Corpo-Seco guarda 0,1 Raiz. Raízes guardadas: 0,2.',
+    );
   });
 
   it('o juazeiro mostra as Raízes guardadas pelas Promessas e soma no ganho', async () => {

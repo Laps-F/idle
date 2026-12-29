@@ -244,8 +244,8 @@ function drawWisps(
 }
 
 function createFogLayers(): typeof fogLayers {
-  const veil = createLayer(2 * VIEW_WIDTH_PX, 2 * VIEW_HEIGHT_PX);
-  const wisp = createLayer(WISP_WIDTH_PX, WISP_HEIGHT_PX);
+  const veil = createLayer(2 * VIEW_WIDTH_PX, 2 * VIEW_HEIGHT_PX, true);
+  const wisp = createLayer(WISP_WIDTH_PX, WISP_HEIGHT_PX, true);
 
   if (veil === null || wisp === null) {
     return null;

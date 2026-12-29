@@ -26,7 +26,12 @@ export interface ScreenPoint {
   y: number;
 }
 
-const EDGE_ARROW_MARGIN = 28; // distância das bordas e das faixas, em pixels
+const EDGE_ARROW_MARGIN = 28; // distância das bordas e dos sinais, em pixels
+
+// Os cantos com sinais por cima do mapa (src/components/forest): a seta que cairia ali anda pela
+// beira até ficar livre
+const BODY_CORNER = { right: 330, top: VIEW_HEIGHT_PX - 150 };
+const PAUSE_CORNER = { left: VIEW_WIDTH_PX - 90, bottom: 132 };
 
 const BADGE_RADIUS = 19;
 const BADGE_ICON_PX = 26;
@@ -37,7 +42,7 @@ const BADGE_TIP_PX = 15; // quanto a ponta passa da medalha
 // =============================================================================
 // O N D E   F I C A   A   S E T A
 
-// O ponto aparece na tela? Atrás da faixa de cima, não: ali quem aponta é a seta.
+// O ponto aparece na tela? Atrás dos sinais do alto, não: ali quem aponta é a seta.
 export function isInView(target: ScreenPoint): boolean {
   return (
     target.x >= 0 &&
@@ -48,8 +53,8 @@ export function isInView(target: ScreenPoint): boolean {
 }
 
 /**
- * Onde pôr a seta de uma coisa fora da tela: no ponto da borda (com folga das faixas de
- * cima e de baixo) em que a linha da personagem até a coisa sai da tela.
+ * Onde pôr a seta de uma coisa fora da tela: no ponto da borda (com folga dos
+ * sinais de cima e de baixo) em que a linha da personagem até a coisa sai da tela.
  *
  * @param origin Personagem, em pixels do canvas.
  * @param target A coisa, em pixels do canvas.
@@ -82,7 +87,22 @@ export function getEdgeArrow(
   ];
   const step = Math.max(0, Math.min(1, ...steps));
 
-  return { x: start.x + dx * step, y: start.y + dy * step, angle: Math.atan2(dy, dx) };
+  const place = avoidSigns({ x: start.x + dx * step, y: start.y + dy * step }, box);
+  return { ...place, angle: Math.atan2(dy, dx) };
+}
+
+// Tira a seta de cima do retrato e da pausa, sem sair da beira em que ela está
+function avoidSigns(
+  { x, y }: ScreenPoint,
+  box: { left: number; top: number },
+): ScreenPoint {
+  if (x < BODY_CORNER.right && y > BODY_CORNER.top) {
+    return x <= box.left ? { x, y: BODY_CORNER.top } : { x: BODY_CORNER.right, y };
+  }
+  if (x > PAUSE_CORNER.left && y < PAUSE_CORNER.bottom) {
+    return y <= box.top ? { x: PAUSE_CORNER.left, y } : { x, y: PAUSE_CORNER.bottom };
+  }
+  return { x, y };
 }
 
 // Ponta de seta cheia em (x, y), apontando no ângulo pedido

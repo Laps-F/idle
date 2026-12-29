@@ -157,10 +157,11 @@ describe('desenho de cada criatura', () => {
 describe('o que se lê no mapa', () => {
   const boss = createEnemy({ uid: 2, enemyId: 'corpo-seco', name: 'Corpo-Seco', isBoss: true });
 
-  it('nome, só o do Corpo-Seco e o de quem está em campo. Nível, nenhum', () => {
+  // Mudou de propósito em 28/12/2026: o nome de quem está em campo só aparece ao trocar
+  it('nome, só o do Corpo-Seco. Nível, nenhum', () => {
     const { texts } = draw(createFrame([createEnemy(), boss]));
     expect(texts).toContain('Corpo-Seco');
-    expect(texts).toContain('Saci');
+    expect(texts).not.toContain('Saci');
     expect(texts.filter((text) => /Vulto|Capoeira|\b7\b/.test(text))).toEqual([]);
   });
 

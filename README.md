@@ -150,6 +150,8 @@ src/
     expeditionLogSelectors.ts  Diário de Expedições pronto para a tela e para baixar
     threatSelectors.ts perigos que o mapa mostra a tempo (investida, sumiço e Corpo-Seco)
     onboardingSelectors.ts  quando cada lugar da clareira aparece para quem começa, e a frase
+    blessingSelectors.ts  textos de uma bênção, com o número tirado do efeito
+    signSelectors.ts   o que os sinais por cima do mapa mostram, e o que a caixa das teclas observa
     duelSelectors.ts   o Duelo com o Corpo-Seco pronto para o mapa, e a conta dos golpes dele
     forestSelectors.ts viradas da mata prontas para o mapa
     attackSelectors.ts nome e frase do jeito do golpe de cada encantado
@@ -164,21 +166,23 @@ src/
     tuning.ts          ajustes de teste: troca números de balanceamento com o jogo aberto
     soundCues.ts       qual som cada evento do jogo pede
   components/          componentes visuais burros
-    expedition/        expedições: Diário, tela, painel e canvas do mapa (mapRenderer.ts), com
-                       as figuras (creatureShapes, figurePainter, figureMotion), o chão (mapGround), as
+    expedition/        expedições: Diário, tela e canvas do mapa (mapRenderer.ts), com o tamanho
+                       dele na janela e o mato da sobra (forestBorder), as figuras (creatureShapes, figurePainter, figureMotion), o chão (mapGround), as
                        cores dele (mapPalette), os riscos de perigo (groundCuts, groundMarks), a
                        lama (mudDrawing), o Duelo (duelDrawing), as viradas da mata
                        (forestDrawing, dangerLanes, muleDrawing),
                        os prêmios (stumpDrawing, botijaDrawing, edgeArrows), os golpes (attackDrawing), a
                        forma das coisas (thingShapes), os efeitos curtos (mapEffects) e as vagas de
                        imagem (sprites, spriteImages)
+    forest/            por cima do mapa: rosto, vida, golpe, tempo, bolsa, a caixa das teclas, os
+                       detalhes da mata parada e o varal das bênçãos
     cover/             a capa e a escolha de quem começa
     GameScreen.tsx     a clareira ou um dos lugares dela, e as janelas
     theme.ts           tons da clareira, cor do papel de cada bioma e textos de origem, raridade e relógio
     guide/             lugares que nascem um a um: o papel com a frase e o que já nasceu
-    menu/              botão "Menu" das duas telas, suas páginas e "Como jogar"
+    menu/              botão "Menu" da clareira, suas páginas e "Como jogar"
     settings/          Configurações: a página, o que fica no navegador e o que muda na tela
-    header/            recursos da expedição, e as páginas de som e de guardar
+    header/            as páginas de som e de guardar
     audio/             sons feitos na hora pela Web Audio API (receitas e toque)
     clearing/          a cena: paisagem, luta, as quatro portas, o alto e o último achado
     places/            por dentro de cada lugar: Venda, Porteira, Fogueira e Juazeiro
@@ -275,11 +279,11 @@ rendido no tempo andado.
 - Na volta, a bolsa vira Patacas, XP, Oferendas, Rastros e amuletos pelo saque próprio de cada
   mapa (`src/data/expeditionLoot.ts`, entregue por `src/domain/expeditionLoot.ts`).
 - A expedição não roda com o jogo fechado. Ela pausa ao esconder a aba, ao trocar de janela e
-  pela tecla P, e só continua quando a pessoa aperta uma tecla ou clica no mapa. Uma recarga no
-  meio dela entrega a bolsa como "interrompida". A clareira rende a ausência como sempre.
+  por P, Esc ou o botão de pausa. Parada, mostra os detalhes, e só continua por P, Esc ou
+  "Continuar". Uma recarga no meio dela entrega a bolsa como "interrompida". A clareira rende a ausência como sempre.
 
 O mapa é desenhado num canvas, fora do React, a cada quadro do navegador
-(`requestAnimationFrame`). O React só desenha o painel do lado e as janelas.
+(`requestAnimationFrame`). O React só desenha os sinais por cima dele e as janelas.
 
 ## Salvamento
 
@@ -343,10 +347,12 @@ App                          liga o laço do jogo e os sons e escolhe a tela
 │  └─ MenuPages, OfflineModal  abertos pelos botões menores
 ├─ StarterScreen             quem começa com você, em tela cheia, só em jogo novo
 ├─ ExpeditionScreen          expedição em andamento (fica no lugar da clareira)
-│  ├─ ResourceBar, GameMenu  recursos e o Menu, que aqui pausa a partida
-│  ├─ ExpeditionCanvas       mapa, efeitos, vida e tempo no canvas (mapRenderer.ts)
-│  │  └─ BlessingChoice     escolha de bênção por cima do mapa
-│  ├─ ExpeditionSidePanel    bolsa, bênçãos, voltar agora e como jogar
+│  ├─ ExpeditionCanvas       mapa, efeitos e o mato da sobra, na janela inteira (mapRenderer.ts)
+│  ├─ ForestSigns            sinais sem palavra: BodySigns, ClockSigns, BagNews e KeyHints
+│  ├─ BlessingChoice         escolha de bênção, num varal
+│  ├─ DetailsSheet           a mata parada (P, Esc, pausa ou janela sem foco): os detalhes, a volta,
+│  │                         Configurações e Como jogar
+│  ├─ TuningCorner           "Ajustes" e a lista de imagens, só com ?ajustes
 │  └─ OtherTabNotice
 ├─ GameScreen                a clareira ou um lugar dela
 │  ├─ Clearing               a cena inteira

@@ -7,12 +7,29 @@ CEO disse na conversa. Este arquivo é público, como o repositório.
 
 - **Próxima entrega:** versão para terceiros, no computador com teclado.
 - **Prazo:** nenhum informado.
-- **Situação:** no ar está o PR #14. A branch `direcao-de-arte-e-duelo` virou PR em 28/12, com a capa, a clareira de quatro lugares, o
-  empurrão, o risco no chão e o Duelo. Juntar ao `main` publica o site, e é decisão do CEO.
-- **Esperando decisão:** juntar o PR #15, o perigo do Duelo (D7), o rosto da Caipora e apagar `JuazeiroTree.tsx`.
-- **A seguir:** a tela da mata mais limpa, o guia na primeira saída e a primeira saída mais fácil.
+- **Situação:** no ar está a versão com a mata sozinha na tela e as portas de papel (branch `mata-limpa`, juntada com o sim do CEO em
+  28/12), por cima da capa, dos quatro lugares e do Duelo do PR #15.
+- **Esperando decisão:** o perigo do Duelo (D7) e se o sol no cordel se entende como tempo. As duas dependem de o CEO jogar.
+- **A seguir:** a primeira saída mais fácil (A4). O tutorial fica para mais adiante.
 
 ## Decisões
+
+### 28/12/2026, 21:21, depois de receber a mata limpa
+
+- **Textos curtos das 14 bênçãos:** "pode trocar".
+- **Rosto da Caipora:** "esta aprovado".
+- **Três arquivos sem uso:** "pode apagar". São `ExpeditionSidePanel.tsx`, `ResourceBar.tsx` e `JuazeiroTree.tsx`.
+- **PR e publicação:** "pode sim juntar". O sim vale para a `mata-limpa`. O próximo PR pede outro.
+
+### 28/12/2026, 16:51, depois de jogar a versão publicada
+
+- **PR #15 no ar:** o CEO juntou o PR às 16:05.
+- **A mata fica sozinha na tela:** "o mapa da expedição não fica sozinho tem muita informação [...] tudo isso é desnecessário de cara".
+- **Controles na tela só na primeira vez,** "algo simples e translúcido", com o jogo Portal como inspiração.
+- **O resto continua existindo,** "quando o usuario pausar a tela ou apertar alguma outra tecla para abrir detalhes". A tecla e o desenho ele
+  deixou com a equipe.
+- **Clareira:** "as localizações serem verdes não são muito chamativas, não parece ser clicavel ate passar o mouse".
+- **Tutorial:** "deixe anotado para que alteremos o tutorial mais pra frente ele precisa de polimento". Fica para depois.
 
 ### 28/12/2026, 15:56, sobre o peso do repositório
 

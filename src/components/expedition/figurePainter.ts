@@ -27,7 +27,7 @@
 
 import { FLAME_SHAPE, SHAPE_BOARD } from './creatureShapes';
 import type { CreatureShape, ShapeMotion, ShapePart } from './creatureShapes';
-import { PAPER_COLOR } from './drawingTools';
+import { createLayerCache, getSharpness, PAPER_COLOR, snap } from './drawingTools';
 import type { FigurePose } from './figureMotion';
 import { createLayer, drawSlot, getSpriteImage } from './spriteImages';
 import type { SpriteSlot } from './sprites';
@@ -251,7 +251,7 @@ function getMove(motion: ShapeMotion, frame: number): FigureMove {
 // C A R I M B O S
 
 // Quadros já desenhados, por tamanho e por figura, cor de estado, lado, quadro e inclinação
-const stamps = new Map<string, HTMLCanvasElement>();
+const stamps = createLayerCache<HTMLCanvasElement>();
 
 // Onde e de que tamanho carimbar
 interface StampPlace {
@@ -288,8 +288,9 @@ function stamp(
   const canvas = stamps.get(stampKey) ?? createStamp(stampKey, unit, margin, paint);
 
   if (canvas !== null) {
-    const left = Math.round(footX - pixels / 2) - margin;
-    context.drawImage(canvas, left, Math.round(footY) - pixels - margin);
+    const left = snap(footX - pixels / 2 - margin);
+    const side = canvas.width / getSharpness();
+    context.drawImage(canvas, left, snap(footY - pixels - margin), side, side);
     return;
   }
 

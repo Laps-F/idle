@@ -49,7 +49,6 @@ export function TopBar({ showTuning = isTuningEnabled(), onShowCover }: TopBarPr
         {showTuning && <TuningButton />}
         <div className="bg-jornal">
           <GameMenu
-            place="clareira"
             isOpen={isMenuOpen}
             onChange={setIsMenuOpen}
             onShowCover={onShowCover}

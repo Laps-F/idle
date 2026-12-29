@@ -518,7 +518,8 @@ export interface RunModifiers {
 export interface BlessingDef {
   id: string;
   name: string;
-  description: string;
+  cardText: string; // a frase curta da carta. O número vem do efeito
+  description: string; // a frase dos detalhes, com {n} e {volta} no lugar dos números
   encantadoId: string | null; // dono da bênção de encantado; null na da comitiva
   weight: number; // chance de aparecer no sorteio, perto das outras
   maxStacks: number; // quantas vezes dá para pegar na mesma partida

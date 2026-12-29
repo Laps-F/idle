@@ -2,14 +2,14 @@
 /*
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: tests/menu.test.tsx
- * O que faz: testa o Menu nas duas telas (src/components/menu/) e as Configurações
- * (src/components/settings/): o que cada tela oferece, a pausa da mata, o Esc, o que fica guardado
- * no navegador e o que cada escolha muda de verdade na página, no mapa e no som.
+ * O que faz: testa o Menu da clareira (src/components/menu/) e as Configurações
+ * (src/components/settings/): o que ele oferece, o Esc, o que fica guardado no navegador e o que
+ * cada escolha muda de verdade na página, no mapa e no som.
  *
  * Mapa:
  *   1. Montagem
  *   2. Menu na clareira
- *   3. Menu na mata
+ *   3. Da mata para o Menu
  *   4. Configurações
  *   5. Avisos fortes no mapa
  */
@@ -177,63 +177,19 @@ describe('Menu na clareira', () => {
 
 // =============================================================================
 // =============================================================================
-// M E N U   N A   M A T A
+// D A   M A T A   P A R A   O   M E N U
 
-describe('Menu na mata', () => {
-  async function enterForest(): Promise<void> {
+// Mudou de propósito em 28/12/2026: a mata não tem mais Menu. A pausa, o painel e ele viraram uma
+// tela só, os detalhes (tests/forestDetails.test.tsx).
+describe('Menu e a mata', () => {
+  it('na mata não há o botão "Menu", e o Esc abre os detalhes', async () => {
     await mount();
     await depart();
-  }
-
-  it('pausa a partida, sem o aviso de pausa por baixo, e "Continuar" volta', async () => {
-    await enterForest();
-    await click('Menu');
-    expect(getState().isExpeditionPaused).toBe(true);
-    expect(document.querySelector('[aria-label="Expedição pausada"]')).toBeNull();
-    const before = getState().expeditionScene?.elapsedSeconds;
-    await act(async () => getState().tick(getState().lastSaveTimestamp + 1000));
-    expect(getState().expeditionScene?.elapsedSeconds).toBe(before);
-
-    await click('Continuar');
-    expect(getTitle()).toBeNull();
-    expect(getState().isExpeditionPaused).toBe(false);
-  });
-
-  it('nenhuma tecla do jogo tira da pausa: só "Continuar" ou Esc', async () => {
-    await enterForest();
+    expect(() => findButton('Menu')).toThrow();
     await press('Escape');
-    expect(getTitle()).toBe('Menu');
-    expect(getState().isExpeditionPaused).toBe(true);
-    for (const code of ['KeyW', 'Space', 'Digit1', 'KeyP', 'ArrowLeft']) {
-      await press(code);
-      expect(getState().isExpeditionPaused).toBe(true);
-    }
-    await press('Escape');
-    expect(getTitle()).toBeNull();
-    expect(getState().isExpeditionPaused).toBe(false);
-  });
-
-  it('a pausa rápida continua como era: P para, e qualquer tecla volta', async () => {
-    await enterForest();
-    await press('KeyP');
-    expect(document.querySelector('[aria-label="Expedição pausada"]')).not.toBeNull();
-    await press('Escape');
-    expect(getState().isExpeditionPaused).toBe(false);
-    expect(getTitle()).toBeNull();
-  });
-
-  it('não oferece guardar nem apagar, e volta com a bolsa', async () => {
-    await enterForest();
-    await click('Menu');
-    expect(listButtons()).toEqual([
-      'Continuar',
-      'Como jogar',
-      'Configurações',
-      'Voltar com a bolsa',
-    ]);
-    await click('Voltar com a bolsa');
-    expect(getState().expedition).toBeNull();
-    expect(getState().expeditionReport?.outcome).toBe('voltou');
+    expect(document.querySelector('[aria-label="Detalhes da partida"]')).not.toBeNull();
+    expect(listButtons()).not.toContain('Guardar o jogo');
+    expect(listButtons()).not.toContain('Capa');
   });
 });
 
@@ -351,7 +307,7 @@ describe('avisos fortes', () => {
   it('ligar nas Configurações da mata guarda a escolha que o mapa lê', async () => {
     await mount();
     await depart();
-    await click('Menu');
+    await press('KeyP');
     await click('Configurações');
     await choose('Avisos fortes', 'Sim');
     expect(getPreferences().hasStrongWarnings).toBe(true);

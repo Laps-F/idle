@@ -2,10 +2,10 @@
  * Encantados - idle de coleção com folclore brasileiro
  * Arquivo: src/components/expedition/duelDrawing.ts
  * O que faz: desenha o Duelo com o Corpo-Seco (docs/direcao-arte/partes/duelo.md): a roda da
- * varrida e as raízes secas no chão, o aviso de que ele está tonto, a vida dele com o tempo que
- * falta na faixa de cima e, uma vez, a frase dos últimos 10 segundos junto de quem joga. Só
- * pinta o que recebe pronto de src/store/duelSelectors.ts. A linha da investida dele é a de
- * groundMarks.ts.
+ * varrida e as raízes secas no chão, o aviso de que ele está tonto e, uma vez, a frase dos
+ * últimos 10 segundos junto de quem joga. Só pinta o que recebe pronto de
+ * src/store/duelSelectors.ts. A vida dele e o tempo do Duelo são sinais por cima do mapa
+ * (src/components/forest/ClockSigns.tsx). A linha da investida dele é a de groundMarks.ts.
  *
  * Cada golpe tem a própria forma: a linha aponta, a roda gira em volta dele, a raiz é um galho. A
  * regra é a de todo risco: aberto ainda vem, fechado já vem. Na roda, as lâminas crescem para
@@ -20,13 +20,11 @@
  *   2. Roda da varrida
  *   3. Raízes
  *   4. Tonto
- *   5. Faixa de cima
- *   6. Últimos segundos
+ *   5. Últimos segundos
  */
 
 import type { DuelMarkFrame, SceneDuelFrame } from '../../store/duelSelectors';
 import { COMING_SHARE } from '../../store/threatSelectors';
-import { getCreatureShape } from './creatureShapes';
 import {
   drawCenteredText,
   getGrain,
@@ -38,7 +36,6 @@ import {
   VIEW_HEIGHT_PX,
   VIEW_WIDTH_PX,
 } from './drawingTools';
-import { drawIcon } from './figurePainter';
 import { cutBetween } from './groundCuts';
 import type { GroundCut, Point } from './groundCuts';
 import { createMarkCuts, fillMarkCuts } from './groundMarks';
@@ -70,12 +67,6 @@ const EMBER_TIP = { length: 15, width: 3.4 }; // a ponta vermelha, só quando j�
 const STUN_FONT = 'bold 20px sans-serif';
 const STUN_MARKS = 5;
 
-const HUD_FONT = 'bold 14px sans-serif';
-const HUD_LEFT = 488;
-const HUD_BAR = { left: 530, top: 26, width: 230, height: 9 };
-const BONE_COLOR = '#ead9ab'; // a vida dele: cor de osso, e nunca o vermelho da vida da comitiva
-const HUD_DARK = '#1b1612';
-
 const FAREWELL_SECONDS = 10; // com isto ou menos, a frase aparece
 const FAREWELL_SHOWN_SECONDS = 1.5;
 const FAREWELL_TEXT = 'Ele vai embora em 10 s.';
@@ -83,13 +74,6 @@ const FAREWELL_BELOW_PX = 48; // abaixo do nome de quem joga
 const FAREWELL_ABOVE_PX = -84;
 const FAREWELL_HEIGHT_PX = 33;
 const FAREWELL_FONT = 'bold 16px sans-serif';
-
-const BOSS_ID = 'corpo-seco';
-const BOSS_ICON = {
-  name: 'corpo-seco-na-faixa',
-  color: BONE_COLOR,
-  parts: getCreatureShape(BOSS_ID).poses[0] ?? [],
-};
 
 // O que o desenho lembra: quanto faltava do Duelo quando a frase apareceu. Null: ainda não.
 export interface DuelMemory {
@@ -258,42 +242,10 @@ export function drawStunned(
 
 // =============================================================================
 // =============================================================================
-// F A I X A   D E   C I M A
-
-/**
- * A vida dele e quanto falta para ele ir embora, no lugar do tempo da partida e da bolsa. Quem
- * chama já pintou o fundo da faixa.
- */
-export function drawDuelHud(context: CanvasRenderingContext2D, duel: SceneDuelFrame): void {
-  const { left, top, width, height } = HUD_BAR;
-  const life = Math.max(0, Math.min(1, duel.bossHpFraction ?? 0));
-
-  drawIcon(context, { shape: BOSS_ICON, x: HUD_LEFT + 18, y: 23, size: 34 });
-  context.font = HUD_FONT;
-  context.textBaseline = 'alphabetic';
-  context.textAlign = 'left';
-  context.fillStyle = PAPER_COLOR;
-  context.fillText('Corpo-Seco', left, 18);
-  context.textAlign = 'right';
-  context.fillText(`Vai embora em ${Math.ceil(duel.secondsLeft)} s`, VIEW_WIDTH_PX - 12, 28);
-
-  context.fillRect(left - 2, top - 2, width + 4, height + 4);
-  context.fillStyle = HUD_DARK;
-  context.fillRect(left, top, width, height);
-  context.fillStyle = BONE_COLOR;
-  context.fillRect(left, top, width * life, height);
-  // Dali em diante ele tem mais pressa
-  context.fillStyle = life > 0.5 ? HUD_DARK : PAPER_COLOR;
-  context.fillRect(left + width / 2 - 1, top, 2, height);
-}
-
-
-// =============================================================================
-// =============================================================================
 // Ú L T I M O S   S E G U N D O S
 
 /**
- * "Ele vai embora em 10 s.", uma vez, junto de quem joga: o relógio da faixa fica longe do olho.
+ * "Ele vai embora em 10 s.", uma vez, junto de quem joga: o relógio no alto fica longe do olho.
  * Fica embaixo dos pés, ou em cima, se ele está embaixo. Com um golpe avisado, espera ele bater.
  *
  * @param memory Lembra se já apareceu. É alterada.
@@ -338,8 +290,8 @@ export function drawFarewell(
   context.fillText(text, left + width / 2, top + 21);
 }
 
-// Quanto a frase fica abaixo (ou acima) do meio de quem joga. O lado é o que não tem ele nem a
-// faixa da comitiva.
+// Quanto a frase fica abaixo (ou acima) do meio de quem joga. O lado é o que não tem ele nem os
+// sinais do pé da tela.
 function getFarewellShift(player: Point, boss: Point | null): number {
   // Ao lado não conta como embaixo: em cima, a frase cobriria o nome dele
   const isBossBelow = boss !== null && boss.y > player.y + TILE_PX / 2;

@@ -38,6 +38,12 @@ const MOVEMENTS = [
   { value: 'reduced', text: 'Reduzido' },
 ] as const;
 
+const KEY_HINTS = [
+  { value: 'start', text: 'Só no começo' },
+  { value: 'always', text: 'Sempre' },
+  { value: 'never', text: 'Nunca' },
+] as const;
+
 export function SettingsPage({ onDone }: { onDone: () => void }) {
   const preferences = usePreferences();
 
@@ -66,6 +72,14 @@ export function SettingsPage({ onDone }: { onDone: () => void }) {
           value={preferences.hasStrongWarnings}
           options={YES_OR_NO}
           onChoose={(hasStrongWarnings) => setPreferences({ hasStrongWarnings })}
+        />
+      </SettingRow>
+      <SettingRow title="Teclas na mata">
+        <Choice
+          label="Teclas na mata"
+          value={preferences.keyHints}
+          options={KEY_HINTS}
+          onChoose={(keyHints) => setPreferences({ keyHints })}
         />
       </SettingRow>
       {canUseFullscreen() && <FullscreenRow />}

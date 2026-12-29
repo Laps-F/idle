@@ -21,6 +21,7 @@
  */
 
 import type { MapView } from '../../store/expeditionSelectors';
+import { getSharpness } from './drawingTools';
 import { fillCuts } from './groundCuts';
 import { FOREST_PALETTE } from './mapPalette';
 import type { MapPalette } from './mapPalette';
@@ -75,7 +76,8 @@ export function drawGround(
   const painted = getPaintedMap(map, tileSize, palette);
 
   if (painted !== null) {
-    context.drawImage(painted.canvas, -camera.left, -camera.top);
+    const { canvas, width, height } = painted;
+    context.drawImage(canvas, -camera.left, -camera.top, width, height);
     return;
   }
   forEachTile(map, tileSize, palette, (tileId, { x, y }) => {
@@ -110,7 +112,9 @@ export function drawSolidTiles(
     if (painted === null) {
       drawSlot(context, getTileSprite(tileId), left, top, tileSize);
     } else {
-      context.drawImage(painted.canvas, x, y, tileSize, tileSize, left, top, tileSize, tileSize);
+      const [scale, size] = [getSharpness(), tileSize];
+      const from = [x * scale, y * scale, size * scale, size * scale] as const;
+      context.drawImage(painted.canvas, ...from, left, top, size, size);
     }
   }
 }
@@ -152,6 +156,7 @@ interface PaintedMap {
   map: MapView;
   tileSize: number;
   images: number;
+  sharpness: number;
 }
 
 // O último mapa pintado em cada folha: no Duelo, as duas aparecem no mesmo quadro
@@ -174,7 +179,9 @@ function getPaintedMap(
   const images = getLoadedImageCount();
   const last = painted.get(palette.id);
 
-  if (last?.map === map && last.tileSize === tileSize && last.images === images) {
+  const sharpness = getSharpness();
+  const isSameSize = last?.tileSize === tileSize && last.sharpness === sharpness;
+  if (last?.map === map && isSameSize && last.images === images) {
     return last.layer;
   }
 
@@ -184,7 +191,7 @@ function getPaintedMap(
   }
 
   paintMap(layer.context, map, tileSize, palette);
-  painted.set(palette.id, { layer, map, tileSize, images });
+  painted.set(palette.id, { layer, map, tileSize, images, sharpness });
   return layer;
 }
 

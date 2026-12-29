@@ -15,8 +15,11 @@ const DOORS = '[aria-label="Lugares da clareira"] button';
 
 const readDoors = () => [...document.querySelectorAll<HTMLButtonElement>(DOORS)];
 
-// O nome é o primeiro texto da porta. O carimbo, se houver, vem depois
-export const listPlaces = () => readDoors().map((door) => door.querySelector('span')?.textContent);
+// Dentro da peça, o nome é o primeiro texto da porta. O carimbo, se houver, vem depois
+const readTexts = (door: HTMLButtonElement) =>
+  [...door.querySelectorAll('span span')].map(({ textContent }) => textContent);
+
+export const listPlaces = () => readDoors().map((door) => readTexts(door)[0]);
 
 export function findDoor(name: string): HTMLButtonElement {
   const door = readDoors()[listPlaces().indexOf(name)];
@@ -27,7 +30,7 @@ export function findDoor(name: string): HTMLButtonElement {
 }
 
 export const getStamp = (name: string) =>
-  findDoor(name).querySelectorAll('span')[1]?.textContent ?? null;
+  readTexts(findDoor(name))[1] ?? null;
 
 export async function enterPlace(name: string): Promise<void> {
   const door = findDoor(name);

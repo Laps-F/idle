@@ -8,12 +8,10 @@
  * a escolha de bênção aberta, as teclas 1, 2 e 3 escolhem a bênção
  * (chooseBlessing).
  *
- * Pausa: a tecla P pausa a expedição. Com ela pausada (pela tecla, pela aba
- * escondida ou por outra janela), qualquer tecla continua. A tecla que continua
- * não faz mais nada, para a personagem não sair andando ou atirando sem querer.
- * Teclas sozinhas de atalho (Shift, Ctrl, Alt, Tab) não continuam, porque
- * costumam vir antes de trocar de janela. Com o Menu aberto a pausa é dele, e nenhuma
- * tecla chega ao jogo: só "Continuar" ou Esc fecham (src/components/menu/GameMenu.tsx).
+ * Detalhes: P e Esc abrem a tela da mata parada (src/components/forest/DetailsSheet.tsx), que
+ * também abre quando a janela perde o foco. Com ela aberta, nenhuma tecla chega ao jogo: quem fecha
+ * é ela, com P, Esc ou "Continuar". Setas, 1, 2, 3 e o resto não continuam a partida desde
+ * 28/12/2026: agora há o que ler ali, e quem esbarrava numa tecla voltava para o meio do bando.
  *
  * As teclas são lidas pela posição no teclado (event.code), então W, A, S e D
  * funcionam igual em qualquer layout. Enquanto a pessoa escreve numa caixa de
@@ -34,8 +32,9 @@ import { useGameStore } from '../../store/useGameStore';
 // Tecla do golpe especial
 const SPECIAL_KEY = 'Space';
 
-// Tecla que pausa a expedição
-const PAUSE_KEY = 'KeyP';
+// Tecla que abre os detalhes. Esc também: é a que todo mundo tenta primeiro. Em tela cheia o
+// navegador fica com ela, e por isso nada depende só dela.
+const DETAILS_KEY = 'KeyP';
 
 // Teclas que põem em campo cada um de quem saiu: a posição dele (0 é a tecla 1)
 const SWAP_KEYS: Record<string, number> = {
@@ -46,19 +45,6 @@ const SWAP_KEYS: Record<string, number> = {
   Numpad2: 1,
   Numpad3: 2,
 };
-
-// Teclas que, sozinhas, não continuam a expedição pausada
-const MODIFIER_KEYS = new Set([
-  'ShiftLeft',
-  'ShiftRight',
-  'ControlLeft',
-  'ControlRight',
-  'AltLeft',
-  'AltRight',
-  'MetaLeft',
-  'MetaRight',
-  'Tab',
-]);
 
 // Cada tecla e a direção que ela soma: x para a direita, y para baixo
 const KEY_DIRECTIONS: Record<string, { x: number; y: number }> = {
@@ -79,20 +65,18 @@ const KEY_DIRECTIONS: Record<string, { x: number; y: number }> = {
  * trocar de janela ou de aba, as teclas são soltas, porque o navegador não
  * avisa quando elas são soltas fora da página. Ao sair da tela, a personagem para.
  *
- * @param isMenuOpen O Menu está aberto: o jogo não ouve tecla nenhuma. Padrão: não.
+ * @param onOpenDetails Abre os detalhes, que pausam a partida.
  */
-export function useExpeditionKeyboard(isMenuOpen = false): void {
-  const isMenuOpenRef = useRef(isMenuOpen);
+export function useExpeditionKeyboard(onOpenDetails: () => void): void {
+  const openRef = useRef(onOpenDetails);
   const setMoveInput = useGameStore((store) => store.setMoveInput);
   const triggerSpecial = useGameStore((store) => store.triggerSpecial);
   const swapFighter = useGameStore((store) => store.swapFighter);
   const chooseBlessing = useGameStore((store) => store.chooseBlessing);
-  const pauseExpedition = useGameStore((store) => store.pauseExpedition);
-  const resumeExpedition = useGameStore((store) => store.resumeExpedition);
 
   useEffect(() => {
-    isMenuOpenRef.current = isMenuOpen;
-  }, [isMenuOpen]);
+    openRef.current = onOpenDetails;
+  });
 
   useEffect(() => {
     const pressed = new Set<string>();
@@ -110,33 +94,30 @@ export function useExpeditionKeyboard(isMenuOpen = false): void {
     };
 
     const handleKeyDown = (event: KeyboardEvent): void => {
-      const isForGame = !isTypingTarget(event.target) && !MODIFIER_KEYS.has(event.code);
-      if (isMenuOpenRef.current || !isForGame) {
+      const snapshot = useGameStore.getState();
+      if (selectIsExpeditionPaused(snapshot) || isTypingTarget(event.target)) {
         return;
       }
-
-      // Pausada: a tecla só continua. As setas e o espaço não rolam a página.
-      if (selectIsExpeditionPaused(useGameStore.getState())) {
-        event.preventDefault();
-        resumeExpedition();
-        return;
-      }
+      const isChoosing = selectBlessingOffer(snapshot) !== null;
 
       // As setas e o espaço rolariam a página (ou apertariam o botão em foco)
-      if (event.code === PAUSE_KEY) {
-        releaseAll();
-        pauseExpedition();
+      if (event.code === DETAILS_KEY || event.key === 'Escape') {
+        if (!event.repeat && !isBehindDialog()) {
+          releaseAll();
+          openRef.current();
+        }
       } else if (event.code === SPECIAL_KEY) {
-        event.preventDefault();
-        triggerSpecial();
+        // Nas cartas de bênção ele aperta a que está em foco (useSpaceGuard.ts)
+        if (!isChoosing) {
+          event.preventDefault();
+          triggerSpecial();
+        }
       } else if (event.code in SWAP_KEYS) {
         const index = SWAP_KEYS[event.code] ?? 0;
-        const isChoosing = selectBlessingOffer(useGameStore.getState()) !== null;
-
-        if (isChoosing) {
-          chooseBlessing(index);
-        } else {
+        if (!isChoosing) {
           swapFighter(index);
+        } else if (!event.repeat) {
+          chooseBlessing(index); // segurada desde a troca, escolheria sem ler
         }
       } else if (event.code in KEY_DIRECTIONS) {
         event.preventDefault();
@@ -171,9 +152,13 @@ export function useExpeditionKeyboard(isMenuOpen = false): void {
     triggerSpecial,
     swapFighter,
     chooseBlessing,
-    pauseExpedition,
-    resumeExpedition,
   ]);
+}
+
+// Janela por cima da mata que não é a escolha de bênção: "Ajustes" ou o aviso de outra aba
+function isBehindDialog(): boolean {
+  const dialogs = [...document.querySelectorAll('[aria-modal=true]')];
+  return dialogs.some((dialog) => !dialog.classList.contains('mata-escolha'));
 }
 
 // Diz se a tecla foi apertada dentro de uma caixa de texto. A barra de volume também é um

@@ -1,0 +1,878 @@
+/*
+ * Encantados - idle de coleção com folclore brasileiro
+ * Arquivo: src/components/forest/forest.css
+ * O que faz: a roupa da tela da mata: os sinais por cima do mapa, a caixa dos controles, os
+ * detalhes da pausa e as cartas de bênção. Traduz docs/direcao-arte/mata.html, do diretor-arte.
+ * Está fora do index.css porque só a mata usa. Tudo é medido em "em": quem dá o tamanho é a janela
+ * (hooks/useForestView.ts), para o sinal crescer junto com o mapa.
+ *
+ * Nada depende só de cor: vida baixa ganha número, coração partido e movimento; especial pronto
+ * ganha dentes; quem espera a troca fica apagado.
+ *
+ * Mapa:
+ *   1. Tela e beira
+ *   2. Corpo: retrato, vida e especial
+ *   3. Quem saiu
+ *   4. Cordel do tempo
+ *   5. Vida do Corpo-Seco
+ *   6. Pausa e bolsa
+ *   7. Teclas
+ *   8. Varal e folha
+ *   9. Detalhes
+ *   10. Cartas
+ *   11. Janela em pé
+ */
+
+/* 1. Tela e beira */
+.mata-tela {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #2d4a27;
+  line-height: 1.4;
+}
+.mata-sinais {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* Quem está em campo passa por baixo: o sinal dá passagem (useGiveWay.ts). Em cima da porteira ou
+   de um prêmio, só a peça que tapa. */
+.mata-sinais :is([data-abre-caminho], [data-peca]) {
+  transition: opacity 160ms;
+}
+.mata-sinais :is(.mata-atras, .mata-tapa) {
+  opacity: 0.28;
+}
+.mata-sinais .mata-atras .mata-tapa {
+  opacity: 1;
+}
+/* Com pouca vida, ela não some nem assim */
+.mata-sinais :is(.mata-baixa.mata-atras, .mata-baixa .mata-saude.mata-tapa) {
+  opacity: 0.6;
+}
+.mata-tela :focus-visible {
+  outline: 0.2em solid var(--color-anil);
+  outline-offset: 0.18em;
+  box-shadow: 0 0 0 0.18em var(--color-jornal);
+}
+/* Letra ou número solto por cima do mapa: tinta com beira de papel */
+.mata-numero {
+  font-family: var(--font-display);
+  line-height: 1;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.24em var(--color-jornal);
+}
+.mata-carimba {
+  animation: mata-carimba 120ms steps(2, end);
+}
+@keyframes mata-carimba {
+  from {
+    transform: scale(1.12);
+  }
+}
+
+/* 2. Corpo */
+.mata-corpo {
+  position: absolute;
+  left: 1.1em;
+  bottom: 1em;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.55em;
+}
+.mata-rosto {
+  display: block;
+  background: var(--color-jornal);
+  clip-path: polygon(
+    4% 7%, 38% 1%, 71% 5%, 97% 2%, 100% 44%,
+    96% 97%, 60% 100%, 31% 95%, 2% 99%, 0 52%
+  );
+}
+.mata-rosto svg {
+  width: 100%;
+  height: 100%;
+}
+.mata-so {
+  width: 5.3em;
+  height: 5.3em;
+  padding: 0.24em 0.24em 0.3em 0.36em;
+  background: var(--color-tinta);
+  clip-path: polygon(0 5%, 45% 0, 99% 3%, 97% 55%, 100% 98%, 52% 96%, 3% 100%);
+}
+.mata-so .mata-rosto {
+  width: 100%;
+  height: 100%;
+  background: var(--color-milho);
+}
+.mata-lado {
+  display: grid;
+  gap: 0.45em;
+  padding-bottom: 0.35em;
+}
+.mata-saude {
+  display: flex;
+  align-items: center;
+}
+.mata-coracao {
+  position: relative;
+  z-index: 1;
+  width: 2.2em;
+  height: 2.2em;
+  margin-right: -0.2em;
+  overflow: visible;
+}
+.mata-baixa .mata-coracao {
+  animation: mata-pulsa 800ms steps(2, end) infinite;
+}
+@keyframes mata-pulsa {
+  50% {
+    transform: scale(1.16);
+  }
+}
+.mata-barra {
+  position: relative;
+  width: 12.5em;
+  height: 1.05em;
+  overflow: hidden;
+  background: var(--color-jornal);
+  border: 0.17em solid var(--color-tinta);
+  box-shadow: 0 0 0 0.13em var(--color-jornal);
+}
+.mata-barra .meter-fill {
+  height: 100%;
+}
+.mata-numero-vida {
+  padding-left: 0.4em;
+  font-size: 1.5em;
+  color: var(--color-urucum);
+}
+.mata-golpe-pronto {
+  display: grid;
+}
+.mata-medalha {
+  width: 4.3em;
+  height: 4.3em;
+  margin-left: 0.1em;
+  overflow: visible;
+}
+
+/* 3. Quem saiu. A ordem é a das teclas e não muda: quem está em campo cresce no próprio lugar */
+.mata-gente {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.15em;
+  height: 5.5em;
+  padding: 0 0 0.2em 0.75em;
+}
+.mata-vez {
+  position: relative;
+  width: 3.1em;
+}
+.mata-vez::before {
+  content: '';
+  position: absolute;
+  inset: -0.16em -0.16em 0.4em;
+  z-index: -1;
+  background: var(--color-tinta);
+  clip-path: polygon(0 4%, 100% 0, 97% 100%, 3% 97%);
+}
+.mata-vez .mata-rosto {
+  height: 2.7em;
+}
+.mata-vez .mata-barra {
+  width: 100%;
+  height: 0.55em;
+  margin-top: 0.1em;
+  border-width: 0.13em;
+  box-shadow: none;
+}
+.mata-vez .mata-tecla {
+  position: absolute;
+  top: -0.45em;
+  right: -0.45em;
+  z-index: 2;
+}
+.mata-vez-espera .mata-rosto {
+  background: var(--color-pardo);
+}
+.mata-vez-espera .mata-rosto svg {
+  opacity: 0.45;
+}
+.mata-vez-caiu {
+  opacity: 0.55;
+}
+.mata-vez-caiu::after {
+  content: '';
+  position: absolute;
+  inset: 0.1em 0 0.7em;
+  background: linear-gradient(
+    to top right,
+    transparent 44%,
+    var(--color-tinta) 44% 56%,
+    transparent 56%
+  );
+}
+.mata-vez-pronta::after {
+  content: '';
+  position: absolute;
+  top: -0.35em;
+  left: -0.5em;
+  width: 1em;
+  height: 1em;
+  background: var(--color-tinta);
+  clip-path: polygon(
+    50% 0, 63% 30%, 100% 35%, 72% 58%, 82% 100%, 50% 76%, 18% 100%, 28% 58%, 0 35%, 37% 30%
+  );
+}
+.mata-vez-campo {
+  height: 5.1em;
+}
+.mata-vez-campo::before {
+  inset: auto;
+  left: -1.1em;
+  bottom: -0.1em;
+  width: 5.3em;
+  height: 5.3em;
+  clip-path: polygon(0 5%, 45% 0, 99% 3%, 97% 55%, 100% 98%, 52% 96%, 3% 100%);
+}
+.mata-vez-campo .mata-rosto {
+  position: absolute;
+  left: -0.75em;
+  bottom: 0.2em;
+  width: 4.6em;
+  height: 4.6em;
+  background: var(--color-milho);
+}
+.mata-vez-campo .mata-tecla {
+  top: -0.5em;
+  right: -1.35em;
+}
+.mata-tecla {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75em;
+  height: 1.75em;
+  padding: 0 0.4em;
+  background: var(--color-tinta);
+  color: var(--color-jornal);
+  font: 400 0.82em/1 var(--font-display);
+  clip-path: polygon(4% 6%, 96% 0, 100% 94%, 0 100%);
+}
+
+/* 4. Cordel do tempo */
+.mata-alto {
+  position: absolute;
+  top: 0.7em;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  transform: translateX(-50%);
+}
+.mata-cordel {
+  width: 25em;
+  height: auto;
+  overflow: visible;
+}
+.mata-caveira {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.mata-caveira-perto {
+  transform: scale(1.7);
+}
+.mata-hora {
+  min-height: 1em;
+  margin-top: -0.75em;
+  font-size: 1.9em;
+}
+.mata-hora-chefe {
+  margin-top: -0.2em;
+  margin-left: 6.3em;
+  font-size: 2.6em;
+}
+
+/* 5. Vida do Corpo-Seco */
+.mata-dele {
+  display: flex;
+  align-items: center;
+  gap: 0.1em;
+}
+.mata-dele .mata-cabeca {
+  z-index: 1;
+  width: 4.4em;
+  height: 4.4em;
+  margin-right: -0.7em;
+  overflow: visible;
+}
+.mata-ossos {
+  width: 21em;
+  height: 1.15em;
+}
+.mata-metade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0.2em;
+  background: var(--color-tinta);
+  box-shadow: 0 0 0 0.1em var(--color-jornal);
+}
+.mata-blocos {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  height: 1.6em;
+  padding: 0.42em 0 0 1.4em;
+}
+.mata-blocos i {
+  width: 1.6em;
+  height: 0.72em;
+  background: var(--color-jornal);
+  border: 0.17em solid var(--color-tinta);
+  box-shadow: 0 0 0 0.1em var(--color-jornal);
+}
+.mata-blocos i.cheio {
+  background: var(--color-tinta);
+}
+
+/* 6. Pausa e bolsa */
+.mata-pausa {
+  position: absolute;
+  top: 0.9em;
+  right: 1em;
+  width: 2.9em;
+  height: 2.9em;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.mata-pausa svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.mata-pausa:hover svg {
+  transform: translate(-0.08em, -0.14em);
+  filter: drop-shadow(0.16em 0.2em 0 var(--color-tinta));
+}
+.mata-bolsa {
+  position: absolute;
+  top: 2.6em;
+  right: 0.65em;
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+  font-size: 1.7em;
+}
+.mata-bolsa svg {
+  width: 1.3em;
+  height: 1.3em;
+  background: var(--color-jornal);
+  clip-path: polygon(4% 8%, 96% 0, 100% 92%, 2% 100%);
+}
+
+/* 7. Teclas: translúcidas, um pedaço de tinta rala para cada uma */
+.mata-teclas {
+  position: absolute;
+  right: 1.1em;
+  bottom: 1.1em;
+  display: grid;
+  gap: 0.22em;
+  min-width: 15.5em;
+}
+.mata-teclas > li {
+  height: 2.9em;
+}
+.mata-tira {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.6em;
+  height: 100%;
+  padding: 0 0.8em 0 1em;
+  background: rgb(27 22 18 / 0.7);
+  color: var(--color-jornal);
+  font-weight: 700;
+  clip-path: polygon(0 4%, 46% 0, 100% 5%, 99.4% 52%, 100% 97%, 38% 100%, 0.6% 95%);
+  animation: mata-chega 200ms steps(3, end);
+}
+@keyframes mata-chega {
+  from {
+    opacity: 0;
+    transform: translateX(1.2em);
+  }
+}
+.mata-tira .mata-tecla {
+  min-width: 1.6em;
+  height: 1.6em;
+  background: none;
+  border: 0.12em solid var(--color-jornal);
+  clip-path: none;
+}
+.mata-grupo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22em;
+}
+.mata-setas {
+  width: 1.5em;
+  height: 1.5em;
+  margin-left: 0.2em;
+  fill: currentColor;
+}
+
+/* 8. Varal e folha */
+.mata-veu {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr); /* a folha nunca passa da janela: quem rola é o miolo dela */
+  place-items: center;
+  padding: 1em;
+  background: rgb(27 22 18 / 0.66);
+}
+.mata-fio {
+  position: absolute;
+  pointer-events: none;
+}
+.mata-prego {
+  position: absolute;
+  top: -1.1em;
+  left: 50%;
+  width: 1em;
+  height: 1.9em;
+  margin-left: -0.5em;
+  overflow: visible;
+}
+.mata-marcas {
+  display: flex;
+  gap: 0.22em;
+}
+.mata-marcas i {
+  width: 0.68em;
+  height: 0.68em;
+  border: 0.14em solid var(--color-tinta);
+  transform: rotate(45deg);
+}
+.mata-marcas i.cheio {
+  background: var(--color-tinta);
+}
+
+/* 9. Detalhes: um folheto aberto. De um lado, quem está em campo; do outro, a partida */
+.mata-folheto {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(61em, 100%);
+  max-height: 100%;
+  outline: none;
+  filter: drop-shadow(0.5em 0.5em 0 var(--color-tinta));
+}
+.mata-miolo {
+  display: grid;
+  grid-template-columns: minmax(0, 23fr) minmax(0, 38fr);
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+/* Não coube: o que há embaixo passa por baixo desta sombra */
+.mata-mais {
+  position: relative;
+  z-index: 1;
+  height: 0;
+  pointer-events: none;
+}
+.mata-mais::before {
+  content: '';
+  position: absolute;
+  inset: -3.2em 0 0;
+  height: 3.2em;
+  background: linear-gradient(to top, rgb(27 22 18 / 0.5), transparent);
+}
+.mata-mais svg {
+  position: absolute;
+  right: 0.5em; /* na margem da folha: no meio, taparia os números */
+  bottom: 0.5em;
+  width: 2.2em;
+  padding: 0.3em;
+  background: var(--color-jornal);
+  border: 0.17em solid var(--color-tinta);
+}
+.mata-quem {
+  min-width: 0;
+  padding-bottom: 1.2em;
+  background: var(--color-jornal);
+  clip-path: polygon(1% 0.6%, 34% 0, 100% 0, 100% 100%, 40% 99.4%, 0 100%, 0.8% 60%, 0 30%);
+}
+.mata-cena {
+  display: grid;
+  place-items: center;
+  height: 17.6em;
+  margin-bottom: 0.8em;
+  background: #a9d3a0;
+  border-bottom: 0.22em solid var(--color-tinta);
+  color: #a9d3a0;
+}
+.mata-cena svg {
+  height: 17em;
+  width: auto;
+}
+.mata-quem h2 {
+  margin-bottom: 0.35em;
+  padding: 0 0.65em;
+  font: 400 2.3em/1 var(--font-display);
+}
+.mata-golpe {
+  display: grid;
+  grid-template-columns: 3em 1fr;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.25em 1.4em;
+  line-height: 1.3;
+}
+.mata-golpe svg {
+  width: 3em;
+  height: 3em;
+  margin: 0;
+}
+.mata-conta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+  min-width: 0;
+  padding: 1.5em 1.9em 1.3em;
+  background: var(--color-jornal);
+  border-left: 0.18em solid var(--color-tinta);
+  clip-path: polygon(0 0, 60% 0, 99.4% 0.7%, 100% 44%, 99.2% 72%, 100% 100%, 52% 99.4%, 0 100%);
+}
+.mata-conta header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.mata-conta h1 {
+  font: 400 1.75em/1 var(--font-display);
+}
+.mata-varal {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 0.9em;
+  padding: 0.5em 0 0.6em;
+}
+.mata-varal .mata-fio {
+  top: 0.55em;
+  right: -1.9em;
+  left: -1.9em;
+  width: calc(100% + 3.8em);
+  height: 1.5em;
+}
+.mata-pendurada {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  width: 6.2em;
+  height: 9.4em;
+  margin-top: 0.9em;
+  padding: 0.7em 0.3em 0.3em;
+  background: #fbf6e8;
+  border: 0.17em solid var(--color-tinta);
+  transform: rotate(var(--giro));
+  transform-origin: 50% 0;
+}
+button.mata-pendurada {
+  cursor: pointer;
+}
+.mata-pendurada > svg:not(.mata-prego) {
+  width: 3.6em;
+  height: 3.6em;
+}
+/* O nome, sempre à vista: duas linhas, e as figuras ficam na mesma altura */
+.mata-nome {
+  display: grid;
+  place-items: center;
+  height: 2.2em;
+  font-size: 0.92em;
+  line-height: 1.05;
+  font-weight: 700;
+  text-align: center;
+}
+.mata-pendurada[aria-pressed='true'] {
+  background: var(--color-milho);
+}
+.mata-falta {
+  background: none;
+  border-style: dashed;
+}
+.mata-falta b {
+  font: 400 2.6em/1 var(--font-display);
+}
+/* Muitas bênçãos: penduradas menores, em fileiras, cada uma no próprio varal */
+.mata-varal-cheio .mata-pendurada {
+  width: 5.7em;
+  height: 7.5em;
+  gap: 0.3em;
+  margin-top: 0.7em;
+  padding: 0.65em 0.15em 0.25em;
+}
+.mata-varal-cheio .mata-pendurada > svg:not(.mata-prego) {
+  width: 2.5em;
+  height: 2.5em;
+}
+.mata-varal-cheio .mata-falta b {
+  font-size: 2em;
+}
+/* Três varais: o desenho e as marcas lado a lado, e o nome embaixo, na mesma letra */
+.mata-varal-miudo {
+  gap: 0.6em;
+  padding: 0.3em 0 0.2em;
+}
+.mata-varal-miudo .mata-pendurada {
+  display: grid;
+  grid-template: 1.9em 2.1em / 1fr 1fr;
+  justify-items: center;
+  align-content: center;
+  gap: 0.1em 0;
+  width: 6em;
+  height: 5em;
+  margin-top: 0.7em;
+  padding: 0.45em 0.2em 0.1em;
+}
+.mata-varal-miudo .mata-pendurada > svg:not(.mata-prego) {
+  width: 2em;
+  height: 2em;
+}
+.mata-varal-miudo .mata-nome {
+  grid-area: 2 / 1 / 3 / 3;
+}
+.mata-varal-miudo .mata-marcas {
+  grid-area: 1 / 2;
+  align-self: center;
+}
+.mata-varal-miudo .mata-falta b {
+  grid-area: 1 / 1 / 3 / 3;
+  align-self: center;
+  font-size: 2em;
+}
+.mata-frase {
+  min-height: 1.5em;
+  text-align: center;
+  font-size: 1.1em;
+}
+.mata-contas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.7em 0.4em;
+  padding: 0.9em 0;
+  border-block: 0.17em solid var(--color-tinta);
+}
+.mata-contas li {
+  display: grid;
+  grid-template-columns: 3em 1fr;
+  align-items: center;
+  column-gap: 0.6em;
+}
+.mata-contas svg {
+  grid-row: 1 / 3;
+  width: 3em;
+  height: 3em;
+  overflow: visible;
+}
+.mata-contas b {
+  align-self: end;
+  font: 400 1.7em/1 var(--font-display);
+}
+.mata-contas b.miudo {
+  font-size: 1.15em;
+}
+.mata-contas span {
+  align-self: start;
+  font-size: 0.95em;
+}
+.mata-chaves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em 1.1em;
+  margin-top: auto;
+  font-size: 0.95em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mata-chaves > li {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.mata-chaves .mata-tecla {
+  font-size: 0.72em;
+}
+.mata-pe {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.9em 1.4em 1.1em;
+  background: var(--color-jornal);
+  border-top: 0.18em solid var(--color-tinta);
+  clip-path: polygon(0 0, 100% 0, 99.6% 92%, 70% 100%, 32% 95%, 0.3% 100%);
+}
+.mata-botao {
+  padding: 0.55em 1.2em;
+  border: 0.17em solid var(--color-tinta);
+  font-size: 1.05em;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mata-botao:hover {
+  background: #e6dcc2;
+}
+.mata-botao-cheio {
+  padding: 0.6em 1.3em;
+  background: var(--color-tinta);
+  color: var(--color-jornal);
+  font: 400 1.35em/1.1 var(--font-display);
+}
+.mata-botao-cheio:hover {
+  background: rgb(27 22 18 / 0.85);
+}
+.mata-botao-texto {
+  margin-left: auto;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* 10. Cartas: penduradas no alto, com a luta parada à vista embaixo */
+.mata-escolha {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding-top: 2.5em;
+  outline: none;
+  background: rgb(27 22 18 / 0.45);
+}
+.mata-escolha > .mata-fio {
+  top: 1.3em;
+  left: 0;
+  width: 100%;
+  height: 3em;
+}
+.mata-cartas {
+  display: flex;
+  justify-content: center;
+  gap: 2.2em;
+}
+.mata-carta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5em;
+  width: 15.5em;
+  min-height: 20em;
+  margin-top: 1.3em;
+  padding: 1.6em 1em 1em;
+  background: var(--color-jornal);
+  border: 0.22em solid var(--color-tinta);
+  text-align: center;
+  cursor: pointer;
+  transform: rotate(var(--giro));
+  transform-origin: 50% 0;
+}
+.mata-carta:hover,
+.mata-carta:focus-visible {
+  background: #fbf6e8;
+  transform: rotate(0deg) translateY(0.3em);
+}
+.mata-carta > svg:not(.mata-prego) {
+  width: 7.6em;
+  height: 7.6em;
+}
+.mata-carta .mata-prego {
+  top: -1.5em;
+  width: 1.5em;
+  height: 2.8em;
+  margin-left: -0.75em;
+}
+.mata-carta .mata-tecla {
+  position: absolute;
+  top: 0.5em;
+  left: 0.5em;
+  font-size: 1.15em;
+}
+.mata-carta-faz {
+  font-size: 1.15em;
+  line-height: 1.25;
+  font-weight: 700;
+}
+.mata-carta-faz b {
+  display: block;
+  font: 400 2em/1.15 var(--font-display);
+}
+.mata-carta-pe {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-top: auto;
+}
+.mata-dono {
+  width: 2.4em;
+  height: 2.4em;
+}
+.mata-aviso {
+  width: max-content;
+  max-width: 92%;
+  margin: 1.4em auto 1em;
+  padding: 0.3em 1em;
+  background: var(--color-jornal);
+  border: 0.17em solid var(--color-tinta);
+  text-align: center;
+}
+
+/* 11. Janela em pé ou estreita: só para caber. A mata é jogo de teclado */
+@media (max-aspect-ratio: 1 / 1) {
+  .mata-miolo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mata-cena {
+    height: 11em;
+  }
+  .mata-cena svg {
+    height: 10.6em;
+  }
+  .mata-conta {
+    border-top: 0.18em solid var(--color-tinta);
+    border-left: 0;
+  }
+  .mata-chaves {
+    white-space: normal;
+  }
+  .mata-cartas {
+    flex-wrap: wrap;
+    gap: 0.6em;
+  }
+  .mata-carta {
+    width: 11em;
+    min-height: 16em;
+    padding: 1.4em 0.5em 0.6em;
+  }
+  .mata-carta > svg:not(.mata-prego) {
+    width: 5em;
+    height: 5em;
+  }
+  .mata-teclas {
+    bottom: 8.6em;
+  }
+}
+
+/* Movimento reduzido: a informação continua, parada */
+:root[data-movimento='reduzido'] .mata-tela * {
+  animation: none;
+  transition: none;
+}

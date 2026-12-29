@@ -44,7 +44,7 @@ import type { DoorId, DoorPace } from '../src/store/onboardingSelectors';
 import { SAVE_STORAGE_KEY } from '../src/store/saveManager';
 import type { GameSnapshot } from '../src/store/types';
 import { useGameStore } from '../src/store/useGameStore';
-import { depart, enterPlace, getStamp, leavePlace, listPlaces } from './places';
+import { depart, enterPlace, findDoor, getStamp, leavePlace, listPlaces } from './places';
 
 // =============================================================================
 // =============================================================================
@@ -312,6 +312,59 @@ describe('jogo novo', () => {
     expect(getGuideProgress().opened).toHaveLength(5);
     await wait(20);
     expect(getGuideProgress().opened).toHaveLength(5);
+  });
+
+  it('fechada a volta, o foco segue o lugar que nasce, até a pessoa mexer', async () => {
+    await begin();
+    await act(async () => openDoor('porteira'));
+    await act(async () => seeDoors(['porteira']));
+    const comeBack = async () => {
+      await act(async () => {
+        getState().startExpedition('beira-da-mata');
+        getState().leaveExpedition();
+      });
+      await act(async () => getState().dismissExpeditionReport());
+    };
+    const touch = (event: Event) => act(async () => void window.dispatchEvent(event));
+
+    await comeBack();
+    expect(document.activeElement).toBe(findDoor('Porteira'));
+    // O Enter que fechou a janela, ainda apertado, não é mexer
+    await touch(new KeyboardEvent('keydown', { key: 'Enter', repeat: true }));
+    await act(async () => openDoor('venda'));
+    expect(document.activeElement).toBe(findDoor('Venda'));
+    await act(async () => seeDoors(['venda']));
+
+    await comeBack();
+    expect(document.activeElement).toBe(findDoor('Porteira'));
+    await touch(new KeyboardEvent('keydown', { key: 'Tab' }));
+    await act(async () => openDoor('amuletos'));
+    expect(document.activeElement).toBe(findDoor('Porteira'));
+
+    await act(async () => seeDoors(['amuletos']));
+    await comeBack();
+    await touch(new Event('pointerdown'));
+    await act(async () => openDoor('venda-nova'));
+    expect(document.activeElement).toBe(findDoor('Porteira'));
+  });
+
+  it('entre dois "Novo", chama o que abriu por último, que é o da frase', async () => {
+    await begin();
+    const isCalling = (name: string) => findDoor(name).querySelector('.door-hop') !== null;
+    await act(async () => openDoor('venda'));
+    expect(isCalling('Venda')).toBe(true);
+    await act(async () => openDoor('porteira'));
+    expect(readPhrase()).toMatch(/[Pp]orteira/);
+    expect(getStamp('Venda')).toBe('Novo');
+    expect([isCalling('Venda'), isCalling('Porteira')]).toEqual([false, true]);
+
+    // "Chegou coisa nova na Venda" cede a frase à Porteira, e a chamada também
+    await act(async () => seeDoors(['venda']));
+    await act(async () => openDoor('venda-nova'));
+    expect(readPhrase()).toMatch(/[Pp]orteira/);
+    expect(isCalling('Porteira')).toBe(true);
+    await act(async () => seeDoors(['porteira']));
+    expect(isCalling('Venda')).toBe(true);
   });
 
   it('coisa nova num lugar que já existe também chama e tem frase', async () => {

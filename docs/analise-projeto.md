@@ -154,7 +154,7 @@ qual versão está publicada no site.
 ### P6. Textos de bastidor aparecem para quem joga (média para o teste com terceiros). Resolvido em 24/12/2026, tarefa 9
 
 - **Evidência [fato]:** o painel da expedição tem a seção "Imagens que faltam"
-  (`src/components/expedition/ExpeditionSidePanel.tsx:209`), e os blocos do mapa mostram nomes como
+  (`src/components/expedition/ExpeditionSidePanel.tsx:209`, arquivo apagado em 28/12/2026), e os blocos do mapa mostram nomes como
   `tree.png` (`src/components/expedition/sprites.ts:29`).
 - **Correção:** esconder a lista e trocar o nome do arquivo pelo nome da coisa ou por nada.
 

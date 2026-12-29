@@ -89,6 +89,18 @@ export function getAmuletArtName(baseId: string): string | null {
   return AMULET_ART[baseId] ?? null;
 }
 
+// O contorno de fora de um desenho: os caminhos da sobra de papel, para pôr um recorte maior atrás
+export function getDrawingEdge(name: string): string[] {
+  const inside = getDrawing(name)?.inside ?? '';
+  return [...inside.matchAll(/<path d="([^"]+)" fill="var\(--sobra\)"/g)].map(([, d]) => d ?? '');
+}
+
+// O corte de origem de cada encantado: o mesmo do golpe dele no mapa. Sem desenho, o do vento.
+export function getCutArtName(encantadoId: string): string {
+  const name = `corte-${encantadoId}`;
+  return getDrawing(name) === null ? 'corte-saci' : name;
+}
+
 // A visagem de capa. Null se ela ainda não tem desenho novo.
 export function getEnemyArtName(enemyId: string): string | null {
   const name = `visagem-${enemyId}`;
