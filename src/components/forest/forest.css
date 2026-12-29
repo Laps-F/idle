@@ -806,6 +806,15 @@ button.mata-pendurada {
   left: 0.5em;
   font-size: 1.15em;
 }
+.mata-carta-faz {
+  font-size: 1.15em;
+  line-height: 1.25;
+  font-weight: 700;
+}
+.mata-carta-faz b {
+  display: block;
+  font: 400 2em/1.15 var(--font-display);
+}
 .mata-carta-pe {
   display: flex;
   align-items: center;

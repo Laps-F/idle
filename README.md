@@ -150,6 +150,7 @@ src/
     expeditionLogSelectors.ts  Diário de Expedições pronto para a tela e para baixar
     threatSelectors.ts perigos que o mapa mostra a tempo (investida, sumiço e Corpo-Seco)
     onboardingSelectors.ts  quando cada lugar da clareira aparece para quem começa, e a frase
+    blessingSelectors.ts  textos de uma bênção, com o número tirado do efeito
     signSelectors.ts   o que os sinais por cima do mapa mostram, e o que a caixa das teclas observa
     duelSelectors.ts   o Duelo com o Corpo-Seco pronto para o mapa, e a conta dos golpes dele
     forestSelectors.ts viradas da mata prontas para o mapa

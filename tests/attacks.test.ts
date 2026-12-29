@@ -420,7 +420,7 @@ describe('o que a tela recebe', () => {
     }
   });
 
-  it('nome e frase na Fogueira e no painel do mapa, e o dono em cada projétil', () => {
+  it('nome e frase na Fogueira e nos detalhes da mata, e o dono em cada projétil', () => {
     useGameStore.getState().hardReset();
     useGameStore.getState().chooseStarter('iara');
     const view = buildAttackView('iara');
@@ -432,7 +432,7 @@ describe('o que a tela recebe', () => {
     expect(buildAttackView(PLAIN)).toBeNull();
 
     useGameStore.getState().startExpedition('beira-da-mata');
-    expect(selectExpeditionHud(useGameStore.getState())?.attack).toEqual(view);
+    expect(selectExpeditionHud(useGameStore.getState())?.team[0]?.attack).toEqual(view);
 
     const scene = strike(createScene([[17.5, 11.5]]), 'curupira', STEP).scene;
     useGameStore.setState({ expeditionScene: { ...scene, team: [], activeIndex: 0 } });

@@ -2,6 +2,21 @@
 
 O que mudou em cada etapa e em quais arquivos. A entrada mais nova fica em cima.
 
+## 28/12/2026: textos curtos das bênçãos, e três arquivos a menos
+
+Aprovado pelo CEO em 28/12 (`docs/DIRECAO.md`). Nenhuma regra mudou.
+
+- **Cartas:** nome, uma frase curta e o número grande. A de um encantado continua com o rosto e "Só para: ...". A da
+  comitiva não diz mais "Para a comitiva toda", a não ser para o leitor de tela.
+- **Detalhes:** as frases novas, mais curtas.
+- **O número sai do efeito,** e não do texto: em `src/data/blessings.ts` as frases têm só a vaga dele. Mudar a regra, ou
+  um número em "Ajustes", muda o texto junto.
+- **Apagados, sem uso:** `expedition/ExpeditionSidePanel.tsx`, `header/ResourceBar.tsx` e `rebrota/JuazeiroTree.tsx`.
+
+Arquivos alterados: `src/store/blessingSelectors.ts` (novo) e `expeditionSelectors.ts`, `src/data/blessings.ts` (textos),
+`src/domain/types.ts` (campo `cardText`), `expedition/BlessingChoice.tsx`, `forest/DetailsSheet.tsx` e `forest.css`; os
+testes `blessingTexts` (novo), `ExpeditionScreen`, `forestDetails` e `attacks`; `README.md` e os guias.
+
 ## 28/12/2026: o pé dos detalhes sempre à vista
 
 Achado do `testador-jogo`: com 10 bênçãos, "Continuar" e "Voltar com a bolsa" ficavam fora da tela em 1366 por 768. Nada

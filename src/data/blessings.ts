@@ -32,6 +32,10 @@
  *   - specialPower e specialCooldown: só nas de encantado. A cada vez, o golpe do
  *     dono fica specialPower vezes mais forte (dano, alcance, duração e cura) e a
  *     recarga dele vira specialCooldown vezes a de antes.
+ *   - cardText: a frase curta da carta. O número grande embaixo dela não se escreve: sai do efeito
+ *     (src/store/blessingSelectors.ts), para nunca discordar da regra.
+ *   - description: a frase dos detalhes. {n} é o mesmo número, e {volta}, quanto a recarga do dono
+ *     encurta. Textos aprovados pelo CEO em 28/12/2026.
  *   - needsFootprints: só aparece se ainda houver pegada a pegar na partida.
  *
  * O ritmo (quantas visagens por bênção) e quantas opções aparecem ficam em
@@ -65,7 +69,8 @@ const TEAM_BLESSINGS: BlessingDef[] = [
     ...TEAM_DEFAULTS,
     id: 'mao-benta',
     name: 'Mão benta',
-    description: 'O golpe comum bate 20% mais forte.',
+    cardText: 'Golpe mais forte',
+    description: 'O golpe comum bate {n} mais forte.',
     maxStacks: 3,
     modifiers: { attackDamage: 1.2 },
   },
@@ -73,7 +78,8 @@ const TEAM_BLESSINGS: BlessingDef[] = [
     ...TEAM_DEFAULTS,
     id: 'vento-a-favor',
     name: 'Vento a favor',
-    description: 'O golpe comum sai 15% mais rápido.',
+    cardText: 'Golpe mais rápido',
+    description: 'O golpe comum sai {n} mais rápido.',
     maxStacks: 3,
     modifiers: { attackSpeed: 1.15 },
   },
@@ -81,7 +87,8 @@ const TEAM_BLESSINGS: BlessingDef[] = [
     ...TEAM_DEFAULTS,
     id: 'olho-comprido',
     name: 'Olho comprido',
-    description: 'O golpe comum mira e voa 20% mais longe.',
+    cardText: 'Golpe mais longe',
+    description: 'O golpe comum vai {n} mais longe.',
     maxStacks: 3,
     modifiers: { attackRange: 1.2 },
   },
@@ -89,7 +96,8 @@ const TEAM_BLESSINGS: BlessingDef[] = [
     ...TEAM_DEFAULTS,
     id: 'dois-caminhos',
     name: 'Dois caminhos',
-    description: 'O golpe comum solta um projétil a mais, numa outra visagem por perto.',
+    cardText: 'Acerta mais uma visagem',
+    description: 'O golpe comum acerta mais uma visagem.',
     maxStacks: 1,
     modifiers: { extraProjectiles: 1 },
   },
@@ -97,7 +105,8 @@ const TEAM_BLESSINGS: BlessingDef[] = [
     ...TEAM_DEFAULTS,
     id: 'corpo-fechado',
     name: 'Corpo fechado',
-    description: 'As encostadas tiram 15% menos vida.',
+    cardText: 'Encostada dói menos',
+    description: 'Encostada tira {n} menos vida.',
     maxStacks: 3,
     modifiers: { damageTaken: 0.85 },
   },
@@ -105,7 +114,8 @@ const TEAM_BLESSINGS: BlessingDef[] = [
     ...TEAM_DEFAULTS,
     id: 'agua-benta',
     name: 'Água benta',
-    description: 'Cada visagem derrotada cura 2% da vida de quem está em campo.',
+    cardText: 'Cura a cada visagem',
+    description: 'Cada visagem vencida cura {n} da vida.',
     maxStacks: 3,
     modifiers: { healOnKill: 0.02 },
   },
@@ -113,7 +123,8 @@ const TEAM_BLESSINGS: BlessingDef[] = [
     ...TEAM_DEFAULTS,
     id: 'pe-ligeiro',
     name: 'Pé ligeiro',
-    description: 'Quem está em campo anda 10% mais rápido.',
+    cardText: 'Anda mais rápido',
+    description: 'Quem está em campo anda {n} mais rápido.',
     maxStacks: 3,
     modifiers: { playerSpeed: 1.1 },
   },
@@ -121,7 +132,8 @@ const TEAM_BLESSINGS: BlessingDef[] = [
     ...TEAM_DEFAULTS,
     id: 'paciencia-de-santo',
     name: 'Paciência de santo',
-    description: 'Os golpes especiais de todos recarregam 15% mais rápido.',
+    cardText: 'Especial volta antes',
+    description: 'Todo especial volta {n} mais rápido.',
     maxStacks: 3,
     modifiers: { specialCooldown: 0.85 },
   },
@@ -129,7 +141,8 @@ const TEAM_BLESSINGS: BlessingDef[] = [
     ...TEAM_DEFAULTS,
     id: 'chamado-do-rastro',
     name: 'Chamado do rastro',
-    description: 'As pegadas são pegas de 3 vezes mais longe.',
+    cardText: 'Pega pegada de longe',
+    description: 'A pegada vem de {n} mais longe.',
     maxStacks: 1,
     modifiers: { pickupRange: 3 },
     needsFootprints: true,
@@ -156,16 +169,16 @@ const PERSONAL_BLESSINGS: BlessingDef[] = [
     ...PERSONAL_DEFAULTS,
     id: 'gorro-encantado',
     name: 'Gorro encantado',
-    description:
-      'O Redemoinho do Saci fica 40% mais largo, longo e forte, e recarrega 15% mais rápido.',
+    cardText: 'Redemoinho maior',
+    description: 'Redemoinho {n} maior. Volta {volta} mais rápido.',
     encantadoId: 'saci',
   },
   {
     ...PERSONAL_DEFAULTS,
     id: 'pes-bem-virados',
     name: 'Pés bem virados',
-    description:
-      'Os Pés virados do Curupira alcançam e duram 40% mais, e recarregam 15% mais rápido.',
+    cardText: 'Pés virados duram mais',
+    description: 'Pés virados {n} maiores. Voltam {volta} mais rápido.',
     encantadoId: 'curupira',
     // 25/12/2026: 2 -> 1. Com duas, o golpe durava mais que a recarga, e quase nenhuma visagem por
     // perto voltava a perseguir: o fim da partida perdia a pressão.
@@ -175,24 +188,24 @@ const PERSONAL_BLESSINGS: BlessingDef[] = [
     ...PERSONAL_DEFAULTS,
     id: 'voz-do-rio',
     name: 'Voz do rio',
-    description:
-      'O Canto da Iara cura 40% a mais e recarrega 15% mais rápido.',
+    cardText: 'Canto cura mais',
+    description: 'O Canto cura {n} a mais. Volta {volta} mais rápido.',
     encantadoId: 'iara',
   },
   {
     ...PERSONAL_DEFAULTS,
     id: 'montada-no-caititu',
     name: 'Montada no caititu',
-    description:
-      'O Assobio da Caipora alcança 40% mais longe e dura mais, e recarrega 15% mais rápido.',
+    cardText: 'Assobio mais longe',
+    description: 'Assobio {n} maior. Volta {volta} mais rápido.',
     encantadoId: 'caipora',
   },
   {
     ...PERSONAL_DEFAULTS,
     id: 'olhos-de-brasa',
     name: 'Olhos de brasa',
-    description:
-      'O Rastro de fogo do Boitatá bate e queima 40% mais, e recarrega 15% mais rápido.',
+    cardText: 'Rastro de fogo mais forte',
+    description: 'Rastro de fogo {n} mais forte. Volta {volta} mais rápido.',
     encantadoId: 'boitata',
   },
 ];

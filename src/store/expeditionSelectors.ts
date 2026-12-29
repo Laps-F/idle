@@ -75,6 +75,8 @@ import type {
 } from '../domain/types';
 import { buildAttackView } from './attackSelectors';
 import type { AttackView } from './attackSelectors';
+import { readBlessingTexts } from './blessingSelectors';
+import type { BlessingTexts } from './blessingSelectors';
 import { buildBondGains } from './bondSelectors';
 import type { BondGainView } from './bondSelectors';
 import { readForest } from './forestSelectors';
@@ -191,10 +193,9 @@ export interface TeamPageView extends TeamKeyView {
 }
 
 // Uma bênção escolhida nesta partida, ou oferecida na escolha aberta
-export interface BlessingView {
+export interface BlessingView extends BlessingTexts {
   id: string;
   name: string;
-  description: string;
   ownerId: string | null; // dono da bênção de encantado; null na da comitiva
   ownerName: string | null;
   stacks: number; // vezes já escolhida nesta partida
@@ -212,9 +213,6 @@ export interface ExpeditionHudView {
   mapName: string;
   secondsLeft: number; // até o fim da partida, em segundos inteiros
   activeIndex: number; // quem está em campo agora, na lista de quem saiu
-  activeName: string;
-  special: SpecialView; // golpe de quem está em campo
-  attack: AttackView | null; // jeito do golpe comum de quem está em campo; null: golpe simples
   team: TeamPageView[]; // quem saiu, na ordem das teclas
   lootCount: number; // visagens na bolsa
   trailCount: number; // Rastros das pegadas na bolsa
@@ -630,16 +628,12 @@ function buildExpeditionHud(snapshot: GameSnapshot): ExpeditionHudView | null {
   }
 
   const scene = snapshot.expeditionScene;
-  const activeId = scene?.team[scene.activeIndex]?.encantadoId ?? expedition.encantadoId;
   const secondsLeft = BALANCE.expeditionDurationSeconds - (scene?.elapsedSeconds ?? 0);
 
   return {
     mapName: getExpeditionMap(expedition.mapId).name,
     secondsLeft: Math.max(0, Math.ceil(secondsLeft)),
     activeIndex: scene?.activeIndex ?? 0,
-    activeName: getEncantado(activeId).name,
-    special: buildSpecialView(activeId),
-    attack: buildAttackView(activeId),
     team: buildTeamPages(expedition.team),
     lootCount: countLoot(expedition.loot),
     trailCount: countTrails(expedition.trails),
@@ -699,7 +693,7 @@ function buildBlessingView(scene: ExpeditionScene, id: string): BlessingView {
   return {
     id,
     name: blessing.name,
-    description: blessing.description,
+    ...readBlessingTexts(blessing),
     ownerId: blessing.encantadoId,
     ownerName: blessing.encantadoId === null ? null : getEncantado(blessing.encantadoId).name,
     stacks: scene.blessings[id] ?? 0,

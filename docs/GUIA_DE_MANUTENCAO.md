@@ -372,7 +372,8 @@ em cima).
 | Promessa liberada pelo nível de quem sai (`unlockLevelsBelow`) e em qual o seletor abre (`openLevelsAbove`) | `src/data/promises.ts`; contas em `src/domain/expeditionPromises.ts`, `getUnlockedPromise` e `getOpeningPromise` |
 | Raízes de Promessa fácil: a partir de quantos níveis abaixo (`easyRootsLevelsBelow`) e que parte rende (`easyRootsShare`) | `src/data/promises.ts`; conta em `src/domain/expeditionPromises.ts`, `getPromiseRootsGain` |
 | De que distância as visagens perseguem no começo e quanto isso cresce por minuto | `src/data/balance.ts`, `enemyAggroRange` e `enemyAggroRangePerMinute`; conta em `src/domain/expeditionEnemies.ts`, `getAggroRange` |
-| Bênçãos: nome, texto, dono, peso no sorteio, máximo de vezes e efeito | `src/data/blessings.ts`, `BLESSINGS` |
+| Bênçãos: nome, textos (da carta e dos detalhes), dono, peso no sorteio, máximo de vezes e efeito | `src/data/blessings.ts`, `BLESSINGS` |
+| O número escrito na carta e nos detalhes da bênção, que sai do efeito | `src/store/blessingSelectors.ts` |
 | Ritmo das bênçãos (visagens por bênção) e quantas aparecem em cada escolha | `src/data/balance.ts`, bloco "Expedições: bênçãos" |
 | Tipos de ladrilho: símbolo no desenho e se dá para passar | `src/data/world.ts`, `TILES` |
 | Ataque, velocidade, origem, raridade, quadra ou pacto de um encantado | `src/data/encantados.ts` |
@@ -619,7 +620,6 @@ em cima).
 | Voltar um estágio, chamar o chefe e a chave do avanço | `src/components/clearing/StageControls.tsx` |
 | Baú dos amuletos: quem veste, barbante, entalhe, desmanche e desmanche automático | `src/components/places/AmuletChest.tsx` |
 | Juazeiro: galhos, nós, Rebrota e compra automática | `src/components/places/TreePlace.tsx` |
-| Desenho do juazeiro com galhos que crescem (sem uso desde 28/12/2026: cada galho tem o próprio desenho) | `src/components/rebrota/JuazeiroTree.tsx` |
 | Janela de confirmação da Rebrota (o que fica e o que recomeça) | `src/components/rebrota/RebrotaConfirmModal.tsx` |
 | Cerimônia da edição nova | `src/components/rebrota/RebrotaCeremony.tsx` e as animações `.page-turn` e `.stamp-late` em `src/index.css` |
 | Quando cada lugar, o preparo, o segundo mapa e as Promessas aparecem para quem começa, a ordem e a frase de cada um | `src/store/onboardingSelectors.ts`, tabela `DOORS`. Quantas saídas e quanto espera: `src/data/doors.ts` |
@@ -864,7 +864,9 @@ atributo em `src/domain/modifiers.ts`, usá-lo na conta certa do domínio e dar 
    `modifiers` que mudam a cada vez. De encantado: `...PERSONAL_DEFAULTS` e o `encantadoId` do
    dono.
 2. Se o efeito ainda não existe, crie um campo em `RunModifiers` (receita abaixo).
-3. O sorteio, a tela e o painel "Ajustes" mostram a bênção sozinhos. Rode `npm test` (o teste das
+3. Nos textos, `cardText` é a frase da carta e `description`, a dos detalhes. Não escreva número: ponha `{n}` (o
+   efeito) e `{volta}` (a recarga do dono). Quem preenche é `src/store/blessingSelectors.ts`.
+4. O sorteio, a tela e o painel "Ajustes" mostram a bênção sozinhos. Rode `npm test` (o teste das
    bênçãos confere ids, donos e campos) e `npm run robo` para ver o efeito no equilíbrio.
 
 ### Acrescentar algo que muda uma partida (efeito de bênção, esquiva)

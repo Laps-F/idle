@@ -369,6 +369,18 @@ describe('tela da expedição', () => {
 
     expect(dialog()?.textContent).toContain('Mão benta');
     expect(dialog()?.textContent).not.toContain('Prêmio');
+    // Cada carta diz nome, frase e número, nesta ordem, e o leitor de tela lê o mesmo
+    const cards = [...(dialog()?.querySelectorAll('button') ?? [])];
+    expect(cards.map((card) => card.querySelector('.mata-carta-faz')?.textContent)).toEqual([
+      'Golpe mais forte 20%',
+      'Encostada dói menos 15%',
+      'Canto cura mais 40%',
+    ]);
+    expect(cards.map((card) => card.querySelector('.mata-dono'))).toEqual([
+      null,
+      null,
+      expect.anything(),
+    ]);
     expect(dialog()?.textContent).toContain('Para a comitiva toda');
     expect(dialog()?.textContent).toContain('Só para: Iara');
 

@@ -288,7 +288,7 @@ function HungBlessing({ blessing, index, isChosen, onChoose }: HungBlessingProps
       type="button"
       className="mata-pendurada"
       style={getTilt(index)}
-      aria-label={blessing.name}
+      aria-label={`${blessing.name}. ${blessing.description}`}
       aria-pressed={isChosen}
       onClick={onChoose}
       onFocus={onChoose}

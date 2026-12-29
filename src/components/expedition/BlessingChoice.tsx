@@ -89,16 +89,20 @@ function Card({ option, index, onChoose }: CardProps) {
       </kbd>
       <BlessingDrawing blessingId={option.id} />
       <span className="font-display text-[1.4em] leading-tight">{option.name}</span>
-      <span className="text-[1.05em] leading-snug font-bold">{option.description}</span>
+      <span className="mata-carta-faz">
+        {option.cardText} <b>{option.cardNumber}</b>
+      </span>
       <span className="mata-carta-pe">
         {ownerId !== null && (
           <span className="mata-dono" aria-hidden="true">
             <Figure figureId={ownerId} label="" paper="var(--color-jornal)" />
           </span>
         )}
-        <span className="text-[0.9em]">
-          {ownerName === null ? 'Para a comitiva toda' : `Só para: ${ownerName}`}
-        </span>
+        {ownerName === null ? (
+          <span className="sr-only">Para a comitiva toda</span>
+        ) : (
+          <span className="text-[0.9em]">Só para: {ownerName}</span>
+        )}
       </span>
       <Marks filled={stacks + 1} total={maxStacks} />
       <span className="sr-only">

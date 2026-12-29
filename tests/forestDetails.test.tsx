@@ -282,8 +282,8 @@ describe('o que há para ler', () => {
     const region = () => getSheet()?.querySelector('[aria-label="Bênçãos"]');
     const buttons = [...(region()?.querySelectorAll('button') ?? [])];
     expect(buttons.map((one) => one.getAttribute('aria-label'))).toEqual([
-      'Mão benta',
-      'Pé ligeiro',
+      'Mão benta. O golpe comum bate 20% mais forte.',
+      'Pé ligeiro. Quem está em campo anda 10% mais rápido.',
     ]);
     expect(region()?.textContent).toContain('Mão benta.');
     expect(region()?.textContent).not.toContain('Pé ligeiro.');
