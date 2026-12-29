@@ -148,7 +148,7 @@ O robô `--carreira` (Fatia 12 do roteiro) fica para depois da tarefa 12, como j
 
 - **Objetivo:** a tela só mostrar o que tem efeito.
 - **Arquivos:** `src/store/selectors.ts`, `src/components/header/StageBadge.tsx`,
-  `src/components/expedition/ExpeditionSidePanel.tsx`, `src/components/expedition/sprites.ts`,
+  `src/components/expedition/ExpeditionSidePanel.tsx` (apagado em 28/12/2026), `src/components/expedition/sprites.ts`,
   `src/components/expedition/mapRenderer.ts`, testes de tela.
 - **Aceite:** só aparecem sinergias que podem acender, sem lua no cabeçalho, sem "Imagens que faltam"
   e sem nome de arquivo no mapa. Com `?ajustes`, os nomes continuam. Os dados ficam no código. O botão
